@@ -1,18 +1,10 @@
-import { useNavigation, usePreventRemove } from "expo-router";
+import { useLeaveScreen } from "./useLeaveScreen";
 
-/**
- * Saves with `submit` (see useRefuelingForm) and goes back once it is saved. Going back is
- * blocked while saving: the answer would otherwise arrive at a closed screen.
- */
+/** Saves with `submit` (see useRefuelingForm) and leaves the screen once it is saved. */
 export function useSaveAndLeave(submit: () => Promise<boolean>, isSubmitting: boolean) {
-  const navigation = useNavigation();
-  const allowLeaving = usePreventRemove(isSubmitting);
+  const leave = useLeaveScreen(isSubmitting);
 
   return async function saveAndLeave() {
-    if (!(await submit())) return;
-    // Not focused anymore, e.g. after a sign-out while saving: nothing to close.
-    if (!navigation.isFocused()) return;
-    allowLeaving();
-    navigation.goBack();
+    if (await submit()) leave();
   };
 }
