@@ -27,6 +27,14 @@ export const de = {
       "Mehr als {{distance}} seit der letzten Betankung. Fehlt eine Betankung? Dann aktiviere ‚$t(refuelingForm.previousMissed)‘.",
     previousMissedHint: "Dann zählt der Verbrauch für diesen Abschnitt nicht.",
     save: "Speichern",
+    delete: "Löschen",
+    deleteTitle: "Betankung löschen?",
+    deleteMessage:
+      "Die Betankung wird dauerhaft gelöscht. Verbrauch und Statistik werden neu berechnet.",
+    deleteFailedNetwork:
+      "Die Betankung konnte nicht gelöscht werden. Prüfe deine Internetverbindung und versuche es erneut.",
+    deleteFailedRejected:
+      "Die Betankung konnte nicht gelöscht werden. Versuche es später noch einmal.",
     loading: "Betankungen werden geladen …",
     noVehicle: "Lege zuerst ein Fahrzeug an, dann kannst du Betankungen erfassen.",
     addVehicle: "Fahrzeug hinzufügen",
