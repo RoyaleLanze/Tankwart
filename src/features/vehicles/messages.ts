@@ -15,6 +15,8 @@ export const FUEL_TYPE_LABELS: Record<FuelType, string> = {
 };
 
 const EDIT_MESSAGE_SEPARATOR = ":";
+/** The limit is a whole, non-negative number (km or ml); anything else is not one of ours. */
+const LIMIT_PATTERN = /^\d+$/;
 
 // Record over the full union: a new code without a text is a type error.
 const ERROR_TEXTS: Record<VehicleErrorCode, string> = {
@@ -84,10 +86,9 @@ function isEditErrorCode(code: string): code is VehicleEditErrorCode {
 /** Text for a field error; takes the error's `message`: a code, or an edit error with its limit. */
 export function vehicleErrorText(message: string): string {
   if (isErrorCode(message)) return ERROR_TEXTS[message];
-  const [code = "", limit = ""] = message.split(EDIT_MESSAGE_SEPARATOR);
-  const limitNumber = Number(limit);
-  if (!isEditErrorCode(code) || limit === "" || !Number.isFinite(limitNumber)) {
+  const [code = "", limit = "", ...rest] = message.split(EDIT_MESSAGE_SEPARATOR);
+  if (!isEditErrorCode(code) || rest.length > 0 || !LIMIT_PATTERN.test(limit)) {
     return UNKNOWN_ERROR_TEXT;
   }
-  return EDIT_ERROR_TEXTS[code](limitNumber);
+  return EDIT_ERROR_TEXTS[code](Number(limit));
 }
