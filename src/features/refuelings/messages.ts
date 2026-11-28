@@ -52,8 +52,6 @@ export const SAVE_ERROR_TEXT =
 // The server was reached but refused the data, so a network hint would mislead.
 export const SAVE_REJECTED_TEXT =
   "Die Betankung konnte nicht gespeichert werden. Bitte prüfe deine Eingaben.";
-export const DELETE_ERROR_TEXT =
-  "Die Betankung konnte nicht gelöscht werden. Prüfe deine Internetverbindung und versuche es erneut.";
 
 /** Shown if a validation message is not one of our codes, so the user never sees a raw code. */
 export const UNKNOWN_ERROR_TEXT = "Bitte die Eingabe prüfen.";

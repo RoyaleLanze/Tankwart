@@ -29,6 +29,10 @@ type Props = {
   odometerWarning?: RefuelingWarningCode;
   /** Hint above the three amount fields; differs between adding and editing. */
   amountsHint: string;
+  /** Shows a delete button at the end of the fields (editing only); opens the confirmation. */
+  onDelete?: () => void;
+  /** A deletion runs: both buttons are disabled, so nothing is saved meanwhile. */
+  isDeleting?: boolean;
 };
 
 /**
@@ -44,10 +48,13 @@ export function RefuelingForm({
   computed,
   odometerWarning,
   amountsHint,
+  onDelete,
+  isDeleting = false,
 }: Props) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   const insets = useSafeAreaInsets();
+  const isBusy = isSubmitting || isDeleting;
 
   return (
     // The app is drawn edge to edge, so keep the button above the system navigation.
@@ -91,6 +98,18 @@ export function RefuelingForm({
             onSubmitEditing={() => setFocus("stationName")}
           />
           <RefuelingDetailFields control={control} setFocus={setFocus} />
+          {onDelete && (
+            <Button
+              mode="contained"
+              buttonColor={colors.errorContainer}
+              textColor={colors.onErrorContainer}
+              onPress={onDelete}
+              disabled={isBusy}
+              contentStyle={styles.buttonContent}
+            >
+              {t("common.delete")}
+            </Button>
+          )}
         </ScrollView>
         <View style={styles.footer}>
           {/* Always mounted: a live region only announces changes below a node that exists. */}
@@ -101,7 +120,7 @@ export function RefuelingForm({
             mode="contained"
             onPress={onSubmit}
             loading={isSubmitting}
-            disabled={isSubmitting}
+            disabled={isBusy}
             contentStyle={styles.buttonContent}
           >
             {t("refuelingForm.save")}
