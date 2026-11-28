@@ -8,7 +8,6 @@ import { LoadingScreen } from "@/components/LoadingScreen";
 import { VehicleForm } from "@/components/VehicleForm";
 import type { OdometerText } from "@/components/VehicleRequiredFields";
 import { useRefuelings } from "@/features/refuelings/hooks/useRefuelings";
-import { LOAD_ERROR_TEXT } from "@/features/refuelings/messages";
 import type { Refueling } from "@/features/refuelings/types";
 import { vehicleEditErrors } from "@/features/vehicles/logic/vehicleEditRules";
 import { useVehicleForm } from "@/features/vehicles/hooks/useVehicleForm";
@@ -61,9 +60,12 @@ function EditVehicle({ vehicle }: { vehicle: Vehicle }) {
   // Not isPending: with a vehicle the query runs, so no data and no error means loading.
   if (refuelings.data === undefined) {
     return refuelings.isError ? (
-      <ErrorScreen message={LOAD_ERROR_TEXT} onRetry={() => refuelings.refetch()} />
+      <ErrorScreen
+        message={t("vehicleForm.refuelingsLoadFailed")}
+        onRetry={() => refuelings.refetch()}
+      />
     ) : (
-      <LoadingScreen label={t("refuelingForm.loading")} />
+      <LoadingScreen label={t("vehicleForm.loading")} />
     );
   }
   return <EditVehicleForm vehicle={vehicle} refuelings={refuelings.data} />;

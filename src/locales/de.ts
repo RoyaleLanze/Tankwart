@@ -47,8 +47,11 @@ export const de = {
     fabLabel: "Betankung erfassen",
   },
   vehicleForm: {
-    initialOdometerAboveRefueling: "Höchstens {{km}}, so steht es bei deiner ersten Betankung.",
-    tankCapacityBelowRefueling:
-      "Mindestens {{liters}}, sonst passt eine vorhandene Betankung nicht.",
+    initialOdometerAboveRefueling:
+      "Höchstens {{km}}: Das ist der Kilometerstand deiner ersten Betankung.",
+    tankCapacityBelowRefueling: "Mindestens {{liters}}, damit deine größte Betankung hineinpasst.",
+    loading: "Fahrzeugdaten werden geladen …",
+    refuelingsLoadFailed:
+      "Zum Prüfen deiner Änderungen brauchen wir deine Betankungen. Sie konnten nicht geladen werden. Prüfe deine Internetverbindung und versuche es erneut.",
   },
 } as const;
