@@ -3,6 +3,7 @@
 // passes them in. Errors are codes (ADR 0014), keyed by the form field they belong to.
 import { maxVolumeMl, minTankCapacityMl } from "@/features/refuelings/logic/rules";
 import type { Refueling } from "@/features/refuelings/types";
+import { SHOWN_LITER_STEP_ML } from "@/lib/units";
 
 import type { VehicleInput } from "../types";
 import type { VehicleFormValues } from "./vehicleSchema";
@@ -22,9 +23,6 @@ export type VehicleEditErrors = Partial<
     VehicleEditError
   >
 >;
-
-/** The UI shows liters with one decimal (`formatLiters`); a shown limit must round up to it. */
-const SHOWN_LITER_STEP_ML = 100;
 
 /**
  * Errors for fields whose new value would make an existing refueling invalid: an initial

@@ -2,7 +2,13 @@
 // database units (cents, ml, tenths of a cent, km), so callers never convert on their own.
 import { i18n } from "./i18n";
 import { FALLBACK_LANGUAGE, FORMAT_LOCALE, isSupportedLanguage } from "./language";
-import { CENTS_PER_EURO, ML_PER_LITER, TENTH_CENTS_PER_CENT, TENTH_CENTS_PER_EURO } from "./units";
+import {
+  CENTS_PER_EURO,
+  LITER_FRACTION_DIGITS,
+  ML_PER_LITER,
+  TENTH_CENTS_PER_CENT,
+  TENTH_CENTS_PER_EURO,
+} from "./units";
 
 /** Locale of the active UI language, so a language switch changes every format. */
 function currentLocale(): string {
@@ -39,6 +45,13 @@ const twoDecimals = perLocale(
 const oneDecimal = perLocale(
   (locale) => new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
 );
+const liters = perLocale(
+  (locale) =>
+    new Intl.NumberFormat(locale, {
+      minimumFractionDigits: LITER_FRACTION_DIGITS,
+      maximumFractionDigits: LITER_FRACTION_DIGITS,
+    }),
+);
 const wholeNumber = perLocale(
   (locale) => new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }),
 );
@@ -50,7 +63,7 @@ export function formatEuro(cents: number): string {
 
 /** 52400 → "52,4 L" */
 export function formatLiters(ml: number): string {
-  return `${oneDecimal().format(ml / ML_PER_LITER)}${NBSP}${UNIT_LITER}`;
+  return `${liters().format(ml / ML_PER_LITER)}${NBSP}${UNIT_LITER}`;
 }
 
 /** 84230 → "84.230 km" */
