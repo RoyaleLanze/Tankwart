@@ -29,6 +29,10 @@ type Props = {
   odometerWarning?: RefuelingWarningCode;
   /** Hint above the three amount fields; differs between adding and editing. */
   amountsHint: string;
+  /** Shows a delete button below "Speichern" (editing only); opens the confirmation. */
+  onDelete?: () => void;
+  /** A deletion runs: both buttons are disabled, so nothing is saved meanwhile. */
+  isDeleting?: boolean;
 };
 
 /**
@@ -44,10 +48,13 @@ export function RefuelingForm({
   computed,
   odometerWarning,
   amountsHint,
+  onDelete,
+  isDeleting = false,
 }: Props) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   const insets = useSafeAreaInsets();
+  const isBusy = isSubmitting || isDeleting;
 
   return (
     // The app is drawn edge to edge, so keep the button above the system navigation.
@@ -101,11 +108,24 @@ export function RefuelingForm({
             mode="contained"
             onPress={onSubmit}
             loading={isSubmitting}
-            disabled={isSubmitting}
+            disabled={isBusy}
             contentStyle={styles.buttonContent}
           >
             {t("refuelingForm.save")}
           </Button>
+          {onDelete && (
+            <Button
+              mode="contained"
+              buttonColor={colors.errorContainer}
+              textColor={colors.onErrorContainer}
+              onPress={onDelete}
+              disabled={isBusy}
+              style={styles.deleteButton}
+              contentStyle={styles.buttonContent}
+            >
+              {t("refuelingForm.delete")}
+            </Button>
+          )}
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -123,6 +143,9 @@ const styles = StyleSheet.create({
   footer: {
     // No gap: the always mounted error wrapper is empty without an error and would add one.
     padding: spacing("space-4"),
+  },
+  deleteButton: {
+    marginTop: spacing("space-3"),
   },
   buttonContent: {
     minHeight: sizes("touch-min"),
