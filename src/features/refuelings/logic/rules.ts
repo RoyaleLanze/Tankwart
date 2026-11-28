@@ -58,9 +58,16 @@ export function withoutRefueling<T extends { id: string }>(
   return refuelings.filter((refueling) => refueling.id !== id);
 }
 
+const PERCENT = 100;
+
 /** Largest volume accepted for a tank; integer math avoids 50000 * 1.1 = 55000.000000000004. */
 export function maxVolumeMl(tankCapacityMl: number): number {
-  return Math.floor((tankCapacityMl * MAX_FILL_PERCENT_OF_TANK) / 100);
+  return Math.floor((tankCapacityMl * MAX_FILL_PERCENT_OF_TANK) / PERCENT);
+}
+
+/** Smallest tank (whole ml) that accepts the volume, so `maxVolumeMl(result) >= volumeMl`. */
+export function minTankCapacityMl(volumeMl: number): number {
+  return Math.ceil((volumeMl * PERCENT) / MAX_FILL_PERCENT_OF_TANK);
 }
 
 /**
@@ -98,7 +105,5 @@ export function distanceWarning(
     .map((other) => other.odometerKm)
     .filter((km) => km < odometerKm);
   if (lower.length === 0) return null;
-  return odometerKm - Math.max(...lower) > DISTANCE_WARNING_KM
-    ? "distanceUnusuallyLarge"
-    : null;
+  return odometerKm - Math.max(...lower) > DISTANCE_WARNING_KM ? "distanceUnusuallyLarge" : null;
 }

@@ -46,4 +46,9 @@ export const de = {
     toHome: "Zur Startseite",
     fabLabel: "Betankung erfassen",
   },
+  vehicleForm: {
+    initialOdometerAboveRefueling: "Höchstens {{km}}, so steht es bei deiner ersten Betankung.",
+    tankCapacityBelowRefueling:
+      "Mindestens {{liters}}, sonst passt eine vorhandene Betankung nicht.",
+  },
 } as const;

@@ -4,6 +4,7 @@ import {
   UNKNOWN_ERROR_TEXT,
   deleteVehicleTitle,
   vehicleCountText,
+  vehicleEditErrorMessage,
   vehicleErrorText,
 } from "./messages";
 
@@ -26,12 +27,30 @@ describe("vehicleErrorText", () => {
     }
   });
 
-  it.each(["initialOdometerAboveRefueling", "tankCapacityBelowRefueling"])(
-    "has a text for the edit code %s",
-    (code) => {
-      expect(vehicleErrorText(code)).not.toBe(UNKNOWN_ERROR_TEXT);
-    },
-  );
+  it("names the odometer limit of an edit error", () => {
+    const message = vehicleEditErrorMessage({
+      code: "initialOdometerAboveRefueling",
+      limit: 84000,
+    });
+    expect(vehicleErrorText(message)).toBe(
+      "Höchstens 84.000 km, so steht es bei deiner ersten Betankung.",
+    );
+  });
+
+  it("names the tank limit of an edit error in liters", () => {
+    const message = vehicleEditErrorMessage({ code: "tankCapacityBelowRefueling", limit: 50100 });
+    expect(vehicleErrorText(message)).toBe(
+      "Mindestens 50,1 L, sonst passt eine vorhandene Betankung nicht.",
+    );
+  });
+
+  it.each([
+    "initialOdometerAboveRefueling",
+    "initialOdometerAboveRefueling:",
+    "tankCapacityBelowRefueling:abc",
+  ])("does not show the edit code %j without a valid limit", (message) => {
+    expect(vehicleErrorText(message)).toBe(UNKNOWN_ERROR_TEXT);
+  });
 
   it.each(["Invalid input: expected number", "toString", ""])(
     "never shows an unknown message like %j to the user",

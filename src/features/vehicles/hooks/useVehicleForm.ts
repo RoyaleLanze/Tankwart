@@ -2,8 +2,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useRef } from "react";
 import { useForm, type DefaultValues } from "react-hook-form";
 
+import type { VehicleEditErrors } from "../logic/vehicleEditRules";
 import { vehicleSchema, vehicleToFormValues, type VehicleFormValues } from "../logic/vehicleSchema";
-import { SAVE_ERROR_TEXT } from "../messages";
+import { SAVE_ERROR_TEXT, vehicleEditErrorMessage } from "../messages";
 import type { VehicleInput } from "../types";
 
 /** A new vehicle: every text field empty, no fuel type chosen. */
@@ -16,14 +17,21 @@ const EMPTY_FORM: DefaultValues<VehicleFormValues> = {
   consumptionLitersPer100Km: "",
 };
 
+/** The fields `validate` can report, in the order they appear in the form. */
+const EDIT_ERROR_FIELDS = ["initialOdometerKm", "tankCapacityLiters"] as const;
+
 /**
  * Form state for adding or editing a vehicle. The fields hold text; after validation, `save`
  * gets the vehicle in database units (ADR 0009). When editing, `stored` is the vehicle whose
- * values the form starts with; react-hook-form reads them only once.
+ * values the form starts with; react-hook-form reads them only once. `validate` is a check
+ * that needs data beyond the form, e.g. the vehicle's refuelings. It runs on the parsed input,
+ * and nothing is saved while it reports errors. Passing it in keeps this hook free of data
+ * loading, and adding a vehicle free of the check.
  */
 export function useVehicleForm(
   save: (input: VehicleInput) => Promise<unknown>,
   stored?: VehicleInput,
+  validate?: (input: VehicleInput) => VehicleEditErrors,
 ) {
   const { control, handleSubmit, setError, setFocus, formState } = useForm<
     VehicleFormValues,
@@ -38,7 +46,20 @@ export function useVehicleForm(
   // action key can still submit while the button is disabled, which would save twice.
   const isSaving = useRef(false);
 
+  /** Shows the errors at their fields and focuses the first one; true if there were any. */
+  function showFieldErrors(errors: VehicleEditErrors): boolean {
+    const failed = EDIT_ERROR_FIELDS.filter((field) => errors[field] !== undefined);
+    failed.forEach((field, index) => {
+      const error = errors[field];
+      if (!error) return;
+      const message = vehicleEditErrorMessage(error);
+      setError(field, { type: error.code, message }, { shouldFocus: index === 0 });
+    });
+    return failed.length > 0;
+  }
+
   const submitValidForm = handleSubmit(async (input) => {
+    if (validate && showFieldErrors(validate(input))) return;
     try {
       await save(input);
     } catch {
