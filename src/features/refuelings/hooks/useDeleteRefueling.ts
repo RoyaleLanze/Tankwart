@@ -19,6 +19,7 @@ export function useDeleteRefueling(vehicleId: string) {
   return {
     remove: mutation.mutate,
     isDeleting: mutation.isPending,
+    isDeleted: mutation.isSuccess,
     errorText: mutation.isError ? t(deleteErrorKey(mutation.error)) : null,
     reset: mutation.reset,
   };
