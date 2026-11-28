@@ -11,3 +11,6 @@ export const METERS_PER_KM = 1000;
 export const ML_TENTH_CENTS_PER_CENT = 10_000;
 /** Largest value of a Postgres `integer` column; larger values would fail on insert. */
 export const MAX_DB_INTEGER = 2_147_483_647;
+/** Digits after the comma when an amount in euros or a price per liter is written as input text. */
+export const EURO_FRACTION_DIGITS = 2;
+export const PRICE_PER_LITER_FRACTION_DIGITS = 3;

@@ -4,7 +4,13 @@
 import { z } from "zod";
 
 import { decimalInputText } from "@/lib/parse";
-import { CENTS_PER_EURO, ML_PER_LITER, TENTH_CENTS_PER_EURO } from "@/lib/units";
+import {
+  CENTS_PER_EURO,
+  EURO_FRACTION_DIGITS,
+  ML_PER_LITER,
+  PRICE_PER_LITER_FRACTION_DIGITS,
+  TENTH_CENTS_PER_EURO,
+} from "@/lib/units";
 
 import type { RefuelingInput } from "../types";
 
@@ -28,15 +34,18 @@ export type RefuelingFormValues = z.infer<typeof refuelingFormValuesSchema>;
 
 /**
  * The form values for editing a stored refueling: database units back to the text the user
- * types (decimal comma, no unit, no grouping), so saving without a change yields the same
+ * types (decimal comma, no unit, no grouping; euros with 2 and the price with 3 decimals), so saving without a change yields the same
  * values (see decimalInputText). Missing optional fields become empty text.
  */
 export function formValuesOf(refueling: RefuelingInput): RefuelingFormValues {
   return {
     refueledOn: refueling.refueledOn,
     volumeLiters: decimalInputText(refueling.volumeMl / ML_PER_LITER),
-    pricePerLiter: decimalInputText(refueling.pricePerLiterTenthCents / TENTH_CENTS_PER_EURO),
-    totalEuros: decimalInputText(refueling.totalCents / CENTS_PER_EURO),
+    pricePerLiter: decimalInputText(
+      refueling.pricePerLiterTenthCents / TENTH_CENTS_PER_EURO,
+      PRICE_PER_LITER_FRACTION_DIGITS,
+    ),
+    totalEuros: decimalInputText(refueling.totalCents / CENTS_PER_EURO, EURO_FRACTION_DIGITS),
     odometerKm: String(refueling.odometerKm),
     stationId: refueling.stationId,
     stationName: refueling.stationName,

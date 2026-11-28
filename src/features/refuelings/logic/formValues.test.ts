@@ -34,7 +34,7 @@ describe("formValuesOf", () => {
       refueledOn: "2026-11-20",
       volumeLiters: "52,43",
       pricePerLiter: "1,749",
-      totalEuros: "91,7",
+      totalEuros: "91,70",
       odometerKm: "84230",
       stationId: "abc-123",
       stationName: "Aral",
@@ -50,9 +50,18 @@ describe("formValuesOf", () => {
     expect(values).toMatchObject({ stationId: null, stationAddress: "", note: "" });
   });
 
-  it("writes whole liters and euros without decimals", () => {
-    const values = formValuesOf({ ...stored, volumeMl: 40_000, totalCents: 7_000 });
-    expect(values).toMatchObject({ volumeLiters: "40", totalEuros: "70" });
+  it("writes whole liters without decimals, euros with two and the price with three", () => {
+    const values = formValuesOf({
+      ...stored,
+      volumeMl: 40_000,
+      totalCents: 7_000,
+      pricePerLiterTenthCents: 1_700,
+    });
+    expect(values).toMatchObject({
+      volumeLiters: "40",
+      totalEuros: "70,00",
+      pricePerLiter: "1,700",
+    });
   });
 
   it("is undone by the form schema: unchanged values save as the stored ones", () => {

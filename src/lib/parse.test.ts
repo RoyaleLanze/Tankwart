@@ -47,6 +47,16 @@ describe("decimalInputText", () => {
     expect(decimalInputText(value)).toBe(text);
     expect(parseDecimal(text)).toBe(value);
   });
+
+  it.each([
+    [50, 2, "50,00"],
+    [45.5, 2, "45,50"],
+    [1.749, 3, "1,749"],
+    [45.501, 2, "45,501"],
+  ])("pads %d to at least %d decimals: %j", (value, digits, text) => {
+    expect(decimalInputText(value, digits)).toBe(text);
+    expect(parseDecimal(text)).toBe(value);
+  });
 });
 
 it("returns Infinity for more digits than a number holds", () => {
