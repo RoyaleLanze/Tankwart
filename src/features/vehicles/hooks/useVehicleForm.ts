@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRef } from "react";
-import { useForm, type DefaultValues } from "react-hook-form";
+import { useForm, type DefaultValues, type UseFormSetError } from "react-hook-form";
 
 import type { VehicleEditErrors } from "../logic/vehicleEditRules";
 import { vehicleSchema, vehicleToFormValues, type VehicleFormValues } from "../logic/vehicleSchema";
@@ -19,6 +19,21 @@ const EMPTY_FORM: DefaultValues<VehicleFormValues> = {
 
 /** The fields `validate` can report, in the order they appear in the form. */
 const EDIT_ERROR_FIELDS = ["initialOdometerKm", "tankCapacityLiters"] as const;
+
+/** Shows the errors at their fields and focuses the first one; true if there were any. */
+function showFieldErrors(
+  errors: VehicleEditErrors,
+  setError: UseFormSetError<VehicleFormValues>,
+): boolean {
+  const failed = EDIT_ERROR_FIELDS.filter((field) => errors[field] !== undefined);
+  failed.forEach((field, index) => {
+    const error = errors[field];
+    if (!error) return;
+    const message = vehicleEditErrorMessage(error);
+    setError(field, { type: error.code, message }, { shouldFocus: index === 0 });
+  });
+  return failed.length > 0;
+}
 
 /**
  * Form state for adding or editing a vehicle. The fields hold text; after validation, `save`
@@ -46,20 +61,10 @@ export function useVehicleForm(
   // action key can still submit while the button is disabled, which would save twice.
   const isSaving = useRef(false);
 
-  /** Shows the errors at their fields and focuses the first one; true if there were any. */
-  function showFieldErrors(errors: VehicleEditErrors): boolean {
-    const failed = EDIT_ERROR_FIELDS.filter((field) => errors[field] !== undefined);
-    failed.forEach((field, index) => {
-      const error = errors[field];
-      if (!error) return;
-      const message = vehicleEditErrorMessage(error);
-      setError(field, { type: error.code, message }, { shouldFocus: index === 0 });
-    });
-    return failed.length > 0;
-  }
-
   const submitValidForm = handleSubmit(async (input) => {
-    if (validate && showFieldErrors(validate(input))) return;
+    // Deliberately two phases: the edit errors only show once the schema passes, because
+    // `validate` needs the parsed input. A form with both kinds of error shows the schema's first.
+    if (validate && showFieldErrors(validate(input), setError)) return;
     try {
       await save(input);
     } catch {
