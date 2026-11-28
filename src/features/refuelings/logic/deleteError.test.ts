@@ -1,9 +1,13 @@
-import { deleteErrorKey, deleteErrorKind } from "./deleteError";
+import { i18n } from "@/lib/i18n";
+
+import { DELETE_ERROR_KEYS, deleteErrorKey, deleteErrorKind } from "./deleteError";
 
 describe("deleteErrorKind", () => {
   it.each([
     ["a data exception", { code: "22003" }],
     ["an integrity violation", { code: "23503" }],
+    ["an invalid text representation (class 22)", { code: "22P02" }],
+    ["a unique violation (class 23)", { code: "23505" }],
   ])("is rejected for %s", (_name, error) => {
     expect(deleteErrorKind(error)).toBe("rejected");
   });
@@ -15,8 +19,23 @@ describe("deleteErrorKind", () => {
     ["no code at all", { message: "boom" }],
     ["a non-object", "boom"],
     ["null", null],
+    ["undefined", undefined],
+    ["a numeric code", { code: 23503 }],
+    ["an undefined code", { code: undefined }],
+    ["a plain Error", new Error("x")],
+    // Current behaviour; issue #139 will classify these differently.
+    ["a permission error (42501)", { code: "42501" }],
+    ["an expired JWT (PGRST301)", { code: "PGRST301" }],
+    ["a connection failure (08006)", { code: "08006" }],
   ])("is network for %s", (_name, error) => {
     expect(deleteErrorKind(error)).toBe("network");
+  });
+
+  it("reads the code of an error class instance, as the Supabase client throws it", () => {
+    class PostgrestLikeError extends Error {
+      code = "23503";
+    }
+    expect(deleteErrorKind(new PostgrestLikeError("fk violation"))).toBe("rejected");
   });
 
   it("treats a missing row as network, since deleting a missing row never errors", () => {
@@ -28,5 +47,13 @@ describe("deleteErrorKey", () => {
   it("maps each kind to its own key", () => {
     expect(deleteErrorKey({ code: "23503" })).toBe("refuelingForm.deleteFailedRejected");
     expect(deleteErrorKey({ code: "" })).toBe("refuelingForm.deleteFailedNetwork");
+  });
+});
+
+describe("DELETE_ERROR_KEYS", () => {
+  it.each(Object.values(DELETE_ERROR_KEYS))("%s has a German text, not the key", (key) => {
+    const text = i18n.t(key);
+    expect(text).not.toBe(key);
+    expect(text).toContain("konnte nicht gelöscht werden");
   });
 });
