@@ -7,12 +7,15 @@ export const de = {
   },
   refuelingForm: {
     title: "Betankung erfassen",
+    editTitle: "Betankung bearbeiten",
     date: "Datum",
     dateHint: "Format: JJJJ-MM-TT",
     volume: "Liter",
     pricePerLiter: "Literpreis",
     total: "Gesamtbetrag",
     amountsHint: "Gib zwei der drei Werte ein, den dritten rechnet die App aus.",
+    editAmountsHint:
+      "Willst du einen Wert neu berechnen lassen, leere ihn. Die App rechnet ihn aus den anderen beiden.",
     computed: "Wird berechnet: {{value}}",
     computedAffix: "berechnet",
     odometer: "Kilometerstand",
@@ -30,6 +33,8 @@ export const de = {
     savedButDiffers:
       "Die Betankung wurde schon gespeichert, deine letzten Änderungen nicht. Bearbeite sie in der Liste.",
     notFound: "Diese Betankung gibt es nicht mehr.",
+    noVehicleFound: "Es wurde kein Fahrzeug gefunden.",
+    toHome: "Zur Startseite",
     fabLabel: "Betankung erfassen",
   },
 } as const;
