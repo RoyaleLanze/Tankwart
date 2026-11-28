@@ -29,7 +29,7 @@ type Props = {
   odometerWarning?: RefuelingWarningCode;
   /** Hint above the three amount fields; differs between adding and editing. */
   amountsHint: string;
-  /** Shows a delete button below "Speichern" (editing only); opens the confirmation. */
+  /** Shows a delete button at the end of the fields (editing only); opens the confirmation. */
   onDelete?: () => void;
   /** A deletion runs: both buttons are disabled, so nothing is saved meanwhile. */
   isDeleting?: boolean;
@@ -98,6 +98,18 @@ export function RefuelingForm({
             onSubmitEditing={() => setFocus("stationName")}
           />
           <RefuelingDetailFields control={control} setFocus={setFocus} />
+          {onDelete && (
+            <Button
+              mode="contained"
+              buttonColor={colors.errorContainer}
+              textColor={colors.onErrorContainer}
+              onPress={onDelete}
+              disabled={isBusy}
+              contentStyle={styles.buttonContent}
+            >
+              {t("common.delete")}
+            </Button>
+          )}
         </ScrollView>
         <View style={styles.footer}>
           {/* Always mounted: a live region only announces changes below a node that exists. */}
@@ -113,19 +125,6 @@ export function RefuelingForm({
           >
             {t("refuelingForm.save")}
           </Button>
-          {onDelete && (
-            <Button
-              mode="contained"
-              buttonColor={colors.errorContainer}
-              textColor={colors.onErrorContainer}
-              onPress={onDelete}
-              disabled={isBusy}
-              style={styles.deleteButton}
-              contentStyle={styles.buttonContent}
-            >
-              {t("refuelingForm.delete")}
-            </Button>
-          )}
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -143,9 +142,6 @@ const styles = StyleSheet.create({
   footer: {
     // No gap: the always mounted error wrapper is empty without an error and would add one.
     padding: spacing("space-4"),
-  },
-  deleteButton: {
-    marginTop: spacing("space-3"),
   },
   buttonContent: {
     minHeight: sizes("touch-min"),
