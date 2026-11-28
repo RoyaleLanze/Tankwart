@@ -27,6 +27,8 @@ type Props = {
   computed: ComputedAmount | null;
   /** Warning for the odometer; does not block saving. */
   odometerWarning?: RefuelingWarningCode;
+  /** Hint above the three amount fields; differs between adding and editing. */
+  amountsHint: string;
 };
 
 /**
@@ -41,6 +43,7 @@ export function RefuelingForm({
   submitError,
   computed,
   odometerWarning,
+  amountsHint,
 }: Props) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
@@ -66,7 +69,12 @@ export function RefuelingForm({
             returnKeyType="next"
             onSubmitEditing={() => setFocus("volumeLiters")}
           />
-          <RefuelingAmountFields control={control} setFocus={setFocus} computed={computed} />
+          <RefuelingAmountFields
+            control={control}
+            setFocus={setFocus}
+            computed={computed}
+            hint={amountsHint}
+          />
           <FormTextField
             control={control}
             name="odometerKm"

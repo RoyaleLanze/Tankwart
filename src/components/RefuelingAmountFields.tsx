@@ -28,6 +28,8 @@ type FormProps = {
 type Props = FormProps & {
   /** The empty field the app is about to compute, see computedAmount(). */
   computed: ComputedAmount | null;
+  /** Hint above the fields, e.g. how the missing value is computed. */
+  hint: string;
 };
 
 type AmountFieldConfig = {
@@ -130,13 +132,12 @@ function AmountField({
 }
 
 /** Volume, price per liter and total: two of the three are enough (M3). */
-export function RefuelingAmountFields({ control, setFocus, computed }: Props) {
-  const { t } = useTranslation();
+export function RefuelingAmountFields({ control, setFocus, computed, hint }: Props) {
   const { colors } = useAppTheme();
   return (
     <View style={styles.fields}>
       <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>
-        {t("refuelingForm.amountsHint")}
+        {hint}
       </Text>
       {AMOUNT_FIELDS.map((config) => (
         <AmountField
