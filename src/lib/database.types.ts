@@ -97,6 +97,7 @@ export type Database = {
           odometer_km: number;
           previous_missed: boolean;
           price_per_liter_tenth_cents: number;
+          receipt_path: string | null;
           refueled_on: string;
           station_address: string | null;
           station_id: string | null;
@@ -114,6 +115,7 @@ export type Database = {
           odometer_km: number;
           previous_missed?: boolean;
           price_per_liter_tenth_cents: number;
+          receipt_path?: string | null;
           refueled_on: string;
           station_address?: string | null;
           station_id?: string | null;
@@ -130,6 +132,7 @@ export type Database = {
           odometer_km?: number;
           previous_missed?: boolean;
           price_per_liter_tenth_cents?: number;
+          receipt_path?: string | null;
           refueled_on?: string;
           station_address?: string | null;
           station_id?: string | null;
