@@ -61,6 +61,14 @@ describe("deleteErrorKind", () => {
     expect(deleteErrorKind(new PostgrestLikeError("fk violation"))).toBe("rejected");
   });
 
+  it("reports an Error carrying PGRST116 as rejected, since a missing row counts as deleted", () => {
+    expect(deleteErrorKind(Object.assign(new Error(), { code: "PGRST116" }))).toBe("rejected");
+  });
+
+  // Open product question: an HTTP status alone (no code) is not read, so a 401 counts as network.
+  it("reports a 401 without a code as network", () => {
+    expect(deleteErrorKind({ status: 401, message: "x" })).toBe("network");
+  });
 });
 
 describe("deleteErrorKey", () => {
@@ -75,5 +83,10 @@ describe("DELETE_ERROR_KEYS", () => {
     const text = i18n.t(key);
     expect(text).not.toBe(key);
     expect(text).toContain("konnte nicht gelöscht werden");
+  });
+
+  it("mentions the internet connection only for a network failure", () => {
+    expect(i18n.t(DELETE_ERROR_KEYS.network)).toContain("Internet");
+    expect(i18n.t(DELETE_ERROR_KEYS.rejected)).not.toContain("Internet");
   });
 });
