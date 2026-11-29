@@ -18,7 +18,12 @@ export function DraftRestoredSnackbar({ visible, onDiscard, onDismiss }: Props) 
       <Snackbar
         visible={visible}
         onDismiss={onDismiss}
-        action={{ label: t("refuelingForm.draftDiscard"), onPress: onDiscard }}
+        action={{
+          label: t("refuelingForm.draftDiscard"),
+          onPress: onDiscard,
+          style: styles.action,
+          contentStyle: styles.action,
+        }}
         wrapperStyle={styles.snackbar}
       >
         {t("refuelingForm.draftRestored")}
@@ -28,6 +33,8 @@ export function DraftRestoredSnackbar({ visible, onDiscard, onDismiss }: Props) 
 }
 
 const styles = StyleSheet.create({
+  // Paper's text button is 40 dp high; the touch target must be at least touch-min.
+  action: { minHeight: sizes("touch-min") },
   // Above the save button at the bottom of the form, so the message does not cover it.
   snackbar: { bottom: sizes("touch-min") + 2 * spacing("space-4") },
 });
