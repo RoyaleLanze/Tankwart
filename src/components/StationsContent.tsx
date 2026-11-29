@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 
+import { ApproximateLocationHint } from "@/components/ApproximateLocationHint";
 import { ErrorScreen } from "@/components/ErrorScreen";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { MessageScreen } from "@/components/MessageScreen";
@@ -37,7 +38,9 @@ export function StationsContent({ view, fuelType, radiusKm, approximate, ...acti
     case "error":
       return <ErrorScreen message={stationsErrorText(view.code)} onRetry={actions.onRetry} />;
     case "empty":
-      return <NoStations radiusKm={radiusKm} onRelocate={actions.onRelocate} />;
+      return (
+        <NoStations radiusKm={radiusKm} approximate={approximate} onRelocate={actions.onRelocate} />
+      );
     case "list":
       return (
         <StationsList
@@ -67,7 +70,9 @@ function Intro({ onLocate }: { onLocate: () => void }) {
   );
 }
 
-function NoStations({ radiusKm, onRelocate }: { radiusKm: number; onRelocate: () => void }) {
+type NoStationsProps = { radiusKm: number; approximate: boolean; onRelocate: () => void };
+
+function NoStations({ radiusKm, approximate, onRelocate }: NoStationsProps) {
   const { t } = useTranslation();
   return (
     <MessageScreen
@@ -75,7 +80,9 @@ function NoStations({ radiusKm, onRelocate }: { radiusKm: number; onRelocate: ()
       message={t("stations.empty", { radius: radiusKm })}
       actionLabel={t("stations.relocate")}
       onAction={onRelocate}
-    />
+    >
+      {approximate && <ApproximateLocationHint />}
+    </MessageScreen>
   );
 }
 
@@ -84,20 +91,22 @@ type LocationProblemProps = {
   actions: Pick<Props, "onLocate" | "onOpenSettings">;
 };
 
-/** "Don't ask again" cannot be retried in the app, only the system settings can allow the location. */
+/** "Don't ask again" cannot be asked in the app: settings come first, retrying after coming back. */
 function LocationProblem({ view, actions }: LocationProblemProps) {
   const { t } = useTranslation();
   const needsSettings = view.problem === "denied" && !view.canAskAgain;
   const messageKey = needsSettings
     ? "stations.location.deniedSettings"
     : (`stations.location.${view.problem}` as const);
+  const retry = { label: t("common.retry"), onPress: actions.onLocate };
 
   return (
     <MessageScreen
       icon="map-marker-off-outline"
       message={t(messageKey)}
-      actionLabel={needsSettings ? t("stations.openSettings") : t("common.retry")}
-      onAction={needsSettings ? actions.onOpenSettings : actions.onLocate}
+      actionLabel={needsSettings ? t("stations.openSettings") : retry.label}
+      onAction={needsSettings ? actions.onOpenSettings : retry.onPress}
+      secondaryAction={needsSettings ? retry : undefined}
     />
   );
 }
