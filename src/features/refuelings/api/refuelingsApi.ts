@@ -25,6 +25,7 @@ function toRefueling(row: Tables<"refuelings">): Refueling {
     previousMissed: row.previous_missed,
     note: row.note,
     createdAt: row.created_at,
+    receiptPath: row.receipt_path,
   };
 }
 

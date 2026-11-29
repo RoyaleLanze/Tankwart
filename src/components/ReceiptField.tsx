@@ -1,0 +1,118 @@
+import { useTranslation } from "react-i18next";
+import { StyleSheet, View } from "react-native";
+import { Button, Text } from "react-native-paper";
+
+import type { ReceiptFieldModel } from "@/features/refuelings/types";
+import { sizes, spacing, useAppTheme } from "@/lib/theme";
+
+import { ReceiptPreview } from "./ReceiptPreview";
+
+type Props = ReceiptFieldModel & {
+  disabled: boolean;
+};
+
+/**
+ * Receipt photo of the refueling form (M3): take, replace or remove. The photo is only
+ * uploaded on save; problems with the camera or the photo are shown here, never swallowed. A
+ * failed upload is shown by the form above its save button, saving again repeats it.
+ */
+export function ReceiptField({
+  hasPhoto,
+  uri,
+  isLoading,
+  loadFailed,
+  cameraProblem,
+  hasPendingChange,
+  onTake,
+  onRemove,
+  onOpenSettings,
+  disabled,
+}: Props) {
+  const { t } = useTranslation();
+  const { colors } = useAppTheme();
+  const hint = (text: string) => (
+    <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
+      {text}
+    </Text>
+  );
+
+  return (
+    <View style={styles.field}>
+      <Text variant="titleSmall" accessibilityRole="header">
+        {t("receipt.title")}
+      </Text>
+      {hasPhoto && (
+        <ReceiptPreview
+          key={uri ?? "none"}
+          uri={uri}
+          isLoading={isLoading}
+          loadFailed={loadFailed}
+        />
+      )}
+      <View style={styles.actions}>
+        {hasPhoto ? (
+          <>
+            <Button
+              icon="camera-retake-outline"
+              onPress={onTake}
+              disabled={disabled}
+              accessibilityLabel={t("receipt.replaceLabel")}
+              contentStyle={styles.button}
+            >
+              {t("receipt.replace")}
+            </Button>
+            <Button
+              icon="delete-outline"
+              onPress={onRemove}
+              disabled={disabled}
+              accessibilityLabel={t("receipt.removeLabel")}
+              contentStyle={styles.button}
+            >
+              {t("receipt.remove")}
+            </Button>
+          </>
+        ) : (
+          <Button
+            mode="outlined"
+            icon="camera-outline"
+            onPress={onTake}
+            disabled={disabled}
+            contentStyle={styles.button}
+          >
+            {t("receipt.take")}
+          </Button>
+        )}
+      </View>
+      {/* Always mounted: a live region only announces changes below a node that exists. */}
+      <View accessibilityLiveRegion="polite" style={styles.hints}>
+        {cameraProblem === "denied" && (
+          <>
+            {hint(t("receipt.cameraDenied"))}
+            <Button icon="cog-outline" onPress={onOpenSettings} contentStyle={styles.button}>
+              {t("receipt.openSettings")}
+            </Button>
+          </>
+        )}
+        {cameraProblem === "unavailable" && hint(t("receipt.cameraMissing"))}
+        {hasPendingChange && hint(t("receipt.pendingHint"))}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  field: {
+    gap: spacing("space-2"),
+  },
+  actions: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: spacing("space-2"),
+  },
+  hints: {
+    gap: spacing("space-2"),
+  },
+  button: {
+    minHeight: sizes("touch-min"),
+  },
+});

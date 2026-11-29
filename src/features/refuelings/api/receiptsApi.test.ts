@@ -1,6 +1,13 @@
 import { ReceiptError } from "../logic/receiptError";
 import { getReceiptUrl, removeReceipt, removeReceiptObjects, uploadReceipt } from "./receiptsApi";
 
+// The native module is not available in Jest; the stand-in returns the URI of the clean copy.
+const CLEAN = "file:///clean.jpg";
+const mockReencode = jest.fn();
+jest.mock("./receiptImage", () => ({
+  reencodeReceiptImage: (...args: unknown[]) => mockReencode(...args),
+}));
+
 type Result = { data: unknown; error: unknown };
 
 // Records every call of the Supabase stand-in in order, so the tests can check the sequence.
@@ -71,6 +78,7 @@ beforeEach(() => {
   mockRowResult = { data: { id: "r1" }, error: null };
   mockUpload.mockResolvedValue({ data: {}, error: null });
   mockRemove.mockResolvedValue({ data: [], error: null });
+  mockReencode.mockResolvedValue(CLEAN);
   global.fetch = jest.fn().mockResolvedValue({ arrayBuffer: () => Promise.resolve(bytes) });
 });
 
@@ -78,7 +86,10 @@ describe("uploadReceipt", () => {
   it("uploads image/jpeg with upsert to <uid>/<id>.jpg, then stores the path on the row", async () => {
     const path = await uploadReceipt("r1", PHOTO);
     expect(path).toBe("u1/r1.jpg");
-    expect(global.fetch).toHaveBeenCalledWith(PHOTO);
+    expect(mockReencode).toHaveBeenCalledWith(PHOTO);
+    // Only the re-encoded copy is read and uploaded, never the original.
+    expect(global.fetch).toHaveBeenCalledWith(CLEAN);
+    expect(global.fetch).not.toHaveBeenCalledWith(PHOTO);
     expect(mockUpload).toHaveBeenCalledWith("u1/r1.jpg", bytes, {
       contentType: "image/jpeg",
       upsert: true,
@@ -100,10 +111,17 @@ describe("uploadReceipt", () => {
     expect(await codeOf(uploadReceipt("r1", PHOTO))).toBe("network");
   });
 
+  it("fails with rejected when the photo cannot be re-encoded, and uploads nothing", async () => {
+    mockReencode.mockRejectedValue(new Error("decode failed"));
+    expect(await codeOf(uploadReceipt("r1", PHOTO))).toBe("rejected");
+    expectNothingSent();
+  });
+
   it("reads only file:// URIs and never fetches anything else", async () => {
     for (const uri of ["https://example.com/a.jpg", "content://media/1", "//host/a.jpg", ""]) {
       expect(await codeOf(uploadReceipt("r1", uri))).toBe("rejected");
     }
+    expect(mockReencode).not.toHaveBeenCalled();
     expectNothingSent();
   });
 

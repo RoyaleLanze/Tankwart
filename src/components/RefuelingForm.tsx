@@ -8,11 +8,12 @@ import type { ComputedAmount } from "@/features/refuelings/logic/computeMissing"
 import type { RefuelingFormValues } from "@/features/refuelings/logic/formValues";
 import type { RefuelingWarningCode } from "@/features/refuelings/logic/rules";
 import { refuelingErrorText, refuelingWarningText } from "@/features/refuelings/messages";
-import type { RefuelingInput } from "@/features/refuelings/types";
+import type { ReceiptFieldModel, RefuelingInput } from "@/features/refuelings/types";
 import { UNIT_KM } from "@/lib/format";
 import { sizes, spacing, useAppTheme } from "@/lib/theme";
 
 import { FormTextField } from "./FormTextField";
+import { ReceiptField } from "./ReceiptField";
 import { RefuelingAmountFields } from "./RefuelingAmountFields";
 import { RefuelingDetailFields } from "./RefuelingDetailFields";
 
@@ -29,6 +30,8 @@ type Props = {
   odometerWarning?: RefuelingWarningCode;
   /** Hint above the three amount fields; differs between adding and editing. */
   amountsHint: string;
+  /** The receipt photo field (M3). */
+  receipt: ReceiptFieldModel;
   /** Shows a delete button at the end of the fields (editing only); opens the confirmation. */
   onDelete?: () => void;
   /** A deletion runs: both buttons are disabled, so nothing is saved meanwhile. */
@@ -48,6 +51,7 @@ export function RefuelingForm({
   computed,
   odometerWarning,
   amountsHint,
+  receipt,
   onDelete,
   isDeleting = false,
 }: Props) {
@@ -98,6 +102,7 @@ export function RefuelingForm({
             onSubmitEditing={() => setFocus("stationName")}
           />
           <RefuelingDetailFields control={control} setFocus={setFocus} />
+          <ReceiptField {...receipt} disabled={isBusy} />
           {onDelete && (
             <Button
               mode="contained"

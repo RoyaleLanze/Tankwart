@@ -16,6 +16,11 @@ export type SaveOutcome =
   | { status: "differs"; message: string }
   | { status: "failed"; message: string };
 
+/** True if the row exists in the database. "differs" counts: the row is there, only older. */
+export function isRowStored(outcome: SaveOutcome): boolean {
+  return outcome.status === "saved" || outcome.status === "differs";
+}
+
 /**
  * The outcome for an error thrown while saving: a field error where the database checks a rule
  * the form also checks, otherwise a text for the kind of failure. The wording is passed in, so

@@ -1,5 +1,20 @@
 import type { SaveFieldError } from "./saveError";
-import { failedOutcome, formStateOf, type SaveOutcome } from "./saveOutcome";
+import { failedOutcome, formStateOf, isRowStored, type SaveOutcome } from "./saveOutcome";
+
+describe("isRowStored", () => {
+  it.each([
+    ["saved", { status: "saved" }, true],
+    ["differs", { status: "differs", message: "x" }, true],
+    [
+      "fieldError",
+      { status: "fieldError", error: { field: "odometerKm", code: "odometerNotAbovePrevious" } },
+      false,
+    ],
+    ["failed", { status: "failed", message: "x" }, false],
+  ] satisfies [string, SaveOutcome, boolean][])("%s -> %s", (_name, outcome, expected) => {
+    expect(isRowStored(outcome)).toBe(expected);
+  });
+});
 
 describe("formStateOf", () => {
   it("leaves with no error after a save", () => {

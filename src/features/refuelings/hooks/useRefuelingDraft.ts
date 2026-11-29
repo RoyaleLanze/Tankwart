@@ -16,6 +16,7 @@ export function useRefuelingDraft(userId: string, vehicleId: string) {
   const [restored] = useState(() => loadDraft(userId, vehicleId)?.values ?? null);
   const pending = useRef<RefuelingFormValues | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const isFinished = useRef(false);
 
   const flush = useCallback(() => {
     clearTimeout(timer.current);
@@ -31,6 +32,7 @@ export function useRefuelingDraft(userId: string, vehicleId: string) {
 
   const save = useCallback(
     (values: RefuelingFormValues) => {
+      if (isFinished.current) return;
       pending.current = values;
       clearTimeout(timer.current);
       timer.current = setTimeout(flush, DRAFT_SAVE_DELAY_MS);
@@ -44,6 +46,12 @@ export function useRefuelingDraft(userId: string, vehicleId: string) {
     clearDraft(userId, vehicleId);
   }, [userId, vehicleId]);
 
+  // The refueling is stored: the draft is deleted and no further `save` writes it again.
+  const finish = useCallback(() => {
+    isFinished.current = true;
+    clear();
+  }, [clear]);
+
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (state) => {
       if (state !== "active") flush();
@@ -54,5 +62,5 @@ export function useRefuelingDraft(userId: string, vehicleId: string) {
     };
   }, [flush]);
 
-  return { restored, save, clear };
+  return { restored, save, clear, finish };
 }

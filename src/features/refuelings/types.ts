@@ -19,4 +19,24 @@ export type Refueling = RefuelingInput & {
   id: string;
   vehicleId: string;
   createdAt: string;
+  /** Object name of the receipt photo in the bucket (`<uid>/<id>.jpg`), null without a photo. */
+  receiptPath: string | null;
+};
+
+/** Why the camera could not be used; `denied` is fixed in the system settings, not in the app. */
+export type CameraProblem = "denied" | "unavailable";
+
+/** What the receipt photo field of the form shows and can do (M3), see useReceiptPhoto. */
+export type ReceiptFieldModel = {
+  hasPhoto: boolean;
+  /** The image to show: the taken photo or the signed link; null while it loads or failed. */
+  uri: string | null;
+  isLoading: boolean;
+  loadFailed: boolean;
+  cameraProblem: CameraProblem | null;
+  /** A stored photo is about to be replaced or removed; only saving makes it final. */
+  hasPendingChange: boolean;
+  onTake: () => void;
+  onRemove: () => void;
+  onOpenSettings: () => void;
 };

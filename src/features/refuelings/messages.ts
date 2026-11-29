@@ -4,6 +4,7 @@ import { formatEuro, formatKm } from "@/lib/format";
 import { i18n, translate, type TextKey } from "@/lib/i18n";
 import { TENTH_CENTS_PER_CENT } from "@/lib/units";
 
+import type { ReceiptErrorCode } from "./logic/receiptError";
 import type { SaveErrorKind } from "./logic/saveError";
 import {
   DISTANCE_WARNING_KM,
@@ -77,4 +78,20 @@ export function saveErrorText(kind: SaveErrorKind): string {
 
 export function refuelingWarningText(code: RefuelingWarningCode): string {
   return translate(WARNING_KEYS[code], { distance: formatKm(DISTANCE_WARNING_KM) });
+}
+
+/** Text for a receipt photo that could not be uploaded or removed after the refueling was saved. */
+export function receiptErrorText(action: "upload" | "remove", code: ReceiptErrorCode): string {
+  const kind = code === "network" || code === "receiptTooLarge" ? code : "rejected";
+  if (action === "remove") {
+    return i18n.t(
+      kind === "network" ? "receipt.removeFailedNetwork" : "receipt.removeFailedRejected",
+    );
+  }
+  const keys = {
+    network: "receipt.uploadFailedNetwork",
+    receiptTooLarge: "receipt.uploadFailedTooLarge",
+    rejected: "receipt.uploadFailedRejected",
+  } as const;
+  return i18n.t(keys[kind]);
 }
