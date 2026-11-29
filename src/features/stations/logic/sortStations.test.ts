@@ -1,5 +1,5 @@
 import type { StationPriceInput } from "./cheapestStation";
-import { DEFAULT_RADIUS_KM, RADIUS_OPTIONS_KM, sortStations } from "./sortStations";
+import { DEFAULT_RADIUS_KM, RADIUS_OPTIONS_KM, nextRadius, sortStations } from "./sortStations";
 
 function station(
   id: string,
@@ -22,6 +22,20 @@ describe("radius options", () => {
   it("offers 2, 5, 10 and 25 km with 5 km as default (M9)", () => {
     expect(RADIUS_OPTIONS_KM).toEqual([2, 5, 10, 25]);
     expect(DEFAULT_RADIUS_KM).toBe(5);
+  });
+});
+
+describe("nextRadius", () => {
+  it.each([
+    [2, 5],
+    [5, 10],
+    [10, 25],
+  ] as const)("is %i km -> %i km", (current, expected) => {
+    expect(nextRadius(current)).toBe(expected);
+  });
+
+  it("is null at the biggest radius", () => {
+    expect(nextRadius(25)).toBeNull();
   });
 });
 

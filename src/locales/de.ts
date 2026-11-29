@@ -70,7 +70,22 @@ export const de = {
     locating: "Standort wird bestimmt …",
     loading: "Preise werden geladen …",
     empty: "Im Umkreis von {{radius}} km gibt es keine Tankstellen.",
-    summary: "{{fuel}} · {{radius}} km Umkreis · günstigste geöffnete zuerst",
+    widenRadius: "Umkreis vergrößern",
+    summary: "{{fuel}} · {{radius}} km Umkreis · {{order}}",
+    orderSummary: {
+      price: "günstigste geöffnete zuerst",
+      distance: "nächste zuerst",
+    },
+    filters: {
+      fuel: "Kraftstoff",
+      radius: "Umkreis",
+      sort: "Sortierung",
+      radiusOption: "{{radius}} km",
+      sortOption: {
+        price: "Nach Preis",
+        distance: "Nach Entfernung",
+      },
+    },
     location: {
       denied: "Ohne deinen Standort können wir keine Tankstellen in deiner Nähe suchen.",
       deniedSettings:
