@@ -1,0 +1,119 @@
+import { useTranslation } from "react-i18next";
+import { StyleSheet, View } from "react-native";
+import { Icon, Text, TouchableRipple } from "react-native-paper";
+
+import { StatusBadge } from "@/components/StatusBadge";
+import type { RefuelingConsumption } from "@/features/refuelings/logic/consumption";
+import type { Refueling } from "@/features/refuelings/types";
+import {
+  formatConsumption,
+  formatDayShort,
+  formatEuro,
+  formatLiters,
+  formatPricePerLiter,
+  formatPricePerLiterText,
+  joinDetails,
+} from "@/lib/format";
+import { ICON_SIZE, radius, spacing, useAppTheme } from "@/lib/theme";
+
+/** Design-system.md → EntryListItem: at least 72 dp high. */
+const ROW_MIN_HEIGHT = 72;
+const AVATAR_SIZE = 40;
+
+type Props = {
+  refueling: Refueling;
+  /** Result of the full-tank method for this refueling; undefined or "start" shows no badge. */
+  consumption: RefuelingConsumption | undefined;
+  onPress: () => void;
+};
+
+/** One refueling in the history (mockup 7.5): station, date · liters · price, total and consumption. */
+export function RefuelingListItem({ refueling, consumption, onPress }: Props) {
+  const { t } = useTranslation();
+  const { colors } = useAppTheme();
+  const date = formatDayShort(refueling.refueledOn);
+  const liters = formatLiters(refueling.volumeMl);
+  const total = formatEuro(refueling.totalCents);
+  const badge = consumptionBadge(consumption, t);
+
+  // One label for the row, so TalkBack does not read its parts one by one.
+  const label = joinDetails([
+    t("history.itemLabel", {
+      station: refueling.stationName,
+      date,
+      liters,
+      price: formatPricePerLiter(refueling.pricePerLiterTenthCents).accessibilityLabel,
+      total,
+    }),
+    badge?.label,
+  ]);
+
+  return (
+    <TouchableRipple onPress={onPress} accessibilityRole="button" accessibilityLabel={label}>
+      <View style={styles.row}>
+        <View style={[styles.avatar, { backgroundColor: colors.surfaceVariant }]}>
+          <Icon source="gas-station-outline" size={ICON_SIZE} color={colors.onSurface} />
+        </View>
+        <View style={styles.texts}>
+          <Text variant="titleMedium" numberOfLines={2}>
+            {refueling.stationName}
+          </Text>
+          <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
+            {joinDetails([
+              date,
+              liters,
+              formatPricePerLiterText(refueling.pricePerLiterTenthCents),
+            ])}
+          </Text>
+        </View>
+        <View style={styles.amounts}>
+          <Text variant="titleMedium">{total}</Text>
+          {badge && <StatusBadge {...badge} />}
+        </View>
+      </View>
+    </TouchableRipple>
+  );
+}
+
+type Badge = { icon: string; label: string; tone: "warning" | "neutral" };
+
+/** The consumption badge of a row, or null where there is nothing to say (first full refueling). */
+function consumptionBadge(
+  consumption: RefuelingConsumption | undefined,
+  t: ReturnType<typeof useTranslation>["t"],
+): Badge | null {
+  switch (consumption?.kind) {
+    case "interval":
+      return {
+        icon: "speedometer",
+        label: formatConsumption(consumption.mlPer100Km),
+        tone: "neutral",
+      };
+    case "partial":
+      return { icon: "circle-half-full", label: `½ ${t("history.partial")}`, tone: "warning" };
+    case "notCounted":
+      return { icon: "minus-circle-outline", label: t("history.notCounted"), tone: "neutral" };
+    default:
+      return null;
+  }
+}
+
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing("space-3"),
+    minHeight: ROW_MIN_HEIGHT,
+    paddingHorizontal: spacing("space-4"),
+    paddingVertical: spacing("space-3"),
+  },
+  avatar: {
+    width: AVATAR_SIZE,
+    height: AVATAR_SIZE,
+    borderRadius: radius("radius-full"),
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  texts: { flex: 1, gap: spacing("space-1") },
+  amounts: { alignItems: "flex-end", gap: spacing("space-1") },
+});

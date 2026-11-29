@@ -134,6 +134,18 @@ export const de = {
     toHome: "Zur Startseite",
     fabLabel: "Betankung erfassen",
   },
+  history: {
+    loading: "Verlauf wird geladen …",
+    empty:
+      "Du hast noch keine Betankung erfasst. Lege die erste an, dann erscheint hier dein Verlauf.",
+    // "November 2026 · 3 Betankungen · 112,5 L · 182,40 €"
+    monthSummary_one: "{{month}} · {{count}} Betankung · {{liters}} · {{total}}",
+    monthSummary_other: "{{month}} · {{count}} Betankungen · {{liters}} · {{total}}",
+    partial: "Teilbetankung",
+    notCounted: "nicht gewertet",
+    // Spoken label of a row: "Shell, 18. Nov., 42,5 L, 1 Euro 74,9 Cent pro Liter, 74,10 €"
+    itemLabel: "{{station}}, {{date}}, {{liters}}, {{price}}, {{total}}",
+  },
   stationCard: {
     open: "Geöffnet",
     closed: "Geschlossen",
