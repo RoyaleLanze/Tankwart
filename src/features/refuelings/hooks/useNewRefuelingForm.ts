@@ -1,22 +1,58 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { newId } from "@/lib/id";
 import { todayIsoDate } from "@/lib/today";
 import type { Vehicle } from "@/features/vehicles/types";
 
 import { defaultFormValues } from "../logic/formSchema";
-import type { Refueling } from "../types";
+import type { SaveOutcome } from "../logic/saveOutcome";
+import type { Refueling, RefuelingInput } from "../types";
+import { useRefuelingDraft } from "./useRefuelingDraft";
 import { useRefuelingForm } from "./useRefuelingForm";
 import { useSaveRefueling } from "./useSaveRefueling";
 
-/** The form for a new refueling: today's date, empty amounts, saved under a fresh id. */
-export function useNewRefuelingForm(vehicle: Vehicle, refuelings: readonly Refueling[]) {
+/**
+ * The form for a new refueling: today's date and empty amounts, or the saved draft. Saved under
+ * a fresh id. The draft is written while the user types and deleted once the row is stored.
+ */
+export function useNewRefuelingForm(
+  userId: string,
+  vehicle: Vehicle,
+  refuelings: readonly Refueling[],
+) {
   // One id per form: a retry after a failed attempt sends the same one (ADR 0017).
   const [id] = useState(newId);
-  const save = useSaveRefueling(vehicle.id, id);
-  return useRefuelingForm(vehicle, refuelings, {
+  const draft = useRefuelingDraft(userId, vehicle.id);
+  const [showRestored, setShowRestored] = useState(draft.restored !== null);
+  const saveRefueling = useSaveRefueling(vehicle.id, id);
+
+  // The draft goes once the row exists in the database. "differs" counts too: the row is there.
+  // With offline saving (#107) this moves to where the mutation is handed over, not finished.
+  async function save(input: RefuelingInput): Promise<SaveOutcome> {
+    const outcome = await saveRefueling(input);
+    if (outcome.status === "saved" || outcome.status === "differs") draft.clear();
+    return outcome;
+  }
+
+  const form = useRefuelingForm(vehicle, refuelings, {
     id,
-    defaultValues: defaultFormValues(todayIsoDate()),
+    defaultValues: draft.restored ?? defaultFormValues(todayIsoDate()),
     save,
   });
+
+  // A subscription instead of useWatch: typing must not re-render the whole form for the draft.
+  const { watch, getValues, reset } = form;
+  const { save: saveDraft } = draft;
+  useEffect(() => {
+    const subscription = watch(() => saveDraft(getValues()));
+    return () => subscription.unsubscribe();
+  }, [watch, getValues, saveDraft]);
+
+  function discardDraft() {
+    reset(defaultFormValues(todayIsoDate()));
+    draft.clear();
+    setShowRestored(false);
+  }
+
+  return { ...form, showRestored, dismissRestored: () => setShowRestored(false), discardDraft };
 }
