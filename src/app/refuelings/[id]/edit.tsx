@@ -1,5 +1,4 @@
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
@@ -8,15 +7,16 @@ import { ErrorScreen } from "@/components/ErrorScreen";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { MessageScreen } from "@/components/MessageScreen";
 import { RefuelingForm } from "@/components/RefuelingForm";
-import { useDeleteRefueling } from "@/features/refuelings/hooks/useDeleteRefueling";
 import { useEditRefuelingForm } from "@/features/refuelings/hooks/useEditRefuelingForm";
-import { useLeaveScreen } from "@/features/refuelings/hooks/useLeaveScreen";
+import { useRefuelingDeletion } from "@/features/refuelings/hooks/useRefuelingDeletion";
 import { useRefuelings } from "@/features/refuelings/hooks/useRefuelings";
 import { useSaveAndLeave } from "@/features/refuelings/hooks/useSaveAndLeave";
 import { LOAD_ERROR_TEXT } from "@/features/refuelings/messages";
 import type { Refueling } from "@/features/refuelings/types";
 import { useActiveVehicle } from "@/features/vehicles/hooks/useActiveVehicle";
 import type { Vehicle } from "@/features/vehicles/types";
+
+const HISTORY_ROUTE = "/history";
 
 /** Editing a refueling of the active vehicle (M3). */
 export default function EditRefuelingScreen() {
@@ -51,9 +51,8 @@ function EditRefueling({ vehicle, id }: { vehicle: Vehicle; id: string }) {
   const { t } = useTranslation();
   const router = useRouter();
   const refuelings = useRefuelings(vehicle.id);
-  const deletion = useDeleteRefueling(vehicle.id);
-  const leave = useLeaveScreen(deletion.isDeleting);
-  const [isConfirming, setIsConfirming] = useState(false);
+  // After deleting, back to the history: one step back would land on the detail of the deleted entry.
+  const deletion = useRefuelingDeletion(vehicle.id, HISTORY_ROUTE);
 
   const list = refuelings.data;
   // Not isPending: with a vehicle the query runs, so no data and no error means loading.
@@ -83,35 +82,22 @@ function EditRefueling({ vehicle, id }: { vehicle: Vehicle; id: string }) {
     );
   }
 
-  function closeDialog() {
-    setIsConfirming(false);
-    deletion.reset(); // An old error must not show up in the next dialog.
-  }
-
   return (
     <>
       {/* TalkBack would otherwise read the form behind the open dialog. */}
       <View
         style={styles.form}
-        importantForAccessibility={isConfirming ? "no-hide-descendants" : "auto"}
+        importantForAccessibility={deletion.isConfirming ? "no-hide-descendants" : "auto"}
       >
         <EditRefuelingForm
           vehicle={vehicle}
           refuelings={list}
           refueling={refueling}
-          onDelete={() => setIsConfirming(true)}
+          onDelete={deletion.open}
           isDeleting={deletion.isDeleting}
         />
       </View>
-      <ConfirmDeleteDialog
-        visible={isConfirming}
-        title={t("refuelingForm.deleteTitle")}
-        message={t("refuelingForm.deleteMessage")}
-        error={deletion.errorText ?? undefined}
-        isDeleting={deletion.isDeleting}
-        onConfirm={() => deletion.remove(refueling.id, { onSuccess: leave })}
-        onDismiss={closeDialog}
-      />
+      <ConfirmDeleteDialog {...deletion.dialogProps(refueling.id)} />
     </>
   );
 }
