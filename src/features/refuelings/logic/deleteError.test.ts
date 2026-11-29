@@ -1,5 +1,6 @@
 import { i18n } from "@/lib/i18n";
 
+import { ReceiptError } from "./receiptError";
 import { DELETE_ERROR_KEYS, deleteErrorKey, deleteErrorKind } from "./deleteError";
 
 describe("deleteErrorKind", () => {
@@ -37,6 +38,20 @@ describe("deleteErrorKind", () => {
     ["a plain Error", new Error("x")],
   ])("is network for %s", (_name, error) => {
     expect(deleteErrorKind(error)).toBe("network");
+  });
+
+  it("keeps a ReceiptError from a failed offline session read as network", () => {
+    expect(deleteErrorKind(new ReceiptError("network"))).toBe("network");
+  });
+
+  it("keeps a ReceiptError without a session as rejected", () => {
+    expect(deleteErrorKind(new ReceiptError("rejected"))).toBe("rejected");
+  });
+
+  // The server answered with its own string code: a Storage answer, not a lost request.
+  it("treats a raw Storage error with a string code (AccessDenied) as rejected", () => {
+    const storageError = { code: "AccessDenied", status: 403, message: "denied" };
+    expect(deleteErrorKind(storageError)).toBe("rejected");
   });
 
   it("reads the code of an error class instance, as the Supabase client throws it", () => {
