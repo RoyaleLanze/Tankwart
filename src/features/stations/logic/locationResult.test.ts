@@ -48,6 +48,21 @@ describe("toLocationResult", () => {
     expect(toLocationResult(permission(), null)).toEqual({ kind: "unavailable" });
   });
 
+  it("treats the accuracy 'none' of a granted permission as precise", () => {
+    expect(toLocationResult(permission({ androidAccuracy: "none" }), FIX)).toMatchObject({
+      kind: "located",
+      approximate: false,
+    });
+  });
+
+  it.each([
+    ["denied", permission({ granted: false }), null],
+    ["denied despite a fix", permission({ granted: false }), FIX],
+    ["unavailable", permission(), null],
+  ])("has no position in the %s result", (_name, perm, fix) => {
+    expect(toLocationResult(perm, fix)).not.toHaveProperty("position");
+  });
+
   it("keeps a position at 0/0 (falsy coordinates are valid)", () => {
     expect(toLocationResult(permission(), { latitude: 0, longitude: 0 })).toMatchObject({
       kind: "located",

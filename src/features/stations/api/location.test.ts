@@ -4,7 +4,13 @@ import {
   requestForegroundPermissionsAsync,
 } from "expo-location";
 
-import { LAST_KNOWN_REQUIRED_ACCURACY_M, locateDevice } from "./location";
+import {
+  CURRENT_POSITION_ACCURACY,
+  CURRENT_POSITION_TIMEOUT_MS,
+  LAST_KNOWN_MAX_AGE_MS,
+  LAST_KNOWN_REQUIRED_ACCURACY_M,
+  locateDevice,
+} from "./location";
 
 // Factory mock: the real module needs the native location module.
 jest.mock("expo-location", () => ({
@@ -22,6 +28,15 @@ type Permission = Awaited<ReturnType<typeof requestForegroundPermissionsAsync>>;
 
 const FIX = { coords: { latitude: 49.0069, longitude: 8.4037 } } as Position;
 const POSITION = { lat: 49.0069, lng: 8.4037 };
+
+function deny(canAskAgain: boolean) {
+  requestPermission.mockResolvedValue({ granted: false, canAskAgain } as Permission);
+}
+
+/** A fresh position that arrives after `ms` (fake timers). */
+function fixAfter(ms: number) {
+  current.mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve(FIX), ms)));
+}
 
 function grant(accuracy: "fine" | "coarse" = "fine") {
   requestPermission.mockResolvedValue({
@@ -82,5 +97,75 @@ describe("locateDevice", () => {
     current.mockRejectedValue(new Error("services off"));
 
     await expect(locateDevice()).resolves.toEqual({ kind: "unavailable" });
+  });
+
+  it.each([true, false])(
+    "reports denied (canAskAgain %s) without reading a position",
+    async (canAskAgain) => {
+      deny(canAskAgain);
+
+      await expect(locateDevice()).resolves.toEqual({ kind: "denied", canAskAgain });
+      expect(lastKnown).not.toHaveBeenCalled();
+      expect(current).not.toHaveBeenCalled();
+    },
+  );
+
+  it("accepts a cached position of at most the maximum age", async () => {
+    grant();
+    lastKnown.mockResolvedValue(FIX);
+
+    await locateDevice();
+
+    expect(lastKnown).toHaveBeenCalledWith(
+      expect.objectContaining({ maxAge: LAST_KNOWN_MAX_AGE_MS }),
+    );
+  });
+
+  it("takes a fresh position with the configured accuracy when the cache is empty", async () => {
+    grant();
+    lastKnown.mockResolvedValue(null);
+    current.mockResolvedValue(FIX);
+
+    await expect(locateDevice()).resolves.toEqual({
+      kind: "located",
+      position: POSITION,
+      approximate: false,
+    });
+    expect(current).toHaveBeenCalledWith({ accuracy: CURRENT_POSITION_ACCURACY });
+  });
+
+  it("flags the position as approximate for the coarse permission", async () => {
+    grant("coarse");
+    lastKnown.mockResolvedValue(null);
+    current.mockResolvedValue(FIX);
+
+    await expect(locateDevice()).resolves.toMatchObject({ kind: "located", approximate: true });
+  });
+
+  describe("timeout of the fresh position", () => {
+    beforeEach(() => {
+      jest.useFakeTimers();
+      grant();
+      lastKnown.mockResolvedValue(null);
+    });
+    afterEach(() => jest.useRealTimers());
+
+    it("reports unavailable when no fix arrives within the timeout", async () => {
+      current.mockReturnValue(new Promise(() => {}));
+
+      const result = locateDevice();
+      await jest.advanceTimersByTimeAsync(CURRENT_POSITION_TIMEOUT_MS);
+
+      await expect(result).resolves.toEqual({ kind: "unavailable" });
+    });
+
+    it("still uses a fix that arrives 1 ms before the timeout", async () => {
+      fixAfter(CURRENT_POSITION_TIMEOUT_MS - 1);
+
+      const result = locateDevice();
+      await jest.advanceTimersByTimeAsync(CURRENT_POSITION_TIMEOUT_MS);
+
+      await expect(result).resolves.toMatchObject({ kind: "located", position: POSITION });
+    });
   });
 });
