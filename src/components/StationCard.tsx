@@ -44,10 +44,8 @@ export function StationCard({ station, fuelType, onPress }: Props) {
     <Card.Content style={styles.content}>
       <View style={styles.row}>
         <View style={styles.texts}>
-          <Text variant="titleMedium" numberOfLines={2}>
-            {station.name}
-          </Text>
-          <Text variant="bodyMedium" numberOfLines={2} style={{ color: colors.onSurfaceVariant }}>
+          <Text variant="titleMedium">{station.name}</Text>
+          <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
             {details}
           </Text>
         </View>
