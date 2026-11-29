@@ -1,11 +1,11 @@
 import { useTranslation } from "react-i18next";
 
 import { ErrorScreen } from "@/components/ErrorScreen";
+import { FilteredStationsList } from "@/components/FilteredStationsList";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { MessageScreen } from "@/components/MessageScreen";
 import { NoStations } from "@/components/NoStations";
-import { StationsFilters } from "@/components/StationsFilters";
-import { StationsList } from "@/components/StationsList";
+import { RadiusChipsFrame } from "@/components/RadiusChipsFrame";
 import type { RadiusKm, StationSortOrder } from "@/features/stations/logic/sortStations";
 import type { StationsView } from "@/features/stations/logic/stationsView";
 import { stationsErrorText } from "@/features/stations/messages";
@@ -38,9 +38,8 @@ export function StationsContent({ view, selection, approximate, ...actions }: Pr
     case "locationProblem":
       return <LocationProblem view={view} actions={actions} />;
     case "loading":
-      return <LoadingScreen label={t("stations.loading")} />;
     case "error":
-      return <ErrorScreen message={stationsErrorText(view.code)} onRetry={actions.onRetry} />;
+      return <PricesPending view={view} radiusKm={selection.radiusKm} actions={actions} />;
     case "empty":
       return (
         <NoStations
@@ -52,19 +51,13 @@ export function StationsContent({ view, selection, approximate, ...actions }: Pr
       );
     case "list":
       return (
-        <StationsList
-          stations={view.list.stations}
-          fetchedAt={view.list.fetchedAt}
+        <FilteredStationsList
+          list={view.list}
           selection={selection}
           approximate={approximate}
-          filters={
-            <StationsFilters
-              selection={selection}
-              onFuelChange={actions.onFuelChange}
-              onRadiusChange={actions.onRadiusChange}
-              onSortChange={actions.onSortChange}
-            />
-          }
+          onFuelChange={actions.onFuelChange}
+          onRadiusChange={actions.onRadiusChange}
+          onSortChange={actions.onSortChange}
         />
       );
     default: {
@@ -72,6 +65,26 @@ export function StationsContent({ view, selection, approximate, ...actions }: Pr
       return exhaustive;
     }
   }
+}
+
+type PricesPendingProps = {
+  view: Extract<StationsView, { kind: "loading" | "error" }>;
+  radiusKm: RadiusKm;
+  actions: Pick<Props, "onRadiusChange" | "onRetry">;
+};
+
+/** No list yet: the radius chips stay, so a slow or failed search never locks the radius in. */
+function PricesPending({ view, radiusKm, actions }: PricesPendingProps) {
+  const { t } = useTranslation();
+  return (
+    <RadiusChipsFrame radiusKm={radiusKm} onRadiusChange={actions.onRadiusChange}>
+      {view.kind === "loading" ? (
+        <LoadingScreen label={t("stations.loading")} />
+      ) : (
+        <ErrorScreen message={stationsErrorText(view.code)} onRetry={actions.onRetry} />
+      )}
+    </RadiusChipsFrame>
+  );
 }
 
 function Intro({ onLocate }: { onLocate: () => void }) {

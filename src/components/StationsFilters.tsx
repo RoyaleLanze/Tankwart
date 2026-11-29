@@ -2,13 +2,17 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
 import { ChoiceChips } from "@/components/ChoiceChips";
-import { RADIUS_OPTIONS_KM, type RadiusKm } from "@/features/stations/logic/sortStations";
+import {
+  RADIUS_OPTIONS_KM,
+  type RadiusKm,
+  type StationSortOrder,
+} from "@/features/stations/logic/sortStations";
 import type { StationsSelection } from "@/features/stations/types";
 import { FUEL_TYPES } from "@/features/vehicles/logic/vehicleSchema";
 import { FUEL_TYPE_LABELS } from "@/features/vehicles/messages";
 import { spacing } from "@/lib/theme";
 
-const SORT_ORDERS = ["price", "distance"] as const;
+const SORT_ORDERS = ["price", "distance"] as const satisfies readonly StationSortOrder[];
 
 type RadiusChipsProps = { radiusKm: RadiusKm; onChange: (radiusKm: RadiusKm) => void };
 
