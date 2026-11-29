@@ -1,0 +1,109 @@
+import { useTranslation } from "react-i18next";
+import { StyleSheet, View } from "react-native";
+import { Button, Text } from "react-native-paper";
+
+import type { AverageFigure, VehicleFiguresState } from "@/features/vehicles/logic/vehicleFigures";
+import { formatConsumption, formatKm } from "@/lib/format";
+import { sizes, spacing, useAppTheme } from "@/lib/theme";
+
+type Props = { state: VehicleFiguresState; onRetry: () => void };
+
+/**
+ * Odometer and average consumption on a vehicle card (mockup 7.10). While the refuelings load
+ * or fail, one line of secondary text takes the place of the values, so the list keeps working.
+ */
+export function VehicleCardFigures({ state, onRetry }: Props) {
+  const { t } = useTranslation();
+  const { colors } = useAppTheme();
+
+  if (state.status === "ready") {
+    const { odometerKm, average } = state.figures;
+    return (
+      <View style={styles.row}>
+        <Figure label={t("vehicles.figures.odometer")}>
+          <Value text={formatKm(odometerKm)} />
+        </Figure>
+        <Figure label={t("vehicles.figures.average")}>
+          {average.kind === "value" ? (
+            <Value text={formatConsumption(average.mlPer100Km)} />
+          ) : (
+            <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>
+              {averageHint(average)}
+            </Text>
+          )}
+        </Figure>
+      </View>
+    );
+  }
+
+  if (state.status === "loading") {
+    return (
+      <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>
+        {t("vehicles.figures.loading")}
+      </Text>
+    );
+  }
+
+  return (
+    <View style={styles.errorRow}>
+      <Text variant="bodySmall" style={[styles.errorText, { color: colors.onSurfaceVariant }]}>
+        {t("vehicles.figures.error")}
+      </Text>
+      <Button mode="text" onPress={onRetry} contentStyle={styles.retryContent}>
+        {t("common.retry")}
+      </Button>
+    </View>
+  );
+
+  function averageHint(reason: Exclude<AverageFigure, { kind: "value" }>): string {
+    return reason.kind === "tooFewFullRefuelings"
+      ? t("vehicles.figures.tooFewFullRefuelings")
+      : t("vehicles.figures.noCountedInterval");
+  }
+}
+
+function Figure({ label, children }: { label: string; children: React.ReactNode }) {
+  const { colors } = useAppTheme();
+  return (
+    <View style={styles.figure} accessible>
+      <Text variant="labelMedium" style={{ color: colors.onSurfaceVariant }}>
+        {label}
+      </Text>
+      {children}
+    </View>
+  );
+}
+
+// titleMedium is Manrope (title-md); tabular digits keep the columns of different cards aligned.
+function Value({ text }: { text: string }) {
+  const { colors } = useAppTheme();
+  return (
+    <Text variant="titleMedium" style={[styles.value, { color: colors.onSurface }]}>
+      {text}
+    </Text>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: "row",
+    gap: spacing("space-4"),
+  },
+  figure: {
+    flex: 1,
+  },
+  value: {
+    fontVariant: ["tabular-nums"],
+  },
+  errorRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  errorText: {
+    flex: 1,
+  },
+  retryContent: {
+    minHeight: sizes("touch-min"),
+  },
+});

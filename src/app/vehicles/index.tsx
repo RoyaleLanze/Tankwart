@@ -8,6 +8,7 @@ import { ConfirmDeleteDialog } from "@/components/ConfirmDeleteDialog";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { VehicleCard } from "@/components/VehicleCard";
 import { useDeleteVehicle } from "@/features/vehicles/hooks/useDeleteVehicle";
+import { useVehicleFigures } from "@/features/vehicles/hooks/useVehicleFigures";
 import { useVehicles } from "@/features/vehicles/hooks/useVehicles";
 import {
   DELETE_ERROR_TEXT,
@@ -26,6 +27,7 @@ export default function VehiclesScreen() {
   const router = useRouter();
   const { colors } = useAppTheme();
   const { data: vehicles } = useVehicles();
+  const figuresOf = useVehicleFigures(vehicles ?? []);
   const deletion = useDeleteVehicle();
   // The vehicle whose deletion waits for confirmation; null while the dialog is closed.
   const [toDelete, setToDelete] = useState<Vehicle | null>(null);
@@ -46,6 +48,8 @@ export default function VehiclesScreen() {
         renderItem={({ item }) => (
           <VehicleCard
             vehicle={item}
+            figures={figuresOf(item.id).state}
+            onRetryFigures={figuresOf(item.id).retry}
             onEdit={() => router.push({ pathname: "/vehicles/[id]", params: { id: item.id } })}
             onDelete={() => setToDelete(item)}
           />

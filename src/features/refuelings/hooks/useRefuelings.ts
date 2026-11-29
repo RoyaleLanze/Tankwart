@@ -1,4 +1,4 @@
-import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { listRefuelings } from "../api/refuelingsApi";
 
@@ -10,16 +10,25 @@ export function refuelingsKey(vehicleId: string | undefined) {
   return ["refuelings", vehicleId] as const;
 }
 
+/** The query of one vehicle's refuelings, for hooks that load several vehicles (useQueries). */
+export function refuelingsQuery(vehicleId: string) {
+  return queryOptions({
+    queryKey: refuelingsKey(vehicleId),
+    queryFn: () => listRefuelings(vehicleId),
+  });
+}
+
 /**
  * Refuelings of a vehicle, newest first. Without a vehicleId the query stays `pending` with
  * `fetchStatus: "idle"` (skipToken), so screens must use `isLoading`/`fetchStatus` instead of
  * `isPending`, and `refetch()` is not allowed then.
  */
 export function useRefuelings(vehicleId: string | undefined) {
-  return useQuery({
-    queryKey: refuelingsKey(vehicleId),
-    queryFn: vehicleId ? () => listRefuelings(vehicleId) : skipToken,
-  });
+  return useQuery(
+    vehicleId
+      ? refuelingsQuery(vehicleId)
+      : { queryKey: refuelingsKey(vehicleId), queryFn: skipToken },
+  );
 }
 
 /**

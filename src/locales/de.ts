@@ -60,6 +60,14 @@ export const de = {
     deleteMessage:
       "Alle Betankungen dieses Fahrzeugs werden mit gelöscht. Das lässt sich nicht rückgängig machen.",
     notFound: "Dieses Fahrzeug gibt es nicht mehr.",
+    figures: {
+      odometer: "Kilometerstand",
+      average: "Ø-Verbrauch",
+      loading: "Kennzahlen werden geladen …",
+      error: "Kennzahlen konnten nicht geladen werden.",
+      tooFewFullRefuelings: "Zu wenige Vollbetankungen",
+      noCountedInterval: "Noch kein Intervall gewertet",
+    },
     count_one: "{{count}} Fahrzeug",
     count_other: "{{count}} Fahrzeuge",
   },
