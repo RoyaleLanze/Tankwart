@@ -56,6 +56,7 @@ function ActiveVehicleSwitcher() {
   const vehicles = useVehicles();
   const active = useActiveVehicle();
   const setActive = useSetActiveVehicle();
+  const router = useRouter();
   // The root layout shows the tabs only with loaded vehicles, so this is a short gap at most.
   if (!vehicles.data || !active) return null;
 
@@ -64,6 +65,8 @@ function ActiveVehicleSwitcher() {
       vehicles={vehicles.data}
       active={active}
       onSelect={(id) => setActive.mutate(id)}
+      onManage={() => router.navigate("/vehicles")}
+      onAdd={() => router.navigate("/vehicles/new")}
       error={setActive.isError ? SWITCH_ERROR_TEXT : undefined}
       onDismissError={setActive.reset}
       // Paper calls onDismiss right after the action, which would reset the new attempt. The
