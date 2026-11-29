@@ -2,12 +2,12 @@ import { fetchWithTimeout } from "./fetchWithTimeout";
 
 const TIMEOUT_MS = 1000;
 
-/** A fetch that never answers and rejects like the real one when its signal aborts. */
+/** A fetch that never answers and rejects like React Native's (plain Error) when its signal aborts. */
 function hangingFetch() {
   return jest.fn(
     (_input: RequestInfo | URL, init?: RequestInit) =>
       new Promise<Response>((_resolve, reject) => {
-        const abort = () => reject(new DOMException("Aborted", "AbortError"));
+        const abort = () => reject(new Error("fetch failed: Fetch request has been canceled"));
         if (init?.signal?.aborted) abort();
         init?.signal?.addEventListener("abort", abort);
       }),
@@ -37,6 +37,13 @@ describe("fetchWithTimeout", () => {
     jest.advanceTimersByTime(TIMEOUT_MS - 1);
     const signal = fetchMock.mock.calls[0]?.[1]?.signal;
     expect(signal?.aborted).toBe(false);
+  });
+
+  it("keeps the error of a failed request that was not aborted", async () => {
+    global.fetch = jest.fn().mockRejectedValue(new TypeError("Network request failed"));
+    await expect(fetchWithTimeout("https://x.test", {}, TIMEOUT_MS)).rejects.toThrow(
+      "Network request failed",
+    );
   });
 
   it("passes a fast answer through and clears the timer", async () => {
