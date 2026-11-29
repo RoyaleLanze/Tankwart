@@ -39,29 +39,20 @@ export default function RefuelingDetailScreen() {
 /**
  * Like the edit screen, this one owns the delete flow and stays mounted while the list drops the
  * refueling, so the delete request can still close the screen and "deleting" shows instead of
- * "not found". The app bar is drawn here (not by the stack) so it has the actions and stays
- * visible in every state.
+ * "not found". The app bar is drawn here (not by the stack) so it stays visible in every state.
  */
 function Detail({ vehicle, id }: { vehicle: Vehicle; id: string }) {
-  const { t } = useTranslation();
-  const router = useRouter();
-  const { isLoaded, entry, receipt, isError, refetch } = useRefuelingDetail(vehicle, id);
+  const { entry, receipt, isLoaded, isError, refetch } = useRefuelingDetail(vehicle, id);
   const deletion = useRefuelingDeletion(vehicle.id);
-
-  const actions: AppBarAction[] = entry
-    ? [
-        {
-          icon: "pencil-outline",
-          label: t("refuelingDetail.edit"),
-          onPress: () => router.navigate(`/refuelings/${id}/edit`),
-        },
-        { icon: "delete-outline", label: t("refuelingDetail.delete"), onPress: deletion.open },
-      ]
-    : [];
 
   return (
     <View style={styles.screen}>
-      <AppBar title={t("refuelingDetail.title")} onBack={deletion.leave} actions={actions} />
+      <DetailAppBar
+        id={id}
+        hasActions={entry !== undefined}
+        onDelete={deletion.open}
+        onBack={deletion.leave}
+      />
       {/* TalkBack would otherwise read the screen behind the open dialog. */}
       <View
         style={styles.screen}
@@ -69,7 +60,7 @@ function Detail({ vehicle, id }: { vehicle: Vehicle; id: string }) {
       >
         {entry ? (
           <>
-            {isError && <RefreshFailedBanner onRetry={() => refetch()} />}
+            {isError ? <RefreshFailedBanner onRetry={() => refetch()} /> : null}
             <RefuelingDetail
               refueling={entry.refueling}
               consumption={entry.consumption}
@@ -82,13 +73,36 @@ function Detail({ vehicle, id }: { vehicle: Vehicle; id: string }) {
             isError={isError}
             isDeleting={deletion.isDeleting || deletion.isDeleted}
             onRetry={() => refetch()}
-            onHome={() => router.replace("/")}
           />
         )}
       </View>
-      {entry && <ConfirmDeleteDialog {...deletion.dialogProps(entry.refueling.id)} />}
+      {entry ? <ConfirmDeleteDialog {...deletion.dialogProps(entry.refueling.id)} /> : null}
     </View>
   );
+}
+
+type DetailAppBarProps = {
+  id: string;
+  /** Edit and delete only make sense once the refueling is shown. */
+  hasActions: boolean;
+  onDelete: () => void;
+  onBack: () => void;
+};
+
+function DetailAppBar({ id, hasActions, onDelete, onBack }: DetailAppBarProps) {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const actions: AppBarAction[] = hasActions
+    ? [
+        {
+          icon: "pencil-outline",
+          label: t("refuelingDetail.edit"),
+          onPress: () => router.navigate(`/refuelings/${id}/edit`),
+        },
+        { icon: "delete-outline", label: t("refuelingDetail.delete"), onPress: onDelete },
+      ]
+    : [];
+  return <AppBar title={t("refuelingDetail.title")} onBack={onBack} actions={actions} />;
 }
 
 type NoEntryProps = {
@@ -96,27 +110,23 @@ type NoEntryProps = {
   isError: boolean;
   isDeleting: boolean;
   onRetry: () => void;
-  onHome: () => void;
 };
 
-/** Loading, load error or not found: everything shown instead of the refueling (M15). */
-function NoEntry({ isLoaded, isError, isDeleting, onRetry, onHome }: NoEntryProps) {
+/** Everything shown instead of the refueling: deleting, load error, loading or not found (M15). */
+function NoEntry({ isLoaded, isError, isDeleting, onRetry }: NoEntryProps) {
   const { t } = useTranslation();
-  if (!isLoaded) {
-    return isError ? (
-      <ErrorScreen message={LOAD_ERROR_TEXT} onRetry={onRetry} />
-    ) : (
-      <LoadingScreen label={t("refuelingForm.loading")} />
-    );
-  }
+  const router = useRouter();
   if (isDeleting) return <LoadingScreen label={t("refuelingForm.deleting")} />;
+  // Also with an old cache: after a failed reload "not found" would be a guess.
+  if (isError) return <ErrorScreen message={LOAD_ERROR_TEXT} onRetry={onRetry} />;
+  if (!isLoaded) return <LoadingScreen label={t("refuelingForm.loading")} />;
   // Deleted on another device, or an old link.
   return (
     <MessageScreen
       icon="gas-station-off-outline"
       message={t("refuelingForm.notFound")}
       actionLabel={t("refuelingForm.toHome")}
-      onAction={onHome}
+      onAction={() => router.replace("/")}
     />
   );
 }
