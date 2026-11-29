@@ -62,6 +62,14 @@ export const de = {
       "Zum Prüfen deiner Änderungen brauchen wir deine Betankungen. Sie konnten nicht geladen werden. Prüfe deine Internetverbindung und versuche es erneut.",
   },
   stations: {
+    intro:
+      "Finde die günstigste Tankstelle in deiner Nähe. Dafür brauchen wir deinen Standort, er wird nur für diese Suche verwendet.",
+    useLocation: "Meinen Standort verwenden",
+    relocate: "Standort neu bestimmen",
+    locating: "Standort wird bestimmt …",
+    loading: "Preise werden geladen …",
+    empty: "Im Umkreis von {{radius}} km gibt es keine Tankstellen.",
+    summary: "{{fuel}} · {{radius}} km Umkreis · günstigste zuerst",
     location: {
       denied: "Ohne deinen Standort können wir keine Tankstellen in deiner Nähe suchen.",
       unavailable:
