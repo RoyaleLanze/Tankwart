@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { Button, Icon, Text } from "react-native-paper";
 
@@ -15,6 +16,7 @@ const ICON_SIZE_LARGE = 48;
 
 /** Full-screen error state with a retry button (M15). */
 export function ErrorScreen({ message, onRetry, secondaryAction }: Props) {
+  const { t } = useTranslation();
   const { colors } = useAppTheme();
 
   return (
@@ -24,7 +26,7 @@ export function ErrorScreen({ message, onRetry, secondaryAction }: Props) {
         {message}
       </Text>
       <Button mode="contained" onPress={onRetry} contentStyle={styles.buttonContent}>
-        Erneut versuchen
+        {t("common.retry")}
       </Button>
       {secondaryAction && (
         <Button mode="text" onPress={secondaryAction.onPress} contentStyle={styles.buttonContent}>
