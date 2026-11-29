@@ -90,19 +90,41 @@ describe("saveErrorKind", () => {
   });
 
   it.each([
-    // What postgrest-js returns when fetch fails (React Native wording).
+    ["missing rights (42501)", { code: "42501", message: "permission denied" }],
+    ["invalid text representation (22P02)", { code: "22P02", message: "invalid input" }],
+    ["unique violation (23505)", { code: "23505", message: "duplicate key" }],
+    ["statement timeout (57014)", { code: "57014", message: "canceling statement" }],
+    // The API could not reach the database; the text says to try again later.
+    ["connection failure (08006)", { code: "08006", message: "connection failure" }],
+  ])("treats %s as rejected", (_name, error) => {
+    expect(saveErrorKind(error)).toBe("rejected");
+  });
+
+  it.each([
+    ["invalid JWT (PGRST301)", { code: "PGRST301", message: "JWSError" }],
+    ["expired JWT claims (PGRST303)", { code: "PGRST303", message: "JWT expired" }],
+  ])("treats %s as an ended session", (_name, error) => {
+    expect(saveErrorKind(error)).toBe("session");
+  });
+
+  it.each([
+    // What postgrest-js returns when fetch fails, and what fetchWithTimeout produces on a
+    // timeout or abort (React Native wording).
     [
       "failed fetch as postgrest-js reports it",
       { message: "TypeError: Network request failed", details: "", hint: "", code: "" },
     ],
-    ["PostgREST JWT error (PGRST303)", { code: "PGRST303", message: "JWT expired" }],
-    ["statement timeout (57014)", { code: "57014", message: "canceling statement" }],
-    ["connection failure (08006)", { code: "08006", message: "connection failure" }],
+    ["empty code", { code: "", message: "x" }],
+    ["missing code", { message: "x" }],
     ["thrown TypeError", new TypeError("Network request failed")],
     ["Error without code", new Error("x")],
     ["non-JSON error body such as a proxy page", { message: "<html>Bad Gateway</html>" }],
     ["numeric code", { code: 23514, message: "x" }],
+    ["null code", { code: null }],
     ["null", null],
+    ["a string", "boom"],
+    ["a number", 42],
+    ["undefined", undefined],
   ])("treats %s as network", (_name, error) => {
     expect(saveErrorKind(error)).toBe("network");
   });

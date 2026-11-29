@@ -13,20 +13,33 @@ describe("deleteErrorKind", () => {
   });
 
   it.each([
+    ["a permission error (42501)", { code: "42501" }],
+    ["a timeout on the server (57014)", { code: "57014" }],
+    ["a connection failure (08006)", { code: "08006" }],
+    ["a missing row (PGRST116)", { code: "PGRST116" }],
+  ])("is rejected for %s", (_name, error) => {
+    expect(deleteErrorKind(error)).toBe("rejected");
+  });
+
+  it.each([
+    ["an invalid JWT (PGRST301)", { code: "PGRST301" }],
+    ["expired JWT claims (PGRST303)", { code: "PGRST303" }],
+  ])("is session for %s", (_name, error) => {
+    expect(deleteErrorKind(error)).toBe("session");
+  });
+
+  it.each([
     ["a failed fetch (empty code)", { code: "", message: "Network request failed" }],
-    ["a timeout", { code: "57014" }],
     ["a thrown TypeError", new TypeError("Network request failed")],
     ["no code at all", { message: "boom" }],
-    ["a non-object", "boom"],
+    ["a string", "boom"],
+    ["a number", 42],
     ["null", null],
     ["undefined", undefined],
     ["a numeric code", { code: 23503 }],
+    ["a null code", { code: null }],
     ["an undefined code", { code: undefined }],
     ["a plain Error", new Error("x")],
-    // Current behaviour; issue #139 will classify these differently.
-    ["a permission error (42501)", { code: "42501" }],
-    ["an expired JWT (PGRST301)", { code: "PGRST301" }],
-    ["a connection failure (08006)", { code: "08006" }],
   ])("is network for %s", (_name, error) => {
     expect(deleteErrorKind(error)).toBe("network");
   });
@@ -38,15 +51,13 @@ describe("deleteErrorKind", () => {
     expect(deleteErrorKind(new PostgrestLikeError("fk violation"))).toBe("rejected");
   });
 
-  it("treats a missing row as network, since deleting a missing row never errors", () => {
-    expect(deleteErrorKind({ code: "PGRST116" })).toBe("network");
-  });
 });
 
 describe("deleteErrorKey", () => {
   it("maps each kind to its own key", () => {
     expect(deleteErrorKey({ code: "23503" })).toBe("refuelingForm.deleteFailedRejected");
     expect(deleteErrorKey({ code: "" })).toBe("refuelingForm.deleteFailedNetwork");
+    expect(deleteErrorKey({ code: "PGRST301" })).toBe("refuelingForm.deleteFailedSession");
   });
 });
 

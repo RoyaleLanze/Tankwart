@@ -129,7 +129,10 @@ export const de = {
       "Deine Betankungen konnten nicht geladen werden. Prüfe deine Internetverbindung und versuche es erneut.",
     saveError:
       "Die Betankung konnte nicht gespeichert werden. Prüfe deine Internetverbindung und versuche es erneut.",
-    saveRejected: "Die Betankung konnte nicht gespeichert werden. Bitte prüfe deine Eingaben.",
+    saveRejected:
+      "Die Betankung konnte nicht gespeichert werden. Prüfe deine Eingaben oder versuche es später noch einmal.",
+    saveSession:
+      "Die Betankung konnte nicht gespeichert werden. Deine Sitzung ist abgelaufen. Melde dich neu an und versuche es dann erneut.",
   },
   refuelingForm: {
     title: "Betankung erfassen",
@@ -161,6 +164,8 @@ export const de = {
       "Die Betankung konnte nicht gelöscht werden. Prüfe deine Internetverbindung und versuche es erneut.",
     deleteFailedRejected:
       "Die Betankung konnte nicht gelöscht werden. Versuche es später noch einmal.",
+    deleteFailedSession:
+      "Die Betankung konnte nicht gelöscht werden. Deine Sitzung ist abgelaufen. Melde dich neu an und versuche es dann erneut.",
     loading: "Betankungen werden geladen …",
     deleting: "Betankung wird gelöscht …",
     noVehicle: "Lege zuerst ein Fahrzeug an, dann kannst du Betankungen erfassen.",
