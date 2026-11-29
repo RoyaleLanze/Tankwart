@@ -25,6 +25,7 @@ function toRefueling(row: Tables<"refuelings">): Refueling {
     previousMissed: row.previous_missed,
     note: row.note,
     createdAt: row.created_at,
+    receiptPath: row.receipt_path,
   };
 }
 
@@ -106,7 +107,10 @@ export async function updateRefueling(id: string, input: RefuelingInput): Promis
  * Like listRefuelings it has no `.range()`: PostgREST caps the list at 1000.
  */
 export async function listRefuelingIds(vehicleId: string): Promise<string[]> {
-  const { data, error } = await supabase.from("refuelings").select("id").eq("vehicle_id", vehicleId);
+  const { data, error } = await supabase
+    .from("refuelings")
+    .select("id")
+    .eq("vehicle_id", vehicleId);
   if (error) throw error;
   return data.map((row) => row.id);
 }

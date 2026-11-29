@@ -2,6 +2,8 @@ import type { Vehicle } from "@/features/vehicles/types";
 
 import { formValuesOf } from "../logic/formValues";
 import type { Refueling } from "../types";
+import { withReceipt } from "./receiptSave";
+import { useReceiptPhoto } from "./useReceiptPhoto";
 import { useRefuelingForm } from "./useRefuelingForm";
 import { useUpdateRefueling } from "./useUpdateRefueling";
 
@@ -15,10 +17,12 @@ export function useEditRefuelingForm(
   refuelings: readonly Refueling[],
   refueling: Refueling,
 ) {
-  const save = useUpdateRefueling(vehicle.id, refueling.id);
-  return useRefuelingForm(vehicle, refuelings, {
+  const saveRefueling = useUpdateRefueling(vehicle.id, refueling.id);
+  const receipt = useReceiptPhoto(vehicle.id, refueling.id, refueling.receiptPath);
+  const form = useRefuelingForm(vehicle, refuelings, {
     id: refueling.id,
     defaultValues: formValuesOf(refueling),
-    save,
+    save: withReceipt(saveRefueling, receipt.apply),
   });
+  return { ...form, receipt: receipt.field };
 }

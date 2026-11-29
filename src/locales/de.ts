@@ -134,6 +134,30 @@ export const de = {
     toHome: "Zur Startseite",
     fabLabel: "Betankung erfassen",
   },
+  receipt: {
+    title: "Beleg",
+    take: "Foto aufnehmen",
+    replace: "Ersetzen",
+    remove: "Entfernen",
+    retry: "Erneut versuchen",
+    photoLabel: "Foto des Belegs",
+    loading: "Foto wird geladen …",
+    loadFailed: "Das Foto konnte nicht geladen werden.",
+    cameraDenied:
+      "Ohne Zugriff auf die Kamera kann die App kein Foto aufnehmen. Du kannst ihn in den Einstellungen erlauben.",
+    cameraMissing: "Die Kamera konnte nicht geöffnet werden. Versuche es noch einmal.",
+    openSettings: "Einstellungen öffnen",
+    uploadFailedNetwork:
+      "Foto nicht hochgeladen. Die Betankung ist gespeichert. Prüfe deine Internetverbindung und versuche es erneut.",
+    uploadFailedTooLarge:
+      "Foto nicht hochgeladen, die Datei ist zu groß. Die Betankung ist gespeichert. Nimm ein neues Foto auf.",
+    uploadFailedRejected:
+      "Foto nicht hochgeladen. Die Betankung ist gespeichert. Versuche es später noch einmal.",
+    removeFailedNetwork:
+      "Foto nicht entfernt. Die Betankung ist gespeichert. Prüfe deine Internetverbindung und versuche es erneut.",
+    removeFailedRejected:
+      "Foto nicht entfernt. Die Betankung ist gespeichert. Versuche es später noch einmal.",
+  },
   stationCard: {
     open: "Geöffnet",
     closed: "Geschlossen",

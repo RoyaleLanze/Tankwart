@@ -23,7 +23,13 @@ const input: RefuelingInput = {
   previousMissed: false,
   note: null,
 };
-const stored: Refueling = { ...input, id: "r1", vehicleId: "v1", createdAt: "2026-11-20" };
+const stored: Refueling = {
+  ...input,
+  id: "r1",
+  vehicleId: "v1",
+  createdAt: "2026-11-20",
+  receiptPath: null,
+};
 
 describe("useUpdateRefueling", () => {
   // The hook calls no React hook except the mocked one, so it is a plain factory here.

@@ -1,0 +1,30 @@
+import * as ImagePicker from "expo-image-picker";
+
+import type { CameraProblem } from "../types";
+
+// The system camera (ADR 0002, no own camera UI). Half quality keeps the JPEG far below the
+// bucket's size limit; the camera result is a local file in the app's cache.
+const CAMERA_QUALITY = 0.5;
+
+/** How taking a photo ended; a refused permission or a missing camera app is a result. */
+export type CaptureResult =
+  | { kind: "photo"; uri: string }
+  | { kind: "cancelled" }
+  | { kind: "problem"; problem: CameraProblem };
+
+/** Asks for the camera permission if needed, then opens the camera app once. */
+export async function captureReceiptPhoto(): Promise<CaptureResult> {
+  try {
+    const permission = await ImagePicker.requestCameraPermissionsAsync();
+    if (!permission.granted) return { kind: "problem", problem: "denied" };
+    const result = await ImagePicker.launchCameraAsync({
+      mediaTypes: ["images"],
+      quality: CAMERA_QUALITY,
+    });
+    const asset = result.assets?.[0];
+    return result.canceled || !asset ? { kind: "cancelled" } : { kind: "photo", uri: asset.uri };
+  } catch {
+    // E.g. no camera app installed; the details would not help the user.
+    return { kind: "problem", problem: "unavailable" };
+  }
+}

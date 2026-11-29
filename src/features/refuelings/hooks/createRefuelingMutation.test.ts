@@ -27,7 +27,13 @@ const input: RefuelingInput = {
   note: null,
 };
 const variables: CreateRefuelingVariables = { id: "r-uuid", vehicleId: "v1", input };
-const stored: Refueling = { ...input, id: "r-uuid", vehicleId: "v1", createdAt: "2026-11-20" };
+const stored: Refueling = {
+  ...input,
+  id: "r-uuid",
+  vehicleId: "v1",
+  createdAt: "2026-11-20",
+  receiptPath: null,
+};
 
 /** Runs the mutation the way useMutation does: by key only, without a mutationFn of its own. */
 function run(queryClient: QueryClient) {

@@ -65,6 +65,13 @@
       ],
       "expo-localization",
       [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Tankwart braucht die Kamera, um Belege zu fotografieren.",
+          "microphonePermission": false
+        }
+      ],
+      [
         "expo-location",
         {
           "isAndroidBackgroundLocationEnabled": false,

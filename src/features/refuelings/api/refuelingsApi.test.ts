@@ -82,6 +82,7 @@ const row = {
   previous_missed: true,
   note: null,
   created_at: "2026-11-20T10:00:00Z",
+  receipt_path: "u1/r1.jpg",
 };
 
 const sentRow = (method: string) => mockCalls.find(([name]) => name === method)?.[1][0];
@@ -96,9 +97,15 @@ beforeEach(() => {
 describe("refuelingsApi", () => {
   it("keeps every field through row and refueling without swapping amounts", async () => {
     const created = await createRefueling("r1", "v1", input);
-    const { created_at, ...sent } = row;
+    const { created_at, receipt_path: _receiptPath, ...sent } = row;
     expect(sentRow("insert")).toEqual(sent);
-    expect(created).toEqual({ ...input, id: row.id, vehicleId: "v1", createdAt: created_at });
+    expect(created).toEqual({
+      ...input,
+      id: row.id,
+      vehicleId: "v1",
+      createdAt: created_at,
+      receiptPath: row.receipt_path,
+    });
   });
 
   it("sends vehicle_id on create but not on update", async () => {
@@ -123,6 +130,7 @@ describe("refuelingsApi", () => {
       id: "r1",
       vehicleId: "v1",
       createdAt: row.created_at,
+      receiptPath: row.receipt_path,
     });
     expect(mockCalls).toContainEqual(["eq", ["id", "r1"]]);
     expect(mockCalls.map(([name]) => name)).toContain("maybeSingle");
@@ -135,9 +143,15 @@ describe("refuelingsApi", () => {
     const updated = await updateRefueling("r1", input);
     expect(mockCalls.map(([name]) => name)).toEqual(["from", "update", "eq", "select", "single"]);
     expect(mockCalls).toContainEqual(["eq", ["id", "r1"]]);
-    const { id, created_at, vehicle_id, ...sent } = row;
+    const { id, created_at, vehicle_id, receipt_path, ...sent } = row;
     expect(sentRow("update")).toEqual(sent);
-    expect(updated).toEqual({ ...input, id: "r1", vehicleId: vehicle_id, createdAt: created_at });
+    expect(updated).toEqual({
+      ...input,
+      id: "r1",
+      vehicleId: vehicle_id,
+      createdAt: created_at,
+      receiptPath: row.receipt_path,
+    });
   });
 
   it("throws PGRST116 when the updated refueling is gone, so the caller can tell", async () => {

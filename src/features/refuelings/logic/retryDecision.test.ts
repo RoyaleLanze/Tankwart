@@ -15,7 +15,13 @@ const input: RefuelingInput = {
   note: "Autobahn",
 };
 
-const row: Refueling = { ...input, id: "r1", vehicleId: "v1", createdAt: "2026-11-20T10:00:00Z" };
+const row: Refueling = {
+  ...input,
+  id: "r1",
+  vehicleId: "v1",
+  createdAt: "2026-11-20T10:00:00Z",
+  receiptPath: null,
+};
 const found = (changes: Partial<Refueling> = {}) => ({
   kind: "found" as const,
   row: { ...row, ...changes },
