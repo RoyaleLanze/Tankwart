@@ -29,3 +29,7 @@ Option 4: **expo-sqlite/localStorage** für Supabase-Session, Betankungsentwurf 
 - Werte sind Strings: Entwurf und Preis-Cache als JSON speichern, beim Lesen validieren.
 - Nicht verschlüsselt. Für Session und Entwurf akzeptabel, auf dem Gerät liegen keine Secrets.
 - Echte SQLite-Tabellen wären später für Offline (NICE) möglich, ohne neue Abhängigkeit.
+
+## Nachtrag 29.11.2026: Entwürfe beim Abmelden
+
+Entwürfe neuer Betankungen werden beim Abmelden gelöscht, für alle Nutzer des Geräts. Wer sich abmeldet, will das Gerät meist abgeben oder das Konto wechseln, Datenreste (Notiz, Beträge, Kilometerstand) sollen nicht unverschlüsselt liegen bleiben. Entschieden von @RoyaleLanze in #14 (PR #153). Beim Löschen eines Fahrzeugs wird dessen Entwurf ebenfalls gelöscht.

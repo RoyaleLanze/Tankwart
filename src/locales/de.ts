@@ -114,6 +114,8 @@ export const de = {
       "Mehr als {{distance}} seit der letzten Betankung. Fehlt eine Betankung? Dann aktiviere ‚$t(refuelingForm.previousMissed)‘.",
     previousMissedHint: "Dann zählt der Verbrauch für diesen Abschnitt nicht.",
     save: "Speichern",
+    draftRestored: "Entwurf wiederhergestellt",
+    draftDiscard: "Verwerfen",
     deleteTitle: "Betankung löschen?",
     deleteMessage:
       "Die Betankung wird dauerhaft gelöscht. Verbrauch und Statistik werden neu berechnet.",

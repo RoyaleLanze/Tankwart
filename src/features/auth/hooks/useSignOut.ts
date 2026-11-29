@@ -1,5 +1,7 @@
 import { useState } from "react";
 
+import { clearAllRefuelingDrafts } from "@/features/refuelings/hooks/useClearDraft";
+
 import { signOut } from "../api/authApi";
 import { authErrorCode } from "../logic/authErrors";
 import { authServerErrorText } from "../messages";
@@ -13,6 +15,8 @@ export function useSignOut() {
     setError(null);
     try {
       await signOut();
+      // After the session is gone: the screens that close with it may still flush a draft.
+      clearAllRefuelingDrafts();
       // No navigation here: the auth guard shows the login screen once the session is gone.
     } catch (caught) {
       setError(authServerErrorText(authErrorCode(caught)));
