@@ -1,10 +1,12 @@
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 
+import { DraftRestoredSnackbar } from "@/components/DraftRestoredSnackbar";
 import { ErrorScreen } from "@/components/ErrorScreen";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { MessageScreen } from "@/components/MessageScreen";
 import { RefuelingForm } from "@/components/RefuelingForm";
+import { useUserId } from "@/features/auth/hooks/sessionContext";
 import { useNewRefuelingForm } from "@/features/refuelings/hooks/useNewRefuelingForm";
 import { useRefuelings } from "@/features/refuelings/hooks/useRefuelings";
 import { useSaveAndLeave } from "@/features/refuelings/hooks/useSaveAndLeave";
@@ -17,10 +19,12 @@ import type { Vehicle } from "@/features/vehicles/types";
 export default function NewRefuelingScreen() {
   const { t } = useTranslation();
   const router = useRouter();
+  const userId = useUserId();
   const vehicle = useActiveVehicle();
   const refuelings = useRefuelings(vehicle?.id);
 
-  // Practically only while signed out: the root layout shows the tabs only with a vehicle.
+  // The guard in the root layout opens this screen only with a vehicle. This covers the moment
+  // after the last vehicle is removed, until the router has moved to the onboarding.
   if (!vehicle) {
     return (
       <MessageScreen
@@ -39,26 +43,47 @@ export default function NewRefuelingScreen() {
       <LoadingScreen label={t("refuelingForm.loading")} />
     );
   }
-  // The key restarts the form (new id, new defaults) if the active vehicle changes while it is open.
-  return <NewRefuelingForm key={vehicle.id} vehicle={vehicle} refuelings={refuelings.data} />;
+  // The key restarts the form (new id, new defaults, draft read again) if the user or the active
+  // vehicle changes while it is open.
+  return (
+    <NewRefuelingForm
+      key={`${userId}:${vehicle.id}`}
+      userId={userId}
+      vehicle={vehicle}
+      refuelings={refuelings.data}
+    />
+  );
 }
 
 /** The form reads its start values once, so it is only shown once the refuelings are known. */
 function NewRefuelingForm({
+  userId,
   vehicle,
   refuelings,
 }: {
+  userId: string;
   vehicle: Vehicle;
   refuelings: readonly Refueling[];
 }) {
   const { t } = useTranslation();
-  const { submit, ...formProps } = useNewRefuelingForm(vehicle, refuelings);
+  const { submit, showRestored, dismissRestored, discardDraft, ...formProps } = useNewRefuelingForm(
+    userId,
+    vehicle,
+    refuelings,
+  );
   const saveAndLeave = useSaveAndLeave(submit, formProps.isSubmitting);
   return (
-    <RefuelingForm
-      {...formProps}
-      amountsHint={t("refuelingForm.amountsHint")}
-      onSubmit={saveAndLeave}
-    />
+    <>
+      <RefuelingForm
+        {...formProps}
+        amountsHint={t("refuelingForm.amountsHint")}
+        onSubmit={saveAndLeave}
+      />
+      <DraftRestoredSnackbar
+        visible={showRestored}
+        onDiscard={discardDraft}
+        onDismiss={dismissRestored}
+      />
+    </>
   );
 }

@@ -14,6 +14,10 @@ export const de = {
     euroAndCentPerLiter: "{{euros}} Euro {{value}} Cent pro Liter",
   },
   auth: {
+    sessionUnreachable:
+      "Der Server ist gerade nicht erreichbar. Deine Anmeldung bleibt erhalten. Prüfe deine Internetverbindung und versuche es erneut. Die App macht automatisch weiter, sobald die Verbindung wieder steht.",
+    checking: "Anmeldung wird geprüft …",
+    signOut: "Abmelden",
     fieldErrors: {
       emailMissing: "Gib deine E-Mail-Adresse ein.",
       emailInvalid: "Diese E-Mail-Adresse ist ungültig.",
@@ -110,6 +114,8 @@ export const de = {
       "Mehr als {{distance}} seit der letzten Betankung. Fehlt eine Betankung? Dann aktiviere ‚$t(refuelingForm.previousMissed)‘.",
     previousMissedHint: "Dann zählt der Verbrauch für diesen Abschnitt nicht.",
     save: "Speichern",
+    draftRestored: "Entwurf wiederhergestellt",
+    draftDiscard: "Verwerfen",
     deleteTitle: "Betankung löschen?",
     deleteMessage:
       "Die Betankung wird dauerhaft gelöscht. Verbrauch und Statistik werden neu berechnet.",

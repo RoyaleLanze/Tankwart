@@ -37,3 +37,18 @@ export function clearDraft(userId: string, vehicleId: string): void {
     console.warn("Draft could not be cleared", error);
   }
 }
+
+/**
+ * Deletes the drafts of all users on this device (used when signing out). The keys are
+ * collected first, because removing an item shifts the index of the following ones.
+ */
+export function clearAllDrafts(): void {
+  try {
+    const keys = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i));
+    for (const key of keys) {
+      if (key?.startsWith(DRAFT_KEY_PREFIX)) localStorage.removeItem(key);
+    }
+  } catch (error) {
+    console.warn("Drafts could not be cleared", error);
+  }
+}

@@ -1,6 +1,6 @@
 import { createDraft } from "../logic/draft";
 import type { RefuelingFormValues } from "../logic/formValues";
-import { clearDraft, DRAFT_KEY_PREFIX, loadDraft, saveDraft } from "./draftStorage";
+import { clearAllDrafts, clearDraft, DRAFT_KEY_PREFIX, loadDraft, saveDraft } from "./draftStorage";
 
 const values = (volumeLiters: string): RefuelingFormValues => ({
   refueledOn: "",
@@ -21,6 +21,10 @@ const storage = {
   getItem: jest.fn((key: string) => store.get(key) ?? null),
   setItem: jest.fn((key: string, value: string) => void store.set(key, value)),
   removeItem: jest.fn((key: string) => void store.delete(key)),
+  get length() {
+    return store.size;
+  },
+  key: jest.fn((index: number) => [...store.keys()][index] ?? null),
 };
 const fail = () => {
   throw new Error("broken");
@@ -51,6 +55,22 @@ describe("draftStorage", () => {
     expect(loadDraft("u1", "v1")).toBeNull();
     expect(loadDraft("u1", "v2")).not.toBeNull();
     expect(loadDraft("u2", "v1")).not.toBeNull();
+  });
+
+  it("clears the drafts of all users and leaves other keys alone", () => {
+    saveDraft("u1", "v1", createDraft(values("1")));
+    saveDraft("u1", "v2", createDraft(values("2")));
+    saveDraft("u2", "v1", createDraft(values("3")));
+    store.set("sb-session", "keep");
+    clearAllDrafts();
+    expect([...store.keys()]).toEqual(["sb-session"]);
+  });
+
+  it("warns instead of throwing when clearing all drafts fails", () => {
+    storage.key.mockImplementationOnce(fail);
+    store.set(`${DRAFT_KEY_PREFIX}u1:v1`, "x");
+    expect(() => clearAllDrafts()).not.toThrow();
+    expect(warn).toHaveBeenCalledTimes(1);
   });
 
   it("returns null for a damaged stored value", () => {

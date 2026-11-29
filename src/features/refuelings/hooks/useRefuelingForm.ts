@@ -117,11 +117,17 @@ export function useRefuelingForm(
   const context = useRefuelingContext(vehicle, refuelings, id);
   const resolver = useMemo(() => zodResolver(createRefuelingFormSchema(context)), [context]);
 
-  const { control, handleSubmit, setError, setFocus, clearErrors, formState } = useForm<
-    RefuelingFormValues,
-    unknown,
-    RefuelingInput
-  >({ resolver, defaultValues });
+  const {
+    control,
+    handleSubmit,
+    setError,
+    setFocus,
+    clearErrors,
+    reset,
+    watch,
+    getValues,
+    formState,
+  } = useForm<RefuelingFormValues, unknown, RefuelingInput>({ resolver, defaultValues });
   const { computed, odometerKm } = useComputedAmount(control, clearErrors);
 
   const submit = useSubmit({ handleSubmit, setError }, save);
@@ -129,6 +135,9 @@ export function useRefuelingForm(
   return {
     control,
     setFocus,
+    reset,
+    watch,
+    getValues,
     submit,
     isSubmitting: formState.isSubmitting,
     /** Error that belongs to no field (rejected or not reached), shown above the button. */

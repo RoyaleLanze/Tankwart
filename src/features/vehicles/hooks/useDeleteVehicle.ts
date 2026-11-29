@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
+import { useClearDraft } from "@/features/refuelings/hooks/useClearDraft";
 import { refuelingsKey } from "@/features/refuelings/hooks/useRefuelings";
 
 import { deleteVehicle } from "../api/vehiclesApi";
@@ -14,6 +15,7 @@ import { VEHICLES_KEY } from "./useVehicles";
  */
 export function useDeleteVehicle() {
   const queryClient = useQueryClient();
+  const clearDraft = useClearDraft();
   return useMutation({
     mutationFn: deleteVehicle,
     onSuccess: async (_, id) => {
@@ -32,6 +34,8 @@ export function useDeleteVehicle() {
       );
       // The database deleted the refuelings (ON DELETE CASCADE); drop the cached ones.
       queryClient.removeQueries({ queryKey: refuelingsKey(id) });
+      // An unsaved draft for this vehicle would stay on the device otherwise.
+      clearDraft(id);
     },
   });
 }
