@@ -15,8 +15,9 @@ export function OpenBadge({ isOpen }: Props) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   // Closed is a neutral badge in the design system, not a warning (design-system.md → Badge).
+  // onSurface, not onSurfaceVariant: on surfaceVariant the latter reaches only 4.0–4.3:1.
   const background = isOpen ? colors.successContainer : colors.surfaceVariant;
-  const foreground = isOpen ? colors.onSuccessContainer : colors.onSurfaceVariant;
+  const foreground = isOpen ? colors.onSuccessContainer : colors.onSurface;
 
   return (
     <View style={[styles.badge, { backgroundColor: background }]}>
