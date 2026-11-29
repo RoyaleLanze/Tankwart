@@ -51,7 +51,7 @@ export const de = {
     closed: "Geschlossen",
     noPrice: "Kein Preis",
     noPriceSpoken: "kein Preis für diesen Kraftstoff",
-    label: "{{name}}, {{distance}}, {{price}}, {{state}}",
+    label: "{{name}}, {{place}}, {{price}}, {{state}}",
   },
   vehicleForm: {
     initialOdometerAboveRefueling:
