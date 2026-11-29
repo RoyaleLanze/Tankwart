@@ -1,6 +1,6 @@
 # 0018 – Ortssuche über eine mitgelieferte PLZ-/Ortsliste
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Datum:** 2026-11-29
 - **Entscheider:** @SealJonny, @RoyaleLanze
 
@@ -47,7 +47,7 @@ So würde es umgesetzt:
 
 ## Entscheidung
 
-Offen, die Wahl trifft @SealJonny oder @RoyaleLanze.
+Option 1, GeoNames, wie empfohlen umgesetzt. Mehrdeutige Ortsnamen erscheinen als Auswahl mit Bundesland. Entschieden von @SealJonny am 29.11.2026.
 
 ## Konsequenzen
 
