@@ -64,5 +64,6 @@ export function StationsFilters({ selection, onFuelChange, onRadiusChange, onSor
 }
 
 const styles = StyleSheet.create({
-  filters: { gap: spacing("space-3") },
+  // 32 dp chips with 8 dp hit slop each: 16 dp apart keeps the 48 dp touch areas of two rows apart.
+  filters: { gap: spacing("space-4") },
 });
