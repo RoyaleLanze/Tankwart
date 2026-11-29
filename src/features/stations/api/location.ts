@@ -14,8 +14,12 @@ import { toLocationResult, type LocationResult } from "../logic/locationResult";
 const LAST_KNOWN_MAX_AGE_MS = 5 * 60 * 1000;
 /** Accuracy radius of a cached position we still accept (meters), well below the 2 km radius. */
 const LAST_KNOWN_REQUIRED_ACCURACY_M = 500;
-/** Network based, about 100 m, fast and light on battery. GPS precision is not needed for km radii. */
-const CURRENT_POSITION_ACCURACY = Accuracy.Balanced;
+/**
+ * Balanced only uses Wi-Fi and cell towers and found nothing on the emulator (it fakes GPS
+ * only). High also uses GPS and falls back to the network, so it works indoors, too. A single
+ * fix costs little battery.
+ */
+const CURRENT_POSITION_ACCURACY = Accuracy.High;
 /** getCurrentPositionAsync has no timeout of its own: indoors it could wait forever. */
 const CURRENT_POSITION_TIMEOUT_MS = 15 * 1000;
 
