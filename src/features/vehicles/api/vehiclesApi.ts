@@ -1,5 +1,6 @@
 import type { Tables, TablesInsert } from "@/lib/database.types";
-import { listReceiptPaths, removeReceiptObjects } from "@/features/refuelings/api/receiptsApi";
+import { listRefuelingIds } from "@/features/refuelings/api/refuelingsApi";
+import { removeReceiptObjects } from "@/features/refuelings/api/receiptsApi";
 import { supabase } from "@/lib/supabase";
 
 import type { Vehicle, VehicleInput } from "../types";
@@ -62,12 +63,13 @@ export async function createVehicle(input: VehicleInput): Promise<Vehicle> {
  * the same.
  *
  * The cascade does not touch Storage, so the photos of its refuelings are removed first, in one
- * call. The paths come from the refuelings feature, which owns the receipts (api to api, no
- * hook in between); once the vehicle row is gone the refuelings and their paths are gone too.
- * If the photo delete fails, nothing else is deleted and a retry finds the same paths.
+ * call (their names follow from the refueling ids). The ids and the photo delete come from the
+ * refuelings feature, which owns the receipts (api to api, no hook in between); once the
+ * vehicle row is gone the refuelings and their ids are gone too. If the photo delete fails,
+ * nothing else is deleted and a retry finds the same ids.
  */
 export async function deleteVehicle(id: string): Promise<void> {
-  await removeReceiptObjects(await listReceiptPaths(id));
+  await removeReceiptObjects(await listRefuelingIds(id));
   const { error } = await supabase.from("vehicles").delete().eq("id", id);
   if (error) throw error;
 }

@@ -23,8 +23,16 @@ describe("receiptErrorCode", () => {
     expect(receiptErrorCode(null)).toBe("network");
   });
 
-  it("treats a server error as network, so the user can retry", () => {
-    expect(receiptErrorCode({ status: 503, statusCode: "503" })).toBe("network");
+  it("treats 408, 429 and 5xx as network, so the user can retry", () => {
+    for (const status of [408, 429, 500, 503]) {
+      expect(receiptErrorCode({ status, statusCode: String(status) })).toBe("network");
+    }
+  });
+
+  it("maps every other 4xx, an expired session (401) included, to rejected", () => {
+    for (const status of [400, 401, 403, 409, 422]) {
+      expect(receiptErrorCode({ status, statusCode: String(status) })).toBe("rejected");
+    }
   });
 
   it("maps database rule violations and a missing row to rejected", () => {

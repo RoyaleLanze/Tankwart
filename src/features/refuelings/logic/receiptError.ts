@@ -17,10 +17,12 @@ export class ReceiptError extends Error {
   }
 }
 
-const HTTP_FORBIDDEN = 403;
 const HTTP_NOT_FOUND = 404;
+const HTTP_REQUEST_TIMEOUT = 408;
 const HTTP_PAYLOAD_TOO_LARGE = 413;
-const HTTP_UNSUPPORTED_MEDIA_TYPE = 415;
+const HTTP_TOO_MANY_REQUESTS = 429;
+const FIRST_CLIENT_ERROR = 400;
+const FIRST_SERVER_ERROR = 500;
 
 /**
  * HTTP status of a Storage error. Storage reports a missing object with status 400 but
@@ -34,14 +36,20 @@ function httpStatus(error: object): number | null {
 
 /**
  * Sorts a Storage or database error. Without a status (a failed fetch or the timeout from
- * `fetchWithTimeout`) it is a network error the user can retry. A refusal by policy (403) or
- * for the file type (415) and a rule violation of the database (`saveErrorKind`) are
- * "rejected"; a refueling row that no longer exists ("gone") is rejected too.
+ * `fetchWithTimeout`), for 408, 429 and 5xx it is a network error the user can retry. Every
+ * other 4xx (policy 403, file type 415, expired session 401, ...) is "rejected", as is a rule
+ * violation of the database (`saveErrorKind`) and a refueling row that no longer exists.
  */
 export function receiptErrorCode(error: unknown): ReceiptErrorCode {
   const status = typeof error === "object" && error !== null ? httpStatus(error) : null;
   if (status === HTTP_PAYLOAD_TOO_LARGE) return "receiptTooLarge";
   if (status === HTTP_NOT_FOUND) return "receiptNotFound";
-  if (status === HTTP_FORBIDDEN || status === HTTP_UNSUPPORTED_MEDIA_TYPE) return "rejected";
+  if (status !== null) {
+    const isRetryable =
+      status === HTTP_REQUEST_TIMEOUT ||
+      status === HTTP_TOO_MANY_REQUESTS ||
+      status >= FIRST_SERVER_ERROR;
+    return status >= FIRST_CLIENT_ERROR && !isRetryable ? "rejected" : "network";
+  }
   return saveErrorKind(error) === "network" ? "network" : "rejected";
 }

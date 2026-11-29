@@ -10,8 +10,10 @@ import {
 
 // Repository for receipt photos (M3, ADR 0012): the private bucket 'receipts' and the column
 // refuelings.receipt_path. uploadReceipt, removeReceipt and getReceiptUrl throw a ReceiptError
-// with a code (ADR 0014). The three helpers at the end throw the raw Supabase
-// error, because deleteRefueling and deleteVehicle already classify those.
+// with a code (ADR 0014). removeReceiptObjects at the end throws the raw Storage error, because
+// deleteRefueling and deleteVehicle already classify those (only a missing session is a ReceiptError).
+
+const LOCAL_FILE_SCHEME = "file://";
 
 /** The signed-in user's id from the stored session (no request); the path starts with it. */
 async function currentUserId(): Promise<string> {
@@ -21,13 +23,22 @@ async function currentUserId(): Promise<string> {
   return data.session.user.id;
 }
 
-/** The bytes of the photo the camera left on the device. */
+/**
+ * The bytes of the photo the camera left on the device. Only `file://` is read, so a bad URI
+ * can never make the app request a web address. Everything here is a problem of the file, not
+ * of the network, so a retry cannot help: `rejected`. `response.ok` is not checked, its value
+ * for `file://` depends on the platform; an empty file is caught by its size instead.
+ */
 async function readLocalFile(localUri: string): Promise<ArrayBuffer> {
+  if (!localUri.startsWith(LOCAL_FILE_SCHEME)) {
+    throw new ReceiptError("rejected", new Error("Receipt photo must be a local file"));
+  }
   try {
     const response = await fetch(localUri);
-    return await response.arrayBuffer();
+    const bytes = await response.arrayBuffer();
+    if (bytes.byteLength === 0) throw new Error("Receipt photo file is empty");
+    return bytes;
   } catch (error) {
-    // The file is on the device, so a retry cannot help: not a network error.
     throw new ReceiptError("rejected", error);
   }
 }
@@ -54,9 +65,8 @@ export async function uploadReceipt(refuelingId: string, localUri: string): Prom
  * again. The other way round would leave a photo nobody can reach.
  */
 export async function removeReceipt(refuelingId: string): Promise<void> {
-  const path = receiptPath(await currentUserId(), refuelingId);
   try {
-    await removeReceiptObjects([path]);
+    await removeReceiptObjects([refuelingId]);
     await setReceiptPath(refuelingId, null);
   } catch (error) {
     throw error instanceof ReceiptError ? error : new ReceiptError(receiptErrorCode(error), error);
@@ -84,37 +94,16 @@ async function setReceiptPath(refuelingId: string, path: string | null): Promise
 }
 
 /**
- * Deletes photo objects in one call. Names that do not exist are no error, so a repeated
- * delete after a failed one is fine. Used before the row or vehicle is deleted, because the
+ * Deletes the photo objects of these refuelings in one call. The name is `<uid>/<id>.jpg`, so
+ * the ids are enough, no lookup of `receipt_path`: that also removes a photo whose upload
+ * worked but whose path could not be stored. Names that do not exist are no error, so a
+ * repeat after a failed delete is fine. Used before the row or vehicle is deleted, because the
  * database cascade does not touch Storage.
  */
-export async function removeReceiptObjects(paths: string[]): Promise<void> {
-  if (paths.length === 0) return;
+export async function removeReceiptObjects(refuelingIds: string[]): Promise<void> {
+  if (refuelingIds.length === 0) return;
+  const userId = await currentUserId();
+  const paths = refuelingIds.map((id) => receiptPath(userId, id));
   const { error } = await supabase.storage.from(RECEIPTS_BUCKET).remove(paths);
   if (error) throw error;
-}
-
-/**
- * The photo paths of all refuelings of a vehicle. Like listRefuelings it has no `.range()`:
- * PostgREST caps the list at 1000, far above realistic use.
- */
-export async function listReceiptPaths(vehicleId: string): Promise<string[]> {
-  const { data, error } = await supabase
-    .from("refuelings")
-    .select("receipt_path")
-    .eq("vehicle_id", vehicleId)
-    .not("receipt_path", "is", null);
-  if (error) throw error;
-  return data.flatMap((row) => (row.receipt_path === null ? [] : [row.receipt_path]));
-}
-
-/** The photo path of one refueling, or null: no photo, or the row is gone. */
-export async function getReceiptPath(refuelingId: string): Promise<string | null> {
-  const { data, error } = await supabase
-    .from("refuelings")
-    .select("receipt_path")
-    .eq("id", refuelingId)
-    .maybeSingle();
-  if (error) throw error;
-  return data?.receipt_path ?? null;
 }
