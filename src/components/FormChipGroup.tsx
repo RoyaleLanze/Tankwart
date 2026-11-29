@@ -1,8 +1,9 @@
 import { Controller, type Control, type FieldValues, type Path } from "react-hook-form";
 import { StyleSheet, View } from "react-native";
-import { Chip, HelperText, Text } from "react-native-paper";
+import { HelperText, Text } from "react-native-paper";
 
-import { CHIP_HIT_SLOP, spacing, useAppTheme } from "@/lib/theme";
+import { ChoiceChip } from "@/components/ChoiceChip";
+import { spacing, useAppTheme } from "@/lib/theme";
 
 type Option = { value: string; label: string };
 
@@ -45,29 +46,14 @@ export function FormChipGroup<T extends FieldValues, TTransformed = T>({
             </Text>
             {/* No label on this row: the visible label above is read right before the chips. */}
             <View style={styles.chips}>
-              {options.map((option) => {
-                const selected = field.value === option.value;
-                return (
-                  <Chip
-                    key={option.value}
-                    mode="outlined"
-                    selected={selected}
-                    showSelectedCheck
-                    // M3 filter chips: unselected ones are unfilled, the selected one is filled.
-                    // Paper fills both with surface, so the colors are set here.
-                    style={{
-                      backgroundColor: selected ? colors.secondaryContainer : colors.background,
-                    }}
-                    selectedColor={selected ? colors.onSecondaryContainer : undefined}
-                    onPress={() => field.onChange(option.value)}
-                    hitSlop={CHIP_HIT_SLOP}
-                    // Exactly one choice: TalkBack reads "Optionsfeld" and the selected state.
-                    accessibilityRole="radio"
-                  >
-                    {option.label}
-                  </Chip>
-                );
-              })}
+              {options.map((option) => (
+                <ChoiceChip
+                  key={option.value}
+                  label={option.label}
+                  selected={field.value === option.value}
+                  onPress={() => field.onChange(option.value)}
+                />
+              ))}
             </View>
             {shownError && (
               <HelperText type="error" padding="none" accessibilityLiveRegion="polite">
