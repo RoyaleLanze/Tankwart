@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { loadSession, subscribeToSessionChanges } from "../api/authApi";
+import { createLatestOnly } from "../logic/latestOnly";
 import { sessionStatus, type SessionStatus } from "../logic/sessionStatus";
 
 export type SessionState = {
@@ -13,18 +14,31 @@ export type SessionState = {
 /** The state of the Supabase session. The auth guard in the root layout decides on it. */
 export function useSession(): SessionState {
   const [status, setStatus] = useState<SessionState["status"]>("loading");
+  // A slow read must not overwrite a newer status from a retry or an auth event.
+  const latest = useRef(createLatestOnly()).current;
 
   const read = useCallback(() => {
+    const ticket = latest.start();
+    const apply = (next: SessionStatus) => {
+      if (latest.isLatest(ticket)) setStatus(next);
+    };
     loadSession().then(
-      (session) => setStatus(sessionStatus(session)),
-      (error: unknown) => setStatus(sessionStatus(null, error)),
+      (session) => apply(sessionStatus(session)),
+      (error: unknown) => apply(sessionStatus(null, error)),
     );
-  }, []);
+  }, [latest]);
 
   useEffect(() => {
     read();
-    return subscribeToSessionChanges((session) => setStatus(sessionStatus(session)));
-  }, [read]);
+    const unsubscribe = subscribeToSessionChanges((session) => {
+      latest.start();
+      setStatus(sessionStatus(session));
+    });
+    return () => {
+      unsubscribe();
+      latest.cancel();
+    };
+  }, [read, latest]);
 
   const retry = useCallback(() => {
     setStatus("loading");
