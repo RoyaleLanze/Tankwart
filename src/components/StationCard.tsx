@@ -1,0 +1,77 @@
+import { useTranslation } from "react-i18next";
+import { StyleSheet, View } from "react-native";
+import { Card, Text } from "react-native-paper";
+
+import { OpenBadge } from "@/components/OpenBadge";
+import { PriceTag } from "@/components/PriceTag";
+import { formatStationAddress } from "@/features/stations/logic/stationAddress";
+import type { FuelType, Station } from "@/features/stations/types";
+import { formatDistance, formatPricePerLiter } from "@/lib/format";
+import { radius, spacing, useAppTheme } from "@/lib/theme";
+
+type Props = {
+  station: Station;
+  /** The card shows only the price of this fuel; the station record carries all three. */
+  fuelType: FuelType;
+  /** Without it the card is not pressable (the detail screen does not exist yet). */
+  onPress?: () => void;
+};
+
+/** One station of the list (mockup 7.8): name, address · distance, price and open state. */
+export function StationCard({ station, fuelType, onPress }: Props) {
+  const { t } = useTranslation();
+  const { colors } = useAppTheme();
+  const price = station.pricesTenthCents[fuelType];
+  const distance = formatDistance(station.distanceMeters);
+  const address = formatStationAddress(station);
+  const details = [address, distance].filter(Boolean).join(" · ");
+
+  // One label for the whole card, so TalkBack does not read its parts one by one.
+  const label = t("stationCard.label", {
+    name: station.name,
+    distance,
+    price:
+      price === null
+        ? t("stationCard.noPriceSpoken")
+        : formatPricePerLiter(price).accessibilityLabel,
+    state: station.isOpen ? t("stationCard.open") : t("stationCard.closed"),
+  });
+
+  return (
+    <Card
+      mode="elevated"
+      style={styles.card}
+      onPress={onPress}
+      accessible
+      accessibilityLabel={label}
+    >
+      <Card.Content style={styles.content}>
+        <View style={styles.row}>
+          <View style={styles.texts}>
+            <Text variant="titleMedium" numberOfLines={2}>
+              {station.name}
+            </Text>
+            <Text variant="bodyMedium" numberOfLines={2} style={{ color: colors.onSurfaceVariant }}>
+              {details}
+            </Text>
+          </View>
+          {price === null ? (
+            <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
+              {t("stationCard.noPrice")}
+            </Text>
+          ) : (
+            <PriceTag pricePerLiterTenthCents={price} />
+          )}
+        </View>
+        <OpenBadge isOpen={station.isOpen} />
+      </Card.Content>
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { borderRadius: radius("radius-lg") },
+  content: { gap: spacing("space-3"), paddingVertical: spacing("space-4") },
+  row: { flexDirection: "row", alignItems: "flex-start", gap: spacing("space-3") },
+  texts: { flex: 1, gap: spacing("space-1") },
+});
