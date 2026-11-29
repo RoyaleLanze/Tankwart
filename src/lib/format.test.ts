@@ -1,5 +1,6 @@
 import {
   formatConsumption,
+  formatDate,
   formatDayShort,
   formatDistance,
   formatEuro,
@@ -144,6 +145,13 @@ describe("date formats", () => {
     ["2027-01-01", "Januar 2027"],
   ])("formatMonth(%s) = %s", (isoDate, expected) => {
     expect(formatMonth(isoDate)).toBe(expected);
+  });
+
+  it.each([
+    ["2026-11-18", "18. November 2026"],
+    ["2027-01-01", "1. Januar 2027"],
+  ])("formatDate(%s) = %s", (isoDate, expected) => {
+    expect(formatDate(isoDate)).toBe(expected);
   });
 
   it("never shifts an ISO date by the device time zone", () => {

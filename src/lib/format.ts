@@ -134,6 +134,15 @@ export function formatPricePerLiterText(tenthCents: number): string {
 const dayShort = perLocale(
   (locale) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" }),
 );
+const dayLong = perLocale(
+  (locale) =>
+    new Intl.DateTimeFormat(locale, {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC",
+    }),
+);
 const monthLong = perLocale(
   (locale) => new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }),
 );
@@ -153,6 +162,11 @@ function parseIsoDate(isoDate: string): Date {
 /** "2026-11-18" → "18. Nov." */
 export function formatDayShort(isoDate: string): string {
   return dayShort().format(parseIsoDate(isoDate));
+}
+
+/** "2026-11-18" → "18. November 2026" */
+export function formatDate(isoDate: string): string {
+  return dayLong().format(parseIsoDate(isoDate));
 }
 
 /** "2026-11-18" (any day of the month) → "November 2026" */
