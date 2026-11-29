@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { StyleSheet } from "react-native";
 import { Avatar, Card, Icon, IconButton, Menu } from "react-native-paper";
 
@@ -22,6 +23,7 @@ const AVATAR_SIZE = 44;
 
 /** One vehicle in the list (mockup 7.10): name, plate, fuel, key figures, actions in the ⋮ menu. */
 export function VehicleCard({ vehicle, figures, onRetryFigures, onEdit, onDelete }: Props) {
+  const { t } = useTranslation();
   const { colors } = useAppTheme();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   // "WES-GT 740 · Diesel", or only the fuel when there is no plate.
@@ -57,12 +59,12 @@ export function VehicleCard({ vehicle, figures, onRetryFigures, onEdit, onDelete
             visible={isMenuOpen}
             onDismiss={() => setIsMenuOpen(false)}
             // Paper's default is English; TalkBack reads it on Android.
-            overlayAccessibilityLabel="Menü schließen"
+            overlayAccessibilityLabel={t("vehicles.closeMenu")}
             anchor={
               <IconButton
                 icon="dots-vertical"
                 onPress={() => setIsMenuOpen(true)}
-                accessibilityLabel={`Optionen für ${vehicle.name}`}
+                accessibilityLabel={t("vehicles.options", { name: vehicle.name })}
                 accessibilityState={{ expanded: isMenuOpen }}
                 style={styles.menuButton}
               />
@@ -70,7 +72,7 @@ export function VehicleCard({ vehicle, figures, onRetryFigures, onEdit, onDelete
           >
             <Menu.Item
               leadingIcon="pencil-outline"
-              title="Bearbeiten"
+              title={t("common.edit")}
               onPress={() => select(onEdit)}
             />
             {/* Only the icon is red: the menu is tinted (ADR 0013), so red text would stay
@@ -79,7 +81,7 @@ export function VehicleCard({ vehicle, figures, onRetryFigures, onEdit, onDelete
               leadingIcon={({ size }) => (
                 <Icon source="delete-outline" size={size} color={colors.error} />
               )}
-              title="Löschen"
+              title={t("common.delete")}
               onPress={() => select(onDelete)}
             />
           </Menu>

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { Text } from "react-native-paper";
 
@@ -5,9 +6,10 @@ import { spacing } from "@/lib/theme";
 
 /** Temporary content for screens whose feature issue is not done yet. */
 export function PlaceholderScreen() {
+  const { t } = useTranslation();
   return (
     <View style={styles.container}>
-      <Text variant="bodyLarge">Dieser Bereich ist noch in Arbeit.</Text>
+      <Text variant="bodyLarge">{t("common.comingSoon")}</Text>
     </View>
   );
 }

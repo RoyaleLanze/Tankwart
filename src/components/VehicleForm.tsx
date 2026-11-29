@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from "react-native";
 import { Button, HelperText, Text, TextInput } from "react-native-paper";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -20,6 +21,7 @@ type Props = {
 
 /** Adding or editing a vehicle: the required fields, the optional ones (M1) and saving. */
 export function VehicleForm({ form, submitLabel, odometerText }: Props) {
+  const { t } = useTranslation();
   const { colors } = useAppTheme();
   const insets = useSafeAreaInsets();
   const { control, setFocus, submit, isSubmitting, submitError } = form;
@@ -47,12 +49,12 @@ export function VehicleForm({ form, submitLabel, odometerText }: Props) {
             accessibilityRole="header"
             style={[styles.section, { color: colors.onSurfaceVariant }]}
           >
-            Weitere Angaben (optional)
+            {t("vehicleForm.optionalSection")}
           </Text>
           <FormTextField
             control={control}
             name="makeModel"
-            label="Marke und Modell"
+            label={t("vehicleForm.makeModel")}
             icon="car-info"
             errorText={vehicleErrorText}
             returnKeyType="next"
@@ -61,7 +63,7 @@ export function VehicleForm({ form, submitLabel, odometerText }: Props) {
           <FormTextField
             control={control}
             name="licensePlate"
-            label="Kennzeichen"
+            label={t("vehicleForm.licensePlate")}
             icon="card-text-outline"
             errorText={vehicleErrorText}
             autoCapitalize="characters"
@@ -72,7 +74,7 @@ export function VehicleForm({ form, submitLabel, odometerText }: Props) {
           <FormTextField
             control={control}
             name="consumptionLitersPer100Km"
-            label="Verbrauch laut Hersteller"
+            label={t("vehicleForm.consumption")}
             icon="gauge"
             right={<TextInput.Affix text="L/100 km" />}
             errorText={vehicleErrorText}

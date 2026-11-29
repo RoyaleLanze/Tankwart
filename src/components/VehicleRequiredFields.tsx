@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { Control, UseFormSetFocus } from "react-hook-form";
 import { StyleSheet, View } from "react-native";
 import { TextInput } from "react-native-paper";
@@ -25,26 +26,26 @@ type Props = {
 
 export type OdometerText = { label: string; helperText: string };
 
-// When a vehicle is added, the odometer it has today is where its distances start.
-const CURRENT_ODOMETER: OdometerText = {
-  label: "Aktueller Kilometerstand",
-  helperText: "Ab diesem Stand werden deine Strecken gezählt.",
-};
-
 /** The four fields every vehicle needs (M1), as in mockup 7.2. */
 export function VehicleRequiredFields({
   control,
   setFocus,
   onLastFieldSubmit,
   lastReturnKeyType = "done",
-  odometerText = CURRENT_ODOMETER,
+  odometerText,
 }: Props) {
+  const { t } = useTranslation();
+  // When a vehicle is added, the odometer it has today is where its distances start.
+  const odometer = odometerText ?? {
+    label: t("vehicleForm.currentOdometer"),
+    helperText: t("vehicleForm.currentOdometerHint"),
+  };
   return (
     <View style={styles.fields}>
       <FormTextField
         control={control}
         name="name"
-        label="Name"
+        label={t("vehicleForm.name")}
         icon="car-outline"
         errorText={vehicleErrorText}
         autoCapitalize="words"
@@ -54,17 +55,17 @@ export function VehicleRequiredFields({
       <FormChipGroup
         control={control}
         name="fuelType"
-        label="Kraftstoff"
+        label={t("vehicleForm.fuelType")}
         options={FUEL_OPTIONS}
         errorText={vehicleErrorText}
       />
       <FormTextField
         control={control}
         name="initialOdometerKm"
-        label={odometerText.label}
+        label={odometer.label}
         icon="speedometer"
         right={<TextInput.Affix text="km" />}
-        helperText={odometerText.helperText}
+        helperText={odometer.helperText}
         errorText={vehicleErrorText}
         keyboardType="number-pad"
         returnKeyType="next"
@@ -73,10 +74,10 @@ export function VehicleRequiredFields({
       <FormTextField
         control={control}
         name="tankCapacityLiters"
-        label="Tankvolumen"
+        label={t("vehicleForm.tankCapacity")}
         icon="gas-station-outline"
         right={<TextInput.Affix text="L" />}
-        helperText="Damit prüft die App, ob die getankten Liter passen."
+        helperText={t("vehicleForm.tankCapacityHint")}
         errorText={vehicleErrorText}
         keyboardType="decimal-pad"
         returnKeyType={lastReturnKeyType}

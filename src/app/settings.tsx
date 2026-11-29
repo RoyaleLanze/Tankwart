@@ -1,4 +1,5 @@
 import { useRouter } from "expo-router";
+import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { Button, HelperText, List } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -9,6 +10,7 @@ import { vehicleCountText } from "@/features/vehicles/messages";
 import { sizes, spacing } from "@/lib/theme";
 
 export default function SettingsScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const { signOut, isSigningOut, error } = useSignOut();
   const { data: vehicles = [] } = useVehicles();
@@ -18,9 +20,9 @@ export default function SettingsScreen() {
       {/* The other sections of mockup 7.9 follow with the settings screen issue. */}
       <List.Section>
         {/* Paper's section title is no heading for TalkBack, so it is set here. */}
-        <List.Subheader accessibilityRole="header">Fahrzeuge</List.Subheader>
+        <List.Subheader accessibilityRole="header">{t("vehicles.title")}</List.Subheader>
         <List.Item
-          title="Fahrzeuge verwalten"
+          title={t("vehicles.manage")}
           description={vehicleCountText(vehicles.length)}
           left={(props) => <List.Icon {...props} icon="car-outline" />}
           right={(props) => <List.Icon {...props} icon="chevron-right" />}
@@ -43,7 +45,7 @@ export default function SettingsScreen() {
           disabled={isSigningOut}
           contentStyle={styles.buttonContent}
         >
-          Abmelden
+          {t("auth.signOut")}
         </Button>
       </SafeAreaView>
     </View>

@@ -30,7 +30,7 @@ export default function NewRefuelingScreen() {
       <MessageScreen
         icon="car-off"
         message={t("refuelingForm.noVehicle")}
-        actionLabel={t("refuelingForm.addVehicle")}
+        actionLabel={t("vehicles.add")}
         onAction={() => router.replace("/vehicles/new")}
       />
     );

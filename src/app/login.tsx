@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from "react-native";
 import { Button, HelperText, Icon, SegmentedButtons, Text } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -10,7 +11,7 @@ import { authFieldErrorText } from "@/features/auth/messages";
 import type { AuthMode } from "@/features/auth/types";
 import { radius, sizes, spacing, useAppTheme } from "@/lib/theme";
 
-const MODE_LABELS: Record<AuthMode, string> = { signIn: "Anmelden", signUp: "Registrieren" };
+const MODE_LABEL_KEYS = { signIn: "auth.signIn", signUp: "auth.signUp" } as const;
 const MODES: AuthMode[] = ["signIn", "signUp"];
 
 // Paper's segments are 38 dp tappable (9 + 20 + 9); the label padding brings them to touch-min.
@@ -23,6 +24,7 @@ const LOGO_ICON_SIZE = 36;
 
 /** Login screen (mockup 7.1). The auth guard in the root layout leaves it after success. */
 export default function LoginScreen() {
+  const { t } = useTranslation();
   const { colors } = useAppTheme();
   const [mode, setMode] = useState<AuthMode>("signIn");
   const { control, setFocus, submit, isSubmitting, submitError } = useAuthForm(mode);
@@ -39,7 +41,7 @@ export default function LoginScreen() {
               Tankwart
             </Text>
             <Text variant="bodyLarge" style={{ color: colors.onSurfaceVariant }}>
-              Verbrauch tracken, günstig tanken
+              {t("auth.tagline")}
             </Text>
           </View>
 
@@ -48,7 +50,7 @@ export default function LoginScreen() {
             onValueChange={setMode}
             buttons={MODES.map((value) => ({
               value,
-              label: MODE_LABELS[value],
+              label: t(MODE_LABEL_KEYS[value]),
               // The check mark shows the selected tab without relying on color alone.
               showSelectedCheck: true,
               disabled: isSubmitting,
@@ -60,7 +62,7 @@ export default function LoginScreen() {
             <FormTextField
               control={control}
               name="email"
-              label="E-Mail"
+              label={t("auth.email")}
               errorText={authFieldErrorText}
               icon="email-outline"
               keyboardType="email-address"
@@ -74,7 +76,7 @@ export default function LoginScreen() {
             <PasswordField
               control={control}
               name="password"
-              label="Passwort"
+              label={t("auth.password")}
               errorText={authFieldErrorText}
               autoComplete={mode === "signIn" ? "current-password" : "new-password"}
               returnKeyType="go"
@@ -93,12 +95,12 @@ export default function LoginScreen() {
               style={styles.submit}
               contentStyle={styles.submitContent}
             >
-              {MODE_LABELS[mode]}
+              {t(MODE_LABEL_KEYS[mode])}
             </Button>
           </View>
 
           <Text variant="bodySmall" style={[styles.footer, { color: colors.onSurfaceVariant }]}>
-            Deine Daten werden in der EU gespeichert.
+            {t("auth.dataInEu")}
           </Text>
         </ScrollView>
       </KeyboardAvoidingView>

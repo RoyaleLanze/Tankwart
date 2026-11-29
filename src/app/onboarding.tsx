@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from "react-native";
 import { Button, HelperText, Text } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -13,6 +14,7 @@ import { sizes, spacing, useAppTheme } from "@/lib/theme";
  * screen as long as the user has no vehicle and leaves it as soon as one is saved.
  */
 export default function OnboardingScreen() {
+  const { t } = useTranslation();
   const { colors } = useAppTheme();
   const { mutateAsync: createVehicle } = useCreateVehicle();
   const { control, setFocus, submit, isSubmitting, submitError } = useVehicleForm(createVehicle);
@@ -24,10 +26,10 @@ export default function OnboardingScreen() {
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.intro}>
             <Text variant="headlineMedium" accessibilityRole="header">
-              Dein erstes Fahrzeug
+              {t("onboarding.title")}
             </Text>
             <Text variant="bodyLarge" style={{ color: colors.onSurfaceVariant }}>
-              Damit wir Verbrauch und Kosten pro Fahrzeug berechnen können.
+              {t("onboarding.subtitle")}
             </Text>
           </View>
           <VehicleRequiredFields control={control} setFocus={setFocus} onLastFieldSubmit={submit} />
@@ -45,7 +47,7 @@ export default function OnboardingScreen() {
               disabled={isSubmitting}
               contentStyle={styles.buttonContent}
             >
-              Fahrzeug anlegen
+              {t("vehicles.create")}
             </Button>
             {/* The settings with "Abmelden" need a vehicle, so the way out of a wrong
                 account is here (M14). */}
@@ -61,7 +63,7 @@ export default function OnboardingScreen() {
               disabled={isSigningOut || isSubmitting}
               contentStyle={styles.buttonContent}
             >
-              Abmelden
+              {t("auth.signOut")}
             </Button>
           </View>
         </ScrollView>

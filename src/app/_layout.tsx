@@ -132,10 +132,10 @@ function RootNavigator({ isSignedIn }: { isSignedIn: boolean }) {
           if (vehicles.isError) vehicles.refetch();
           if (activeVehicleId.isError) activeVehicleId.refetch();
         }}
-        secondaryAction={{ label: "Abmelden", onPress: signOut }}
+        secondaryAction={{ label: t("auth.signOut"), onPress: signOut }}
       />
     ) : (
-      <LoadingScreen label="Fahrzeuge werden geladen …" />
+      <LoadingScreen label={t("vehicles.loading")} />
     );
   }
   const hasVehicle = (vehicles.data?.length ?? 0) > 0;
@@ -152,10 +152,10 @@ function RootNavigator({ isSignedIn }: { isSignedIn: boolean }) {
           or the vehicles change, Expo Router moves to the first reachable screen by itself. */}
       <Stack.Protected guard={isSignedIn && hasVehicle}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="settings" options={{ title: "Einstellungen" }} />
-        <Stack.Screen name="vehicles/index" options={{ title: "Fahrzeuge" }} />
-        <Stack.Screen name="vehicles/new" options={{ title: "Fahrzeug hinzufügen" }} />
-        <Stack.Screen name="vehicles/[id]" options={{ title: "Fahrzeug bearbeiten" }} />
+        <Stack.Screen name="settings" options={{ title: t("common.settings") }} />
+        <Stack.Screen name="vehicles/index" options={{ title: t("vehicles.title") }} />
+        <Stack.Screen name="vehicles/new" options={{ title: t("vehicles.add") }} />
+        <Stack.Screen name="vehicles/[id]" options={{ title: t("vehicles.editTitle") }} />
         <Stack.Screen name="refuelings/new" options={{ title: t("refuelingForm.title") }} />
         <Stack.Screen
           name="refuelings/[id]/edit"
