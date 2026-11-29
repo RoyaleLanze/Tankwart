@@ -65,11 +65,10 @@ export function RefuelingListItem({ refueling, consumption, onPress }: Props) {
               formatPricePerLiterText(refueling.pricePerLiterTenthCents),
             ])}
           </Text>
-        </View>
-        <View style={styles.amounts}>
-          <Text variant="titleMedium">{total}</Text>
+          {/* Under the details, not next to the total: a wide badge would squeeze them to a second line. */}
           {badge && <StatusBadge {...badge} />}
         </View>
+        <Text variant="titleMedium">{total}</Text>
       </View>
     </TouchableRipple>
   );
@@ -115,5 +114,4 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   texts: { flex: 1, gap: spacing("space-1") },
-  amounts: { alignItems: "flex-end", gap: spacing("space-1") },
 });
