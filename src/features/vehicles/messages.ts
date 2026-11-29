@@ -1,5 +1,9 @@
 // German texts of the vehicle feature (ADR 0014). The logic only knows codes and enum values;
 // the wording lives here, on the presentation side.
+import { formatKm, formatLiters } from "@/lib/format";
+import { i18n } from "@/lib/i18n";
+
+import type { VehicleEditError, VehicleEditErrorCode } from "./logic/vehicleEditRules";
 import type { VehicleErrorCode } from "./logic/vehicleSchema";
 import type { FuelType } from "./types";
 
@@ -9,6 +13,10 @@ export const FUEL_TYPE_LABELS: Record<FuelType, string> = {
   e10: "Super E10",
   diesel: "Diesel",
 };
+
+const EDIT_MESSAGE_SEPARATOR = ":";
+/** The limit is a whole, non-negative number (km or ml); anything else is not one of ours. */
+const LIMIT_PATTERN = /^\d+$/;
 
 // Record over the full union: a new code without a text is a type error.
 const ERROR_TEXTS: Record<VehicleErrorCode, string> = {
@@ -20,11 +28,23 @@ const ERROR_TEXTS: Record<VehicleErrorCode, string> = {
   tankCapacityInvalid: "Das Tankvolumen muss eine Zahl größer als 0 sein.",
   consumptionInvalid: "Der Verbrauch muss eine Zahl größer als 0 sein.",
   valueTooLarge: "Der Wert ist zu groß.",
-  initialOdometerAboveRefueling:
-    "Der Kilometerstand liegt über dem einer vorhandenen Betankung. Gib einen niedrigeren Stand ein.",
-  tankCapacityBelowRefueling:
-    "Eine vorhandene Betankung passt nicht in dieses Tankvolumen. Gib ein größeres Volumen ein.",
 };
+
+// The edit errors (vehicleEditRules.ts) name their limit, which is formatted here.
+const EDIT_ERROR_TEXTS: Record<VehicleEditErrorCode, (limit: number) => string> = {
+  initialOdometerAboveRefueling: (km) =>
+    i18n.t("vehicleForm.initialOdometerAboveRefueling", { km: formatKm(km) }),
+  tankCapacityBelowRefueling: (ml) =>
+    i18n.t("vehicleForm.tankCapacityBelowRefueling", { liters: formatLiters(ml) }),
+};
+
+/**
+ * A field's error message is a code (ADR 0014). An edit error adds its limit after a colon,
+ * because the field only hands the message on to `vehicleErrorText`.
+ */
+export function vehicleEditErrorMessage({ code, limit }: VehicleEditError): string {
+  return `${code}${EDIT_MESSAGE_SEPARATOR}${limit}`;
+}
 
 // Failed requests. Without a network is the usual cause, so the text says what to check.
 export const LOAD_ERROR_TEXT =
@@ -59,7 +79,16 @@ function isErrorCode(message: string): message is VehicleErrorCode {
   return Object.hasOwn(ERROR_TEXTS, message);
 }
 
-/** Text for a schema issue; takes the issue's `message`, which is a code. */
+function isEditErrorCode(code: string): code is VehicleEditErrorCode {
+  return Object.hasOwn(EDIT_ERROR_TEXTS, code);
+}
+
+/** Text for a field error; takes the error's `message`: a code, or an edit error with its limit. */
 export function vehicleErrorText(message: string): string {
-  return isErrorCode(message) ? ERROR_TEXTS[message] : UNKNOWN_ERROR_TEXT;
+  if (isErrorCode(message)) return ERROR_TEXTS[message];
+  const [code = "", limit = "", ...rest] = message.split(EDIT_MESSAGE_SEPARATOR);
+  if (!isEditErrorCode(code) || rest.length > 0 || !LIMIT_PATTERN.test(limit)) {
+    return UNKNOWN_ERROR_TEXT;
+  }
+  return EDIT_ERROR_TEXTS[code](Number(limit));
 }

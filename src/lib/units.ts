@@ -14,3 +14,7 @@ export const MAX_DB_INTEGER = 2_147_483_647;
 /** Digits after the comma when an amount in euros or a price per liter is written as input text. */
 export const EURO_FRACTION_DIGITS = 2;
 export const PRICE_PER_LITER_FRACTION_DIGITS = 3;
+/** Digits after the comma when a volume is shown in liters (`formatLiters`). */
+export const LITER_FRACTION_DIGITS = 1;
+/** A volume is shown in steps of this many ml; a limit shown to the user must round up to it. */
+export const SHOWN_LITER_STEP_ML = ML_PER_LITER / 10 ** LITER_FRACTION_DIGITS;

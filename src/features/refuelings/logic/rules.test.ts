@@ -1,4 +1,13 @@
-import { distanceWarning, odometerError, withoutRefueling, type RefuelingContext } from "./rules";
+import { MAX_DB_INTEGER } from "@/lib/units";
+
+import {
+  distanceWarning,
+  maxVolumeMl,
+  minTankCapacityMl,
+  odometerError,
+  withoutRefueling,
+  type RefuelingContext,
+} from "./rules";
 
 const FORM_ID = "11111111-1111-4111-8111-111111111111";
 const saved = { id: FORM_ID, refueledOn: "2026-11-20", odometerKm: 84_500 };
@@ -151,5 +160,37 @@ describe("editing a refueling in the history", () => {
   it("does not measure against the edited row's own stored odometer", () => {
     // c is stored at 81,500; against that, 83,001 would be only 1,501 km away and not warn.
     expect(distanceWarning(83_001, editing("c"))).toBe("distanceUnusuallyLarge");
+  });
+});
+
+describe("minTankCapacityMl", () => {
+  it.each([
+    [55_000, 50_000],
+    [55_001, 50_001],
+    [1, 1],
+    [2, 2],
+    [10, 10],
+    [11, 10],
+    [12, 11],
+    [0, 0],
+    [MAX_DB_INTEGER, 1_952_257_861],
+  ])("a refueling of %i ml needs a tank of at least %i ml", (volumeMl, expected) => {
+    expect(minTankCapacityMl(volumeMl)).toBe(expected);
+  });
+
+  // The inverse of maxVolumeMl: the smallest tank that accepts the volume, nothing smaller.
+  it("is the smallest tank that accepts the volume, for a range of volumes", () => {
+    for (let volumeMl = 1; volumeMl <= 200_000; volumeMl += 7) {
+      const tankMl = minTankCapacityMl(volumeMl);
+      expect(maxVolumeMl(tankMl)).toBeGreaterThanOrEqual(volumeMl);
+      expect(maxVolumeMl(tankMl - 1)).toBeLessThan(volumeMl);
+    }
+  });
+
+  it("is exact for multiples of 11, where 110 % hits a whole ml", () => {
+    for (let k = 1; k <= 1000; k++) {
+      expect(minTankCapacityMl(11 * k)).toBe(10 * k);
+      expect(maxVolumeMl(10 * k)).toBe(11 * k);
+    }
   });
 });

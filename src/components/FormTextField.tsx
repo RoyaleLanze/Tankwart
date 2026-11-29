@@ -65,7 +65,8 @@ export function FormTextField<T extends FieldValues, TTransformed = T>({
               label={label}
               // Paper's label is a separate text view; the native field needs its own name.
               accessibilityLabel={label}
-              accessibilityHint={helperLive ? undefined : helperText}
+              // An error replaces the hint, so TalkBack reads the error, not the stale hint.
+              accessibilityHint={shownError ?? (helperLive ? undefined : helperText)}
               left={
                 icon ? (
                   <TextInput.Icon icon={icon} importantForAccessibility="no" focusable={false} />
