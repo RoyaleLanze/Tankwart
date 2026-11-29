@@ -7,6 +7,9 @@ const UNIQUE_VIOLATION = "23505";
 /** Same vehicle, day and odometer (migration 20261125120000, ADR 0012). */
 const DAY_ODOMETER_CONSTRAINT = "refuelings_vehicle_day_odometer_key";
 
+/** The primary key: the same id was inserted before (ADR 0017). */
+const PRIMARY_KEY_CONSTRAINT = "refuelings_pkey";
+
 export type SaveFieldError = { field: keyof RefuelingFields; code: RefuelingErrorCode };
 
 /**
@@ -14,16 +17,40 @@ export type SaveFieldError = { field: keyof RefuelingFields; code: RefuelingErro
  * PostgREST does not report the constraint separately, only inside the message.
  */
 export function saveFieldError(error: unknown): SaveFieldError | null {
-  if (typeof error !== "object" || error === null) return null;
-  if (!("code" in error) || error.code !== UNIQUE_VIOLATION) return null;
-  if (!("message" in error) || typeof error.message !== "string") return null;
-  return error.message.includes(DAY_ODOMETER_CONSTRAINT)
+  return hasUniqueViolation(error, DAY_ODOMETER_CONSTRAINT)
     ? { field: "odometerKm", code: "odometerDuplicateSameDay" }
     : null;
 }
 
+function hasUniqueViolation(error: unknown, constraint: string): boolean {
+  if (typeof error !== "object" || error === null) return false;
+  if (!("code" in error) || error.code !== UNIQUE_VIOLATION) return false;
+  if (!("message" in error) || typeof error.message !== "string") return false;
+  return error.message.includes(constraint);
+}
+
+/**
+ * True if the insert failed because a row with this id exists. That can mean an earlier attempt
+ * went through although the app never saw the answer; the caller reads the row to find out.
+ */
+export function isAlreadySaved(error: unknown): boolean {
+  return hasUniqueViolation(error, PRIMARY_KEY_CONSTRAINT);
+}
+
+/**
+ * PostgREST code for `.single()` finding no row. An update of a refueling that was deleted
+ * meanwhile, or belongs to someone else (RLS hides it), ends up here.
+ */
+const NO_ROW_FOUND = "PGRST116";
+
+/** True if an update of one row found nothing: the refueling no longer exists. */
+export function isRefuelingGone(error: unknown): boolean {
+  if (typeof error !== "object" || error === null) return false;
+  return "code" in error && error.code === NO_ROW_FOUND;
+}
+
 /** Why a save failed, for the text the user sees. */
-export type SaveErrorKind = "network" | "rejected";
+export type SaveErrorKind = "network" | "rejected" | "gone";
 
 /** SQLSTATE class 22: data exception, e.g. 22003 numeric value out of range. */
 const DATA_EXCEPTION_CLASS = "22";
@@ -39,6 +66,7 @@ const INTEGRITY_VIOLATION_CLASS = "23";
  * code and counts as network too.
  */
 export function saveErrorKind(error: unknown): SaveErrorKind {
+  if (isRefuelingGone(error)) return "gone";
   if (typeof error !== "object" || error === null) return "network";
   if (!("code" in error) || typeof error.code !== "string") return "network";
   const isDataError =

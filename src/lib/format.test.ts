@@ -1,12 +1,15 @@
 import {
   formatConsumption,
   formatDayShort,
+  formatDistance,
   formatEuro,
   formatFetchedAt,
   formatKm,
   formatLiters,
   formatMonth,
   formatPricePerLiter,
+  formatPricePerLiterText,
+  joinDetails,
 } from "./format";
 
 // Units are joined with a non-breaking space; written as a normal space here for readability.
@@ -21,6 +24,44 @@ describe("number formats", () => {
     [-1_250, "-12,50 €"],
   ])("formatEuro(%i) = %s", (cents, expected) => {
     expect(readable(formatEuro(cents))).toBe(expected);
+  });
+
+  it.each([
+    [0, "0 m"],
+    [0.49, "0 m"],
+    [0.5, "1 m"],
+    [850, "850 m"],
+    [999.4, "999 m"],
+    [999.49, "999 m"],
+    [999.5, "1,0 km"],
+    [999.6, "1,0 km"],
+    [1_000, "1,0 km"],
+    [1_049, "1,0 km"],
+    [1_050, "1,1 km"],
+    [1_240, "1,2 km"],
+    [9_949, "9,9 km"],
+    [9_950, "10,0 km"],
+    [9_999.95, "10,0 km"],
+    [12_340, "12,3 km"],
+    [1_234_567, "1.234,6 km"],
+  ])("formatDistance(%f) = %s", (meters, expected) => {
+    expect(readable(formatDistance(meters))).toBe(expected);
+  });
+
+  it.each([-5, Number.NaN, Number.POSITIVE_INFINITY])(
+    "formatDistance rejects %d instead of printing broken text",
+    (meters) => {
+      expect(() => formatDistance(meters)).toThrow("Invalid distance");
+    },
+  );
+
+  it.each([
+    [["WES-GT 740", "Diesel"], "WES-GT 740 · Diesel"],
+    [[null, "Diesel"], "Diesel"],
+    [["Hauptstr. 1", undefined, "850 m"], "Hauptstr. 1 · 850 m"],
+    [["", null], ""],
+  ])("joinDetails(%j) = %s", (parts, expected) => {
+    expect(joinDetails(parts)).toBe(expected);
   });
 
   it.each([
@@ -56,6 +97,15 @@ describe("number formats", () => {
   });
 });
 
+describe("formatPricePerLiterText", () => {
+  it.each([
+    [1749, "1,749 €/L"],
+    [500, "0,500 €/L"],
+  ])("%i → %s", (tenthCents, expected) => {
+    expect(readable(formatPricePerLiterText(tenthCents))).toBe(expected);
+  });
+});
+
 describe("formatPricePerLiter", () => {
   it.each([
     [1749, "1,74", "9", "1 Euro 74,9 Cent pro Liter"],
@@ -65,7 +115,11 @@ describe("formatPricePerLiter", () => {
     [999, "0,99", "9", "99,9 Cent pro Liter"],
     [4000, "4,00", "0", "4 Euro 0,0 Cent pro Liter"],
   ])("%i → %s + %s", (tenthCents, euroAndCents, tenthCent, accessibilityLabel) => {
-    expect(formatPricePerLiter(tenthCents)).toEqual({ euroAndCents, tenthCent, accessibilityLabel });
+    expect(formatPricePerLiter(tenthCents)).toEqual({
+      euroAndCents,
+      tenthCent,
+      accessibilityLabel,
+    });
   });
 
   it.each([-5, 1749.5, Number.NaN])("rejects %d instead of printing broken text", (tenthCents) => {

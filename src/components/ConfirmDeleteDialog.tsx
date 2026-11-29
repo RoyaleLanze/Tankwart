@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { Button, Dialog, Icon, Portal, Text } from "react-native-paper";
 
@@ -23,6 +24,7 @@ type Props = {
  */
 export function ConfirmDeleteDialog(props: Props) {
   const { visible, title, message, error, isDeleting, onConfirm, onDismiss } = props;
+  const { t } = useTranslation();
   const { colors } = useAppTheme();
 
   return (
@@ -30,20 +32,23 @@ export function ConfirmDeleteDialog(props: Props) {
       {/* No closing while the request runs, so the user still sees an error. */}
       <Dialog visible={visible} onDismiss={onDismiss} dismissable={!isDeleting}>
         <Dialog.Title>{title}</Dialog.Title>
-        <Dialog.Content style={styles.content}>
+        <Dialog.Content>
           <Text variant="bodyMedium">{message}</Text>
-          {error && (
-            <View style={styles.error} accessibilityLiveRegion="assertive">
-              <Icon source="alert-circle-outline" size={ICON_SIZE} color={colors.error} />
-              <Text variant="bodyMedium" style={styles.errorText}>
-                {error}
-              </Text>
-            </View>
-          )}
+          {/* Always mounted: a live region only announces changes below a node that exists. */}
+          <View accessibilityLiveRegion="assertive">
+            {error ? (
+              <View style={styles.error}>
+                <Icon source="alert-circle-outline" size={ICON_SIZE} color={colors.error} />
+                <Text variant="bodyMedium" style={styles.errorText}>
+                  {error}
+                </Text>
+              </View>
+            ) : null}
+          </View>
         </Dialog.Content>
         <Dialog.Actions>
           <Button onPress={onDismiss} disabled={isDeleting} contentStyle={styles.buttonContent}>
-            Abbrechen
+            {t("common.cancel")}
           </Button>
           <Button
             mode="contained"
@@ -54,7 +59,7 @@ export function ConfirmDeleteDialog(props: Props) {
             disabled={isDeleting}
             contentStyle={styles.buttonContent}
           >
-            Löschen
+            {t("common.delete")}
           </Button>
         </Dialog.Actions>
       </Dialog>
@@ -63,10 +68,9 @@ export function ConfirmDeleteDialog(props: Props) {
 }
 
 const styles = StyleSheet.create({
-  content: {
-    gap: spacing("space-3"),
-  },
   error: {
+    // No gap on the content: the always mounted wrapper above is empty without an error.
+    marginTop: spacing("space-3"),
     flexDirection: "row",
     gap: spacing("space-2"),
   },

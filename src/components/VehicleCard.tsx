@@ -4,6 +4,7 @@ import { Avatar, Card, Icon, IconButton, Menu } from "react-native-paper";
 
 import { FUEL_TYPE_LABELS } from "@/features/vehicles/messages";
 import type { Vehicle } from "@/features/vehicles/types";
+import { joinDetails } from "@/lib/format";
 import { radius, sizes, useAppTheme } from "@/lib/theme";
 
 type Props = {
@@ -19,9 +20,7 @@ export function VehicleCard({ vehicle, onEdit, onDelete }: Props) {
   const { colors } = useAppTheme();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   // "WES-GT 740 · Diesel", or only the fuel when there is no plate.
-  const details = [vehicle.licensePlate, FUEL_TYPE_LABELS[vehicle.fuelType]]
-    .filter(Boolean)
-    .join(" · ");
+  const details = joinDetails([vehicle.licensePlate, FUEL_TYPE_LABELS[vehicle.fuelType]]);
 
   function select(action: () => void) {
     setIsMenuOpen(false);

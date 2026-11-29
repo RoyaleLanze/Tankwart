@@ -21,9 +21,12 @@ export function parseDecimal(text: string): number {
 /**
  * 45.5 → "45,5", the text a decimal field starts with when editing. The way back to
  * parseDecimal: all digits, no rounding and no unit, so saving unchanged keeps the value.
+ * `minFractionDigits` pads with zeros (45.5 with 2 → "45,50"), never cuts digits off.
  * Holds for 0 and for 0.000001 up to below 10^21 (every database amount in liters); outside
  * that range JavaScript writes an exponent ("1e-7"), which parseDecimal rejects.
  */
-export function decimalInputText(value: number): string {
-  return String(value).replace(".", ",");
+export function decimalInputText(value: number, minFractionDigits = 0): string {
+  const [whole, fraction = ""] = String(value).split(".");
+  const padded = fraction.padEnd(minFractionDigits, "0");
+  return padded ? `${whole},${padded}` : whole;
 }

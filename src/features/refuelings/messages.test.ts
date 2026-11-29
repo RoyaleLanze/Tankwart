@@ -23,6 +23,12 @@ describe("refuelingErrorText", () => {
     );
   });
 
+  it("has a text for a computed amount that breaks a rule", () => {
+    expect(refuelingErrorText("computedAmountInvalid")).toBe(
+      "Der berechnete Wert ist nicht plausibel. Prüfe die beiden eingegebenen Werte.",
+    );
+  });
+
   it.each(["Invalid input: expected number", "toString", ""])(
     "never shows an unknown message like %j to the user",
     (message) => {
@@ -38,6 +44,12 @@ describe("saveErrorText", () => {
     expect(saveErrorText("rejected")).not.toContain("Internet");
   });
 
+  it("says the refueling is gone without a network hint or a rejection", () => {
+    expect(saveErrorText("gone")).toBe("Diese Betankung gibt es nicht mehr.");
+    expect(saveErrorText("gone")).not.toBe(SAVE_ERROR_TEXT);
+    expect(saveErrorText("gone")).not.toBe(SAVE_REJECTED_TEXT);
+  });
+
   it("names the missing station", () => {
     expect(refuelingErrorText("stationMissing")).toBe("Bitte die Tankstelle angeben.");
   });
@@ -46,7 +58,7 @@ describe("saveErrorText", () => {
 describe("refuelingWarningText", () => {
   it("names the distance limit, formatted from the constant", () => {
     expect(readable(refuelingWarningText("distanceUnusuallyLarge"))).toBe(
-      "Mehr als 2.000 km seit der letzten Betankung. Fehlt eine Betankung?",
+      "Mehr als 2.000 km seit der letzten Betankung. Fehlt eine Betankung? Dann aktiviere ‚Vorherige Betankung nicht erfasst‘.",
     );
   });
 });

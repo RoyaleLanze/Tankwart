@@ -2,7 +2,14 @@
 // database units (cents, ml, tenths of a cent, km), so callers never convert on their own.
 import { i18n } from "./i18n";
 import { FALLBACK_LANGUAGE, FORMAT_LOCALE, isSupportedLanguage } from "./language";
-import { CENTS_PER_EURO, ML_PER_LITER, TENTH_CENTS_PER_CENT, TENTH_CENTS_PER_EURO } from "./units";
+import {
+  CENTS_PER_EURO,
+  LITER_FRACTION_DIGITS,
+  METERS_PER_KM,
+  ML_PER_LITER,
+  TENTH_CENTS_PER_CENT,
+  TENTH_CENTS_PER_EURO,
+} from "./units";
 
 /** Locale of the active UI language, so a language switch changes every format. */
 function currentLocale(): string {
@@ -24,14 +31,28 @@ function perLocale<T>(create: (locale: string) => T): () => T {
 /** Non-breaking space, so a value never wraps away from its unit. */
 const NBSP = "\u00A0";
 
+/** Units as shown in input fields (affixes) and after values. */
+export const UNIT_LITER = "L";
+export const UNIT_EURO = "€";
+export const UNIT_PRICE_PER_LITER = "€/L";
+export const UNIT_KM = "km";
+export const UNIT_METER = "m";
+
 /** Unit after every euro amount, e.g. "182,40 €". */
-export const EURO_SUFFIX = `${NBSP}€`;
+export const EURO_SUFFIX = `${NBSP}${UNIT_EURO}`;
 
 const twoDecimals = perLocale(
   (locale) => new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
 );
 const oneDecimal = perLocale(
   (locale) => new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+);
+const liters = perLocale(
+  (locale) =>
+    new Intl.NumberFormat(locale, {
+      minimumFractionDigits: LITER_FRACTION_DIGITS,
+      maximumFractionDigits: LITER_FRACTION_DIGITS,
+    }),
 );
 const wholeNumber = perLocale(
   (locale) => new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }),
@@ -44,12 +65,29 @@ export function formatEuro(cents: number): string {
 
 /** 52400 → "52,4 L" */
 export function formatLiters(ml: number): string {
-  return `${oneDecimal().format(ml / ML_PER_LITER)}${NBSP}L`;
+  return `${liters().format(ml / ML_PER_LITER)}${NBSP}${UNIT_LITER}`;
 }
 
 /** 84230 → "84.230 km" */
 export function formatKm(km: number): string {
-  return `${wholeNumber().format(km)}${NBSP}km`;
+  return `${wholeNumber().format(km)}${NBSP}${UNIT_KM}`;
+}
+
+/** Distance to a station in meters: 850 → "850 m", 1240 → "1,2 km". Rounded before the unit is chosen. */
+export function formatDistance(meters: number): string {
+  if (!Number.isFinite(meters) || meters < 0) {
+    throw new Error(`Invalid distance in meters: ${meters}`);
+  }
+  const rounded = Math.round(meters);
+  if (rounded < METERS_PER_KM) return `${wholeNumber().format(rounded)}${NBSP}${UNIT_METER}`;
+  return `${oneDecimal().format(rounded / METERS_PER_KM)}${NBSP}${UNIT_KM}`;
+}
+
+const DETAILS_SEPARATOR = " · ";
+
+/** Joins the given parts for a card subtitle and skips missing ones: ["WES-GT 740", "Diesel"] → "WES-GT 740 · Diesel". */
+export function joinDetails(parts: readonly (string | null | undefined)[]): string {
+  return parts.filter(Boolean).join(DETAILS_SEPARATOR);
 }
 
 /** 6400 ml per 100 km → "6,4 L/100 km" */
@@ -73,13 +111,22 @@ export function formatPricePerLiter(tenthCents: number): PricePerLiterParts {
   const euros = Math.floor(tenthCents / TENTH_CENTS_PER_EURO);
   const restTenthCents = tenthCents % TENTH_CENTS_PER_EURO;
   const cents = Math.floor(restTenthCents / TENTH_CENTS_PER_CENT);
-  const spokenCents = `${oneDecimal().format(restTenthCents / TENTH_CENTS_PER_CENT)} Cent pro Liter`;
+  const centValue = oneDecimal().format(restTenthCents / TENTH_CENTS_PER_CENT);
   return {
     euroAndCents: `${euros},${String(cents).padStart(2, "0")}`,
     tenthCent: String(restTenthCents % TENTH_CENTS_PER_CENT),
     // "50,0 Cent pro Liter" instead of "0 Euro 50,0 Cent pro Liter".
-    accessibilityLabel: euros > 0 ? `${euros} Euro ${spokenCents}` : spokenCents,
+    accessibilityLabel:
+      euros > 0
+        ? i18n.t("format.euroAndCentPerLiter", { euros, value: centValue })
+        : i18n.t("format.centPerLiter", { value: centValue }),
   };
+}
+
+/** 1749 → "1,749 €/L": the whole price as plain text, e.g. in a hint (no superscript). */
+export function formatPricePerLiterText(tenthCents: number): string {
+  const { euroAndCents, tenthCent } = formatPricePerLiter(tenthCents);
+  return `${euroAndCents}${tenthCent}${NBSP}${UNIT_PRICE_PER_LITER}`;
 }
 
 // Dates from the database are ISO dates without time ("2026-11-18"). They are read and
@@ -115,5 +162,5 @@ export function formatMonth(isoDate: string): string {
 
 /** Local time of a price fetch → "abgerufen um 09:52" */
 export function formatFetchedAt(fetchedAt: Date): string {
-  return `abgerufen um ${timeOfDay().format(fetchedAt)}`;
+  return i18n.t("format.fetchedAt", { time: timeOfDay().format(fetchedAt) });
 }
