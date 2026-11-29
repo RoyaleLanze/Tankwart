@@ -1,0 +1,73 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { parsePlaces } from "./parsePlaces";
+
+const FIXTURE = readFileSync(join(__dirname, "../../../../scripts/fixtures/DE.sample.txt"), "utf8");
+
+// Builds a GeoNames line with the 12 tab-separated columns; admin columns may be empty.
+const line = (plz: string, place: string, lat: string, lng: string) =>
+  ["DE", plz, place, "Bayern", "BY", "", "", "", "", lat, lng, "4"].join("\t");
+
+describe("parsePlaces (fixture)", () => {
+  const rows = parsePlaces(FIXTURE);
+
+  it("removes the duplicate (postcode, place) pair", () => {
+    expect(rows.filter(([plz, name]) => plz === "44137" && name === "Dortmund")).toHaveLength(1);
+    expect(rows).toHaveLength(11);
+  });
+
+  it("keeps the postcode as a string with its leading zero", () => {
+    expect(rows.find(([, name]) => name === "Neustadt in Sachsen")?.[0]).toBe("01844");
+  });
+
+  it("reads place, Bundesland and rounded coordinates", () => {
+    expect(rows[0]).toEqual(["44135", "Dortmund", "Nordrhein-Westfalen", 51.514, 7.465]);
+  });
+
+  it("keeps the same place name in different states apart", () => {
+    const states = rows.filter(([, name]) => name === "Neustadt").map(([, , state]) => state);
+    expect(states).toEqual(["Schleswig-Holstein", "Bayern", "Hessen"]);
+  });
+
+  it("keeps column indices when admin fields are empty", () => {
+    expect(rows.find(([, name]) => name === "Zweibrücken")).toEqual([
+      "66482",
+      "Zweibrücken",
+      "Rheinland-Pfalz",
+      49.247,
+      7.369,
+    ]);
+  });
+});
+
+describe("parsePlaces (edge cases)", () => {
+  it("skips empty and short lines", () => {
+    const text = ["", "DE\t12345\tAlpha", line("10000", "Beta", "1.5", "2.5"), ""].join("\n");
+    expect(parsePlaces(text)).toEqual([["10000", "Beta", "Bayern", 1.5, 2.5]]);
+  });
+
+  it("treats CRLF like LF", () => {
+    const lines = [line("10000", "Beta", "1.5", "2.5"), line("10001", "Gamma", "3", "4")];
+    expect(parsePlaces(lines.join("\r\n"))).toEqual(parsePlaces(lines.join("\n")));
+  });
+
+  it("rounds coordinates to 3 decimals", () => {
+    expect(parsePlaces(line("10000", "Beta", "51.52049", "7.4716"))[0].slice(3)).toEqual([
+      51.52, 7.472,
+    ]);
+  });
+
+  it.each([
+    ["empty lat", "", "2.5"],
+    ["blank lng", "1.5", "  "],
+    ["non-numeric lat", "abc", "2.5"],
+  ])("skips rows with %s instead of placing them at 0,0", (_, lat, lng) => {
+    expect(parsePlaces(line("10000", "Beta", lat, lng))).toEqual([]);
+  });
+
+  it("keeps a real coordinate of 0", () => {
+    expect(parsePlaces(line("10000", "Beta", "0", "0"))).toEqual([
+      ["10000", "Beta", "Bayern", 0, 0],
+    ]);
+  });
+});

@@ -1,0 +1,12 @@
+DE	44135	Dortmund	Nordrhein-Westfalen	NW	Regierungsbezirk Arnsberg	05900	Dortmund, Kreisfreie Stadt	05913000	51.5136	7.4653	4
+DE	44137	Dortmund	Nordrhein-Westfalen	NW	Regierungsbezirk Arnsberg	05900	Dortmund, Kreisfreie Stadt	05913000	51.5201	7.4712	4
+DE	44137	Dortmund	Nordrhein-Westfalen	NW	Regierungsbezirk Arnsberg	05900	Dortmund, Kreisfreie Stadt	05913000	51.5201	7.4712	4
+DE	67433	Neustadt an der Weinstraße	Rheinland-Pfalz	RP			Neustadt an der Weinstraße	07316000	49.3501	8.1389	4
+DE	01844	Neustadt in Sachsen	Sachsen	SN	Landkreis Sächsische Schweiz-Osterzgebirge	14628	Neustadt in Sachsen	14628370	51.0267	14.2111	4
+DE	23730	Neustadt	Schleswig-Holstein	SH	Kreis Ostholstein	01055	Neustadt in Holstein	01055037	54.1056	10.8139	4
+DE	91413	Neustadt	Bayern	BY	Mittelfranken	09575	Landkreis Neustadt a.d.Aisch	09575141	49.5772	10.6064	4
+DE	34471	Neustadt	Hessen	HE	Kassel	06634	Landkreis Waldeck-Frankenberg	06635	51.3333	8.9333	4
+DE	80331	München	Bayern	BY	Oberbayern	091	München, Landeshauptstadt	09162000	48.1371	11.5754	4
+DE	80333	München	Bayern	BY	Oberbayern	091	München, Landeshauptstadt	09162000	48.1456	11.5679	4
+DE	66482	Zweibrücken	Rheinland-Pfalz	RP			Zweibrücken	07317000	49.2467	7.3694	4
+DE	37073	Göttingen	Niedersachsen	NI	Göttingen	03159	Göttingen	03159016	51.5328	9.9352	4
