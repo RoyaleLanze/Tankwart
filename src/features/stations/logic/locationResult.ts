@@ -10,10 +10,15 @@ export type LocationPermission = {
   androidAccuracy: "fine" | "coarse" | "none" | undefined;
 };
 
+/**
+ * `permissionError`: asking for the permission itself failed (not the same as the user saying
+ * no). Only api/location.ts produces it, `toLocationResult` has no input for it.
+ */
 export type LocationResult =
   | { kind: "located"; position: Coordinates; approximate: boolean }
   | { kind: "denied"; canAskAgain: boolean }
-  | { kind: "unavailable" };
+  | { kind: "unavailable" }
+  | { kind: "permissionError" };
 
 /**
  * Permission and fix to a result. Not granted is `denied`, whatever the fix. Granted but no fix
