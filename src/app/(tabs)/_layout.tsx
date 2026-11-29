@@ -65,8 +65,8 @@ function ActiveVehicleSwitcher() {
       vehicles={vehicles.data}
       active={active}
       onSelect={(id) => setActive.mutate(id)}
-      onManage={() => router.push("/vehicles")}
-      onAdd={() => router.push("/vehicles/new")}
+      onManage={() => router.navigate("/vehicles")}
+      onAdd={() => router.navigate("/vehicles/new")}
       error={setActive.isError ? SWITCH_ERROR_TEXT : undefined}
       onDismissError={setActive.reset}
       // Paper calls onDismiss right after the action, which would reset the new attempt. The
