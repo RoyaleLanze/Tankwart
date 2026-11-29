@@ -150,6 +150,8 @@ describe("date formats", () => {
   it.each([
     ["2026-11-18", "18. November 2026"],
     ["2027-01-01", "1. Januar 2027"],
+    ["2026-12-31", "31. Dezember 2026"],
+    ["2028-02-29", "29. Februar 2028"],
   ])("formatDate(%s) = %s", (isoDate, expected) => {
     expect(formatDate(isoDate)).toBe(expected);
   });
@@ -158,12 +160,15 @@ describe("date formats", () => {
     // First and last day of a month are where a UTC/local mix-up would show.
     expect(formatDayShort("2026-03-01")).toBe("1. März");
     expect(formatMonth("2026-02-28")).toBe("Februar 2026");
+    expect(formatDate("2026-03-01")).toBe("1. März 2026");
+    expect(formatDate("2026-12-31")).toBe("31. Dezember 2026");
   });
 
-  it.each(["18.11.2026", "2026-02-30", "2026-04-31", "2026-11-18T10:00"])(
+  it.each(["18.11.2026", "2026-02-30", "2026-04-31", "2026-11-18T10:00", "2027-02-29"])(
     "rejects %s instead of printing a wrong date",
     (isoDate) => {
       expect(() => formatDayShort(isoDate)).toThrow("Invalid ISO date");
+      expect(() => formatDate(isoDate)).toThrow("Invalid ISO date");
     },
   );
 
