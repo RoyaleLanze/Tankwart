@@ -43,7 +43,7 @@ const WARNING_KEYS: Record<RefuelingWarningCode, TextKey> = {
 // Built once at load in the start language; a language change needs a restart (ADR 0016).
 export const LOAD_ERROR_TEXT = i18n.t("refuelings.loadError");
 export const SAVE_ERROR_TEXT = i18n.t("refuelings.saveError");
-// The server was reached but refused the data, so a network hint would mislead.
+// The server was reached but said no, so a network hint would mislead.
 export const SAVE_REJECTED_TEXT = i18n.t("refuelings.saveRejected");
 
 /** Shown if a validation message is not one of our codes, so the user never sees a raw code. */

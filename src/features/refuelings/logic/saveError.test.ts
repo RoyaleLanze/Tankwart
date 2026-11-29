@@ -1,4 +1,10 @@
-import { isAlreadySaved, isRefuelingGone, saveErrorKind, saveFieldError } from "./saveError";
+import {
+  isAlreadySaved,
+  isRefuelingGone,
+  saveErrorKind,
+  saveFieldError,
+  serverErrorCode,
+} from "./saveError";
 
 // Same shape as the error local Supabase returns for a duplicate insert.
 const duplicateDayOdometer = {
@@ -90,19 +96,36 @@ describe("saveErrorKind", () => {
   });
 
   it.each([
-    // What postgrest-js returns when fetch fails (React Native wording).
+    ["missing rights (42501)", { code: "42501", message: "permission denied" }],
+    ["invalid text representation (22P02)", { code: "22P02", message: "invalid input" }],
+    ["unique violation (23505)", { code: "23505", message: "duplicate key" }],
+    ["statement timeout (57014)", { code: "57014", message: "canceling statement" }],
+    // The API could not reach the database; the text says to try again later.
+    ["invalid JWT (PGRST301)", { code: "PGRST301", message: "JWSError" }],
+    ["expired JWT claims (PGRST303)", { code: "PGRST303", message: "JWT expired" }],
+    ["connection failure (08006)", { code: "08006", message: "connection failure" }],
+  ])("treats %s as rejected", (_name, error) => {
+    expect(saveErrorKind(error)).toBe("rejected");
+  });
+
+  it.each([
+    // What postgrest-js returns when fetch fails, and what fetchWithTimeout produces on a
+    // timeout or abort (React Native wording).
     [
       "failed fetch as postgrest-js reports it",
       { message: "TypeError: Network request failed", details: "", hint: "", code: "" },
     ],
-    ["PostgREST JWT error (PGRST303)", { code: "PGRST303", message: "JWT expired" }],
-    ["statement timeout (57014)", { code: "57014", message: "canceling statement" }],
-    ["connection failure (08006)", { code: "08006", message: "connection failure" }],
+    ["empty code", { code: "", message: "x" }],
+    ["missing code", { message: "x" }],
     ["thrown TypeError", new TypeError("Network request failed")],
     ["Error without code", new Error("x")],
     ["non-JSON error body such as a proxy page", { message: "<html>Bad Gateway</html>" }],
     ["numeric code", { code: 23514, message: "x" }],
+    ["null code", { code: null }],
     ["null", null],
+    ["a string", "boom"],
+    ["a number", 42],
+    ["undefined", undefined],
   ])("treats %s as network", (_name, error) => {
     expect(saveErrorKind(error)).toBe("network");
   });
@@ -113,6 +136,43 @@ describe("saveErrorKind", () => {
     const duplicateId = { code: "23505", message: 'violates unique constraint "refuelings_pkey"' };
     expect(saveFieldError(duplicateId)).toBeNull();
     expect(saveErrorKind(duplicateId)).toBe("rejected");
+  });
+});
+
+describe("serverErrorCode", () => {
+  it("returns the code of a server answer", () => {
+    expect(serverErrorCode({ code: "42501" })).toBe("42501");
+  });
+
+  it.each([
+    ["an empty code", { code: "" }],
+    ["a null code", { code: null }],
+    ["a numeric code", { code: 42 }],
+    ["null", null],
+    ["a string", "x"],
+    ["undefined", undefined],
+  ])("returns null for %s", (_name, error) => {
+    expect(serverErrorCode(error)).toBeNull();
+  });
+
+  // Documents current behavior: the code is not trimmed, so blanks count as a server answer.
+  it("keeps a blank code as it is, without trimming", () => {
+    expect(serverErrorCode({ code: " " })).toBe(" ");
+  });
+});
+
+describe("saveErrorKind precedence", () => {
+  it("reports an Error carrying PGRST116 as gone", () => {
+    expect(saveErrorKind(Object.assign(new Error(), { code: "PGRST116" }))).toBe("gone");
+  });
+
+  it("reports an Error carrying PGRST301 as rejected, not gone", () => {
+    expect(saveErrorKind(Object.assign(new Error(), { code: "PGRST301" }))).toBe("rejected");
+  });
+
+  // Open product question: an HTTP status alone (no code) is not read, so a 401 counts as network.
+  it("reports a 401 without a code as network", () => {
+    expect(saveErrorKind({ status: 401, message: "x" })).toBe("network");
   });
 });
 

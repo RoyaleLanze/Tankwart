@@ -39,6 +39,22 @@ describe("receiptErrorCode", () => {
     expect(receiptErrorCode({ code: "23514", message: "check violated" })).toBe("rejected");
     expect(receiptErrorCode({ code: "PGRST116", message: "no row" })).toBe("rejected");
   });
+
+  it("classifies a database error without an HTTP status by its code", () => {
+    expect(receiptErrorCode({ code: "42501" })).toBe("rejected");
+    expect(receiptErrorCode({ code: "PGRST301" })).toBe("rejected");
+    expect(receiptErrorCode({ code: "" })).toBe("network");
+  });
+
+  // Decided: any server code is an answer, so a passing problem is rejected too ("try again later").
+  it.each(["08006", "57014"])("maps the passing database error %s to rejected", (code) => {
+    expect(receiptErrorCode({ code })).toBe("rejected");
+  });
+
+  // Open product question: an expired session (401) without a database code reads as network.
+  it("maps a 401 given as `status` with a message but no code to rejected", () => {
+    expect(receiptErrorCode({ status: 401, message: "x" })).toBe("rejected");
+  });
 });
 
 describe("ReceiptError", () => {

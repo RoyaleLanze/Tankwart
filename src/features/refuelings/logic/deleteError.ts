@@ -1,8 +1,9 @@
 // A failed delete as the text key the user sees: reached the server or not.
-import { saveErrorKind } from "./saveError";
+import { ReceiptError } from "./receiptError";
+import { type SaveErrorKind, saveErrorKind } from "./saveError";
 
-/** Why a delete failed: the server turned the request down, or it never got through. */
-export type DeleteErrorKind = "network" | "rejected";
+/** Why a delete failed: the request never got through, or the server answered. */
+export type DeleteErrorKind = Exclude<SaveErrorKind, "gone">;
 
 /** Text key per kind; the hook translates it (the logic stays free of texts). */
 export const DELETE_ERROR_KEYS = {
@@ -11,11 +12,15 @@ export const DELETE_ERROR_KEYS = {
 } as const satisfies Record<DeleteErrorKind, string>;
 
 /**
- * Same classification as for saving (SQLSTATE classes 22 and 23 mean "rejected", everything
- * else can be retried). "Gone" cannot happen: deleting a row that is gone counts as deleted.
+ * Same classification as for saving. "Gone" cannot happen: deleting a row that is gone counts as
+ * deleted, so a stray PGRST116 is just another server answer. A ReceiptError (e.g. the stored
+ * session could not be read while removing the photo) carries its kind in `code`. That is no
+ * server code, so it is read first.
  */
 export function deleteErrorKind(error: unknown): DeleteErrorKind {
-  return saveErrorKind(error) === "rejected" ? "rejected" : "network";
+  if (error instanceof ReceiptError) return error.code === "network" ? "network" : "rejected";
+  const kind = saveErrorKind(error);
+  return kind === "gone" ? "rejected" : kind;
 }
 
 export function deleteErrorKey(error: unknown) {

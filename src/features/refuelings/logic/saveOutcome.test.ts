@@ -112,6 +112,11 @@ describe("failedOutcome", () => {
     expect(failedOutcome(error, textOf)).toEqual({ status: "failed", message });
   });
 
+  it("fails with the rejected text for missing rights (42501)", () => {
+    const error = { code: "42501", message: "permission denied" };
+    expect(failedOutcome(error, textOf)).toEqual({ status: "failed", message: "text:rejected" });
+  });
+
   it("does not ask for a text when a field error is found", () => {
     const textOf = jest.fn(() => "unused");
     const error = {
