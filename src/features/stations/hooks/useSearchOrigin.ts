@@ -31,6 +31,7 @@ export function useSearchOrigin() {
     setPlaceQuery,
     locate: () => {
       setSource("device");
+      setPlaceQuery(""); // the field must not show a place the list is no longer for
       device.locate();
     },
     searchPlace: () => {

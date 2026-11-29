@@ -2,6 +2,8 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { TextInput } from "react-native-paper";
 
+import { radius, sizes } from "@/lib/theme";
+
 /** What the place field needs from the screen; the text lives in the hook, so it survives loading. */
 export type PlaceSearchProps = {
   query: string;
@@ -36,6 +38,7 @@ export function PlaceSearchField({ query, onQueryChange, onSubmit, invalid = fal
           <TextInput.Icon
             icon="magnify"
             onPress={onSubmit}
+            style={styles.searchIcon}
             accessibilityLabel={t("stations.place.search")}
           />
         }
@@ -46,4 +49,11 @@ export function PlaceSearchField({ query, onQueryChange, onSubmit, invalid = fal
 
 const styles = StyleSheet.create({
   field: { alignSelf: "stretch" },
+  // Paper's icon button is 40 dp and its hitSlop does not work on Android (see VehicleCard).
+  searchIcon: {
+    margin: 0,
+    width: sizes("touch-min"),
+    height: sizes("touch-min"),
+    borderRadius: radius("radius-full"),
+  },
 });

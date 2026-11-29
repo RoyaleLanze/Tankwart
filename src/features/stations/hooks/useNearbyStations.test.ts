@@ -335,6 +335,13 @@ describe("useNearbyStations", () => {
       expect(next.originPlace).toBeNull();
     });
 
+    it("empties the place field when the user locates the device", () => {
+      const { hook, render } = callHook({ place: { data: FOUND } });
+      hook.setPlaceQuery("Düsseldorf");
+      render().locate();
+      expect(render().placeQuery).toBe("");
+    });
+
     it("is geocoding while the place is looked up", () => {
       expect(callHook({ place: { isPending: true } }).hook.view).toEqual({ kind: "geocoding" });
     });
