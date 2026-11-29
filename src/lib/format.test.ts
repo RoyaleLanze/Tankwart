@@ -9,6 +9,7 @@ import {
   formatMonth,
   formatPricePerLiter,
   formatPricePerLiterText,
+  joinDetails,
 } from "./format";
 
 // Units are joined with a non-breaking space; written as a normal space here for readability.
@@ -36,6 +37,22 @@ describe("number formats", () => {
     [1_234_567, "1.234,6 km"],
   ])("formatDistance(%f) = %s", (meters, expected) => {
     expect(readable(formatDistance(meters))).toBe(expected);
+  });
+
+  it.each([-5, Number.NaN, Number.POSITIVE_INFINITY])(
+    "formatDistance rejects %d instead of printing broken text",
+    (meters) => {
+      expect(() => formatDistance(meters)).toThrow("Invalid distance");
+    },
+  );
+
+  it.each([
+    [["WES-GT 740", "Diesel"], "WES-GT 740 · Diesel"],
+    [[null, "Diesel"], "Diesel"],
+    [["Hauptstr. 1", undefined, "850 m"], "Hauptstr. 1 · 850 m"],
+    [["", null], ""],
+  ])("joinDetails(%j) = %s", (parts, expected) => {
+    expect(joinDetails(parts)).toBe(expected);
   });
 
   it.each([

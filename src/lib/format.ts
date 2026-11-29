@@ -75,9 +75,19 @@ export function formatKm(km: number): string {
 
 /** Distance to a station in meters: 850 → "850 m", 1240 → "1,2 km". Rounded before the unit is chosen. */
 export function formatDistance(meters: number): string {
+  if (!Number.isFinite(meters) || meters < 0) {
+    throw new Error(`Invalid distance in meters: ${meters}`);
+  }
   const rounded = Math.round(meters);
   if (rounded < METERS_PER_KM) return `${wholeNumber().format(rounded)}${NBSP}${UNIT_METER}`;
   return `${oneDecimal().format(rounded / METERS_PER_KM)}${NBSP}${UNIT_KM}`;
+}
+
+const DETAILS_SEPARATOR = " · ";
+
+/** Joins the given parts for a card subtitle and skips missing ones: ["WES-GT 740", "Diesel"] → "WES-GT 740 · Diesel". */
+export function joinDetails(parts: readonly (string | null | undefined)[]): string {
+  return parts.filter(Boolean).join(DETAILS_SEPARATOR);
 }
 
 /** 6400 ml per 100 km → "6,4 L/100 km" */
