@@ -23,6 +23,12 @@ describe("refuelingErrorText", () => {
     );
   });
 
+  it("has a text for a computed amount that breaks a rule", () => {
+    expect(refuelingErrorText("computedAmountInvalid")).toBe(
+      "Der berechnete Wert ist nicht plausibel. Prüfe die beiden eingegebenen Werte.",
+    );
+  });
+
   it.each(["Invalid input: expected number", "toString", ""])(
     "never shows an unknown message like %j to the user",
     (message) => {
