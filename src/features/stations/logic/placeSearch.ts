@@ -1,7 +1,8 @@
 // Place search over the bundled GeoNames list (ADR 0018). Pure: the list is a parameter.
 
-/** One row of places-de.json: [postalCode, place name, Bundesland, lat, lng]. */
-export type PlaceRow = readonly [string, string, string, number, number];
+import { COORDINATE_DECIMALS, type PlaceRow } from "./parsePlaces";
+
+export type { PlaceRow };
 
 export type PlaceResult = {
   label: string;
@@ -11,19 +12,19 @@ export type PlaceResult = {
 
 export const MAX_PLACE_RESULTS = 5;
 export const POSTAL_CODE_LENGTH = 5;
-const COORDINATE_DECIMALS = 3;
 const POSTAL_CODE_PATTERN = new RegExp(`^\\d{${POSTAL_CODE_LENGTH}}$`);
 
 /** Lower case, "ä" -> "ae", "ß" -> "ss", other accents dropped, punctuation becomes one space. */
 export function normalizePlaceText(text: string): string {
   return text
+    .normalize("NFC")
     .toLowerCase()
     .replace(/ä/g, "ae")
     .replace(/ö/g, "oe")
     .replace(/ü/g, "ue")
     .replace(/ß/g, "ss")
     .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 }
@@ -68,10 +69,11 @@ function byRankThenName(a: Candidate, b: Candidate): number {
 }
 
 function searchByName(rows: readonly PlaceRow[], query: string): PlaceResult[] {
-  const candidates = groupByPlace(rows, query).sort(byRankThenName).slice(0, MAX_PLACE_RESULTS);
+  const candidates = groupByPlace(rows, query).sort(byRankThenName);
+  // Counted over all matches, so a label does not change depending on where the cut falls.
   const nameCounts = new Map<string, number>();
   candidates.forEach(({ name }) => nameCounts.set(name, (nameCounts.get(name) ?? 0) + 1));
-  return candidates.map(({ name, state, lats, lngs }) => ({
+  return candidates.slice(0, MAX_PLACE_RESULTS).map(({ name, state, lats, lngs }) => ({
     // The Bundesland is only shown where the name alone would be ambiguous.
     label: (nameCounts.get(name) ?? 0) > 1 ? `${name}, ${state}` : name,
     lat: mean(lats),

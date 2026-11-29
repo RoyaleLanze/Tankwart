@@ -25,6 +25,7 @@ describe("normalizePlaceText", () => {
     ["  Bad   Homburg ", "bad homburg"],
     ["Halle (Saale)", "halle saale"],
     ["Saint-Étienne", "saint etienne"],
+    ["Mu\u0308nchen", "muenchen"],
   ])("%s -> %s", (input, expected) => {
     expect(normalizePlaceText(input)).toBe(expected);
   });
@@ -148,15 +149,33 @@ describe("searchPlaces: ambiguity and ordering", () => {
     expect(results.map((r) => r.lat)).toEqual([49.577, 51.333, 54.106]);
   });
 
-  it("limits the number of results", () => {
-    const rows: PlaceRow[] = Array.from({ length: 12 }, (_, i) => [
-      String(10000 + i),
-      `Ort${String.fromCharCode(97 + i)}`,
-      "Bayern",
-      i,
-      i,
-    ]);
-    expect(searchPlaces(rows, "ort")).toHaveLength(MAX_PLACE_RESULTS);
+  it("limits the number of results but keeps the best matches", () => {
+    const rows: PlaceRow[] = [
+      ...Array.from({ length: 6 }, (_, i): PlaceRow => [
+        String(10000 + i),
+        `Ort${i}`,
+        "Bayern",
+        i,
+        i,
+      ]),
+      ["20000", "Ort", "Hessen", 9, 9],
+    ];
+    const results = labels("ort", rows);
+    expect(results).toHaveLength(MAX_PLACE_RESULTS);
+    expect(results[0]).toBe("Ort");
+    expect(results).not.toContain("Ort5");
+  });
+
+  it("decides on the Bundesland label before cutting the list", () => {
+    const rows: PlaceRow[] = [
+      ["1", "Aaa", "S1", 0, 0],
+      ["2", "Aaa", "S2", 0, 0],
+      ["3", "Aab", "S1", 0, 0],
+      ["4", "Aac", "S1", 0, 0],
+      ["5", "Aad", "S1", 0, 0],
+      ["6", "Aad", "S2", 0, 0],
+    ];
+    expect(labels("aa", rows)).toEqual(["Aaa, S1", "Aaa, S2", "Aab", "Aac", "Aad, S1"]);
   });
 
   it("limits postcode results too", () => {
