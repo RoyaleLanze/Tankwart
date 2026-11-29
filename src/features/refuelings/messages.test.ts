@@ -44,6 +44,10 @@ describe("saveErrorText", () => {
     expect(saveErrorText("rejected")).not.toContain("Internet");
   });
 
+  it("tells the user to try again later after a rejection", () => {
+    expect(saveErrorText("rejected")).toContain("später");
+  });
+
   it("says the refueling is gone without a network hint or a rejection", () => {
     expect(saveErrorText("gone")).toBe("Diese Betankung gibt es nicht mehr.");
     expect(saveErrorText("gone")).not.toBe(SAVE_ERROR_TEXT);
