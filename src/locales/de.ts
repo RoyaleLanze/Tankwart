@@ -4,6 +4,11 @@ export const de = {
   common: {
     cancel: "Abbrechen",
     delete: "Löschen",
+    edit: "Bearbeiten",
+    save: "Speichern",
+    back: "Zurück",
+    settings: "Einstellungen",
+    comingSoon: "Dieser Bereich ist noch in Arbeit.",
     retry: "Erneut versuchen",
     networkError:
       "Keine Verbindung zum Server. Prüfe deine Internetverbindung und versuche es erneut.",
@@ -18,6 +23,12 @@ export const de = {
       "Der Server ist gerade nicht erreichbar. Deine Anmeldung bleibt erhalten. Prüfe deine Internetverbindung und versuche es erneut. Die App macht automatisch weiter, sobald die Verbindung wieder steht.",
     checking: "Anmeldung wird geprüft …",
     signOut: "Abmelden",
+    signIn: "Anmelden",
+    signUp: "Registrieren",
+    tagline: "Verbrauch tracken, günstig tanken",
+    email: "E-Mail",
+    password: "Passwort",
+    dataInEu: "Deine Daten werden in der EU gespeichert.",
     fieldErrors: {
       emailMissing: "Gib deine E-Mail-Adresse ein.",
       emailInvalid: "Diese E-Mail-Adresse ist ungültig.",
@@ -35,7 +46,27 @@ export const de = {
       unknown: "Das hat nicht geklappt. Versuche es später erneut.",
     },
   },
+  tabs: {
+    home: "Home",
+    history: "Verlauf",
+    stats: "Statistik",
+    stations: "Tankstellen",
+  },
+  onboarding: {
+    title: "Dein erstes Fahrzeug",
+    subtitle: "Damit wir Verbrauch und Kosten pro Fahrzeug berechnen können.",
+  },
   vehicles: {
+    title: "Fahrzeuge",
+    manage: "Fahrzeuge verwalten",
+    add: "Fahrzeug hinzufügen",
+    create: "Fahrzeug anlegen",
+    editTitle: "Fahrzeug bearbeiten",
+    loading: "Fahrzeuge werden geladen …",
+    toList: "Zur Fahrzeugliste",
+    closeMenu: "Menü schließen",
+    options: "Optionen für {{name}}",
+    switcherLabel: "Aktives Fahrzeug: {{name}}. Fahrzeug wechseln",
     fuelTypes: { e5: "Super E5", e10: "Super E10", diesel: "Diesel" },
     errors: {
       nameMissing: "Gib einen Namen ein.",
@@ -121,7 +152,6 @@ export const de = {
     distanceWarning:
       "Mehr als {{distance}} seit der letzten Betankung. Fehlt eine Betankung? Dann aktiviere ‚$t(refuelingForm.previousMissed)‘.",
     previousMissedHint: "Dann zählt der Verbrauch für diesen Abschnitt nicht.",
-    save: "Speichern",
     draftRestored: "Entwurf wiederhergestellt",
     draftDiscard: "Verwerfen",
     deleteTitle: "Betankung löschen?",
@@ -134,7 +164,6 @@ export const de = {
     loading: "Betankungen werden geladen …",
     deleting: "Betankung wird gelöscht …",
     noVehicle: "Lege zuerst ein Fahrzeug an, dann kannst du Betankungen erfassen.",
-    addVehicle: "Fahrzeug hinzufügen",
     savedButDiffers:
       "Die Betankung wurde schon gespeichert, deine letzten Änderungen nicht. Bearbeite sie in der Liste.",
     notFound: "Diese Betankung gibt es nicht mehr.",
@@ -164,6 +193,19 @@ export const de = {
     label: "{{name}}, {{place}}, {{price}}, {{state}}",
   },
   vehicleForm: {
+    optionalSection: "Weitere Angaben (optional)",
+    name: "Name",
+    fuelType: "Kraftstoff",
+    makeModel: "Marke und Modell",
+    licensePlate: "Kennzeichen",
+    consumption: "Verbrauch laut Hersteller",
+    currentOdometer: "Aktueller Kilometerstand",
+    currentOdometerHint: "Ab diesem Stand werden deine Strecken gezählt.",
+    initialOdometer: "Kilometerstand beim Anlegen",
+    initialOdometerHint:
+      "Ab diesem Stand werden deine Strecken gezählt. Ändere ihn nur, wenn er falsch eingegeben wurde.",
+    tankCapacity: "Tankvolumen",
+    tankCapacityHint: "Damit prüft die App, ob die getankten Liter passen.",
     initialOdometerAboveRefueling:
       "Höchstens {{km}}: Das ist der Kilometerstand deiner ersten Betankung.",
     tankCapacityBelowRefueling: "Mindestens {{liters}}, damit deine größte Betankung hineinpasst.",

@@ -1,5 +1,6 @@
 import { useRouter } from "expo-router";
 import { Tabs } from "expo-router/js-tabs";
+import { useTranslation } from "react-i18next";
 
 import { AppBar } from "@/components/AppBar";
 import { NavigationBar, tabIcon } from "@/components/NavigationBar";
@@ -10,6 +11,7 @@ import { SWITCH_ERROR_TEXT } from "@/features/vehicles/messages";
 
 /** The four main screens, always in this order (design-system.md → NavigationBar). */
 export default function TabsLayout() {
+  const { t } = useTranslation();
   const router = useRouter();
 
   return (
@@ -25,20 +27,23 @@ export default function TabsLayout() {
     >
       <Tabs.Screen
         name="index"
-        options={{ title: "Home", tabBarIcon: tabIcon("home", "home-outline") }}
+        options={{ title: t("tabs.home"), tabBarIcon: tabIcon("home", "home-outline") }}
       />
       <Tabs.Screen
         name="history"
-        options={{ title: "Verlauf", tabBarIcon: tabIcon("receipt-text", "receipt-text-outline") }}
+        options={{
+          title: t("tabs.history"),
+          tabBarIcon: tabIcon("receipt-text", "receipt-text-outline"),
+        }}
       />
       <Tabs.Screen
         name="stats"
-        options={{ title: "Statistik", tabBarIcon: tabIcon("chart-box", "chart-box-outline") }}
+        options={{ title: t("tabs.stats"), tabBarIcon: tabIcon("chart-box", "chart-box-outline") }}
       />
       <Tabs.Screen
         name="stations"
         options={{
-          title: "Tankstellen",
+          title: t("tabs.stations"),
           tabBarIcon: tabIcon("gas-station", "gas-station-outline"),
         }}
       />

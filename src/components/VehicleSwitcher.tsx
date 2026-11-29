@@ -1,5 +1,6 @@
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { StyleSheet } from "react-native";
 import { Chip, Menu, Portal, Snackbar } from "react-native-paper";
 
@@ -34,6 +35,7 @@ export function VehicleSwitcher({
   onDismissError,
   onRetry,
 }: Props) {
+  const { t } = useTranslation();
   const { colors } = useAppTheme();
   const [isOpen, setIsOpen] = useState(false);
 
@@ -61,7 +63,7 @@ export function VehicleSwitcher({
             textStyle={styles.label}
             style={styles.chip}
             ellipsizeMode="middle"
-            accessibilityLabel={`Aktives Fahrzeug: ${active.name}. Fahrzeug wechseln`}
+            accessibilityLabel={t("vehicles.switcherLabel", { name: active.name })}
           >
             {/* The icon font renders inside the chip's label text, so the arrow follows the name.
                 TalkBack reads the label above instead. */}
@@ -94,7 +96,7 @@ export function VehicleSwitcher({
         <Snackbar
           visible={error !== undefined}
           onDismiss={onDismissError}
-          action={{ label: "Erneut versuchen", onPress: onRetry }}
+          action={{ label: t("common.retry"), onPress: onRetry }}
           wrapperStyle={styles.snackbar}
         >
           {error ?? ""}

@@ -1,5 +1,6 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { FlatList, StyleSheet, View } from "react-native";
 import { Button } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -24,6 +25,7 @@ import { sizes, spacing, useAppTheme } from "@/lib/theme";
  * a failed load shows the root error screen.
  */
 export default function VehiclesScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const { colors } = useAppTheme();
   const { data: vehicles } = useVehicles();
@@ -38,7 +40,7 @@ export default function VehiclesScreen() {
   }
 
   // Only a fallback: the root guard already waits for the list.
-  if (!vehicles) return <LoadingScreen label="Fahrzeuge werden geladen …" />;
+  if (!vehicles) return <LoadingScreen label={t("vehicles.loading")} />;
 
   return (
     <View style={styles.screen}>
@@ -83,7 +85,7 @@ export default function VehiclesScreen() {
           onPress={() => router.push("/vehicles/new")}
           contentStyle={styles.buttonContent}
         >
-          Fahrzeug hinzufügen
+          {t("vehicles.add")}
         </Button>
       </SafeAreaView>
     </View>

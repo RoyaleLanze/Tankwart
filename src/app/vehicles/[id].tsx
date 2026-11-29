@@ -16,16 +16,9 @@ import { NOT_FOUND_TEXT } from "@/features/vehicles/messages";
 import type { Vehicle } from "@/features/vehicles/types";
 import { sizes, spacing } from "@/lib/theme";
 
-// The field holds the odometer from adding the vehicle, not today's. Changing it can make
-// existing refuelings invalid (ADR 0012, addendum 25.11.), so the hint says when to change it.
-const INITIAL_ODOMETER: OdometerText = {
-  label: "Kilometerstand beim Anlegen",
-  helperText:
-    "Ab diesem Stand werden deine Strecken gezählt. Ändere ihn nur, wenn er falsch eingegeben wurde.",
-};
-
 /** Editing a vehicle (M1). The vehicle comes from the cached list, not a request of its own. */
 export default function EditVehicleScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: vehicles } = useVehicles();
@@ -44,7 +37,7 @@ export default function EditVehicleScreen() {
           onPress={() => router.replace("/vehicles")}
           contentStyle={styles.buttonContent}
         >
-          Zur Fahrzeugliste
+          {t("vehicles.toList")}
         </Button>
       </View>
     );
@@ -79,7 +72,14 @@ function EditVehicleForm({
   vehicle: Vehicle;
   refuelings: readonly Refueling[];
 }) {
+  const { t } = useTranslation();
   const navigation = useNavigation();
+  // The field holds the odometer from adding the vehicle, not today's. Changing it can make
+  // existing refuelings invalid (ADR 0012, addendum 25.11.), so the hint says when to change it.
+  const initialOdometer: OdometerText = {
+    label: t("vehicleForm.initialOdometer"),
+    helperText: t("vehicleForm.initialOdometerHint"),
+  };
   const { mutateAsync: updateVehicle } = useUpdateVehicle(vehicle.id);
   const form = useVehicleForm(
     async (input) => {
@@ -91,7 +91,7 @@ function EditVehicleForm({
     (input) => vehicleEditErrors(input, refuelings),
   );
 
-  return <VehicleForm form={form} submitLabel="Speichern" odometerText={INITIAL_ODOMETER} />;
+  return <VehicleForm form={form} submitLabel={t("common.save")} odometerText={initialOdometer} />;
 }
 
 const styles = StyleSheet.create({

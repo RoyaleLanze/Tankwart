@@ -123,7 +123,7 @@ export function RefuelingForm({
             disabled={isBusy}
             contentStyle={styles.buttonContent}
           >
-            {t("refuelingForm.save")}
+            {t("common.save")}
           </Button>
         </View>
       </KeyboardAvoidingView>

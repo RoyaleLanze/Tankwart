@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { Appbar } from "react-native-paper";
 
@@ -17,17 +18,22 @@ type Props = {
 
 /** Top app bar with exactly one title or the vehicle switcher (design-system.md → TopAppBar). */
 export function AppBar({ title, start, onBack, onSettings }: Props) {
+  const { t } = useTranslation();
   return (
     <Appbar.Header>
       {onBack && (
-        <Appbar.BackAction onPress={onBack} accessibilityLabel="Zurück" style={styles.iconButton} />
+        <Appbar.BackAction
+          onPress={onBack}
+          accessibilityLabel={t("common.back")}
+          style={styles.iconButton}
+        />
       )}
       {start ? <View style={styles.start}>{start}</View> : <Appbar.Content title={title ?? ""} />}
       {onSettings && (
         <Appbar.Action
           icon="cog-outline"
           onPress={onSettings}
-          accessibilityLabel="Einstellungen"
+          accessibilityLabel={t("common.settings")}
           style={styles.iconButton}
         />
       )}
