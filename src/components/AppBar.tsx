@@ -5,6 +5,14 @@ import { Appbar } from "react-native-paper";
 
 import { radius, sizes, spacing } from "@/lib/theme";
 
+export type AppBarAction = {
+  /** Material Community icon name. */
+  icon: string;
+  /** Icon-only button: TalkBack reads this. */
+  label: string;
+  onPress: () => void;
+};
+
 type Props = {
   /** Sub-pages: the one title of the screen. */
   title?: string;
@@ -14,10 +22,12 @@ type Props = {
   onBack?: () => void;
   /** Shows the settings gear (main screens). */
   onSettings?: () => void;
+  /** Icon buttons at the end of a sub-page, e.g. edit and delete of a detail screen. */
+  actions?: readonly AppBarAction[];
 };
 
 /** Top app bar with exactly one title or the vehicle switcher (design-system.md → TopAppBar). */
-export function AppBar({ title, start, onBack, onSettings }: Props) {
+export function AppBar({ title, start, onBack, onSettings, actions = [] }: Props) {
   const { t } = useTranslation();
   return (
     <Appbar.Header>
@@ -29,6 +39,15 @@ export function AppBar({ title, start, onBack, onSettings }: Props) {
         />
       )}
       {start ? <View style={styles.start}>{start}</View> : <Appbar.Content title={title ?? ""} />}
+      {actions.map((action) => (
+        <Appbar.Action
+          key={action.label}
+          icon={action.icon}
+          onPress={action.onPress}
+          accessibilityLabel={action.label}
+          style={styles.iconButton}
+        />
+      ))}
       {onSettings && (
         <Appbar.Action
           icon="cog-outline"

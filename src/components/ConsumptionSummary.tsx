@@ -1,0 +1,64 @@
+import { useTranslation } from "react-i18next";
+import { StyleSheet, View } from "react-native";
+import { Text } from "react-native-paper";
+
+import type { RefuelingConsumption } from "@/features/refuelings/logic/consumption";
+import { formatConsumption, formatKm, formatLiters } from "@/lib/format";
+import { spacing, useAppTheme } from "@/lib/theme";
+
+import { StatusBadge } from "./StatusBadge";
+
+type Props = {
+  /** Result of the full-tank method for this refueling; undefined shows nothing. */
+  consumption: RefuelingConsumption | undefined;
+};
+
+/** The interval consumption of a refueling (M7): the value, or why there is none. */
+export function ConsumptionSummary({ consumption }: Props) {
+  const { t } = useTranslation();
+  const { colors } = useAppTheme();
+  if (!consumption) return null;
+
+  const explanation = (text: string) => (
+    <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
+      {text}
+    </Text>
+  );
+
+  return (
+    <View style={styles.summary}>
+      <Text variant="titleSmall" accessibilityRole="header">
+        {t("refuelingDetail.consumption")}
+      </Text>
+      {consumption.kind === "interval" && (
+        <>
+          <Text variant="headlineMedium">{formatConsumption(consumption.mlPer100Km)}</Text>
+          {explanation(
+            t("refuelingDetail.intervalBasis", {
+              distance: formatKm(consumption.distanceKm),
+              liters: formatLiters(consumption.volumeMl),
+            }),
+          )}
+        </>
+      )}
+      {consumption.kind === "start" && (
+        <>
+          <StatusBadge icon="flag-outline" label={t("refuelingDetail.startLabel")} tone="neutral" />
+          {explanation(t("refuelingDetail.start"))}
+        </>
+      )}
+      {/* No badge: the row "Art" above already says it is a partial refueling. */}
+      {consumption.kind === "partial" && explanation(t("refuelingDetail.partial"))}
+      {consumption.kind === "notCounted" && (
+        <>
+          <StatusBadge icon="minus-circle-outline" label={t("history.notCounted")} tone="neutral" />
+          {explanation(t("refuelingDetail.notCounted"))}
+        </>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  summary: { gap: spacing("space-2") },
+});

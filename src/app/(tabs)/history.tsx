@@ -83,8 +83,7 @@ function History({ vehicle }: { vehicle: Vehicle }) {
           <RefuelingListItem
             refueling={item.refueling}
             consumption={item.consumption}
-            // The detail screen comes with #22b; until then a tap opens the edit form.
-            onPress={() => router.navigate(`/refuelings/${item.refueling.id}/edit`)}
+            onPress={() => router.navigate(`/refuelings/${item.refueling.id}`)}
           />
         )}
         contentContainerStyle={styles.list}

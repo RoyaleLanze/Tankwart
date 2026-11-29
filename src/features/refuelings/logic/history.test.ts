@@ -1,6 +1,6 @@
 import { refueling } from "@/features/stats/__fixtures__/statsFixture";
 
-import { historySections } from "./history";
+import { findEntry, historySections } from "./history";
 
 const INITIAL_KM = 9_000;
 
@@ -173,5 +173,40 @@ describe("historySections", () => {
     expect(sections[0].data[0].refueling.stationName).toBe("Shell");
     expect(input).toEqual([newest, oldest]);
     expect(input[0]).toBe(newest);
+  });
+});
+
+describe("findEntry", () => {
+  const sections = historySections(
+    [
+      refueling({ id: "start", refueledOn: "2026-09-01", odometerKm: 10_000 }),
+      refueling({ id: "partial", refueledOn: "2026-10-05", odometerKm: 10_300, isFullTank: false }),
+      refueling({
+        id: "skipped",
+        refueledOn: "2026-10-20",
+        odometerKm: 10_600,
+        previousMissed: true,
+      }),
+      refueling({ id: "nov1", refueledOn: "2026-11-02", odometerKm: 11_000 }),
+      refueling({ id: "nov2", refueledOn: "2026-11-20", odometerKm: 11_500 }),
+    ],
+    INITIAL_KM,
+  );
+
+  it.each([
+    ["start", "start"],
+    ["partial", "partial"],
+    ["skipped", "notCounted"],
+    ["nov1", "interval"],
+    ["nov2", "interval"],
+  ])("finds %s with consumption kind %s", (id, kind) => {
+    const entry = findEntry(sections, id);
+    expect(entry?.refueling.id).toBe(id);
+    expect(entry?.consumption?.kind).toBe(kind);
+  });
+
+  it("returns undefined for an unknown id and for no sections", () => {
+    expect(findEntry(sections, "gone")).toBeUndefined();
+    expect(findEntry([], "start")).toBeUndefined();
   });
 });

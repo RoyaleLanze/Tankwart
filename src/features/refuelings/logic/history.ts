@@ -37,3 +37,13 @@ export function historySections<T extends StatsInput>(
   }
   return [...byMonth].map(([month, data]) => ({ month, stats: periodStats(data), data }));
 }
+
+/** The entry with the given refueling id, or undefined if the history has none (deleted, old link). */
+export function findEntry<T extends StatsInput>(
+  sections: readonly HistorySection<T>[],
+  refuelingId: string,
+): StatsEntry<T> | undefined {
+  return sections
+    .flatMap((section) => section.data)
+    .find((entry) => entry.refueling.id === refuelingId);
+}
