@@ -104,4 +104,74 @@ describe("historySections", () => {
     expect(sections[0].stats.refuelingCount).toBe(1);
     expect(sections[1].stats.refuelingCount).toBe(1);
   });
+
+  it("orders across the year boundary, 2027-01 before 2026-12", () => {
+    const sections = historySections(
+      [
+        refueling({ refueledOn: "2026-12-30", odometerKm: 10_000 }),
+        refueling({ refueledOn: "2027-01-02", odometerKm: 10_500 }),
+      ],
+      INITIAL_KM,
+    );
+    expect(sections.map((section) => section.month)).toEqual(["2027-01", "2026-12"]);
+  });
+
+  it("counts an interval into the month of the refueling that closes it", () => {
+    const sections = historySections(
+      [
+        refueling({ refueledOn: "2026-10-20", odometerKm: 10_000 }),
+        refueling({
+          refueledOn: "2026-11-05",
+          odometerKm: 10_300,
+          volumeMl: 20_000,
+          isFullTank: false,
+        }),
+        refueling({ refueledOn: "2026-11-25", odometerKm: 10_600, volumeMl: 40_000 }),
+      ],
+      INITIAL_KM,
+    );
+    const [november, october] = sections;
+    // 60 L over 600 km, although the interval starts in October.
+    expect(november.stats).toMatchObject({ consumptionMlPer100Km: 10_000, distanceKm: 600 });
+    expect(october.stats).toMatchObject({ consumptionMlPer100Km: null, distanceKm: 1_000 });
+  });
+
+  it("keeps the values of an interval entry, and a single refueling is only the start", () => {
+    const [section] = historySections(
+      [
+        refueling({ id: "a", refueledOn: "2026-11-01", odometerKm: 10_000 }),
+        refueling({ id: "b", refueledOn: "2026-11-10", odometerKm: 10_500, volumeMl: 35_000 }),
+      ],
+      INITIAL_KM,
+    );
+    expect(section.data[0].consumption).toEqual({
+      kind: "interval",
+      mlPer100Km: 7_000,
+      volumeMl: 35_000,
+      distanceKm: 500,
+    });
+
+    const [single] = historySections([refueling({ refueledOn: "2026-11-01" })], INITIAL_KM);
+    expect(single.data[0].consumption).toEqual({ kind: "start" });
+    expect(single.stats.consumptionMlPer100Km).toBeNull();
+  });
+
+  it("keeps the input objects with their extra fields and does not reorder the input", () => {
+    const newest = {
+      ...refueling({ refueledOn: "2026-11-20", odometerKm: 10_500 }),
+      stationName: "Shell",
+    };
+    const oldest = {
+      ...refueling({ refueledOn: "2026-10-05", odometerKm: 10_000 }),
+      stationName: "Aral",
+    };
+    const input = [newest, oldest];
+
+    const sections = historySections(input, INITIAL_KM);
+
+    expect(sections[0].data[0].refueling).toBe(newest);
+    expect(sections[0].data[0].refueling.stationName).toBe("Shell");
+    expect(input).toEqual([newest, oldest]);
+    expect(input[0]).toBe(newest);
+  });
 });

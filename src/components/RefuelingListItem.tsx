@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { Icon, Text, TouchableRipple } from "react-native-paper";
 
-import { StatusBadge } from "@/components/StatusBadge";
+import { type BadgeTone, StatusBadge } from "@/components/StatusBadge";
 import type { RefuelingConsumption } from "@/features/refuelings/logic/consumption";
 import type { Refueling } from "@/features/refuelings/types";
 import {
@@ -49,7 +49,12 @@ export function RefuelingListItem({ refueling, consumption, onPress }: Props) {
   ]);
 
   return (
-    <TouchableRipple onPress={onPress} accessibilityRole="button" accessibilityLabel={label}>
+    <TouchableRipple
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint={t("history.itemHint")}
+    >
       <View style={styles.row}>
         <View style={[styles.avatar, { backgroundColor: colors.surfaceVariant }]}>
           <Icon source="gas-station-outline" size={ICON_SIZE} color={colors.onSurface} />
@@ -74,7 +79,7 @@ export function RefuelingListItem({ refueling, consumption, onPress }: Props) {
   );
 }
 
-type Badge = { icon: string; label: string; tone: "warning" | "neutral" };
+type Badge = { icon: string; label: string; tone: BadgeTone };
 
 /** The consumption badge of a row, or null where there is nothing to say (first full refueling). */
 function consumptionBadge(
@@ -89,7 +94,7 @@ function consumptionBadge(
         tone: "neutral",
       };
     case "partial":
-      return { icon: "circle-half-full", label: `½ ${t("history.partial")}`, tone: "warning" };
+      return { icon: "circle-half-full", label: t("history.partial"), tone: "warning" };
     case "notCounted":
       return { icon: "minus-circle-outline", label: t("history.notCounted"), tone: "neutral" };
     default:

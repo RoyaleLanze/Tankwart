@@ -141,8 +141,10 @@ export const de = {
     // "November 2026 · 3 Betankungen · 112,5 L · 182,40 €"
     monthSummary_one: "{{month}} · {{count}} Betankung · {{liters}} · {{total}}",
     monthSummary_other: "{{month}} · {{count}} Betankungen · {{liters}} · {{total}}",
-    partial: "Teilbetankung",
+    partial: "½ Teilbetankung",
     notCounted: "nicht gewertet",
+    itemHint: "Öffnet die Betankung",
+    refreshFailed: "Aktualisieren fehlgeschlagen. Du siehst den zuletzt geladenen Stand.",
     // Spoken label of a row: "Shell, 18. Nov., 42,5 L, 1 Euro 74,9 Cent pro Liter, 74,10 €"
     itemLabel: "{{station}}, {{date}}, {{liters}}, {{price}}, {{total}}",
   },
