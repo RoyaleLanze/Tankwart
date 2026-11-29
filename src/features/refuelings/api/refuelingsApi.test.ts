@@ -10,6 +10,7 @@ import type { RefuelingInput } from "../types";
 // Minimal chainable stand-in for the Supabase query builder: every method records its call and
 // returns the builder, awaiting it yields the prepared result.
 const mockCalls: [string, unknown[]][] = [];
+const mockRemove = jest.fn();
 let mockResult: { data: unknown; error: unknown } = { data: null, error: null };
 
 jest.mock("@/lib/supabase", () => {
@@ -32,7 +33,15 @@ jest.mock("@/lib/supabase", () => {
       return builder;
     };
   }
-  return { supabase: builder };
+  const storage = {
+    from: () => ({
+      remove: (...args: unknown[]) => {
+        mockCalls.push(["storage.remove", args]);
+        return mockRemove(...args);
+      },
+    }),
+  };
+  return { supabase: Object.assign(builder, { storage }) };
 });
 
 const input: RefuelingInput = {
@@ -69,6 +78,7 @@ const sentRow = (method: string) => mockCalls.find(([name]) => name === method)?
 
 beforeEach(() => {
   mockCalls.length = 0;
+  mockRemove.mockReset().mockResolvedValue({ data: [], error: null });
   mockResult = { data: row, error: null };
 });
 
@@ -125,16 +135,41 @@ describe("refuelingsApi", () => {
     await expect(updateRefueling("r1", input)).rejects.toBe(noRow);
   });
 
-  it("deletes by id", async () => {
+  it("deletes a refueling without a photo by id, without touching Storage", async () => {
     await deleteRefueling("r1");
-    expect(mockCalls.map(([name]) => name)).toEqual(["from", "delete", "eq"]);
+    expect(mockCalls.map(([name]) => name)).toEqual([
+      "from",
+      "select",
+      "eq",
+      "maybeSingle",
+      "from",
+      "delete",
+      "eq",
+    ]);
     expect(mockCalls).toContainEqual(["eq", ["id", "r1"]]);
+  });
+
+  it("removes the photo object before it deletes the row", async () => {
+    mockResult = { data: { receipt_path: "u1/r1.jpg" }, error: null };
+    await deleteRefueling("r1");
+    const names = mockCalls.map(([name]) => name);
+    expect(mockRemove).toHaveBeenCalledWith(["u1/r1.jpg"]);
+    expect(names.indexOf("storage.remove")).toBeLessThan(names.indexOf("delete"));
+  });
+
+  it("keeps the row and throws when the photo delete fails", async () => {
+    mockResult = { data: { receipt_path: "u1/r1.jpg" }, error: null };
+    const error = new Error("storage down");
+    mockRemove.mockResolvedValue({ data: null, error });
+    await expect(deleteRefueling("r1")).rejects.toBe(error);
+    expect(mockCalls.map(([name]) => name)).not.toContain("delete");
   });
 
   it("counts deleting a refueling that is already gone as deleted", async () => {
     // Zero matching rows is no error for a delete without .single(); RLS hides foreign rows alike.
     mockResult = { data: null, error: null };
     await expect(deleteRefueling("r1")).resolves.toBeUndefined();
+    expect(mockRemove).not.toHaveBeenCalled();
   });
 
   it("rethrows the original error object", async () => {

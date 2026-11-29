@@ -2,6 +2,7 @@ import type { Tables, TablesInsert } from "@/lib/database.types";
 import { supabase } from "@/lib/supabase";
 
 import type { Refueling, RefuelingInput } from "../types";
+import { getReceiptPath, removeReceiptObjects } from "./receiptsApi";
 
 // Repository for the refuelings table (ADR 0006). RLS only returns and changes refuelings of
 // the signed-in user's vehicles (M14). Every function throws the Supabase error; the hooks and
@@ -100,7 +101,14 @@ export async function updateRefueling(id: string, input: RefuelingInput): Promis
   return toRefueling(data);
 }
 
+/**
+ * Deletes a refueling together with its photo. The photo object goes first: if deleting the
+ * row fails afterwards, a retry still works (a missing object is no error). The other way
+ * round, a failed object delete would leave a photo that no row points to anymore.
+ */
 export async function deleteRefueling(id: string): Promise<void> {
+  const receiptPath = await getReceiptPath(id);
+  if (receiptPath !== null) await removeReceiptObjects([receiptPath]);
   const { error } = await supabase.from("refuelings").delete().eq("id", id);
   if (error) throw error;
 }
