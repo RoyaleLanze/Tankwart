@@ -44,7 +44,6 @@ export const LOAD_ERROR_TEXT = i18n.t("refuelings.loadError");
 export const SAVE_ERROR_TEXT = i18n.t("refuelings.saveError");
 // The server was reached but refused the data, so a network hint would mislead.
 export const SAVE_REJECTED_TEXT = i18n.t("refuelings.saveRejected");
-export const DELETE_ERROR_TEXT = i18n.t("refuelings.deleteError");
 
 /** Shown if a validation message is not one of our codes, so the user never sees a raw code. */
 export const UNKNOWN_ERROR_TEXT = i18n.t("refuelings.errors.unknown");
