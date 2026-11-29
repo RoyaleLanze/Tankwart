@@ -3,20 +3,24 @@ import { StyleSheet } from "react-native";
 import { Avatar, Card, Icon, IconButton, Menu } from "react-native-paper";
 
 import { FUEL_TYPE_LABELS } from "@/features/vehicles/messages";
+import type { VehicleFiguresState } from "@/features/vehicles/logic/vehicleFigures";
 import type { Vehicle } from "@/features/vehicles/types";
 import { joinDetails } from "@/lib/format";
-import { radius, sizes, useAppTheme } from "@/lib/theme";
+import { radius, sizes, spacing, useAppTheme } from "@/lib/theme";
+
+import { VehicleCardFigures } from "./VehicleCardFigures";
 
 type Props = {
   vehicle: Vehicle;
+  figures: VehicleFiguresState;
   onEdit: () => void;
   onDelete: () => void;
 };
 
 const AVATAR_SIZE = 44;
 
-/** One vehicle in the list (mockup 7.10): name, plate and fuel, actions in the ⋮ menu. */
-export function VehicleCard({ vehicle, onEdit, onDelete }: Props) {
+/** One vehicle in the list (mockup 7.10): name, plate, fuel, key figures, actions in the ⋮ menu. */
+export function VehicleCard({ vehicle, figures, onEdit, onDelete }: Props) {
   const { colors } = useAppTheme();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   // "WES-GT 740 · Diesel", or only the fuel when there is no plate.
@@ -80,6 +84,9 @@ export function VehicleCard({ vehicle, onEdit, onDelete }: Props) {
           </Menu>
         )}
       />
+      <Card.Content style={styles.figures}>
+        <VehicleCardFigures state={figures} />
+      </Card.Content>
     </Card>
   );
 }
@@ -87,6 +94,9 @@ export function VehicleCard({ vehicle, onEdit, onDelete }: Props) {
 const styles = StyleSheet.create({
   card: {
     borderRadius: radius("radius-lg"),
+  },
+  figures: {
+    paddingBottom: spacing("space-4"),
   },
   // Paper reserves 40 dp for the left element; the mockup's avatar is 44 dp.
   avatar: {

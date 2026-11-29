@@ -1,4 +1,4 @@
-import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { listRefuelings } from "../api/refuelingsApi";
 
@@ -8,6 +8,14 @@ import { listRefuelings } from "../api/refuelingsApi";
  */
 export function refuelingsKey(vehicleId: string | undefined) {
   return ["refuelings", vehicleId] as const;
+}
+
+/** The query of one vehicle's refuelings, for hooks that load several vehicles (useQueries). */
+export function refuelingsQuery(vehicleId: string) {
+  return queryOptions({
+    queryKey: refuelingsKey(vehicleId),
+    queryFn: () => listRefuelings(vehicleId),
+  });
 }
 
 /**
