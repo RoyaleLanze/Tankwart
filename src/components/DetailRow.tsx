@@ -2,20 +2,28 @@ import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { Text } from "react-native-paper";
 
-import { sizes, spacing, useAppTheme } from "@/lib/theme";
+import { spacing, useAppTheme } from "@/lib/theme";
 
 type Props = {
   label: string;
   /** Plain text, or a component such as the price tag. */
   value: ReactNode;
+  /** Spoken value when `value` is not a string, e.g. the price as "1 Euro 82,5 Cent pro Liter". */
+  valueLabel?: string;
 };
 
-/** One fact of a detail screen: label at the start, value at the end. */
-export function DetailRow({ label, value }: Props) {
+/** One fact of a detail screen: label at the start, value at the end. Read as one element. */
+export function DetailRow({ label, value, valueLabel }: Props) {
   const { colors } = useAppTheme();
+  const spokenValue = typeof value === "string" ? value : valueLabel;
+
   return (
-    <View style={styles.row}>
-      <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
+    <View
+      style={styles.row}
+      accessible
+      accessibilityLabel={spokenValue === undefined ? undefined : `${label}: ${spokenValue}`}
+    >
+      <Text variant="bodyMedium" style={[styles.label, { color: colors.onSurfaceVariant }]}>
         {label}
       </Text>
       {typeof value === "string" ? (
@@ -30,12 +38,15 @@ export function DetailRow({ label, value }: Props) {
 }
 
 const styles = StyleSheet.create({
+  // Rows are not tappable, so no 48 dp minimum; the padding sets the rhythm.
   row: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: spacing("space-4"),
-    minHeight: sizes("touch-min"),
+    columnGap: spacing("space-4"),
+    paddingVertical: spacing("space-2"),
   },
+  label: { flexShrink: 1 },
   value: { flexShrink: 1, textAlign: "right" },
 });

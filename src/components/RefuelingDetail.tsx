@@ -5,7 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import type { RefuelingConsumption } from "@/features/refuelings/logic/consumption";
 import type { Refueling } from "@/features/refuelings/types";
-import { formatDate, formatEuro, formatKm, formatLiters } from "@/lib/format";
+import { formatDate, formatEuro, formatKm, formatLiters, formatPricePerLiter } from "@/lib/format";
 import { spacing, useAppTheme } from "@/lib/theme";
 
 import { ConsumptionSummary } from "./ConsumptionSummary";
@@ -32,11 +32,11 @@ export function RefuelingDetail({ refueling, consumption, receipt }: Props) {
           <Text variant="titleLarge" accessibilityRole="header">
             {refueling.stationName}
           </Text>
-          {refueling.stationAddress && (
+          {refueling.stationAddress ? (
             <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
               {refueling.stationAddress}
             </Text>
-          )}
+          ) : null}
         </View>
         <View>
           <DetailRow label={t("refuelingDetail.date")} value={formatDate(refueling.refueledOn)} />
@@ -44,7 +44,10 @@ export function RefuelingDetail({ refueling, consumption, receipt }: Props) {
           <DetailRow label={t("refuelingDetail.volume")} value={formatLiters(refueling.volumeMl)} />
           <DetailRow
             label={t("refuelingDetail.pricePerLiter")}
-            value={<PriceTag pricePerLiterTenthCents={refueling.pricePerLiterTenthCents} />}
+            value={
+              <PriceTag size="md" pricePerLiterTenthCents={refueling.pricePerLiterTenthCents} />
+            }
+            valueLabel={formatPricePerLiter(refueling.pricePerLiterTenthCents).accessibilityLabel}
           />
           <DetailRow label={t("refuelingDetail.total")} value={formatEuro(refueling.totalCents)} />
           <DetailRow
@@ -53,18 +56,25 @@ export function RefuelingDetail({ refueling, consumption, receipt }: Props) {
               refueling.isFullTank ? "refuelingDetail.fullTank" : "refuelingDetail.partialTank",
             )}
           />
-          {refueling.note && <DetailRow label={t("refuelingDetail.note")} value={refueling.note} />}
         </View>
-        <Divider />
+        {refueling.note ? (
+          <View style={styles.block}>
+            <Text variant="titleSmall" accessibilityRole="header">
+              {t("refuelingDetail.note")}
+            </Text>
+            <Text variant="bodyLarge">{refueling.note}</Text>
+          </View>
+        ) : null}
+        {consumption ? <Divider /> : null}
         <ConsumptionSummary consumption={consumption} />
-        {receipt && (
+        {receipt ? (
           <View style={styles.receipt}>
             <Text variant="titleSmall" accessibilityRole="header">
               {t("refuelingDetail.receipt")}
             </Text>
             <ReceiptPreview key={receipt.uri ?? "none"} {...receipt} />
           </View>
-        )}
+        ) : null}
       </ScrollView>
     </SafeAreaView>
   );
@@ -73,5 +83,6 @@ export function RefuelingDetail({ refueling, consumption, receipt }: Props) {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { padding: spacing("space-4"), gap: spacing("space-4") },
+  block: { gap: spacing("space-1") },
   receipt: { gap: spacing("space-2") },
 });

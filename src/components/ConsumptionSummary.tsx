@@ -47,12 +47,8 @@ export function ConsumptionSummary({ consumption }: Props) {
           {explanation(t("refuelingDetail.start"))}
         </>
       )}
-      {consumption.kind === "partial" && (
-        <>
-          <StatusBadge icon="circle-half-full" label={t("history.partial")} tone="warning" />
-          {explanation(t("refuelingDetail.partial"))}
-        </>
-      )}
+      {/* No badge: the row "Art" above already says it is a partial refueling. */}
+      {consumption.kind === "partial" && explanation(t("refuelingDetail.partial"))}
       {consumption.kind === "notCounted" && (
         <>
           <StatusBadge icon="minus-circle-outline" label={t("history.notCounted")} tone="neutral" />
