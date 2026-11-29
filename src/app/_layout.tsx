@@ -164,6 +164,8 @@ function RootNavigator({ isSignedIn }: { isSignedIn: boolean }) {
           options={{ title: t("refuelingForm.editTitle") }}
         />
       </Stack.Protected>
+      {/* Outside the guards: the privacy notice is readable signed in and out (login, settings). */}
+      <Stack.Screen name="privacy" options={{ title: t("privacy.title") }} />
       {/* Without a vehicle the app leads straight to adding one (M1). */}
       <Stack.Protected guard={isSignedIn && !hasVehicle}>
         <Stack.Screen name="onboarding" options={{ headerShown: false }} />

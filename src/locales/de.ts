@@ -29,6 +29,8 @@ export const de = {
     email: "E-Mail",
     password: "Passwort",
     dataInEu: "Deine Daten werden in der EU gespeichert.",
+    privacyLink: "Datenschutzhinweis",
+    signedInAs: "Angemeldet als {{email}}",
     fieldErrors: {
       emailMissing: "Gib deine E-Mail-Adresse ein.",
       emailInvalid: "Diese E-Mail-Adresse ist ungültig.",
@@ -44,6 +46,29 @@ export const de = {
       rateLimited: "Zu viele Versuche. Warte kurz und versuche es dann erneut.",
       emailNotConfirmed: "Bestätige zuerst deine E-Mail-Adresse über den Link in der Mail.",
       unknown: "Das hat nicht geklappt. Versuche es später erneut.",
+    },
+  },
+  settings: {
+    account: "Konto",
+    about: "Über",
+    activeVehicle_one: "{{count}} Fahrzeug · aktiv: {{name}}",
+    activeVehicle_other: "{{count}} Fahrzeuge · aktiv: {{name}}",
+    version: "Version {{version}}",
+    priceSource: "Preisdaten Tankerkönig.de / MTS-K · CC BY 4.0",
+  },
+  privacy: {
+    title: "Datenschutzhinweis",
+    storage: {
+      title: "Speicherung",
+      body: "Deine Daten (Konto, Fahrzeuge, Betankungen) liegen bei Supabase in der EU.",
+    },
+    location: {
+      title: "Standort",
+      body: "Die App fragt deinen Standort nur ab, wenn du es auslöst, nie im Hintergrund. Für die Preissuche wird er auf etwa 100 m gerundet an Tankerkönig übermittelt. Auf dem Server liegt er nur kurz als Zwischenspeicher-Schlüssel und ist keinem Konto zugeordnet.",
+    },
+    refuelings: {
+      title: "Betankungen",
+      body: "Bei einer Betankung speichern wir die Tankstelle, nicht deine Position.",
     },
   },
   tabs: {
