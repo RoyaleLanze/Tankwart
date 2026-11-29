@@ -5,6 +5,7 @@ import { createClient } from "@supabase/supabase-js";
 import { AppState } from "react-native";
 
 import type { Database } from "./database.types";
+import { fetchWithTimeout } from "./fetchWithTimeout";
 
 const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const supabasePublishableKey = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -21,6 +22,8 @@ export const supabase = createClient<Database>(supabaseUrl, supabasePublishableK
     // There is no URL on Android to read a session from.
     detectSessionInUrl: false,
   },
+  // One request timeout for Auth, PostgREST, Storage and Functions (#138).
+  global: { fetch: fetchWithTimeout },
 });
 
 // Refresh tokens only while in the foreground, as recommended by Supabase for mobile apps.
