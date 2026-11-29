@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { Card, Text } from "react-native-paper";
+import { Card, Text, TouchableRipple } from "react-native-paper";
 
 import { OpenBadge } from "@/components/OpenBadge";
 import { PriceTag } from "@/components/PriceTag";
@@ -26,7 +26,8 @@ export function StationCard({ station, fuelType, onPress }: Props) {
   const address = formatStationAddress(station);
   const details = [address, distance].filter(Boolean).join(" · ");
 
-  // One label for the whole card, so TalkBack does not read its parts one by one.
+  // One label for the whole card, so TalkBack does not read its parts one by one. It sits on the
+  // touchable itself: Paper's Card would put it on a wrapper TalkBack does not focus.
   const label = t("stationCard.label", {
     name: station.name,
     distance,
@@ -38,33 +39,38 @@ export function StationCard({ station, fuelType, onPress }: Props) {
   });
 
   return (
-    <Card
-      mode="elevated"
-      style={styles.card}
-      onPress={onPress}
-      accessible
-      accessibilityLabel={label}
-    >
-      <Card.Content style={styles.content}>
-        <View style={styles.row}>
-          <View style={styles.texts}>
-            <Text variant="titleMedium" numberOfLines={2}>
-              {station.name}
-            </Text>
-            <Text variant="bodyMedium" numberOfLines={2} style={{ color: colors.onSurfaceVariant }}>
-              {details}
-            </Text>
+    <Card mode="elevated" style={styles.card}>
+      <TouchableRipple
+        onPress={onPress}
+        disabled={!onPress}
+        accessibilityRole={onPress ? "button" : "text"}
+        accessibilityLabel={label}
+      >
+        <Card.Content style={styles.content}>
+          <View style={styles.row}>
+            <View style={styles.texts}>
+              <Text variant="titleMedium" numberOfLines={2}>
+                {station.name}
+              </Text>
+              <Text
+                variant="bodyMedium"
+                numberOfLines={2}
+                style={{ color: colors.onSurfaceVariant }}
+              >
+                {details}
+              </Text>
+            </View>
+            {price === null ? (
+              <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
+                {t("stationCard.noPrice")}
+              </Text>
+            ) : (
+              <PriceTag pricePerLiterTenthCents={price} />
+            )}
           </View>
-          {price === null ? (
-            <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
-              {t("stationCard.noPrice")}
-            </Text>
-          ) : (
-            <PriceTag pricePerLiterTenthCents={price} />
-          )}
-        </View>
-        <OpenBadge isOpen={station.isOpen} />
-      </Card.Content>
+          <OpenBadge isOpen={station.isOpen} />
+        </Card.Content>
+      </TouchableRipple>
     </Card>
   );
 }
