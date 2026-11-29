@@ -2,19 +2,25 @@ import {
   createRefueling,
   deleteRefueling,
   getRefueling,
+  listRefuelingIds,
   listRefuelings,
   updateRefueling,
 } from "./refuelingsApi";
 import type { RefuelingInput } from "../types";
 
 // Minimal chainable stand-in for the Supabase query builder: every method records its call and
-// returns the builder, awaiting it yields the prepared result.
+// returns the builder, awaiting it yields the prepared result (`mockDeleteResult` once the chain
+// contains `delete`, so a delete can fail on its own).
 const mockCalls: [string, unknown[]][] = [];
+const mockRemove = jest.fn();
 let mockResult: { data: unknown; error: unknown } = { data: null, error: null };
+let mockDeleteResult: { data: unknown; error: unknown } = { data: null, error: null };
 
 jest.mock("@/lib/supabase", () => {
+  let isDelete = false;
   const builder: Record<string, unknown> = {
-    then: (resolve: (value: unknown) => unknown) => resolve(mockResult),
+    then: (resolve: (value: unknown) => unknown) =>
+      resolve(isDelete ? mockDeleteResult : mockResult),
   };
   for (const method of [
     "from",
@@ -28,11 +34,24 @@ jest.mock("@/lib/supabase", () => {
     "maybeSingle",
   ]) {
     builder[method] = (...args: unknown[]) => {
+      if (method === "from") isDelete = false;
+      if (method === "delete") isDelete = true;
       mockCalls.push([method, args]);
       return builder;
     };
   }
-  return { supabase: builder };
+  const auth = {
+    getSession: () => Promise.resolve({ data: { session: { user: { id: "u1" } } }, error: null }),
+  };
+  const storage = {
+    from: () => ({
+      remove: (...args: unknown[]) => {
+        mockCalls.push(["storage.remove", args]);
+        return mockRemove(...args);
+      },
+    }),
+  };
+  return { supabase: Object.assign(builder, { auth, storage }) };
 });
 
 const input: RefuelingInput = {
@@ -69,7 +88,9 @@ const sentRow = (method: string) => mockCalls.find(([name]) => name === method)?
 
 beforeEach(() => {
   mockCalls.length = 0;
+  mockRemove.mockReset().mockResolvedValue({ data: [], error: null });
   mockResult = { data: row, error: null };
+  mockDeleteResult = { data: null, error: null };
 });
 
 describe("refuelingsApi", () => {
@@ -125,16 +146,42 @@ describe("refuelingsApi", () => {
     await expect(updateRefueling("r1", input)).rejects.toBe(noRow);
   });
 
-  it("deletes by id", async () => {
+  it("removes the photo object by name before it deletes the row by id", async () => {
     await deleteRefueling("r1");
-    expect(mockCalls.map(([name]) => name)).toEqual(["from", "delete", "eq"]);
+    expect(mockCalls.map(([name]) => name)).toEqual(["storage.remove", "from", "delete", "eq"]);
+    expect(mockRemove).toHaveBeenCalledWith(["u1/r1.jpg"]);
     expect(mockCalls).toContainEqual(["eq", ["id", "r1"]]);
+  });
+
+  it("keeps the row and throws when the photo delete fails", async () => {
+    const error = new Error("storage down");
+    mockRemove.mockResolvedValue({ data: null, error });
+    await expect(deleteRefueling("r1")).rejects.toBe(error);
+    expect(mockCalls.map(([name]) => name)).not.toContain("delete");
+  });
+
+  it("throws the error of the row delete after the object is gone; a retry works", async () => {
+    const error = new Error("row delete failed");
+    mockDeleteResult = { data: null, error };
+    await expect(deleteRefueling("r1")).rejects.toBe(error);
+    expect(mockRemove).toHaveBeenCalledTimes(1);
+
+    mockDeleteResult = { data: null, error: null };
+    await expect(deleteRefueling("r1")).resolves.toBeUndefined();
+    expect(mockRemove).toHaveBeenCalledTimes(2);
   });
 
   it("counts deleting a refueling that is already gone as deleted", async () => {
     // Zero matching rows is no error for a delete without .single(); RLS hides foreign rows alike.
-    mockResult = { data: null, error: null };
+    mockDeleteResult = { data: null, error: null };
     await expect(deleteRefueling("r1")).resolves.toBeUndefined();
+  });
+
+  it("lists the ids of a vehicle's refuelings", async () => {
+    mockResult = { data: [{ id: "r1" }, { id: "r2" }], error: null };
+    expect(await listRefuelingIds("v1")).toEqual(["r1", "r2"]);
+    expect(mockCalls).toContainEqual(["select", ["id"]]);
+    expect(mockCalls).toContainEqual(["eq", ["vehicle_id", "v1"]]);
   });
 
   it("rethrows the original error object", async () => {
@@ -143,7 +190,9 @@ describe("refuelingsApi", () => {
     await expect(listRefuelings("v1")).rejects.toBe(error);
     await expect(createRefueling("r1", "v1", input)).rejects.toBe(error);
     await expect(updateRefueling("r1", input)).rejects.toBe(error);
+    mockDeleteResult = { data: null, error };
     await expect(deleteRefueling("r1")).rejects.toBe(error);
     await expect(getRefueling("r1")).rejects.toBe(error);
+    await expect(listRefuelingIds("v1")).rejects.toBe(error);
   });
 });
