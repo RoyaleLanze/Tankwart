@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { loadSession, subscribeToSessionChanges } from "../api/authApi";
 import { createLatestOnly } from "../logic/latestOnly";
@@ -15,7 +15,7 @@ export type SessionState = {
 export function useSession(): SessionState {
   const [status, setStatus] = useState<SessionState["status"]>("loading");
   // A slow read must not overwrite a newer status from a retry or an auth event.
-  const latest = useRef(createLatestOnly()).current;
+  const [latest] = useState(createLatestOnly);
 
   const read = useCallback(() => {
     const ticket = latest.start();

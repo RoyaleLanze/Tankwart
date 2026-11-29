@@ -14,6 +14,10 @@ export const de = {
     euroAndCentPerLiter: "{{euros}} Euro {{value}} Cent pro Liter",
   },
   auth: {
+    sessionUnreachable:
+      "Der Server ist gerade nicht erreichbar. Deine Anmeldung bleibt erhalten. Prüfe deine Internetverbindung und versuche es erneut. Die App macht automatisch weiter, sobald die Verbindung wieder steht.",
+    checking: "Anmeldung wird geprüft …",
+    signOut: "Abmelden",
     fieldErrors: {
       emailMissing: "Gib deine E-Mail-Adresse ein.",
       emailInvalid: "Diese E-Mail-Adresse ist ungültig.",
@@ -87,11 +91,6 @@ export const de = {
     saveError:
       "Die Betankung konnte nicht gespeichert werden. Prüfe deine Internetverbindung und versuche es erneut.",
     saveRejected: "Die Betankung konnte nicht gespeichert werden. Bitte prüfe deine Eingaben.",
-  },
-  auth: {
-    sessionUnreachable:
-      "Keine Verbindung zum Server. Du bist weiter angemeldet. Prüfe deine Internetverbindung und versuche es erneut.",
-    checking: "Anmeldung wird geprüft …",
   },
   refuelingForm: {
     title: "Betankung erfassen",
