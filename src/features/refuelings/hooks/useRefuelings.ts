@@ -24,10 +24,11 @@ export function refuelingsQuery(vehicleId: string) {
  * `isPending`, and `refetch()` is not allowed then.
  */
 export function useRefuelings(vehicleId: string | undefined) {
-  return useQuery({
-    queryKey: refuelingsKey(vehicleId),
-    queryFn: vehicleId ? () => listRefuelings(vehicleId) : skipToken,
-  });
+  return useQuery(
+    vehicleId
+      ? refuelingsQuery(vehicleId)
+      : { queryKey: refuelingsKey(vehicleId), queryFn: skipToken },
+  );
 }
 
 /**

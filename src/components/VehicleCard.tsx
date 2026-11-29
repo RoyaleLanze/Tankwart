@@ -13,6 +13,7 @@ import { VehicleCardFigures } from "./VehicleCardFigures";
 type Props = {
   vehicle: Vehicle;
   figures: VehicleFiguresState;
+  onRetryFigures: () => void;
   onEdit: () => void;
   onDelete: () => void;
 };
@@ -20,7 +21,7 @@ type Props = {
 const AVATAR_SIZE = 44;
 
 /** One vehicle in the list (mockup 7.10): name, plate, fuel, key figures, actions in the ⋮ menu. */
-export function VehicleCard({ vehicle, figures, onEdit, onDelete }: Props) {
+export function VehicleCard({ vehicle, figures, onRetryFigures, onEdit, onDelete }: Props) {
   const { colors } = useAppTheme();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   // "WES-GT 740 · Diesel", or only the fuel when there is no plate.
@@ -85,7 +86,7 @@ export function VehicleCard({ vehicle, figures, onEdit, onDelete }: Props) {
         )}
       />
       <Card.Content style={styles.figures}>
-        <VehicleCardFigures state={figures} />
+        <VehicleCardFigures state={figures} onRetry={onRetryFigures} />
       </Card.Content>
     </Card>
   );

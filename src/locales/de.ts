@@ -63,9 +63,10 @@ export const de = {
     figures: {
       odometer: "Kilometerstand",
       average: "Ø-Verbrauch",
-      loading: "Lädt …",
-      error: "Nicht verfügbar",
-      tooFewFullTanks: "Zu wenige Vollbetankungen",
+      loading: "Kennzahlen werden geladen …",
+      error: "Kennzahlen konnten nicht geladen werden.",
+      tooFewFullRefuelings: "Zu wenige Vollbetankungen",
+      noCountedInterval: "Noch kein Intervall gewertet",
     },
     count_one: "{{count}} Fahrzeug",
     count_other: "{{count}} Fahrzeuge",

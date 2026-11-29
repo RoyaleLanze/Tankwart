@@ -8,12 +8,31 @@ import {
   sortChronologically,
 } from "@/features/refuelings/logic/consumption";
 
+/** The first full refueling is only the starting point, so one interval needs two (M7). */
+export const MIN_FULL_REFUELINGS_FOR_AVERAGE = 2;
+
+/** The average, or why there is none: the card shows a different hint for each reason. */
+export type AverageFigure =
+  | { kind: "value"; mlPer100Km: number }
+  | { kind: "tooFewFullRefuelings" }
+  // Two or more full refuelings, but every interval has a missed refueling in it.
+  | { kind: "noCountedInterval" };
+
 export type VehicleFigures = {
   /** Odometer of the latest refueling, or the initial one without a refueling (ADR 0012). */
   odometerKm: number;
-  /** Full-tank method over all intervals (M7); null while there is no counted interval. */
-  averageMlPer100Km: number | null;
+  /** Full-tank method over all counted intervals (M7). */
+  average: AverageFigure;
 };
+
+function averageFigure(refuelings: readonly ConsumptionInput[]): AverageFigure {
+  const mlPer100Km = averageConsumption(consumptionByRefueling(refuelings).values());
+  if (mlPer100Km !== null) return { kind: "value", mlPer100Km };
+  const fullCount = refuelings.filter((refueling) => refueling.isFullTank).length;
+  return fullCount < MIN_FULL_REFUELINGS_FOR_AVERAGE
+    ? { kind: "tooFewFullRefuelings" }
+    : { kind: "noCountedInterval" };
+}
 
 /** The figures of one vehicle from all its refuelings in any order. */
 export function vehicleFigures(
@@ -23,7 +42,7 @@ export function vehicleFigures(
   const latest = sortChronologically(refuelings).at(-1);
   return {
     odometerKm: latest?.odometerKm ?? initialOdometerKm,
-    averageMlPer100Km: averageConsumption(consumptionByRefueling(refuelings).values()),
+    average: averageFigure(refuelings),
   };
 }
 
