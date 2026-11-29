@@ -5,8 +5,7 @@ import type { Vehicle } from "@/features/vehicles/types";
 
 import type { StationsError } from "../api/stationsApi";
 import type { LocationResult } from "../logic/locationResult";
-import { DEFAULT_FUEL_TYPE, DEFAULT_SEARCH_OPTIONS } from "../logic/stationsView";
-import type { StationList } from "../types";
+import type { FuelType, StationList } from "../types";
 import { useCurrentPosition } from "./useCurrentPosition";
 import { useNearbyStations as hookUnderTest } from "./useNearbyStations";
 import { STATIONS_KEY, useStations } from "./useStations";
@@ -19,6 +18,23 @@ jest.mock("./useStations", () => ({
   useStations: jest.fn(),
 }));
 jest.mock("@tanstack/react-query", () => ({ useQueryClient: jest.fn() }));
+// Outside a component useState cannot run: slots that survive between calls act like state does
+// between renders (the names start with "mock" so that the hoisted factory may use them).
+const mockSlots: unknown[] = [];
+let mockSlotIndex = 0;
+jest.mock("react", () => ({
+  ...jest.requireActual("react"),
+  useState: (initial: unknown) => {
+    const slot = mockSlotIndex++;
+    if (!(slot in mockSlots)) mockSlots[slot] = initial;
+    return [
+      mockSlots[slot],
+      (value: unknown) => {
+        mockSlots[slot] = value;
+      },
+    ];
+  },
+}));
 
 const useActiveVehicleMock = jest.mocked(useActiveVehicle);
 const useCurrentPositionMock = jest.mocked(useCurrentPosition);
@@ -45,7 +61,7 @@ const LIST: StationList = {
 };
 
 type Setup = {
-  vehicle?: Pick<Vehicle, "fuelType">;
+  vehicle?: Pick<Vehicle, "fuelType"> & { id?: string };
   location?: LocationResult;
   isLocating?: boolean;
   prices?: { isFetching?: boolean; error?: StationsError | null; data?: StationList };
@@ -58,7 +74,7 @@ function callHook({ vehicle, location, isLocating = false, prices = {} }: Setup 
   const locate = jest.fn(() => calls.push("locate"));
   const refetch = jest.fn(() => Promise.resolve());
   useQueryClientMock.mockReturnValue({ removeQueries } as never);
-  useActiveVehicleMock.mockReturnValue(vehicle as Vehicle | undefined);
+  useActiveVehicleMock.mockReturnValue(vehicle && ({ id: "v1", ...vehicle } as Vehicle));
   useCurrentPositionMock.mockReturnValue({ locate, isLocating, result: location } as never);
   useStationsMock.mockReturnValue({
     isFetching: prices.isFetching ?? false,
@@ -66,36 +82,114 @@ function callHook({ vehicle, location, isLocating = false, prices = {} }: Setup 
     data: prices.data,
     refetch,
   } as never);
-  const hook = hookUnderTest();
-  return { hook, removeQueries, locate, refetch, calls };
+  const render = () => {
+    mockSlotIndex = 0;
+    return hookUnderTest();
+  };
+  return { hook: render(), render, removeQueries, locate, refetch, calls };
+}
+
+/** The arguments of the latest useStations call. */
+function lastStationsCall() {
+  const [search, order] = useStationsMock.mock.calls[useStationsMock.mock.calls.length - 1];
+  return { search, order };
 }
 
 describe("useNearbyStations", () => {
-  afterEach(() => jest.resetAllMocks());
+  afterEach(() => {
+    jest.resetAllMocks();
+    mockSlots.length = 0;
+  });
 
-  describe("fuel type and sort order", () => {
-    it("uses the default fuel type without an active vehicle", () => {
+  describe("selection (chips)", () => {
+    it("starts with the default fuel type, 5 km and by price without an active vehicle", () => {
       const { hook } = callHook();
-
-      expect(useStationsMock.mock.calls[0][1]).toEqual({
-        fuelType: DEFAULT_FUEL_TYPE,
-        sortOrder: DEFAULT_SEARCH_OPTIONS.sortOrder,
-      });
-      expect(hook.fuelType).toBe(DEFAULT_FUEL_TYPE);
+      expect(hook.selection).toEqual({ fuelType: "e10", radiusKm: 5, sortOrder: "price" });
+      expect(lastStationsCall().order).toEqual(hook.selection);
     });
 
-    it("uses the fuel type of the active vehicle", () => {
-      const { hook } = callHook({ vehicle: { fuelType: "diesel" } });
+    it.each<FuelType>(["e5", "e10", "diesel"])(
+      "preselects the fuel type %s of the active vehicle",
+      (fuelType) => {
+        const { hook } = callHook({ vehicle: { fuelType } });
+        expect(hook.selection.fuelType).toBe(fuelType);
+      },
+    );
 
-      expect(useStationsMock.mock.calls[0][1]).toEqual({
+    it("switches the fuel type without a new search or request", () => {
+      const { hook, render, refetch, locate, removeQueries } = callHook({
+        vehicle: { fuelType: "diesel" },
+        location: LOCATED,
+      });
+      hook.setFuelType("e5");
+      const next = render();
+      expect(next.selection).toEqual({ fuelType: "e5", radiusKm: 5, sortOrder: "price" });
+      expect(lastStationsCall().search).toEqual({ position: POSITION, radiusKm: 5 });
+      expect(refetch).not.toHaveBeenCalled();
+      expect(locate).not.toHaveBeenCalled();
+      expect(removeQueries).not.toHaveBeenCalled();
+    });
+
+    it("switches the sort order without a new search or request", () => {
+      const { hook, render, refetch, locate, removeQueries } = callHook({ location: LOCATED });
+      hook.setSortOrder("distance");
+      const next = render();
+      expect(next.selection).toEqual({ fuelType: "e10", radiusKm: 5, sortOrder: "distance" });
+      expect(lastStationsCall().search).toEqual({ position: POSITION, radiusKm: 5 });
+      expect(refetch).not.toHaveBeenCalled();
+      expect(locate).not.toHaveBeenCalled();
+      expect(removeQueries).not.toHaveBeenCalled();
+    });
+
+    it("keeps fuel type and sort order when the radius changes", () => {
+      const { hook, render } = callHook({ vehicle: { fuelType: "diesel" }, location: LOCATED });
+      hook.setFuelType("e5");
+      hook.setSortOrder("distance");
+      hook.setRadiusKm(10);
+      expect(render().selection).toEqual({ fuelType: "e5", radiusKm: 10, sortOrder: "distance" });
+    });
+
+    it("keeps the whole selection when the user locates again", () => {
+      const { hook, render, removeQueries } = callHook({ location: LOCATED });
+      hook.setFuelType("diesel");
+      hook.setRadiusKm(25);
+      hook.setSortOrder("distance");
+      render().relocate();
+      expect(removeQueries).toHaveBeenCalledTimes(1);
+      expect(render().selection).toEqual({
         fuelType: "diesel",
-        sortOrder: DEFAULT_SEARCH_OPTIONS.sortOrder,
+        radiusKm: 25,
+        sortOrder: "distance",
       });
-      expect(hook.fuelType).toBe("diesel");
     });
 
-    it("exposes the default radius", () => {
-      expect(callHook().hook.radiusKm).toBe(DEFAULT_SEARCH_OPTIONS.radiusKm);
+    it("preselects the fuel type of a vehicle that loads late", () => {
+      const { render } = callHook();
+      useActiveVehicleMock.mockReturnValue({ id: "v1", fuelType: "diesel" } as Vehicle);
+      expect(render().selection.fuelType).toBe("diesel");
+    });
+
+    it("keeps the fuel chip choice while the same vehicle is active", () => {
+      const { hook, render } = callHook({ vehicle: { id: "v1", fuelType: "diesel" } });
+      hook.setFuelType("e5");
+      expect(render().selection.fuelType).toBe("e5");
+      expect(render().selection.fuelType).toBe("e5");
+    });
+
+    it("applies the fuel chip choice only to the vehicle it was made for", () => {
+      const { hook, render } = callHook({ vehicle: { id: "v1", fuelType: "diesel" } });
+      hook.setFuelType("e5");
+      useActiveVehicleMock.mockReturnValue({ id: "v2", fuelType: "e10" } as Vehicle);
+      expect(render().selection.fuelType).toBe("e10");
+      useActiveVehicleMock.mockReturnValue({ id: "v1", fuelType: "diesel" } as Vehicle);
+      expect(render().selection.fuelType).toBe("e5");
+    });
+
+    it("searches again with the radius the user picks", () => {
+      const { hook, render } = callHook({ location: LOCATED });
+      hook.setRadiusKm(10);
+      render();
+      expect(lastStationsCall().search).toEqual({ position: POSITION, radiusKm: 10 });
     });
   });
 

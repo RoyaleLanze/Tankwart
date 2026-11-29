@@ -9,7 +9,7 @@ import { DEFAULT_RADIUS_KM, DEFAULT_SORT_ORDER } from "./sortStations";
 /** Used without an active vehicle (practically only while signed out). E10 is what most cars take. */
 export const DEFAULT_FUEL_TYPE: FuelType = "e10";
 
-/** The fixed search of the first list version; chips for it come with 2b-2. */
+/** What the chips start with (M9: 5 km, by price). */
 export const DEFAULT_SEARCH_OPTIONS = {
   radiusKm: DEFAULT_RADIUS_KM,
   sortOrder: DEFAULT_SORT_ORDER,

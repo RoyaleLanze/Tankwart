@@ -51,3 +51,9 @@ function compareHasPrice(a: StationPriceInput, b: StationPriceInput, fuelType: F
 function comparePrices(a: number | null, b: number | null): number {
   return a === null || b === null ? 0 : a - b;
 }
+
+/** The next bigger radius for "Umkreis vergrößern", or null at the biggest one. */
+export function nextRadius(current: RadiusKm): RadiusKm | null {
+  const index = RADIUS_OPTIONS_KM.indexOf(current);
+  return index === -1 ? null : (RADIUS_OPTIONS_KM[index + 1] ?? null);
+}
