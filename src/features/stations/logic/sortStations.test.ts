@@ -1,5 +1,11 @@
 import type { StationPriceInput } from "./cheapestStation";
-import { DEFAULT_RADIUS_KM, RADIUS_OPTIONS_KM, nextRadius, sortStations } from "./sortStations";
+import {
+  DEFAULT_RADIUS_KM,
+  RADIUS_OPTIONS_KM,
+  nextRadius,
+  sortStations,
+  type RadiusKm,
+} from "./sortStations";
 
 function station(
   id: string,
@@ -36,6 +42,10 @@ describe("nextRadius", () => {
 
   it("is null at the biggest radius", () => {
     expect(nextRadius(25)).toBeNull();
+  });
+
+  it("is null for a value that is not a radius step", () => {
+    expect(nextRadius(7 as RadiusKm)).toBeNull();
   });
 });
 

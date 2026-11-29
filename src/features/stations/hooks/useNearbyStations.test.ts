@@ -62,7 +62,7 @@ const LIST: StationList = {
 };
 
 type Setup = {
-  vehicle?: Pick<Vehicle, "fuelType">;
+  vehicle?: Pick<Vehicle, "fuelType"> & { id?: string };
   location?: LocationResult;
   isLocating?: boolean;
   prices?: { isFetching?: boolean; error?: StationsError | null; data?: StationList };
@@ -75,7 +75,7 @@ function callHook({ vehicle, location, isLocating = false, prices = {} }: Setup 
   const locate = jest.fn(() => calls.push("locate"));
   const refetch = jest.fn(() => Promise.resolve());
   useQueryClientMock.mockReturnValue({ removeQueries } as never);
-  useActiveVehicleMock.mockReturnValue(vehicle as Vehicle | undefined);
+  useActiveVehicleMock.mockReturnValue(vehicle && ({ id: "v1", ...vehicle } as Vehicle));
   useCurrentPositionMock.mockReturnValue({ locate, isLocating, result: location } as never);
   useStationsMock.mockReturnValue({
     isFetching: prices.isFetching ?? false,
@@ -123,6 +123,28 @@ describe("useNearbyStations", () => {
       expect(next.selection).toEqual({ fuelType: "e5", radiusKm: 5, sortOrder: "distance" });
       expect(lastStationsCall().order).toEqual(next.selection);
       expect(lastStationsCall().search).toEqual(searchBefore);
+    });
+
+    it("preselects the fuel type of a vehicle that loads late", () => {
+      const { render } = callHook();
+      useActiveVehicleMock.mockReturnValue({ id: "v1", fuelType: "diesel" } as Vehicle);
+      expect(render().selection.fuelType).toBe("diesel");
+    });
+
+    it("keeps the fuel chip choice while the same vehicle is active", () => {
+      const { hook, render } = callHook({ vehicle: { id: "v1", fuelType: "diesel" } });
+      hook.setFuelType("e5");
+      expect(render().selection.fuelType).toBe("e5");
+      expect(render().selection.fuelType).toBe("e5");
+    });
+
+    it("applies the fuel chip choice only to the vehicle it was made for", () => {
+      const { hook, render } = callHook({ vehicle: { id: "v1", fuelType: "diesel" } });
+      hook.setFuelType("e5");
+      useActiveVehicleMock.mockReturnValue({ id: "v2", fuelType: "e10" } as Vehicle);
+      expect(render().selection.fuelType).toBe("e10");
+      useActiveVehicleMock.mockReturnValue({ id: "v1", fuelType: "diesel" } as Vehicle);
+      expect(render().selection.fuelType).toBe("e5");
     });
 
     it("searches again with the radius the user picks", () => {
