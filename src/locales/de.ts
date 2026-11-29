@@ -71,10 +71,9 @@ export const de = {
     loading: "Preise werden geladen …",
     empty: "Im Umkreis von {{radius}} km gibt es keine Tankstellen.",
     widenRadius: "Umkreis vergrößern",
-    summary: "{{fuel}} · {{radius}} km Umkreis · {{order}}",
     orderSummary: {
-      price: "günstigste geöffnete zuerst",
-      distance: "nächste zuerst",
+      price: "Günstigste geöffnete zuerst",
+      distance: "Nächste zuerst",
     },
     filters: {
       fuel: "Kraftstoff",
