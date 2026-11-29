@@ -1,9 +1,15 @@
 import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
+import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { Button, Text } from "react-native-paper";
 
+import { ErrorScreen } from "@/components/ErrorScreen";
+import { LoadingScreen } from "@/components/LoadingScreen";
 import { VehicleForm } from "@/components/VehicleForm";
 import type { OdometerText } from "@/components/VehicleRequiredFields";
+import { useRefuelings } from "@/features/refuelings/hooks/useRefuelings";
+import type { Refueling } from "@/features/refuelings/types";
+import { vehicleEditErrors } from "@/features/vehicles/logic/vehicleEditRules";
 import { useVehicleForm } from "@/features/vehicles/hooks/useVehicleForm";
 import { useUpdateVehicle, useVehicles } from "@/features/vehicles/hooks/useVehicles";
 import { NOT_FOUND_TEXT } from "@/features/vehicles/messages";
@@ -43,18 +49,47 @@ export default function EditVehicleScreen() {
       </View>
     );
   }
-  return <EditVehicleForm vehicle={vehicle} />;
+  return <EditVehicle vehicle={vehicle} />;
+}
+
+/** The odometer and tank checks need the refuelings, so the form waits for them (M4, M15). */
+function EditVehicle({ vehicle }: { vehicle: Vehicle }) {
+  const { t } = useTranslation();
+  const refuelings = useRefuelings(vehicle.id);
+
+  // Not isPending: with a vehicle the query runs, so no data and no error means loading.
+  if (refuelings.data === undefined) {
+    return refuelings.isError ? (
+      <ErrorScreen
+        message={t("vehicleForm.refuelingsLoadFailed")}
+        onRetry={() => refuelings.refetch()}
+      />
+    ) : (
+      <LoadingScreen label={t("vehicleForm.loading")} />
+    );
+  }
+  return <EditVehicleForm vehicle={vehicle} refuelings={refuelings.data} />;
 }
 
 /** The form reads its start values once, so it is only shown once the vehicle is known. */
-function EditVehicleForm({ vehicle }: { vehicle: Vehicle }) {
+function EditVehicleForm({
+  vehicle,
+  refuelings,
+}: {
+  vehicle: Vehicle;
+  refuelings: readonly Refueling[];
+}) {
   const navigation = useNavigation();
   const { mutateAsync: updateVehicle } = useUpdateVehicle(vehicle.id);
-  const form = useVehicleForm(async (input) => {
-    await updateVehicle(input);
-    // The user may have gone back while saving; then this screen is closed already.
-    if (navigation.isFocused()) navigation.goBack();
-  }, vehicle);
+  const form = useVehicleForm(
+    async (input) => {
+      await updateVehicle(input);
+      // The user may have gone back while saving; then this screen is closed already.
+      if (navigation.isFocused()) navigation.goBack();
+    },
+    vehicle,
+    (input) => vehicleEditErrors(input, refuelings),
+  );
 
   return <VehicleForm form={form} submitLabel="Speichern" odometerText={INITIAL_ODOMETER} />;
 }

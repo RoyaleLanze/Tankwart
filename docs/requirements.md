@@ -101,6 +101,6 @@ Bewusst nicht geplant:
 Bei Widerspruch zum Mockup gilt diese Liste.
 
 - **Onboarding, Tankgröße:** Pflichtfeld (M1). Wird für M4 und M10 gebraucht. Das Mockup zeigt „optional“, das ist überholt.
-- **Onboarding, Schritte:** nur ein Schritt (erstes Fahrzeug), die Anzeige „Schritt 1 von 2“ entfällt. Berechtigungen werden im Kontext abgefragt (Standort beim ersten Öffnen der Tankstellen bzw. beim Erfassen, Kamera beim Belegfoto) und nicht vorab im Onboarding.
+- **Onboarding, Schritte:** nur ein Schritt (erstes Fahrzeug), die Anzeige „Schritt 1 von 2“ entfällt. Berechtigungen werden im Kontext abgefragt (Standort, wenn der Nutzer in den Tankstellen „Meinen Standort verwenden“ antippt bzw. beim Erfassen, Kamera beim Belegfoto) und nicht vorab im Onboarding.
 - **Kraftstoffe:** nur Super E5, Super E10 und Diesel, die Sorten von Tankerkönig.
 - **Tankstellen, Umkreis:** Standard 5 km nach M9 (im Mockup ist 10 km gewählt).

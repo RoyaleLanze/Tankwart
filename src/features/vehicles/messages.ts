@@ -1,7 +1,9 @@
 // Texts of the vehicle feature (ADR 0014, 0016). The logic only knows codes and enum values;
 // they map to i18n keys here and the wording lives in src/locales.
+import { formatKm, formatLiters } from "@/lib/format";
 import { i18n, translate, type TextKey } from "@/lib/i18n";
 
+import type { VehicleEditError, VehicleEditErrorCode } from "./logic/vehicleEditRules";
 import type { VehicleErrorCode } from "./logic/vehicleSchema";
 import type { FuelType } from "./types";
 
@@ -22,9 +24,27 @@ const ERROR_KEYS: Record<VehicleErrorCode, TextKey> = {
   tankCapacityInvalid: "vehicles.errors.tankCapacityInvalid",
   consumptionInvalid: "vehicles.errors.consumptionInvalid",
   valueTooLarge: "vehicles.errors.valueTooLarge",
-  initialOdometerAboveRefueling: "vehicles.errors.initialOdometerAboveRefueling",
-  tankCapacityBelowRefueling: "vehicles.errors.tankCapacityBelowRefueling",
 };
+
+const EDIT_MESSAGE_SEPARATOR = ":";
+/** The limit is a whole, non-negative number (km or ml); anything else is not one of ours. */
+const LIMIT_PATTERN = /^\d+$/;
+
+// The edit errors (vehicleEditRules.ts) name their limit, which is formatted here.
+const EDIT_ERROR_TEXTS: Record<VehicleEditErrorCode, (limit: number) => string> = {
+  initialOdometerAboveRefueling: (km) =>
+    i18n.t("vehicleForm.initialOdometerAboveRefueling", { km: formatKm(km) }),
+  tankCapacityBelowRefueling: (ml) =>
+    i18n.t("vehicleForm.tankCapacityBelowRefueling", { liters: formatLiters(ml) }),
+};
+
+/**
+ * A field's error message is a code (ADR 0014). An edit error adds its limit after a colon,
+ * because the field only hands the message on to `vehicleErrorText`.
+ */
+export function vehicleEditErrorMessage({ code, limit }: VehicleEditError): string {
+  return `${code}${EDIT_MESSAGE_SEPARATOR}${limit}`;
+}
 
 // Failed requests. Without a network is the usual cause, so the text says what to check.
 // Built once at load in the start language; a language change needs a restart (ADR 0016).
@@ -54,7 +74,16 @@ function isErrorCode(message: string): message is VehicleErrorCode {
   return Object.hasOwn(ERROR_KEYS, message);
 }
 
-/** Text for a schema issue; takes the issue's `message`, which is a code. */
+function isEditErrorCode(code: string): code is VehicleEditErrorCode {
+  return Object.hasOwn(EDIT_ERROR_TEXTS, code);
+}
+
+/** Text for a field error; takes the error's `message`: a code, or an edit error with its limit. */
 export function vehicleErrorText(message: string): string {
-  return isErrorCode(message) ? translate(ERROR_KEYS[message]) : UNKNOWN_ERROR_TEXT;
+  if (isErrorCode(message)) return translate(ERROR_KEYS[message]);
+  const [code = "", limit = "", ...rest] = message.split(EDIT_MESSAGE_SEPARATOR);
+  if (!isEditErrorCode(code) || rest.length > 0 || !LIMIT_PATTERN.test(limit)) {
+    return UNKNOWN_ERROR_TEXT;
+  }
+  return EDIT_ERROR_TEXTS[code](Number(limit));
 }

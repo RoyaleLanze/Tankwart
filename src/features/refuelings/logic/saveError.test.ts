@@ -1,4 +1,4 @@
-import { saveErrorKind, saveFieldError } from "./saveError";
+import { isAlreadySaved, isRefuelingGone, saveErrorKind, saveFieldError } from "./saveError";
 
 // Same shape as the error local Supabase returns for a duplicate insert.
 const duplicateDayOdometer = {
@@ -107,12 +107,112 @@ describe("saveErrorKind", () => {
     expect(saveErrorKind(error)).toBe("network");
   });
 
-  // Current behavior, not a wish: a repeated insert with the same id hits refuelings_pkey. The
-  // user sees "check your input" although the refueling is saved. #107 turns this into
-  // "already saved".
+  // A repeated insert with the same id hits refuelings_pkey. Without a row to find (see
+  // isAlreadySaved) it stays a rejection.
   it("reports a duplicate id as rejected data, with no field error", () => {
     const duplicateId = { code: "23505", message: 'violates unique constraint "refuelings_pkey"' };
     expect(saveFieldError(duplicateId)).toBeNull();
     expect(saveErrorKind(duplicateId)).toBe("rejected");
+  });
+});
+
+describe("isAlreadySaved", () => {
+  const duplicateId = {
+    code: "23505",
+    message: 'duplicate key value violates unique constraint "refuelings_pkey"',
+  };
+
+  it("recognizes a duplicate id", () => {
+    expect(isAlreadySaved(duplicateId)).toBe(true);
+    expect(isAlreadySaved(Object.assign(new Error(duplicateId.message), { code: "23505" }))).toBe(
+      true,
+    );
+  });
+
+  it("recognizes a German server message that names the primary key", () => {
+    const message = "doppelter Schlüsselwert verletzt Unique-Constraint »refuelings_pkey«";
+    expect(isAlreadySaved({ code: "23505", message })).toBe(true);
+  });
+
+  it("recognizes an error class instance with details, as the Supabase client throws it", () => {
+    class PostgrestLikeError extends Error {
+      code = "23505";
+      details = "Key (id)=(r1) already exists.";
+      hint = null;
+    }
+    expect(isAlreadySaved(new PostgrestLikeError(duplicateId.message))).toBe(true);
+  });
+
+  it("ignores the day and odometer constraint, other codes and non-errors", () => {
+    expect(isAlreadySaved(duplicateDayOdometer)).toBe(false);
+    expect(isAlreadySaved({ ...duplicateId, code: "23514" })).toBe(false);
+    expect(isAlreadySaved({ code: "23505" })).toBe(false);
+    expect(isAlreadySaved({ message: duplicateId.message })).toBe(false);
+    expect(isAlreadySaved(new TypeError("Network request failed"))).toBe(false);
+    expect(isAlreadySaved(null)).toBe(false);
+  });
+
+  it("ignores a numeric code and a constraint name that is only in details", () => {
+    expect(isAlreadySaved({ ...duplicateId, code: 23505 })).toBe(false);
+    expect(isAlreadySaved({ code: "23505", message: "conflict", details: "refuelings_pkey" })).toBe(
+      false,
+    );
+  });
+
+  it.each([undefined, "23505", { code: "23505", message: 42 }])("returns false for %p", (error) => {
+    expect(isAlreadySaved(error)).toBe(false);
+  });
+
+  it.each([
+    ["duplicate id", duplicateId],
+    ["duplicate day and odometer", duplicateDayOdometer],
+    ["check violation", { code: "23514", message: "violates check constraint" }],
+    ["network failure", new TypeError("Network request failed")],
+    ["no error object", null],
+  ])("never fires together with saveFieldError for a %s", (_name, error) => {
+    expect(isAlreadySaved(error) && saveFieldError(error) !== null).toBe(false);
+  });
+});
+
+describe("isRefuelingGone", () => {
+  // What `.single()` returns when an update or read matches no row (deleted, or hidden by RLS).
+  const noRow = {
+    code: "PGRST116",
+    details: "The result contains 0 rows",
+    hint: null,
+    message: "Cannot coerce the result to a single JSON object",
+  };
+
+  it.each([
+    ["a plain PostgREST error", noRow],
+    ["an Error carrying the code", Object.assign(new Error(noRow.message), { code: "PGRST116" })],
+    ["details that mention 2 rows", { ...noRow, details: "The result contains 2 rows" }],
+  ])("recognizes PGRST116 on %s", (_name, error) => {
+    expect(isRefuelingGone(error)).toBe(true);
+  });
+
+  it.each([
+    ["a lower-case code", { code: "pgrst116" }],
+    ["a code with spaces", { code: " PGRST116 " }],
+    ["an undefined code", { code: undefined }],
+    ["a numeric code", { code: 116 }],
+    ["an array", ["PGRST116"]],
+    ["a missing code", { message: noRow.message }],
+  ])("ignores %s", (_name, error) => {
+    expect(isRefuelingGone(error)).toBe(false);
+  });
+
+  it("is the gone kind, not network and not rejected", () => {
+    expect(saveErrorKind(noRow)).toBe("gone");
+  });
+
+  it("ignores other PostgREST codes, other errors and non-errors", () => {
+    expect(isRefuelingGone({ code: "PGRST303", message: "JWT expired" })).toBe(false);
+    expect(isRefuelingGone({ code: "23514", message: "check" })).toBe(false);
+    expect(isRefuelingGone({ code: 116 })).toBe(false);
+    expect(isRefuelingGone({ message: noRow.message })).toBe(false);
+    expect(isRefuelingGone(new TypeError("Network request failed"))).toBe(false);
+    expect(isRefuelingGone(null)).toBe(false);
+    expect(isRefuelingGone("PGRST116")).toBe(false);
   });
 });
