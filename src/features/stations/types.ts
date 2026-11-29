@@ -1,5 +1,5 @@
 import type { FuelType, StationPriceInput } from "./logic/cheapestStation";
-import type { RadiusKm } from "./logic/sortStations";
+import type { RadiusKm, StationSortOrder } from "./logic/sortStations";
 
 export type { FuelType };
 
@@ -22,3 +22,10 @@ export type Station = StationPriceInput & {
 
 /** The result of one search; `fetchedAt` is shown as "abgerufen um …" (M9, M15). */
 export type StationList = { stations: Station[]; fetchedAt: Date };
+
+/** What the chips of the list show; screen state, not server data. */
+export type StationsSelection = {
+  fuelType: FuelType;
+  radiusKm: RadiusKm;
+  sortOrder: StationSortOrder;
+};
