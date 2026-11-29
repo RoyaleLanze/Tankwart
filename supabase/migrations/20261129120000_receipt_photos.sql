@@ -10,7 +10,12 @@ values (
   false,
   5 * 1024 * 1024,
   array['image/jpeg', 'image/png']
-);
+)
+-- Keeps `db push` working if the bucket was already created in the dashboard.
+on conflict (id) do update set
+  public = false,
+  file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
 
 -- Object name inside the bucket 'receipts'; null when the refueling has no photo.
 -- The CHECK binds the file name to this row's id. It cannot see the vehicle owner, so it only checks that
@@ -47,6 +52,8 @@ create policy "Users read their own receipts"
   on storage.objects for select to authenticated
   using (bucket_id = 'receipts' and (storage.foldername(name))[1] = (select auth.uid())::text);
 
+-- Only the name shape is checked, not that the refueling exists, because the upload may come before the row.
+-- The Storage API checks the MIME type from the request header only, not from the file content.
 create policy "Users upload their own receipts"
   on storage.objects for insert to authenticated
   with check (
