@@ -2,9 +2,9 @@ import * as ImagePicker from "expo-image-picker";
 
 import type { CameraProblem } from "../types";
 
-// The system camera (ADR 0002, no own camera UI). Half quality keeps the JPEG far below the
-// bucket's size limit; the camera result is a local file in the app's cache.
-const CAMERA_QUALITY = 0.5;
+// The system camera (ADR 0002, no own camera UI). The picker returns the original (quality 1,
+// no second compression); resizing and compressing happen once before the upload (ADR 0019).
+const CAMERA_QUALITY = 1;
 
 /** How taking a photo ended; a refused permission or a missing camera app is a result. */
 export type CaptureResult =

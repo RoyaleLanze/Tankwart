@@ -7,6 +7,7 @@ import {
   RECEIPTS_BUCKET,
   receiptPath,
 } from "../logic/receiptPath";
+import { reencodeReceiptImage } from "./receiptImage";
 
 // Repository for receipt photos (M3, ADR 0012): the private bucket 'receipts' and the column
 // refuelings.receipt_path. uploadReceipt, removeReceipt and getReceiptUrl throw a ReceiptError
@@ -24,17 +25,18 @@ async function currentUserId(): Promise<string> {
 }
 
 /**
- * The bytes of the photo the camera left on the device. Only `file://` is read, so a bad URI
- * can never make the app request a web address. Everything here is a problem of the file, not
- * of the network, so a retry cannot help: `rejected`. `response.ok` is not checked, its value
- * for `file://` depends on the platform; an empty file is caught by its size instead.
+ * The bytes of the photo the camera left on the device, re-encoded first (ADR 0019: no EXIF,
+ * no GPS, limited size). Only `file://` is read, so a bad URI can never make the app request a
+ * web address. Everything here is a problem of the file, not of the network, so a retry cannot
+ * help: `rejected`. `response.ok` is not checked, its value for `file://` depends on the
+ * platform; an empty file is caught by its size instead.
  */
 async function readLocalFile(localUri: string): Promise<ArrayBuffer> {
   if (!localUri.startsWith(LOCAL_FILE_SCHEME)) {
     throw new ReceiptError("rejected", new Error("Receipt photo must be a local file"));
   }
   try {
-    const response = await fetch(localUri);
+    const response = await fetch(await reencodeReceiptImage(localUri));
     const bytes = await response.arrayBuffer();
     if (bytes.byteLength === 0) throw new Error("Receipt photo file is empty");
     return bytes;
