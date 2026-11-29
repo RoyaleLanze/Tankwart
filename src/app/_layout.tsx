@@ -83,7 +83,7 @@ export default function RootLayout() {
 function SessionGate({ status, retry }: SessionState) {
   const { t } = useTranslation();
 
-  if (status === "loading") return <LoadingScreen label="Anmeldung wird geprüft …" />;
+  if (status === "loading") return <LoadingScreen label={t("auth.checking")} />;
   if (status === "unreachable") {
     return <ErrorScreen message={t("auth.sessionUnreachable")} onRetry={retry} />;
   }
@@ -91,6 +91,7 @@ function SessionGate({ status, retry }: SessionState) {
 }
 
 function RootNavigator({ isSignedIn }: { isSignedIn: boolean }) {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const vehicles = useVehicles({ enabled: isSignedIn });
   const activeVehicleId = useActiveVehicleId({ enabled: isSignedIn });
@@ -140,6 +141,11 @@ function RootNavigator({ isSignedIn }: { isSignedIn: boolean }) {
         <Stack.Screen name="vehicles/index" options={{ title: "Fahrzeuge" }} />
         <Stack.Screen name="vehicles/new" options={{ title: "Fahrzeug hinzufügen" }} />
         <Stack.Screen name="vehicles/[id]" options={{ title: "Fahrzeug bearbeiten" }} />
+        <Stack.Screen name="refuelings/new" options={{ title: t("refuelingForm.title") }} />
+        <Stack.Screen
+          name="refuelings/[id]/edit"
+          options={{ title: t("refuelingForm.editTitle") }}
+        />
       </Stack.Protected>
       {/* Without a vehicle the app leads straight to adding one (M1). */}
       <Stack.Protected guard={isSignedIn && !hasVehicle}>

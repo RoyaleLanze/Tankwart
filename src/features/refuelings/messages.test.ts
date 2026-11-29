@@ -38,6 +38,12 @@ describe("saveErrorText", () => {
     expect(saveErrorText("rejected")).not.toContain("Internet");
   });
 
+  it("says the refueling is gone without a network hint or a rejection", () => {
+    expect(saveErrorText("gone")).toBe("Diese Betankung gibt es nicht mehr.");
+    expect(saveErrorText("gone")).not.toBe(SAVE_ERROR_TEXT);
+    expect(saveErrorText("gone")).not.toBe(SAVE_REJECTED_TEXT);
+  });
+
   it("names the missing station", () => {
     expect(refuelingErrorText("stationMissing")).toBe("Bitte die Tankstelle angeben.");
   });
@@ -46,7 +52,7 @@ describe("saveErrorText", () => {
 describe("refuelingWarningText", () => {
   it("names the distance limit, formatted from the constant", () => {
     expect(readable(refuelingWarningText("distanceUnusuallyLarge"))).toBe(
-      "Mehr als 2.000 km seit der letzten Betankung. Fehlt eine Betankung?",
+      "Mehr als 2.000 km seit der letzten Betankung. Fehlt eine Betankung? Dann aktiviere ‚Vorherige Betankung nicht erfasst‘.",
     );
   });
 });

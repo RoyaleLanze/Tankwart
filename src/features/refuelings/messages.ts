@@ -1,6 +1,7 @@
 // German texts for the refueling validation codes (ADR 0014). The logic only knows codes;
 // wording and number formatting live here, on the presentation side.
 import { formatEuro, formatKm } from "@/lib/format";
+import { i18n } from "@/lib/i18n";
 import { TENTH_CENTS_PER_CENT } from "@/lib/units";
 
 import type { SaveErrorKind } from "./logic/saveError";
@@ -33,10 +34,14 @@ const ERROR_TEXTS: Record<RefuelingErrorCode, string> = {
   odometerNotAbovePrevious: "Kilometerstand muss höher sein als bei der vorherigen Betankung.",
   odometerNotBelowNext: "Kilometerstand muss niedriger sein als bei der nächsten Betankung.",
   odometerDuplicateSameDay: "Am selben Tag gibt es schon eine Betankung mit diesem Kilometerstand.",
+  computedAmountInvalid:
+    "Der berechnete Wert ist nicht plausibel. Prüfe die beiden eingegebenen Werte.",
 };
 
-const WARNING_TEXTS: Record<RefuelingWarningCode, string> = {
-  distanceUnusuallyLarge: `Mehr als ${formatKm(DISTANCE_WARNING_KM)} seit der letzten Betankung. Fehlt eine Betankung?`,
+// The text names the switch with i18next nesting, so it always follows the switch label.
+const WARNING_TEXTS: Record<RefuelingWarningCode, () => string> = {
+  distanceUnusuallyLarge: () =>
+    i18n.t("refuelingForm.distanceWarning", { distance: formatKm(DISTANCE_WARNING_KM) }),
 };
 
 // Failed requests. Without a network is the usual cause, so the text says what to check.
@@ -47,8 +52,6 @@ export const SAVE_ERROR_TEXT =
 // The server was reached but refused the data, so a network hint would mislead.
 export const SAVE_REJECTED_TEXT =
   "Die Betankung konnte nicht gespeichert werden. Bitte prüfe deine Eingaben.";
-export const DELETE_ERROR_TEXT =
-  "Die Betankung konnte nicht gelöscht werden. Prüfe deine Internetverbindung und versuche es erneut.";
 
 /** Shown if a validation message is not one of our codes, so the user never sees a raw code. */
 export const UNKNOWN_ERROR_TEXT = "Bitte die Eingabe prüfen.";
@@ -64,9 +67,16 @@ export function refuelingErrorText(message: string): string {
 
 /** Text for a failed save; a field error (saveFieldError) is shown at its field instead. */
 export function saveErrorText(kind: SaveErrorKind): string {
-  return kind === "rejected" ? SAVE_REJECTED_TEXT : SAVE_ERROR_TEXT;
+  switch (kind) {
+    case "rejected":
+      return SAVE_REJECTED_TEXT;
+    case "gone":
+      return i18n.t("refuelingForm.notFound");
+    case "network":
+      return SAVE_ERROR_TEXT;
+  }
 }
 
 export function refuelingWarningText(code: RefuelingWarningCode): string {
-  return WARNING_TEXTS[code];
+  return WARNING_TEXTS[code]();
 }
