@@ -66,12 +66,15 @@ export const de = {
       "Finde die günstigste Tankstelle in deiner Nähe. Dafür brauchen wir deinen Standort, er wird nur für diese Suche verwendet.",
     useLocation: "Meinen Standort verwenden",
     relocate: "Standort neu bestimmen",
+    openSettings: "Einstellungen öffnen",
     locating: "Standort wird bestimmt …",
     loading: "Preise werden geladen …",
     empty: "Im Umkreis von {{radius}} km gibt es keine Tankstellen.",
-    summary: "{{fuel}} · {{radius}} km Umkreis · günstigste zuerst",
+    summary: "{{fuel}} · {{radius}} km Umkreis · günstigste geöffnete zuerst",
     location: {
       denied: "Ohne deinen Standort können wir keine Tankstellen in deiner Nähe suchen.",
+      deniedSettings:
+        "Du hast den Standortzugriff blockiert. Erlaube ihn in den Einstellungen, um Tankstellen in deiner Nähe zu finden.",
       unavailable:
         "Dein Standort konnte nicht bestimmt werden. Schalte den Standort am Gerät ein und versuche es erneut.",
       permissionError:
