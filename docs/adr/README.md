@@ -26,3 +26,4 @@ Kurze, nummerierte Entscheidungen im Format von [MADR](https://adr.github.io/mad
 | 0016 | Mehrsprachigkeit (i18next, expo-localization) | Accepted |
 | 0017 | Betankungs-IDs im Client (expo-crypto) | Accepted |
 | 0018 | Ortssuche über eine mitgelieferte PLZ-/Ortsliste | Accepted |
+| 0019 | Belegfoto vor dem Upload neu kodieren (expo-image-manipulator) | Accepted |
