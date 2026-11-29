@@ -164,8 +164,6 @@ function RootNavigator({ isSignedIn }: { isSignedIn: boolean }) {
           options={{ title: t("refuelingForm.editTitle") }}
         />
       </Stack.Protected>
-      {/* Outside the guards: the privacy notice is readable signed in and out (login, settings). */}
-      <Stack.Screen name="privacy" options={{ title: t("privacy.title") }} />
       {/* Without a vehicle the app leads straight to adding one (M1). */}
       <Stack.Protected guard={isSignedIn && !hasVehicle}>
         <Stack.Screen name="onboarding" options={{ headerShown: false }} />
@@ -173,6 +171,10 @@ function RootNavigator({ isSignedIn }: { isSignedIn: boolean }) {
       <Stack.Protected guard={!isSignedIn}>
         <Stack.Screen name="login" options={{ headerShown: false }} />
       </Stack.Protected>
+      {/* Outside the guards: readable signed in and out (login, settings). It must stay last:
+          when a guard changes, Expo Router moves to the first available route, and that must
+          not be this one. */}
+      <Stack.Screen name="privacy" options={{ title: t("privacy.title") }} />
     </Stack>
   );
 }

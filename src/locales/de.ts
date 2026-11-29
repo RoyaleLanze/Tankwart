@@ -30,7 +30,7 @@ export const de = {
     password: "Passwort",
     dataInEu: "Deine Daten werden in der EU gespeichert.",
     privacyLink: "Datenschutzhinweis",
-    signedInAs: "Angemeldet als {{email}}",
+    signedInAs: "Angemeldet als",
     fieldErrors: {
       emailMissing: "Gib deine E-Mail-Adresse ein.",
       emailInvalid: "Diese E-Mail-Adresse ist ungültig.",
@@ -60,15 +60,19 @@ export const de = {
     title: "Datenschutzhinweis",
     storage: {
       title: "Speicherung",
-      body: "Deine Daten (Konto, Fahrzeuge, Betankungen) liegen bei Supabase in der EU.",
+      body: "Wir speichern dein Konto, deine Fahrzeuge, deine Betankungen und die Fotos deiner Belege. Alles liegt bei Supabase in der EU.",
+    },
+    receipts: {
+      title: "Belegfotos",
+      body: "Die App kodiert jedes Foto neu, bevor sie es hochlädt. Dabei fallen Standort-Daten aus dem Foto weg.",
     },
     location: {
       title: "Standort",
-      body: "Die App fragt deinen Standort nur ab, wenn du es auslöst, nie im Hintergrund. Für die Preissuche wird er auf etwa 100 m gerundet an Tankerkönig übermittelt. Auf dem Server liegt er nur kurz als Zwischenspeicher-Schlüssel und ist keinem Konto zugeordnet.",
+      body: "Die App fragt deinen Standort nur ab, wenn du es auslöst. Sie tut das nie im Hintergrund. Für die Preissuche geht er an unseren Server. Der Server rundet ihn auf etwa 100 m, bevor er an Tankerkönig geht. Die gerundete Position bleibt als Zwischenspeicher-Schlüssel auf dem Server. Sie wird erst bei einer späteren Suche aufgeräumt. Sie ist nicht direkt mit deinem Konto verknüpft.",
     },
     refuelings: {
       title: "Betankungen",
-      body: "Bei einer Betankung speichern wir die Tankstelle, nicht deine Position.",
+      body: "Bei einer Betankung speichern wir die Tankstelle. Deine Position speichern wir nicht.",
     },
   },
   tabs: {

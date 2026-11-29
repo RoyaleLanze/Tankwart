@@ -1,8 +1,12 @@
 import { useTranslation } from "react-i18next";
-import { List } from "react-native-paper";
+import { StyleSheet, View } from "react-native";
+import { List, Text } from "react-native-paper";
+
+import { spacing } from "@/lib/theme";
 
 type Props = {
-  version: string;
+  /** Left out of the list when the app config has none. */
+  version: string | undefined;
   onOpenPrivacy: () => void;
 };
 
@@ -12,14 +16,25 @@ export function AboutSection({ version, onOpenPrivacy }: Props) {
   return (
     <List.Section>
       <List.Subheader accessibilityRole="header">{t("settings.about")}</List.Subheader>
-      <List.Item title={t("settings.version", { version })} />
-      <List.Item title={t("settings.priceSource")} titleNumberOfLines={2} />
+      {/* Plain text rows: List.Item is always pressable, so TalkBack would announce it as a button. */}
+      <View style={styles.info}>
+        {version ? <Text variant="bodyLarge">{t("settings.version", { version })}</Text> : null}
+        <Text variant="bodyLarge">{t("settings.priceSource")}</Text>
+      </View>
       <List.Item
         title={t("auth.privacyLink")}
         right={(props) => <List.Icon {...props} icon="chevron-right" />}
         onPress={onOpenPrivacy}
-        accessibilityRole="link"
+        accessibilityRole="button"
       />
     </List.Section>
   );
 }
+
+const styles = StyleSheet.create({
+  info: {
+    gap: spacing("space-3"),
+    paddingHorizontal: spacing("space-4"),
+    paddingVertical: spacing("space-2"),
+  },
+});

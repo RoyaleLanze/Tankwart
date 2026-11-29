@@ -53,7 +53,7 @@ export function subscribeToSessionChanges(onChange: (session: Session | null) =>
   return () => data.subscription.unsubscribe();
 }
 
-/** E-mail address of the signed-in user, read from the stored session (no network request). */
+/** E-mail address of the signed-in user, read from the stored session. Like `loadSession`, this may renew an expired session over the network. */
 export async function loadUserEmail(): Promise<string | null> {
   const session = await loadSession();
   return session?.user.email ?? null;

@@ -1,8 +1,9 @@
 import Constants from "expo-constants";
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { ScrollView } from "react-native";
+import { ScrollView, StyleSheet } from "react-native";
 import { List } from "react-native-paper";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 import { AboutSection } from "@/components/AboutSection";
 import { AccountSection } from "@/components/AccountSection";
@@ -25,23 +26,37 @@ export default function SettingsScreen() {
     : vehicleCountText(vehicles.length);
 
   return (
-    <ScrollView>
-      <AccountSection email={email} onSignOut={signOut} isSigningOut={isSigningOut} error={error} />
-      <List.Section>
-        <List.Subheader accessibilityRole="header">{t("vehicles.title")}</List.Subheader>
-        <List.Item
-          title={t("vehicles.manage")}
-          description={vehicleText}
-          left={(props) => <List.Icon {...props} icon="car-outline" />}
-          right={(props) => <List.Icon {...props} icon="chevron-right" />}
-          onPress={() => router.push("/vehicles")}
-          accessibilityRole="button"
+    // The app is drawn edge to edge, so the content ends above the system navigation.
+    <SafeAreaView edges={["bottom"]} style={styles.screen}>
+      <ScrollView>
+        <AccountSection
+          email={email}
+          onSignOut={signOut}
+          isSigningOut={isSigningOut}
+          error={error}
         />
-      </List.Section>
-      <AboutSection
-        version={Constants.expoConfig?.version ?? ""}
-        onOpenPrivacy={() => router.push("/privacy")}
-      />
-    </ScrollView>
+        <List.Section>
+          <List.Subheader accessibilityRole="header">{t("vehicles.title")}</List.Subheader>
+          <List.Item
+            title={t("vehicles.manage")}
+            description={vehicleText}
+            left={(props) => <List.Icon {...props} icon="car-outline" />}
+            right={(props) => <List.Icon {...props} icon="chevron-right" />}
+            onPress={() => router.push("/vehicles")}
+            accessibilityRole="button"
+          />
+        </List.Section>
+        <AboutSection
+          version={Constants.expoConfig?.version}
+          onOpenPrivacy={() => router.push("/privacy")}
+        />
+      </ScrollView>
+    </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+  },
+});
