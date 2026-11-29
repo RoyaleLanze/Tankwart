@@ -14,8 +14,9 @@ type Props = {
 export function OpenBadge({ isOpen }: Props) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
-  const background = isOpen ? colors.successContainer : colors.warningContainer;
-  const foreground = isOpen ? colors.onSuccessContainer : colors.onWarningContainer;
+  // Closed is a neutral badge in the design system, not a warning (design-system.md → Badge).
+  const background = isOpen ? colors.successContainer : colors.surfaceVariant;
+  const foreground = isOpen ? colors.onSuccessContainer : colors.onSurfaceVariant;
 
   return (
     <View style={[styles.badge, { backgroundColor: background }]}>

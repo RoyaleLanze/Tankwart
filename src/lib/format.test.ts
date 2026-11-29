@@ -33,6 +33,7 @@ describe("number formats", () => {
     [1_000, "1,0 km"],
     [1_240, "1,2 km"],
     [12_340, "12,3 km"],
+    [1_234_567, "1.234,6 km"],
   ])("formatDistance(%f) = %s", (meters, expected) => {
     expect(readable(formatDistance(meters))).toBe(expected);
   });
