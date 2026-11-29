@@ -2,8 +2,8 @@ import { QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { DarkTheme, DefaultTheme, SplashScreen, Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
-import { useTranslation } from "react-i18next";
 import { useColorScheme } from "react-native";
+import { useTranslation } from "react-i18next";
 import { PaperProvider } from "react-native-paper";
 
 import { AppBar } from "@/components/AppBar";
@@ -82,10 +82,18 @@ export default function RootLayout() {
 // not be renewed offline, the user is still signed in and gets an error instead (M15, #111).
 function SessionGate({ status, retry }: SessionState) {
   const { t } = useTranslation();
+  const { signOut, error: signOutError } = useSignOut();
 
   if (status === "loading") return <LoadingScreen label={t("auth.checking")} />;
   if (status === "unreachable") {
-    return <ErrorScreen message={t("auth.sessionUnreachable")} onRetry={retry} />;
+    // Signing out works offline: the local session is deleted, then the guard shows the login.
+    return (
+      <ErrorScreen
+        message={signOutError ?? t("auth.sessionUnreachable")}
+        onRetry={retry}
+        secondaryAction={{ label: t("auth.signOut"), onPress: signOut }}
+      />
+    );
   }
   return <RootNavigator isSignedIn={status === "signedIn"} />;
 }
