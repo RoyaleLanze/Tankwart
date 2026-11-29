@@ -165,6 +165,19 @@ export const de = {
     loading: "Preise werden geladen …",
     empty: "Im Umkreis von {{radius}} km gibt es keine Tankstellen.",
     widenRadius: "Umkreis vergrößern",
+    origin: {
+      device: "Tankstellen um deinen Standort",
+      place: "Tankstellen um {{place}}",
+    },
+    place: {
+      label: "Ort oder PLZ",
+      search: "Ort suchen",
+      searching: "Ort wird gesucht …",
+      notFound:
+        "Diesen Ort haben wir nicht gefunden. Prüfe die Schreibweise oder gib eine Postleitzahl ein.",
+      geocoderUnavailable:
+        "Die Ortssuche ist gerade nicht erreichbar. Prüfe deine Internetverbindung und versuche es erneut.",
+    },
     orderSummary: {
       price: "Günstigste geöffnete zuerst",
       distance: "Nächste zuerst",
