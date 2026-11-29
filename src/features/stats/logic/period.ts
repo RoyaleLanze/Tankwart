@@ -32,8 +32,8 @@ export type StatsInput = ConsumptionInput & {
 };
 
 /** One refueling with the values derived from its neighbours. */
-export type StatsEntry = {
-  refueling: StatsInput;
+export type StatsEntry<T extends StatsInput = StatsInput> = {
+  refueling: T;
   month: MonthKey;
   distanceKm: number;
   consumption: RefuelingConsumption | undefined;
@@ -78,10 +78,10 @@ export function monthsOfYear(year: number): MonthKey[] {
 }
 
 /** All refuelings of one vehicle (any order), oldest first, with km and consumption. */
-export function statsEntries(
-  refuelings: readonly StatsInput[],
+export function statsEntries<T extends StatsInput>(
+  refuelings: readonly T[],
   initialOdometerKm: number,
-): StatsEntry[] {
+): StatsEntry<T>[] {
   const consumption = consumptionByRefueling(refuelings);
   let previousKm = initialOdometerKm;
   return sortChronologically(refuelings).map((refueling) => {
