@@ -1,4 +1,10 @@
-import { isAlreadySaved, isRefuelingGone, saveErrorKind, saveFieldError } from "./saveError";
+import {
+  isAlreadySaved,
+  isRefuelingGone,
+  saveErrorKind,
+  saveFieldError,
+  serverErrorCode,
+} from "./saveError";
 
 // Same shape as the error local Supabase returns for a duplicate insert.
 const duplicateDayOdometer = {
@@ -130,6 +136,43 @@ describe("saveErrorKind", () => {
     const duplicateId = { code: "23505", message: 'violates unique constraint "refuelings_pkey"' };
     expect(saveFieldError(duplicateId)).toBeNull();
     expect(saveErrorKind(duplicateId)).toBe("rejected");
+  });
+});
+
+describe("serverErrorCode", () => {
+  it("returns the code of a server answer", () => {
+    expect(serverErrorCode({ code: "42501" })).toBe("42501");
+  });
+
+  it.each([
+    ["an empty code", { code: "" }],
+    ["a null code", { code: null }],
+    ["a numeric code", { code: 42 }],
+    ["null", null],
+    ["a string", "x"],
+    ["undefined", undefined],
+  ])("returns null for %s", (_name, error) => {
+    expect(serverErrorCode(error)).toBeNull();
+  });
+
+  // Documents current behavior: the code is not trimmed, so blanks count as a server answer.
+  it("keeps a blank code as it is, without trimming", () => {
+    expect(serverErrorCode({ code: " " })).toBe(" ");
+  });
+});
+
+describe("saveErrorKind precedence", () => {
+  it("reports an Error carrying PGRST116 as gone", () => {
+    expect(saveErrorKind(Object.assign(new Error(), { code: "PGRST116" }))).toBe("gone");
+  });
+
+  it("reports an Error carrying PGRST301 as rejected, not gone", () => {
+    expect(saveErrorKind(Object.assign(new Error(), { code: "PGRST301" }))).toBe("rejected");
+  });
+
+  // Open product question: an HTTP status alone (no code) is not read, so a 401 counts as network.
+  it("reports a 401 without a code as network", () => {
+    expect(saveErrorKind({ status: 401, message: "x" })).toBe("network");
   });
 });
 
