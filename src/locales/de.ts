@@ -54,4 +54,13 @@ export const de = {
     refuelingsLoadFailed:
       "Zum Prüfen deiner Änderungen brauchen wir deine Betankungen. Sie konnten nicht geladen werden. Prüfe deine Internetverbindung und versuche es erneut.",
   },
+  stations: {
+    location: {
+      denied: "Ohne deinen Standort können wir keine Tankstellen in deiner Nähe suchen.",
+      unavailable:
+        "Dein Standort konnte nicht bestimmt werden. Schalte den Standort am Gerät ein und versuche es erneut.",
+      approximate:
+        "Du hast nur den ungefähren Standort freigegeben. Entfernungen und Treffer sind deshalb ungenau.",
+    },
+  },
 } as const;
