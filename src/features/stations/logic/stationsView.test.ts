@@ -1,5 +1,6 @@
 import type { StationList } from "../types";
 import type { LocationResult } from "./locationResult";
+import type { PlaceProblem, SearchOutcome } from "./searchOrigin";
 import {
   DEFAULT_FUEL_TYPE,
   DEFAULT_SEARCH_OPTIONS,
@@ -32,6 +33,7 @@ function listOf(count: number): StationList {
 function input(overrides: Partial<StationsViewInput> = {}): StationsViewInput {
   return {
     isLocating: false,
+    isGeocoding: false,
     location: LOCATED,
     prices: { isFetching: false, errorCode: null, list: null },
     ...overrides,
@@ -142,6 +144,34 @@ describe("toStationsView", () => {
       kind: "list",
       list: prices.list,
     });
+  });
+  it("shows geocoding while a place is searched, also over an older result", () => {
+    const prices = { isFetching: false, errorCode: null, list: listOf(3) };
+    expect(toStationsView(input({ isGeocoding: true, prices }))).toEqual({ kind: "geocoding" });
+  });
+
+  it.each<PlaceProblem>(["notFound", "geocoderUnavailable"])(
+    "stops at the place problem %s",
+    (problem) => {
+      expect(toStationsView(input({ location: { kind: problem } }))).toEqual({
+        kind: "placeProblem",
+        problem,
+      });
+    },
+  );
+
+  it("goes on to the prices for a found place", () => {
+    const location: SearchOutcome = {
+      kind: "found",
+      position: LOCATED.position,
+      label: "Dortmund",
+    };
+    const prices = { isFetching: false, errorCode: null, list: listOf(2) };
+    expect(toStationsView(input({ location, prices }))).toEqual({
+      kind: "list",
+      list: prices.list,
+    });
+    expect(toStationsView(input({ location }))).toEqual({ kind: "loading" });
   });
 });
 

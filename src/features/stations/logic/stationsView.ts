@@ -4,6 +4,7 @@
 import type { FuelType, StationList } from "../types";
 import type { LocationResult } from "./locationResult";
 import type { StationsErrorCode } from "./pricesErrors";
+import type { PlaceProblem, SearchOutcome } from "./searchOrigin";
 import { DEFAULT_RADIUS_KM, DEFAULT_SORT_ORDER } from "./sortStations";
 
 /** Used without an active vehicle (practically only while signed out). E10 is what most cars take. */
@@ -21,7 +22,9 @@ export type LocationProblem = Exclude<LocationResult["kind"], "located">;
 export type StationsView =
   | { kind: "idle" }
   | { kind: "locating" }
+  | { kind: "geocoding" }
   | { kind: "locationProblem"; problem: LocationProblem; canAskAgain: boolean }
+  | { kind: "placeProblem"; problem: PlaceProblem }
   | { kind: "loading" }
   | { kind: "error"; code: StationsErrorCode }
   | { kind: "empty" }
@@ -29,8 +32,9 @@ export type StationsView =
 
 export type StationsViewInput = {
   isLocating: boolean;
-  /** The last outcome of locating; undefined before the first tap. */
-  location: LocationResult | undefined;
+  isGeocoding: boolean;
+  /** The last outcome of locating or of the place search; undefined before the first action. */
+  location: SearchOutcome | undefined;
   prices: {
     isFetching: boolean;
     errorCode: StationsErrorCode | null;
@@ -50,10 +54,15 @@ function canAskAgain(location: LocationResult): boolean {
  * finished failed one is "error". A failed refetch while a list exists keeps the list silently:
  * 2b-2 must show that failure once there is an action that refetches.
  */
-export function toStationsView({ isLocating, location, prices }: StationsViewInput): StationsView {
+export function toStationsView(input: StationsViewInput): StationsView {
+  const { isLocating, isGeocoding, location, prices } = input;
   if (isLocating) return { kind: "locating" };
+  if (isGeocoding) return { kind: "geocoding" };
   if (!location) return { kind: "idle" };
-  if (location.kind !== "located") {
+  if (location.kind === "notFound" || location.kind === "geocoderUnavailable") {
+    return { kind: "placeProblem", problem: location.kind };
+  }
+  if (location.kind !== "located" && location.kind !== "found") {
     return { kind: "locationProblem", problem: location.kind, canAskAgain: canAskAgain(location) };
   }
   if (prices.list) {

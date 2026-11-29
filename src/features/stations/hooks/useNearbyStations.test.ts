@@ -2,9 +2,11 @@ import { useQueryClient } from "@tanstack/react-query";
 
 import { useActiveVehicle } from "@/features/vehicles/hooks/useActiveVehicle";
 import type { Vehicle } from "@/features/vehicles/types";
+import { useOnDemandMutation } from "@/lib/useOnDemandMutation";
 
 import type { StationsError } from "../api/stationsApi";
 import type { LocationResult } from "../logic/locationResult";
+import type { PlaceResult } from "../logic/searchOrigin";
 import type { FuelType, StationList } from "../types";
 import { useCurrentPosition } from "./useCurrentPosition";
 import { useNearbyStations as hookUnderTest } from "./useNearbyStations";
@@ -13,6 +15,7 @@ import { STATIONS_KEY, useStations } from "./useStations";
 // Factory mocks: the hook is called without a renderer, so every hook it uses is replaced.
 jest.mock("@/features/vehicles/hooks/useActiveVehicle", () => ({ useActiveVehicle: jest.fn() }));
 jest.mock("./useCurrentPosition", () => ({ useCurrentPosition: jest.fn() }));
+jest.mock("@/lib/useOnDemandMutation", () => ({ useOnDemandMutation: jest.fn() }));
 jest.mock("./useStations", () => ({
   STATIONS_KEY: ["stations"],
   useStations: jest.fn(),
@@ -38,11 +41,17 @@ jest.mock("react", () => ({
 
 const useActiveVehicleMock = jest.mocked(useActiveVehicle);
 const useCurrentPositionMock = jest.mocked(useCurrentPosition);
+const useOnDemandMutationMock = jest.mocked(useOnDemandMutation);
 const useStationsMock = jest.mocked(useStations);
 const useQueryClientMock = jest.mocked(useQueryClient);
 
 const POSITION = { lat: 51.5136, lng: 7.4653 };
 const LOCATED: LocationResult = { kind: "located", position: POSITION, approximate: false };
+const FOUND: PlaceResult = {
+  kind: "found",
+  position: { lat: 51.2, lng: 6.8 },
+  label: "Düsseldorf",
+};
 const LIST: StationList = {
   stations: [
     {
@@ -64,15 +73,22 @@ type Setup = {
   vehicle?: Pick<Vehicle, "fuelType"> & { id?: string };
   location?: LocationResult;
   isLocating?: boolean;
+  place?: { data?: PlaceResult; isPending?: boolean };
   prices?: { isFetching?: boolean; error?: StationsError | null; data?: StationList };
 };
 
 /** Arranges the mocked dependencies and calls the hook directly (no renderer in this project). */
-function callHook({ vehicle, location, isLocating = false, prices = {} }: Setup = {}) {
+function callHook({ vehicle, location, isLocating = false, place = {}, prices = {} }: Setup = {}) {
   const calls: string[] = [];
   const removeQueries = jest.fn(() => calls.push("removeQueries"));
   const locate = jest.fn(() => calls.push("locate"));
   const refetch = jest.fn(() => Promise.resolve());
+  const geocode = jest.fn();
+  useOnDemandMutationMock.mockReturnValue({
+    run: geocode,
+    isPending: place.isPending ?? false,
+    data: place.data,
+  });
   useQueryClientMock.mockReturnValue({ removeQueries } as never);
   useActiveVehicleMock.mockReturnValue(vehicle && ({ id: "v1", ...vehicle } as Vehicle));
   useCurrentPositionMock.mockReturnValue({ locate, isLocating, result: location } as never);
@@ -86,7 +102,7 @@ function callHook({ vehicle, location, isLocating = false, prices = {} }: Setup 
     mockSlotIndex = 0;
     return hookUnderTest();
   };
-  return { hook: render(), render, removeQueries, locate, refetch, calls };
+  return { hook: render(), render, removeQueries, locate, refetch, geocode, calls };
 }
 
 /** The arguments of the latest useStations call. */
@@ -266,6 +282,70 @@ describe("useNearbyStations", () => {
       expect(locate).not.toHaveBeenCalled();
       expect(refetch).not.toHaveBeenCalled();
       expect(removeQueries).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("place search", () => {
+    it("geocodes the trimmed text of the field on submit, not while typing", () => {
+      const { hook, render, geocode } = callHook();
+      hook.setPlaceQuery("  Düsseldorf ");
+      expect(geocode).not.toHaveBeenCalled();
+
+      render().searchPlace();
+
+      expect(geocode).toHaveBeenCalledTimes(1);
+      expect(geocode).toHaveBeenCalledWith("Düsseldorf");
+    });
+
+    it("does not geocode an empty field", () => {
+      const { hook, render, geocode } = callHook();
+      hook.setPlaceQuery("   ");
+      render().searchPlace();
+      expect(geocode).not.toHaveBeenCalled();
+    });
+
+    it("keeps the typed text for the next screen", () => {
+      const { hook, render } = callHook();
+      hook.setPlaceQuery("Düsseldorf");
+      expect(render().placeQuery).toBe("Düsseldorf");
+    });
+
+    it("searches the prices around the found place, without approximate hint", () => {
+      const { hook, render } = callHook({ location: LOCATED, place: { data: FOUND } });
+      hook.setPlaceQuery("Düsseldorf");
+      render().searchPlace();
+
+      const next = render();
+
+      expect(lastStationsCall().search).toEqual({ position: FOUND.position, radiusKm: 5 });
+      expect(next.originPlace).toBe("Düsseldorf");
+      expect(next.approximate).toBe(false);
+    });
+
+    it("goes back to the device position when the user locates again", () => {
+      const { hook, render, locate } = callHook({ location: LOCATED, place: { data: FOUND } });
+      hook.setPlaceQuery("Düsseldorf");
+      render().searchPlace();
+
+      render().locate();
+      const next = render();
+
+      expect(locate).toHaveBeenCalledTimes(1);
+      expect(lastStationsCall().search).toEqual({ position: POSITION, radiusKm: 5 });
+      expect(next.originPlace).toBeNull();
+    });
+
+    it("is geocoding while the place is looked up", () => {
+      expect(callHook({ place: { isPending: true } }).hook.view).toEqual({ kind: "geocoding" });
+    });
+
+    it("shows a place that was not found as a problem and requests no prices", () => {
+      const { hook, render } = callHook({ place: { data: { kind: "notFound" } } });
+      hook.setPlaceQuery("Xyzzy");
+      render().searchPlace();
+
+      expect(render().view).toEqual({ kind: "placeProblem", problem: "notFound" });
+      expect(lastStationsCall().search).toBeNull();
     });
   });
 
