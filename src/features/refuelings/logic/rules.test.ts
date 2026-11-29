@@ -1,3 +1,5 @@
+import { MAX_DB_INTEGER } from "@/lib/units";
+
 import {
   distanceWarning,
   maxVolumeMl,
@@ -166,7 +168,12 @@ describe("minTankCapacityMl", () => {
     [55_000, 50_000],
     [55_001, 50_001],
     [1, 1],
+    [2, 2],
+    [10, 10],
+    [11, 10],
+    [12, 11],
     [0, 0],
+    [MAX_DB_INTEGER, 1_952_257_861],
   ])("a refueling of %i ml needs a tank of at least %i ml", (volumeMl, expected) => {
     expect(minTankCapacityMl(volumeMl)).toBe(expected);
   });
@@ -177,6 +184,13 @@ describe("minTankCapacityMl", () => {
       const tankMl = minTankCapacityMl(volumeMl);
       expect(maxVolumeMl(tankMl)).toBeGreaterThanOrEqual(volumeMl);
       expect(maxVolumeMl(tankMl - 1)).toBeLessThan(volumeMl);
+    }
+  });
+
+  it("is exact for multiples of 11, where 110 % hits a whole ml", () => {
+    for (let k = 1; k <= 1000; k++) {
+      expect(minTankCapacityMl(11 * k)).toBe(10 * k);
+      expect(maxVolumeMl(10 * k)).toBe(11 * k);
     }
   });
 });
