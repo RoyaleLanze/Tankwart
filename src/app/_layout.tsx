@@ -9,6 +9,7 @@ import { PaperProvider } from "react-native-paper";
 import { AppBar } from "@/components/AppBar";
 import { ErrorScreen } from "@/components/ErrorScreen";
 import { LoadingScreen } from "@/components/LoadingScreen";
+import { UserIdProvider } from "@/features/auth/hooks/sessionContext";
 import { useSession, type SessionState } from "@/features/auth/hooks/useSession";
 import { useSignOut } from "@/features/auth/hooks/useSignOut";
 import { registerCreateRefuelingDefaults } from "@/features/refuelings/hooks/createRefuelingMutation";
@@ -80,7 +81,7 @@ export default function RootLayout() {
 // The navigator waits for the session. Otherwise the guard would show the login screen on every
 // cold start and switch to the tabs while they are still mounting. If an expired session could
 // not be renewed offline, the user is still signed in and gets an error instead (M15, #111).
-function SessionGate({ status, retry }: SessionState) {
+function SessionGate({ status, userId, retry }: SessionState) {
   const { t } = useTranslation();
   const { signOut, error: signOutError } = useSignOut();
 
@@ -95,7 +96,13 @@ function SessionGate({ status, retry }: SessionState) {
       />
     );
   }
-  return <RootNavigator isSignedIn={status === "signedIn"} />;
+  // Always mounted, so signing in or out does not rebuild the navigator. Protected screens only
+  // render while signed in, which is when userId is set.
+  return (
+    <UserIdProvider userId={userId}>
+      <RootNavigator isSignedIn={status === "signedIn"} />
+    </UserIdProvider>
+  );
 }
 
 function RootNavigator({ isSignedIn }: { isSignedIn: boolean }) {

@@ -6,7 +6,7 @@ import { ErrorScreen } from "@/components/ErrorScreen";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { MessageScreen } from "@/components/MessageScreen";
 import { RefuelingForm } from "@/components/RefuelingForm";
-import { useSession } from "@/features/auth/hooks/useSession";
+import { useUserId } from "@/features/auth/hooks/sessionContext";
 import { useNewRefuelingForm } from "@/features/refuelings/hooks/useNewRefuelingForm";
 import { useRefuelings } from "@/features/refuelings/hooks/useRefuelings";
 import { useSaveAndLeave } from "@/features/refuelings/hooks/useSaveAndLeave";
@@ -19,7 +19,7 @@ import type { Vehicle } from "@/features/vehicles/types";
 export default function NewRefuelingScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { session } = useSession();
+  const userId = useUserId();
   const vehicle = useActiveVehicle();
   const refuelings = useRefuelings(vehicle?.id);
 
@@ -35,8 +35,7 @@ export default function NewRefuelingScreen() {
     );
   }
   // Not isPending: with a vehicle the query runs, so no data and no error means loading.
-  // The draft is stored per user, so the form waits for the session (read from the device).
-  if (refuelings.data === undefined || !session) {
+  if (refuelings.data === undefined) {
     return refuelings.isError ? (
       <ErrorScreen message={LOAD_ERROR_TEXT} onRetry={() => refuelings.refetch()} />
     ) : (
@@ -47,7 +46,7 @@ export default function NewRefuelingScreen() {
   return (
     <NewRefuelingForm
       key={vehicle.id}
-      userId={session.user.id}
+      userId={userId}
       vehicle={vehicle}
       refuelings={refuelings.data}
     />
