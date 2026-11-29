@@ -2,7 +2,7 @@
 -- The Storage API runs these statements on storage.objects with the user's role, so plain SQL tests the policies.
 -- Size and mime limits are enforced by the Storage API itself, so only the bucket settings are checked here.
 begin;
-select plan(31);
+select plan(37);
 
 -- Deleting via SQL is blocked by a storage trigger unless this is set; the Storage API sets it too.
 set local storage.allow_delete_query = 'true';
@@ -27,7 +27,6 @@ select results_eq(
   $$select public, file_size_limit, allowed_mime_types from storage.buckets where id = 'receipts'$$,
   $$values (false, 5242880::bigint, array['image/jpeg', 'image/png'])$$,
   'receipts bucket is private, limited to 5 MiB and to JPEG/PNG');
--- B's objects are invisible to A, so A's update and delete find no rows even before their own policies apply.
 -- This test keeps all four layers in place and for signed-in users only.
 select is(
   (select string_agg(cmd || ' ' || roles::text, ', ' order by cmd collate "C") from pg_policies
@@ -41,7 +40,7 @@ select set_config('request.jwt.claims', '{"role":"anon"}', true);
 select is_empty($$select 1 from storage.objects where bucket_id = 'receipts'$$, 'anon sees no receipts');
 select throws_ok(
   $$insert into storage.objects (bucket_id, name) values ('receipts', 'bbbbbbbb-0000-0000-0000-000000000000/bbbbbbbb-0000-0000-0000-0000000000b1.jpg')$$,
-  '42501', null, 'anon cannot upload receipts');
+  '42501', 'new row violates row-level security policy for table "objects"', 'anon cannot upload receipts');
 update storage.objects set metadata = '{"v":"anon"}' where bucket_id = 'receipts';
 delete from storage.objects where bucket_id = 'receipts';
 
@@ -66,7 +65,7 @@ select is(
 -- A attacks B: rejected writes.
 select throws_ok(
   $$insert into storage.objects (bucket_id, name) values ('receipts', 'bbbbbbbb-0000-0000-0000-000000000000/aaaaaaaa-0000-0000-0000-0000000000a1.jpg')$$,
-  '42501', null, 'A cannot upload into B''s folder');
+  '42501', 'new row violates row-level security policy for table "objects"', 'A cannot upload into B''s folder');
 select throws_ok(
   $$insert into storage.objects (bucket_id, name) values ('receipts', 'bbbbbbbb-0000-0000-0000-000000000000/bbbbbbbb-0000-0000-0000-0000000000b1.jpg')$$,
   '42501', null, 'A cannot overwrite B''s receipt by uploading under its name');
@@ -77,6 +76,9 @@ select throws_ok(
   $$insert into storage.objects (bucket_id, name)
     values ('receipts', 'x/aaaaaaaa-0000-0000-0000-000000000000/aaaaaaaa-0000-0000-0000-0000000000a1.jpg')$$,
   '42501', null, 'A cannot upload with the own uid as a later path segment');
+select throws_ok(
+  $$insert into storage.objects (bucket_id, name) values ('receipts', 'not-a-uuid/aaaaaaaa-0000-0000-0000-0000000000a1.jpg')$$,
+  '42501', null, 'A cannot upload into a folder that is not a uid');
 select throws_ok(
   $$insert into storage.objects (bucket_id, name) values ('receipts', 'aaaaaaaa-0000-0000-0000-000000000000/sub/aaaaaaaa-0000-0000-0000-0000000000a1.jpg')$$,
   '42501', null, 'A cannot upload into a subfolder of the own folder');
@@ -94,10 +96,12 @@ select throws_ok(
     where name = 'aaaaaaaa-0000-0000-0000-000000000000/aaaaaaaa-0000-0000-0000-0000000000a1.jpg'$$,
   '42501', null, 'A cannot move an own receipt into B''s folder');
 
--- A attacks B: silently ignored writes, verified below.
+-- A attacks B: silently ignored writes, verified below. B's objects are invisible to A,
+-- so A's update and delete find no rows even before their own policies apply.
 select is_empty($$select 1 from storage.objects where name like 'bbbbbbbb%'$$, 'A cannot read B''s receipt');
 update storage.objects set metadata = '{"v":"hacked"}' where bucket_id = 'receipts' and name like 'bbbbbbbb%';
 delete from storage.objects where bucket_id = 'receipts' and name like 'bbbbbbbb%';
+update storage.objects set name = 'aaaaaaaa-0000-0000-0000-000000000000/aaaaaaaa-0000-0000-0000-0000000000a2.jpg' where bucket_id = 'receipts' and name like 'bbbbbbbb%';
 
 -- A deletes an own receipt.
 delete from storage.objects where name = 'aaaaaaaa-0000-0000-0000-000000000000/aaaaaaaa-0000-0000-0000-0000000000a1.jpg';
@@ -108,19 +112,26 @@ create function pg_temp.add_refueling(id uuid, path text, km int) returns void l
   insert into public.refuelings (id, vehicle_id, refueled_on, volume_ml, price_per_liter_tenth_cents, total_cents, odometer_km, station_name, receipt_path)
   values (id, 'aaaaaaaa-0000-0000-0000-00000000000a', '2026-11-01', 40000, 1749, 6996, km, 'Aral', path);
 $$;
-select lives_ok($$select pg_temp.add_refueling(gen_random_uuid(), null, 1100)$$, 'A can save a refueling without photo');
+select lives_ok($$select pg_temp.add_refueling('aaaaaaaa-0000-0000-0000-0000000000a3', null, 1100)$$, 'A can save a refueling without photo');
+select lives_ok($$update public.refuelings set receipt_path = 'aaaaaaaa-0000-0000-0000-000000000000/aaaaaaaa-0000-0000-0000-0000000000a3.jpg' where id = 'aaaaaaaa-0000-0000-0000-0000000000a3'$$,
+  'A can add the photo path to an own refueling later');
+select throws_ok($$update public.refuelings set receipt_path = 'aaaaaaaa-0000-0000-0000-000000000000/aaaaaaaa-0000-0000-0000-0000000000a1.jpg' where id = 'aaaaaaaa-0000-0000-0000-0000000000a3'$$,
+  '23514', 'new row for relation "refuelings" violates check constraint "refuelings_receipt_path_check"', 'A cannot point an own refueling at the photo of another refueling');
 select lives_ok($$select pg_temp.add_refueling('aaaaaaaa-0000-0000-0000-0000000000a1', 'aaaaaaaa-0000-0000-0000-000000000000/aaaaaaaa-0000-0000-0000-0000000000a1.jpg', 1200)$$,
   'A can save a refueling with its photo in the own folder');
 select throws_ok($$select pg_temp.add_refueling('bbbbbbbb-0000-0000-0000-0000000000b1', 'bbbbbbbb-0000-0000-0000-000000000000/bbbbbbbb-0000-0000-0000-0000000000b1.jpg', 1300)$$,
-  '42501', null, 'A cannot link a refueling to a path in B''s folder');
+  '42501', 'new row violates row-level security policy for table "refuelings"', 'A cannot link a refueling to a path in B''s folder');
 select throws_ok(
   $$update public.refuelings set receipt_path = 'bbbbbbbb-0000-0000-0000-000000000000/aaaaaaaa-0000-0000-0000-0000000000a1.jpg' where odometer_km = 1200$$,
-  '42501', null, 'A cannot move the photo path into B''s folder');
+  '42501', 'new row violates row-level security policy for table "refuelings"', 'A cannot move the photo path into B''s folder');
 update public.refuelings set receipt_path = null where odometer_km = 1200;
 select is((select receipt_path from public.refuelings where odometer_km = 1200), null, 'A can remove the photo path');
 
 reset role;
 select is(pg_temp.receipt_of_b(), '{"v":"orig"}'::jsonb, 'nobody but B changed or deleted B''s receipt');
+-- A's own receipt was deleted above, so any object in A's folder could only be B's renamed one.
+select is_empty($$select 1 from storage.objects where bucket_id = 'receipts' and name like 'aaaaaaaa%'$$,
+  'A cannot rename B''s receipt into the own folder');
 
 -- Shape of the path (as postgres, so only the CHECK applies). The row id is always ...a2.
 select throws_ok($$select pg_temp.add_refueling('aaaaaaaa-0000-0000-0000-0000000000a2', 'aaaaaaaa-0000-0000-0000-000000000000/aaaaaaaa-0000-0000-0000-0000000000a1.jpg', 1400)$$, '23514',
@@ -144,6 +155,9 @@ select throws_ok($$select pg_temp.add_refueling('aaaaaaaa-0000-0000-0000-0000000
 select throws_ok($$select pg_temp.add_refueling('aaaaaaaa-0000-0000-0000-0000000000a2', 'AAAAAAAA-0000-0000-0000-000000000000/aaaaaaaa-0000-0000-0000-0000000000a2.jpg', 1400)$$, '23514',
   'new row for relation "refuelings" violates check constraint "refuelings_receipt_path_check"',
   'an upper-case uid is rejected, because auth.uid() is compared as lower-case text');
+select throws_ok($$select pg_temp.add_refueling('aaaaaaaa-0000-0000-0000-0000000000a2', 'not-a-uuid/aaaaaaaa-0000-0000-0000-0000000000a2.jpg', 1400)$$, '23514',
+  'new row for relation "refuelings" violates check constraint "refuelings_receipt_path_check"', 'a folder that is not a uid is rejected');
+select throws_ok($$select pg_temp.add_refueling('aaaaaaaa-0000-0000-0000-0000000000a2', '', 1400)$$, '23514', 'new row for relation "refuelings" violates check constraint "refuelings_receipt_path_check"', 'an empty path is rejected');
 
 select * from finish();
 rollback;
