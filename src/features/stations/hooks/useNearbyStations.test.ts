@@ -5,8 +5,7 @@ import type { Vehicle } from "@/features/vehicles/types";
 
 import type { StationsError } from "../api/stationsApi";
 import type { LocationResult } from "../logic/locationResult";
-import { DEFAULT_FUEL_TYPE, DEFAULT_SEARCH_OPTIONS } from "../logic/stationsView";
-import type { StationList } from "../types";
+import type { FuelType, StationList } from "../types";
 import { useCurrentPosition } from "./useCurrentPosition";
 import { useNearbyStations as hookUnderTest } from "./useNearbyStations";
 import { STATIONS_KEY, useStations } from "./useStations";
@@ -105,24 +104,63 @@ describe("useNearbyStations", () => {
   describe("selection (chips)", () => {
     it("starts with the default fuel type, 5 km and by price without an active vehicle", () => {
       const { hook } = callHook();
-      expect(hook.selection).toEqual({ fuelType: DEFAULT_FUEL_TYPE, ...DEFAULT_SEARCH_OPTIONS });
+      expect(hook.selection).toEqual({ fuelType: "e10", radiusKm: 5, sortOrder: "price" });
       expect(lastStationsCall().order).toEqual(hook.selection);
     });
 
-    it("preselects the fuel type of the active vehicle", () => {
-      const { hook } = callHook({ vehicle: { fuelType: "diesel" } });
-      expect(hook.selection.fuelType).toBe("diesel");
+    it.each<FuelType>(["e5", "e10", "diesel"])(
+      "preselects the fuel type %s of the active vehicle",
+      (fuelType) => {
+        const { hook } = callHook({ vehicle: { fuelType } });
+        expect(hook.selection.fuelType).toBe(fuelType);
+      },
+    );
+
+    it("switches the fuel type without a new search or request", () => {
+      const { hook, render, refetch, locate, removeQueries } = callHook({
+        vehicle: { fuelType: "diesel" },
+        location: LOCATED,
+      });
+      hook.setFuelType("e5");
+      const next = render();
+      expect(next.selection).toEqual({ fuelType: "e5", radiusKm: 5, sortOrder: "price" });
+      expect(lastStationsCall().search).toEqual({ position: POSITION, radiusKm: 5 });
+      expect(refetch).not.toHaveBeenCalled();
+      expect(locate).not.toHaveBeenCalled();
+      expect(removeQueries).not.toHaveBeenCalled();
     });
 
-    it("lets the user switch the fuel type and sort order without a new search", () => {
-      const { hook, render } = callHook({ vehicle: { fuelType: "diesel" }, location: LOCATED });
-      const searchBefore = lastStationsCall().search;
-      hook.setFuelType("e5");
+    it("switches the sort order without a new search or request", () => {
+      const { hook, render, refetch, locate, removeQueries } = callHook({ location: LOCATED });
       hook.setSortOrder("distance");
       const next = render();
-      expect(next.selection).toEqual({ fuelType: "e5", radiusKm: 5, sortOrder: "distance" });
-      expect(lastStationsCall().order).toEqual(next.selection);
-      expect(lastStationsCall().search).toEqual(searchBefore);
+      expect(next.selection).toEqual({ fuelType: "e10", radiusKm: 5, sortOrder: "distance" });
+      expect(lastStationsCall().search).toEqual({ position: POSITION, radiusKm: 5 });
+      expect(refetch).not.toHaveBeenCalled();
+      expect(locate).not.toHaveBeenCalled();
+      expect(removeQueries).not.toHaveBeenCalled();
+    });
+
+    it("keeps fuel type and sort order when the radius changes", () => {
+      const { hook, render } = callHook({ vehicle: { fuelType: "diesel" }, location: LOCATED });
+      hook.setFuelType("e5");
+      hook.setSortOrder("distance");
+      hook.setRadiusKm(10);
+      expect(render().selection).toEqual({ fuelType: "e5", radiusKm: 10, sortOrder: "distance" });
+    });
+
+    it("keeps the whole selection when the user locates again", () => {
+      const { hook, render, removeQueries } = callHook({ location: LOCATED });
+      hook.setFuelType("diesel");
+      hook.setRadiusKm(25);
+      hook.setSortOrder("distance");
+      render().relocate();
+      expect(removeQueries).toHaveBeenCalledTimes(1);
+      expect(render().selection).toEqual({
+        fuelType: "diesel",
+        radiusKm: 25,
+        sortOrder: "distance",
+      });
     });
 
     it("preselects the fuel type of a vehicle that loads late", () => {
