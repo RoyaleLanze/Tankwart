@@ -46,6 +46,13 @@ export const de = {
     toHome: "Zur Startseite",
     fabLabel: "Betankung erfassen",
   },
+  stationCard: {
+    open: "Geöffnet",
+    closed: "Geschlossen",
+    noPrice: "Kein Preis",
+    noPriceSpoken: "kein Preis für diesen Kraftstoff",
+    label: "{{name}}, {{distance}}, {{price}}, {{state}}",
+  },
   vehicleForm: {
     initialOdometerAboveRefueling:
       "Höchstens {{km}}: Das ist der Kilometerstand deiner ersten Betankung.",

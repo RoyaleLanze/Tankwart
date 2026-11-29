@@ -1,6 +1,7 @@
 import {
   formatConsumption,
   formatDayShort,
+  formatDistance,
   formatEuro,
   formatFetchedAt,
   formatKm,
@@ -22,6 +23,18 @@ describe("number formats", () => {
     [-1_250, "-12,50 €"],
   ])("formatEuro(%i) = %s", (cents, expected) => {
     expect(readable(formatEuro(cents))).toBe(expected);
+  });
+
+  it.each([
+    [0, "0 m"],
+    [850, "850 m"],
+    [999.4, "999 m"],
+    [999.6, "1,0 km"],
+    [1_000, "1,0 km"],
+    [1_240, "1,2 km"],
+    [12_340, "12,3 km"],
+  ])("formatDistance(%f) = %s", (meters, expected) => {
+    expect(readable(formatDistance(meters))).toBe(expected);
   });
 
   it.each([
@@ -75,7 +88,11 @@ describe("formatPricePerLiter", () => {
     [999, "0,99", "9", "99,9 Cent pro Liter"],
     [4000, "4,00", "0", "4 Euro 0,0 Cent pro Liter"],
   ])("%i → %s + %s", (tenthCents, euroAndCents, tenthCent, accessibilityLabel) => {
-    expect(formatPricePerLiter(tenthCents)).toEqual({ euroAndCents, tenthCent, accessibilityLabel });
+    expect(formatPricePerLiter(tenthCents)).toEqual({
+      euroAndCents,
+      tenthCent,
+      accessibilityLabel,
+    });
   });
 
   it.each([-5, 1749.5, Number.NaN])("rejects %d instead of printing broken text", (tenthCents) => {
