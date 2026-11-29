@@ -39,6 +39,16 @@ describe("sessionStatus", () => {
     expect(sessionStatus(null, undefined)).toBe("signedOut");
   });
 
+  it.each([
+    ["a number", 42],
+    ["an empty object", {}],
+    ["an array", ["x"]],
+    ["a rate limit", { name: "AuthApiError", status: 429, code: "over_request_rate_limit" }],
+    ["a 500 without a retryable name", { name: "AuthApiError", status: 500, message: "boom" }],
+  ])("is signed out for %s", (_label, error) => {
+    expect(sessionStatus(null, error)).toBe("signedOut");
+  });
+
   it("prefers a session over an error, because the session is usable", () => {
     expect(sessionStatus(session, networkError)).toBe("signedIn");
   });
