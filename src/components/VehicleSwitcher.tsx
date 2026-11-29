@@ -105,13 +105,11 @@ export function VehicleSwitcher({
           leadingIcon="car-cog"
           title={t("vehicles.manage")}
           onPress={() => go(onManage)}
-          accessibilityLabel={t("vehicles.manage")}
         />
         <Menu.Item
           leadingIcon="plus"
           title={t("vehicles.add")}
           onPress={() => go(onAdd)}
-          accessibilityLabel={t("vehicles.add")}
         />
       </Menu>
       {/* The portal shows the message at the bottom instead of inside the app bar. The switcher
