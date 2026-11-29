@@ -25,25 +25,17 @@ export async function applyReceiptChange(
   }
 }
 
-/** What the form needs from the photo to save it together with the refueling. */
-export type ReceiptSaveSteps = {
-  /** Called when a save starts, so a failure of an earlier attempt is not shown any more. */
-  resetFailure: () => void;
-  applyPhoto: () => Promise<SaveOutcome>;
-};
-
 /**
  * Saves the refueling first and only then handles the photo. If the row is not stored, nothing
  * happens to the photo, so a failed save loses nothing. If the row exists but differs from the
  * input ("differs"), the photo is uploaded too: its path depends only on the row's id. A photo
- * failure replaces the outcome, so the user can retry; otherwise the outcome of the save stays.
+ * failure replaces the outcome, so the user can retry with "Speichern"; otherwise the outcome of the save stays.
  */
 export function withReceipt(
   save: (input: RefuelingInput) => Promise<SaveOutcome>,
-  { resetFailure, applyPhoto }: ReceiptSaveSteps,
+  applyPhoto: () => Promise<SaveOutcome>,
 ) {
   return async function saveWithReceipt(input: RefuelingInput): Promise<SaveOutcome> {
-    resetFailure();
     const outcome = await save(input);
     if (!isRowStored(outcome)) return outcome;
     const photo = await applyPhoto();

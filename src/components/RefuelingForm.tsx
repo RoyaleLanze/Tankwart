@@ -102,7 +102,7 @@ export function RefuelingForm({
             onSubmitEditing={() => setFocus("stationName")}
           />
           <RefuelingDetailFields control={control} setFocus={setFocus} />
-          <ReceiptField {...receipt} onRetry={onSubmit} disabled={isBusy} />
+          <ReceiptField {...receipt} disabled={isBusy} />
           {onDelete && (
             <Button
               mode="contained"

@@ -42,7 +42,7 @@ export function useNewRefuelingForm(
   const form = useRefuelingForm(vehicle, refuelings, {
     id,
     defaultValues: draft.restored ?? defaultFormValues(todayIsoDate()),
-    save: withReceipt(save, receipt),
+    save: withReceipt(save, receipt.applyPhoto),
   });
 
   // A subscription instead of useWatch: typing must not re-render the whole form for the draft.

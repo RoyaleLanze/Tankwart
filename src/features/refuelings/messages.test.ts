@@ -1,5 +1,6 @@
 import {
   refuelingErrorText,
+  receiptErrorText,
   refuelingWarningText,
   SAVE_ERROR_TEXT,
   SAVE_REJECTED_TEXT,
@@ -60,5 +61,25 @@ describe("refuelingWarningText", () => {
     expect(readable(refuelingWarningText("distanceUnusuallyLarge"))).toBe(
       "Mehr als 2.000 km seit der letzten Betankung. Fehlt eine Betankung? Dann aktiviere ‚Vorherige Betankung nicht erfasst‘.",
     );
+  });
+});
+
+describe("receiptErrorText", () => {
+  it.each([
+    ["upload", "network", "Foto nicht hochgeladen", "Internetverbindung"],
+    ["upload", "receiptTooLarge", "Foto nicht hochgeladen", "zu groß"],
+    ["upload", "rejected", "Foto nicht hochgeladen", "später"],
+    ["upload", "receiptNotFound", "Foto nicht hochgeladen", "später"],
+    ["remove", "network", "Foto nicht entfernt", "Internetverbindung"],
+    ["remove", "receiptTooLarge", "Foto nicht entfernt", "später"],
+    ["remove", "rejected", "Foto nicht entfernt", "später"],
+    ["remove", "receiptNotFound", "Foto nicht entfernt", "später"],
+  ] as const)("%s / %s names the action and the reason", (action, code, headline, reason) => {
+    const text = receiptErrorText(action, code);
+    expect(text).toContain(headline);
+    expect(text).toContain(reason);
+    // The refueling is saved in every case, and saving again is the way to retry.
+    expect(text).toContain("Die Betankung ist gespeichert.");
+    expect(text).toContain("Speichern");
   });
 });

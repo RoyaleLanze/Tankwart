@@ -1,21 +1,20 @@
 import { useTranslation } from "react-i18next";
-import { Image, StyleSheet, View } from "react-native";
-import { ActivityIndicator, Button, Text } from "react-native-paper";
+import { StyleSheet, View } from "react-native";
+import { Button, Text } from "react-native-paper";
 
 import type { ReceiptFieldModel } from "@/features/refuelings/types";
-import { radius, sizes, spacing, useAppTheme } from "@/lib/theme";
+import { sizes, spacing, useAppTheme } from "@/lib/theme";
 
-const PREVIEW_HEIGHT = 160;
+import { ReceiptPreview } from "./ReceiptPreview";
 
 type Props = ReceiptFieldModel & {
-  /** Saves again; the refueling is stored already, so only the photo change is repeated. */
-  onRetry: () => void;
   disabled: boolean;
 };
 
 /**
  * Receipt photo of the refueling form (M3): take, replace or remove. The photo is only
- * uploaded on save; problems with the camera or the photo are shown here, never swallowed.
+ * uploaded on save; problems with the camera or the photo are shown here, never swallowed. A
+ * failed upload is shown by the form above its save button, saving again repeats it.
  */
 export function ReceiptField({
   hasPhoto,
@@ -23,41 +22,32 @@ export function ReceiptField({
   isLoading,
   loadFailed,
   cameraProblem,
-  changeFailed,
+  hasPendingChange,
   onTake,
   onRemove,
   onOpenSettings,
-  onRetry,
   disabled,
 }: Props) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
-  const message = (
-    key: "receipt.loadFailed" | "receipt.cameraDenied" | "receipt.cameraMissing",
-  ) => (
+  const hint = (text: string) => (
     <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
-      {t(key)}
+      {text}
     </Text>
   );
 
   return (
     <View style={styles.field}>
-      <Text variant="titleSmall">{t("receipt.title")}</Text>
+      <Text variant="titleSmall" accessibilityRole="header">
+        {t("receipt.title")}
+      </Text>
       {hasPhoto && (
-        <View style={[styles.preview, { backgroundColor: colors.surfaceVariant }]}>
-          {uri ? (
-            <Image
-              source={{ uri }}
-              style={styles.image}
-              resizeMode="contain"
-              accessible
-              accessibilityRole="image"
-              accessibilityLabel={t("receipt.photoLabel")}
-            />
-          ) : null}
-          {isLoading && <ActivityIndicator accessibilityLabel={t("receipt.loading")} />}
-          {loadFailed && message("receipt.loadFailed")}
-        </View>
+        <ReceiptPreview
+          key={uri ?? "none"}
+          uri={uri}
+          isLoading={isLoading}
+          loadFailed={loadFailed}
+        />
       )}
       <View style={styles.actions}>
         {hasPhoto ? (
@@ -66,6 +56,7 @@ export function ReceiptField({
               icon="camera-retake-outline"
               onPress={onTake}
               disabled={disabled}
+              accessibilityLabel={t("receipt.replaceLabel")}
               contentStyle={styles.button}
             >
               {t("receipt.replace")}
@@ -74,6 +65,7 @@ export function ReceiptField({
               icon="delete-outline"
               onPress={onRemove}
               disabled={disabled}
+              accessibilityLabel={t("receipt.removeLabel")}
               contentStyle={styles.button}
             >
               {t("receipt.remove")}
@@ -91,26 +83,19 @@ export function ReceiptField({
           </Button>
         )}
       </View>
-      {cameraProblem === "denied" && (
-        <>
-          {message("receipt.cameraDenied")}
-          <Button icon="cog-outline" onPress={onOpenSettings} contentStyle={styles.button}>
-            {t("receipt.openSettings")}
-          </Button>
-        </>
-      )}
-      {cameraProblem === "unavailable" && message("receipt.cameraMissing")}
-      {changeFailed && (
-        <Button
-          mode="contained-tonal"
-          icon="refresh"
-          onPress={onRetry}
-          disabled={disabled}
-          contentStyle={styles.button}
-        >
-          {t("receipt.retry")}
-        </Button>
-      )}
+      {/* Always mounted: a live region only announces changes below a node that exists. */}
+      <View accessibilityLiveRegion="polite" style={styles.hints}>
+        {cameraProblem === "denied" && (
+          <>
+            {hint(t("receipt.cameraDenied"))}
+            <Button icon="cog-outline" onPress={onOpenSettings} contentStyle={styles.button}>
+              {t("receipt.openSettings")}
+            </Button>
+          </>
+        )}
+        {cameraProblem === "unavailable" && hint(t("receipt.cameraMissing"))}
+        {hasPendingChange && hint(t("receipt.pendingHint"))}
+      </View>
     </View>
   );
 }
@@ -119,20 +104,12 @@ const styles = StyleSheet.create({
   field: {
     gap: spacing("space-2"),
   },
-  preview: {
-    height: PREVIEW_HEIGHT,
-    borderRadius: radius("radius-md"),
-    overflow: "hidden",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  image: {
-    width: "100%",
-    height: "100%",
-  },
   actions: {
     flexDirection: "row",
     flexWrap: "wrap",
+    gap: spacing("space-2"),
+  },
+  hints: {
     gap: spacing("space-2"),
   },
   button: {

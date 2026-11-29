@@ -17,7 +17,6 @@ import { receiptUrlKey, useReceiptUrl } from "./useReceiptUrl";
 export function useReceiptPhoto(vehicleId: string, refuelingId: string, storedPath: string | null) {
   const [change, setChange] = useState(KEEP_RECEIPT);
   const [cameraProblem, setCameraProblem] = useState<CameraProblem | null>(null);
-  const [changeFailed, setChangeFailed] = useState(false);
   const invalidateRefuelings = useInvalidateRefuelings(vehicleId);
   const queryClient = useQueryClient();
   const view = receiptView(change, storedPath);
@@ -28,18 +27,15 @@ export function useReceiptPhoto(vehicleId: string, refuelingId: string, storedPa
     setCameraProblem(result.kind === "problem" ? result.problem : null);
     if (result.kind !== "photo") return;
     setChange({ kind: "replace", uri: result.uri });
-    setChangeFailed(false);
   }
 
   function remove() {
     setChange(changeAfterRemove(storedPath));
-    setChangeFailed(false);
   }
 
   /** Called once the refueling is saved. The list is loaded again, so it knows the new path. */
   async function apply() {
     const outcome = await applyReceiptChange(refuelingId, change);
-    setChangeFailed(outcome.status !== "saved");
     if (outcome.status === "saved" && change.kind !== "keep") {
       // The name stays the same when the photo is replaced, so the cached link shows the old one.
       if (storedPath) queryClient.removeQueries({ queryKey: receiptUrlKey(storedPath) });
@@ -54,10 +50,10 @@ export function useReceiptPhoto(vehicleId: string, refuelingId: string, storedPa
     isLoading: view.kind === "stored" && url.isPending,
     loadFailed: view.kind === "stored" && url.isError,
     cameraProblem,
-    changeFailed,
+    hasPendingChange: storedPath !== null && change.kind !== "keep",
     onTake: () => void take(),
     onRemove: remove,
     onOpenSettings: () => void Linking.openSettings(),
   };
-  return { field, applyPhoto: apply, resetFailure: () => setChangeFailed(false) };
+  return { field, applyPhoto: apply };
 }

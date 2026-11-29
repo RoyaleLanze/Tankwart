@@ -34,8 +34,8 @@ export type ReceiptFieldModel = {
   isLoading: boolean;
   loadFailed: boolean;
   cameraProblem: CameraProblem | null;
-  /** The refueling is saved but the photo change was not; the user can try again. */
-  changeFailed: boolean;
+  /** A stored photo is about to be replaced or removed; only saving makes it final. */
+  hasPendingChange: boolean;
   onTake: () => void;
   onRemove: () => void;
   onOpenSettings: () => void;

@@ -2,13 +2,17 @@ import type { SaveFieldError } from "./saveError";
 import { failedOutcome, formStateOf, isRowStored, type SaveOutcome } from "./saveOutcome";
 
 describe("isRowStored", () => {
-  it("is true when the row exists, also if it differs from the input", () => {
-    expect(isRowStored({ status: "saved" })).toBe(true);
-    expect(isRowStored({ status: "differs", message: "x" })).toBe(true);
-  });
-
-  it("is false when nothing was stored", () => {
-    expect(isRowStored({ status: "failed", message: "x" })).toBe(false);
+  it.each([
+    ["saved", { status: "saved" }, true],
+    ["differs", { status: "differs", message: "x" }, true],
+    [
+      "fieldError",
+      { status: "fieldError", error: { field: "odometerKm", code: "odometerNotAbovePrevious" } },
+      false,
+    ],
+    ["failed", { status: "failed", message: "x" }, false],
+  ] satisfies [string, SaveOutcome, boolean][])("%s -> %s", (_name, outcome, expected) => {
+    expect(isRowStored(outcome)).toBe(expected);
   });
 });
 

@@ -67,51 +67,44 @@ describe("applyReceiptChange", () => {
 describe("withReceipt", () => {
   const input = {} as RefuelingInput;
   const applyPhoto = jest.fn<Promise<SaveOutcome>, []>();
-  const resetFailure = jest.fn();
-  const steps = { applyPhoto, resetFailure };
 
-  beforeEach(() => {
-    applyPhoto.mockReset().mockResolvedValue({ status: "saved" });
-    resetFailure.mockReset();
-  });
+  beforeEach(() => applyPhoto.mockReset().mockResolvedValue({ status: "saved" }));
+
+  const saved: SaveOutcome = { status: "saved" };
+  const differs: SaveOutcome = { status: "differs", message: "Schon gespeichert" };
+  const fieldError: SaveOutcome = {
+    status: "fieldError",
+    error: { field: "odometerKm", code: "odometerNotAbovePrevious" },
+  };
+  const failed: SaveOutcome = { status: "failed", message: "x" };
+
+  it.each([
+    ["saved", saved, true],
+    ["differs", differs, true],
+    ["fieldError", fieldError, false],
+    ["failed", failed, false],
+  ])(
+    "%s: handles the photo = %s, and returns the outcome of the save",
+    async (_n, outcome, handled) => {
+      const save = jest.fn().mockResolvedValue(outcome);
+      await expect(withReceipt(save, applyPhoto)(input)).resolves.toBe(outcome);
+      expect(applyPhoto).toHaveBeenCalledTimes(handled ? 1 : 0);
+    },
+  );
 
   it("handles the photo only after the refueling is saved", async () => {
-    const save = jest.fn().mockResolvedValue({ status: "saved" });
-    await expect(withReceipt(save, steps)(input)).resolves.toEqual({ status: "saved" });
+    const save = jest.fn().mockResolvedValue(saved);
+    await withReceipt(save, applyPhoto)(input);
     expect(save.mock.invocationCallOrder[0]).toBeLessThan(applyPhoto.mock.invocationCallOrder[0]);
   });
 
-  it("forgets an earlier photo failure when a save starts, before anything is sent", async () => {
-    const save = jest.fn().mockResolvedValue({ status: "saved" });
-    await withReceipt(save, steps)(input);
-    expect(resetFailure.mock.invocationCallOrder[0]).toBeLessThan(save.mock.invocationCallOrder[0]);
-  });
-
-  it("leaves the photo alone when the refueling is not saved", async () => {
-    const failed: SaveOutcome = { status: "failed", message: "x" };
-    const save = jest.fn().mockResolvedValue(failed);
-    await expect(withReceipt(save, steps)(input)).resolves.toBe(failed);
-    expect(applyPhoto).not.toHaveBeenCalled();
-  });
-
-  it("returns the photo failure, the refueling stays saved", async () => {
-    const failed: SaveOutcome = { status: "failed", message: "Foto nicht hochgeladen" };
-    applyPhoto.mockResolvedValue(failed);
-    const save = jest.fn().mockResolvedValue({ status: "saved" });
-    await expect(withReceipt(save, steps)(input)).resolves.toBe(failed);
-  });
-
-  it("uploads the photo also when the row exists but differs, and keeps that message", async () => {
-    const differs: SaveOutcome = { status: "differs", message: "Schon gespeichert" };
-    const save = jest.fn().mockResolvedValue(differs);
-    await expect(withReceipt(save, steps)(input)).resolves.toBe(differs);
-    expect(applyPhoto).toHaveBeenCalledTimes(1);
-  });
-
-  it("shows the photo failure instead of the differs message, so the retry is offered", async () => {
-    const failed: SaveOutcome = { status: "failed", message: "Foto nicht hochgeladen" };
-    applyPhoto.mockResolvedValue(failed);
-    const save = jest.fn().mockResolvedValue({ status: "differs", message: "x" });
-    await expect(withReceipt(save, steps)(input)).resolves.toBe(failed);
-  });
+  it.each([saved, differs])(
+    "returns the photo failure when the row is stored (%j)",
+    async (outcome) => {
+      const photoFailed: SaveOutcome = { status: "failed", message: "Foto nicht hochgeladen" };
+      applyPhoto.mockResolvedValue(photoFailed);
+      const save = jest.fn().mockResolvedValue(outcome);
+      await expect(withReceipt(save, applyPhoto)(input)).resolves.toBe(photoFailed);
+    },
+  );
 });

@@ -22,7 +22,7 @@ export function useEditRefuelingForm(
   const form = useRefuelingForm(vehicle, refuelings, {
     id: refueling.id,
     defaultValues: formValuesOf(refueling),
-    save: withReceipt(saveRefueling, receipt),
+    save: withReceipt(saveRefueling, receipt.applyPhoto),
   });
   return { ...form, receipt: receipt.field };
 }
