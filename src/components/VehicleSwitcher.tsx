@@ -2,7 +2,7 @@ import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet } from "react-native";
-import { Chip, Menu, Portal, Snackbar } from "react-native-paper";
+import { Chip, Divider, Menu, Portal, Snackbar } from "react-native-paper";
 
 import { CHIP_HIT_SLOP, sizes, useAppTheme } from "@/lib/theme";
 
@@ -13,6 +13,10 @@ type Props = {
   /** The vehicle shown in the chip; one of `vehicles`. */
   active: Option;
   onSelect: (id: string) => void;
+  /** Opens the vehicle list; the caller navigates, the switcher knows no routes. */
+  onManage: () => void;
+  /** Opens the form for a new vehicle. */
+  onAdd: () => void;
   /** Shown as a message below the screen, e.g. when saving the choice failed. */
   error?: string;
   onDismissError: () => void;
@@ -31,6 +35,8 @@ export function VehicleSwitcher({
   vehicles,
   active,
   onSelect,
+  onManage,
+  onAdd,
   error,
   onDismissError,
   onRetry,
@@ -42,6 +48,11 @@ export function VehicleSwitcher({
   function select(id: string) {
     setIsOpen(false);
     onSelect(id);
+  }
+
+  function go(navigate: () => void) {
+    setIsOpen(false);
+    navigate();
   }
 
   return (
@@ -89,6 +100,19 @@ export function VehicleSwitcher({
             />
           );
         })}
+        <Divider />
+        <Menu.Item
+          leadingIcon="car-cog"
+          title={t("vehicles.manage")}
+          onPress={() => go(onManage)}
+          accessibilityLabel={t("vehicles.manage")}
+        />
+        <Menu.Item
+          leadingIcon="plus"
+          title={t("vehicles.add")}
+          onPress={() => go(onAdd)}
+          accessibilityLabel={t("vehicles.add")}
+        />
       </Menu>
       {/* The portal shows the message at the bottom instead of inside the app bar. The switcher
           is only on the main screens, so it is lifted above their navigation bar. */}
