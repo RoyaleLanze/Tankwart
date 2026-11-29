@@ -157,6 +157,8 @@ function RootNavigator({ isSignedIn }: { isSignedIn: boolean }) {
         <Stack.Screen name="vehicles/new" options={{ title: t("vehicles.add") }} />
         <Stack.Screen name="vehicles/[id]" options={{ title: t("vehicles.editTitle") }} />
         <Stack.Screen name="refuelings/new" options={{ title: t("refuelingForm.title") }} />
+        {/* The detail screen draws its own app bar, it has the edit and delete actions. */}
+        <Stack.Screen name="refuelings/[id]/index" options={{ headerShown: false }} />
         <Stack.Screen
           name="refuelings/[id]/edit"
           options={{ title: t("refuelingForm.editTitle") }}
