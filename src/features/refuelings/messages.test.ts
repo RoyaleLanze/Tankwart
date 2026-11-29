@@ -3,7 +3,6 @@ import {
   refuelingWarningText,
   SAVE_ERROR_TEXT,
   SAVE_REJECTED_TEXT,
-  SAVE_SESSION_TEXT,
   saveErrorText,
   UNKNOWN_ERROR_TEXT,
 } from "./messages";
@@ -43,12 +42,6 @@ describe("saveErrorText", () => {
     expect(saveErrorText("network")).toBe(SAVE_ERROR_TEXT);
     expect(saveErrorText("rejected")).toBe(SAVE_REJECTED_TEXT);
     expect(saveErrorText("rejected")).not.toContain("Internet");
-  });
-
-  it("asks for a new sign-in after an ended session, without a network hint", () => {
-    expect(saveErrorText("session")).toBe(SAVE_SESSION_TEXT);
-    expect(saveErrorText("session")).toContain("Melde dich neu an");
-    expect(saveErrorText("session")).not.toContain("Internet");
   });
 
   it("says the refueling is gone without a network hint or a rejection", () => {

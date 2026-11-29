@@ -17,15 +17,10 @@ describe("deleteErrorKind", () => {
     ["a timeout on the server (57014)", { code: "57014" }],
     ["a connection failure (08006)", { code: "08006" }],
     ["a missing row (PGRST116)", { code: "PGRST116" }],
-  ])("is rejected for %s", (_name, error) => {
-    expect(deleteErrorKind(error)).toBe("rejected");
-  });
-
-  it.each([
     ["an invalid JWT (PGRST301)", { code: "PGRST301" }],
     ["expired JWT claims (PGRST303)", { code: "PGRST303" }],
-  ])("is session for %s", (_name, error) => {
-    expect(deleteErrorKind(error)).toBe("session");
+  ])("is rejected for %s", (_name, error) => {
+    expect(deleteErrorKind(error)).toBe("rejected");
   });
 
   it.each([
@@ -57,7 +52,6 @@ describe("deleteErrorKey", () => {
   it("maps each kind to its own key", () => {
     expect(deleteErrorKey({ code: "23503" })).toBe("refuelingForm.deleteFailedRejected");
     expect(deleteErrorKey({ code: "" })).toBe("refuelingForm.deleteFailedNetwork");
-    expect(deleteErrorKey({ code: "PGRST301" })).toBe("refuelingForm.deleteFailedSession");
   });
 });
 

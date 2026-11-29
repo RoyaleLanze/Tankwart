@@ -50,10 +50,7 @@ export function isRefuelingGone(error: unknown): boolean {
 }
 
 /** Why a save failed, for the text the user sees. */
-export type SaveErrorKind = "network" | "rejected" | "session" | "gone";
-
-/** PostgREST: the JWT is invalid (PGRST301) or its claims failed, e.g. expired (PGRST303). */
-const SESSION_ERROR_CODES: readonly string[] = ["PGRST301", "PGRST303"];
+export type SaveErrorKind = "network" | "rejected" | "gone";
 
 /**
  * The code of a server answer, or null if there is none. supabase-js does not throw on a failed
@@ -68,14 +65,15 @@ export function serverErrorCode(error: unknown): string | null {
 
 /**
  * Tells a lost request from an answer. Only an error without a server code is "network": the
- * user can check the connection and retry. Every code means the server answered and said no:
- * "session" for an expired or invalid JWT (sign in again), "rejected" for all others, e.g. input
- * the database refuses (22, 23), missing rights (42501) or a database the API cannot reach
- * (08xxx). A rejected request may still work later, so its text also says to try again.
+ * user can check the connection and retry. Any code is an answer from the server and counts as
+ * "rejected": input the database refuses (22, 23), missing rights (42501), an invalid or expired
+ * JWT (PGRST301/303), but also passing problems such as a timeout (57014) or a database the API
+ * cannot reach (08xxx). Those land here on purpose, which is why the text says "try again
+ * later" and not only "check your input".
  */
 export function saveErrorKind(error: unknown): SaveErrorKind {
   if (isRefuelingGone(error)) return "gone";
   const code = serverErrorCode(error);
   if (code === null) return "network";
-  return SESSION_ERROR_CODES.includes(code) ? "session" : "rejected";
+  return "rejected";
 }

@@ -95,16 +95,11 @@ describe("saveErrorKind", () => {
     ["unique violation (23505)", { code: "23505", message: "duplicate key" }],
     ["statement timeout (57014)", { code: "57014", message: "canceling statement" }],
     // The API could not reach the database; the text says to try again later.
+    ["invalid JWT (PGRST301)", { code: "PGRST301", message: "JWSError" }],
+    ["expired JWT claims (PGRST303)", { code: "PGRST303", message: "JWT expired" }],
     ["connection failure (08006)", { code: "08006", message: "connection failure" }],
   ])("treats %s as rejected", (_name, error) => {
     expect(saveErrorKind(error)).toBe("rejected");
-  });
-
-  it.each([
-    ["invalid JWT (PGRST301)", { code: "PGRST301", message: "JWSError" }],
-    ["expired JWT claims (PGRST303)", { code: "PGRST303", message: "JWT expired" }],
-  ])("treats %s as an ended session", (_name, error) => {
-    expect(saveErrorKind(error)).toBe("session");
   });
 
   it.each([
