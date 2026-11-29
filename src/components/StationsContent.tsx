@@ -1,21 +1,25 @@
 import { useTranslation } from "react-i18next";
 
-import { ApproximateLocationHint } from "@/components/ApproximateLocationHint";
 import { ErrorScreen } from "@/components/ErrorScreen";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { MessageScreen } from "@/components/MessageScreen";
+import { NoStations } from "@/components/NoStations";
+import { StationsFilters } from "@/components/StationsFilters";
 import { StationsList } from "@/components/StationsList";
+import type { RadiusKm, StationSortOrder } from "@/features/stations/logic/sortStations";
 import type { StationsView } from "@/features/stations/logic/stationsView";
 import { stationsErrorText } from "@/features/stations/messages";
-import type { FuelType } from "@/features/stations/types";
+import type { FuelType, StationsSelection } from "@/features/stations/types";
 
 type LocationProblemView = Extract<StationsView, { kind: "locationProblem" }>;
 
 type Props = {
   view: StationsView;
-  fuelType: FuelType;
-  radiusKm: number;
+  selection: StationsSelection;
   approximate: boolean;
+  onFuelChange: (fuelType: FuelType) => void;
+  onRadiusChange: (radiusKm: RadiusKm) => void;
+  onSortChange: (sortOrder: StationSortOrder) => void;
   onLocate: () => void;
   onRelocate: () => void;
   onRetry: () => void;
@@ -23,7 +27,7 @@ type Props = {
 };
 
 /** One full screen per state of the station search (M15); the state itself is chosen in the logic. */
-export function StationsContent({ view, fuelType, radiusKm, approximate, ...actions }: Props) {
+export function StationsContent({ view, selection, approximate, ...actions }: Props) {
   const { t } = useTranslation();
 
   switch (view.kind) {
@@ -39,16 +43,28 @@ export function StationsContent({ view, fuelType, radiusKm, approximate, ...acti
       return <ErrorScreen message={stationsErrorText(view.code)} onRetry={actions.onRetry} />;
     case "empty":
       return (
-        <NoStations radiusKm={radiusKm} approximate={approximate} onRelocate={actions.onRelocate} />
+        <NoStations
+          radiusKm={selection.radiusKm}
+          approximate={approximate}
+          onRadiusChange={actions.onRadiusChange}
+          onRelocate={actions.onRelocate}
+        />
       );
     case "list":
       return (
         <StationsList
           stations={view.list.stations}
           fetchedAt={view.list.fetchedAt}
-          fuelType={fuelType}
-          radiusKm={radiusKm}
+          selection={selection}
           approximate={approximate}
+          filters={
+            <StationsFilters
+              selection={selection}
+              onFuelChange={actions.onFuelChange}
+              onRadiusChange={actions.onRadiusChange}
+              onSortChange={actions.onSortChange}
+            />
+          }
         />
       );
     default: {
@@ -67,22 +83,6 @@ function Intro({ onLocate }: { onLocate: () => void }) {
       actionLabel={t("stations.useLocation")}
       onAction={onLocate}
     />
-  );
-}
-
-type NoStationsProps = { radiusKm: number; approximate: boolean; onRelocate: () => void };
-
-function NoStations({ radiusKm, approximate, onRelocate }: NoStationsProps) {
-  const { t } = useTranslation();
-  return (
-    <MessageScreen
-      icon="gas-station-off-outline"
-      message={t("stations.empty", { radius: radiusKm })}
-      actionLabel={t("stations.relocate")}
-      onAction={onRelocate}
-    >
-      {approximate && <ApproximateLocationHint />}
-    </MessageScreen>
   );
 }
 

@@ -8,17 +8,19 @@ import { useNearbyStations } from "@/features/stations/hooks/useNearbyStations";
  * mount. Every state of the search has its own screen (M15), see StationsContent.
  */
 export default function StationsScreen() {
-  const { view, fuelType, radiusKm, approximate, locate, relocate, retry } = useNearbyStations();
+  const search = useNearbyStations();
 
   return (
     <StationsContent
-      view={view}
-      fuelType={fuelType}
-      radiusKm={radiusKm}
-      approximate={approximate}
-      onLocate={locate}
-      onRelocate={relocate}
-      onRetry={retry}
+      view={search.view}
+      selection={search.selection}
+      approximate={search.approximate}
+      onFuelChange={search.setFuelType}
+      onRadiusChange={search.setRadiusKm}
+      onSortChange={search.setSortOrder}
+      onLocate={search.locate}
+      onRelocate={search.relocate}
+      onRetry={search.retry}
       onOpenSettings={() => void Linking.openSettings()}
     />
   );
