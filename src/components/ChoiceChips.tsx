@@ -26,6 +26,7 @@ export function ChoiceChips<T extends string | number>({
         <ChoiceChip
           key={option.value}
           label={option.label}
+          groupLabel={label}
           selected={option.value === value}
           onPress={() => onChange(option.value)}
         />
