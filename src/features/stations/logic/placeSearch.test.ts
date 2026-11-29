@@ -1,0 +1,191 @@
+import { MAX_PLACE_RESULTS, normalizePlaceText, searchPlaces, type PlaceRow } from "./placeSearch";
+
+const NRW = "Nordrhein-Westfalen";
+const PLACES: PlaceRow[] = [
+  ["44135", "Dortmund", NRW, 51.514, 7.465],
+  ["44137", "Dortmund", NRW, 51.52, 7.471],
+  ["67433", "Neustadt an der Weinstraße", "Rheinland-Pfalz", 49.35, 8.139],
+  ["01844", "Neustadt in Sachsen", "Sachsen", 51.027, 14.211],
+  ["23730", "Neustadt", "Schleswig-Holstein", 54.106, 10.814],
+  ["91413", "Neustadt", "Bayern", 49.577, 10.606],
+  ["34471", "Neustadt", "Hessen", 51.333, 8.933],
+  ["80331", "München", "Bayern", 48.137, 11.575],
+  ["66482", "Zweibrücken", "Rheinland-Pfalz", 49.247, 7.369],
+  ["37073", "Göttingen", "Niedersachsen", 51.533, 9.935],
+  ["60311", "Frankfurt am Main", "Hessen", 50.11, 8.682],
+];
+
+const labels = (input: string, rows = PLACES) => searchPlaces(rows, input).map((r) => r.label);
+
+describe("normalizePlaceText", () => {
+  it.each([
+    ["Köln", "koeln"],
+    ["ÄÖÜ", "aeoeue"],
+    ["Straße", "strasse"],
+    ["  Bad   Homburg ", "bad homburg"],
+    ["Halle (Saale)", "halle saale"],
+    ["Saint-Étienne", "saint etienne"],
+    ["Mu\u0308nchen", "muenchen"],
+  ])("%s -> %s", (input, expected) => {
+    expect(normalizePlaceText(input)).toBe(expected);
+  });
+});
+
+describe("searchPlaces: input", () => {
+  it.each(["", "   ", "\t", "!!!"])("returns nothing for %j", (input) => {
+    expect(searchPlaces(PLACES, input)).toEqual([]);
+  });
+
+  it("returns nothing for an unknown place", () => {
+    expect(searchPlaces(PLACES, "Atlantis")).toEqual([]);
+  });
+
+  it("returns nothing for an empty list", () => {
+    expect(searchPlaces([], "Dortmund")).toEqual([]);
+  });
+});
+
+describe("searchPlaces: postcode", () => {
+  it("matches five digits exactly, with leading zero", () => {
+    expect(searchPlaces(PLACES, "01844")).toEqual([
+      { label: "01844 Neustadt in Sachsen", lat: 51.027, lng: 14.211 },
+    ]);
+  });
+
+  it("ignores surrounding whitespace", () => {
+    expect(labels(" 44137 ")).toEqual(["44137 Dortmund"]);
+  });
+
+  it("returns nothing for an unknown postcode", () => {
+    expect(searchPlaces(PLACES, "99999")).toEqual([]);
+  });
+
+  it.each(["441", "4413", "441377"])("does not match the partial or long number %s", (input) => {
+    expect(searchPlaces(PLACES, input)).toEqual([]);
+  });
+
+  it("lists every place that shares a postcode", () => {
+    const rows: PlaceRow[] = [
+      ["12345", "Alpha", "Bayern", 1, 2],
+      ["12345", "Beta", "Bayern", 3, 4],
+    ];
+    expect(labels("12345", rows)).toEqual(["12345 Alpha", "12345 Beta"]);
+  });
+});
+
+describe("searchPlaces: place name", () => {
+  it("matches case-insensitively", () => {
+    expect(labels("dORTmund")).toEqual(["Dortmund"]);
+  });
+
+  it.each(["muenchen", "München", "MÜNCHEN"])("finds München via %s", (input) => {
+    expect(labels(input)).toEqual(["München"]);
+  });
+
+  it("does not guess umlauts from a bare vowel", () => {
+    expect(labels("munchen")).toEqual([]);
+  });
+
+  it.each(["Zweibruecken", "zweibrücken"])("finds Zweibrücken via %s", (input) => {
+    expect(labels(input)).toEqual(["Zweibrücken"]);
+  });
+
+  it("treats ß like ss", () => {
+    expect(labels("Neustadt an der Weinstrasse")).toEqual(["Neustadt an der Weinstraße"]);
+  });
+
+  it("matches the start of a name", () => {
+    expect(labels("Dort")).toEqual(["Dortmund"]);
+  });
+
+  it("matches the start of a later word", () => {
+    expect(labels("main")).toEqual(["Frankfurt am Main"]);
+  });
+
+  it("matches a multi-word query across words", () => {
+    expect(labels("frankfurt am m")).toEqual(["Frankfurt am Main"]);
+  });
+
+  it("does not match in the middle of a word", () => {
+    expect(searchPlaces(PLACES, "mund")).toEqual([]);
+  });
+
+  it("merges the postcodes of one place and averages the coordinates", () => {
+    expect(searchPlaces(PLACES, "Dortmund")).toEqual([
+      { label: "Dortmund", lat: 51.517, lng: 7.468 },
+    ]);
+  });
+});
+
+describe("searchPlaces: ambiguity and ordering", () => {
+  it("lists same-named places with their Bundesland", () => {
+    expect(labels("Neustadt").slice(0, 3)).toEqual([
+      "Neustadt, Bayern",
+      "Neustadt, Hessen",
+      "Neustadt, Schleswig-Holstein",
+    ]);
+  });
+
+  it("puts exact matches before prefix matches", () => {
+    expect(labels("Neustadt")).toEqual([
+      "Neustadt, Bayern",
+      "Neustadt, Hessen",
+      "Neustadt, Schleswig-Holstein",
+      "Neustadt an der Weinstraße",
+      "Neustadt in Sachsen",
+    ]);
+  });
+
+  it("puts names starting with the query before later-word matches", () => {
+    const rows: PlaceRow[] = [
+      ["1", "Bad Neustadt", "Bayern", 0, 0],
+      ["2", "Neustadt", "Hessen", 0, 0],
+    ];
+    expect(labels("neustadt", rows)).toEqual(["Neustadt", "Bad Neustadt"]);
+  });
+
+  it("keeps same-named places of different states apart", () => {
+    const results = searchPlaces(PLACES, "Neustadt").filter((r) => r.label.startsWith("Neustadt,"));
+    expect(results.map((r) => r.lat)).toEqual([49.577, 51.333, 54.106]);
+  });
+
+  it("limits the number of results but keeps the best matches", () => {
+    const rows: PlaceRow[] = [
+      ...Array.from({ length: 6 }, (_, i): PlaceRow => [
+        String(10000 + i),
+        `Ort${i}`,
+        "Bayern",
+        i,
+        i,
+      ]),
+      ["20000", "Ort", "Hessen", 9, 9],
+    ];
+    const results = labels("ort", rows);
+    expect(results).toHaveLength(MAX_PLACE_RESULTS);
+    expect(results[0]).toBe("Ort");
+    expect(results).not.toContain("Ort5");
+  });
+
+  it("decides on the Bundesland label before cutting the list", () => {
+    const rows: PlaceRow[] = [
+      ["1", "Aaa", "S1", 0, 0],
+      ["2", "Aaa", "S2", 0, 0],
+      ["3", "Aab", "S1", 0, 0],
+      ["4", "Aac", "S1", 0, 0],
+      ["5", "Aad", "S1", 0, 0],
+      ["6", "Aad", "S2", 0, 0],
+    ];
+    expect(labels("aa", rows)).toEqual(["Aaa, S1", "Aaa, S2", "Aab", "Aac", "Aad, S1"]);
+  });
+
+  it("limits postcode results too", () => {
+    const rows: PlaceRow[] = Array.from({ length: 8 }, (_, i) => [
+      "12345",
+      `Ort${i}`,
+      "Bayern",
+      i,
+      i,
+    ]);
+    expect(searchPlaces(rows, "12345")).toHaveLength(MAX_PLACE_RESULTS);
+  });
+});

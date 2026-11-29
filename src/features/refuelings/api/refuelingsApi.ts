@@ -2,6 +2,7 @@ import type { Tables, TablesInsert } from "@/lib/database.types";
 import { supabase } from "@/lib/supabase";
 
 import type { Refueling, RefuelingInput } from "../types";
+import { removeReceiptObjects } from "./receiptsApi";
 
 // Repository for the refuelings table (ADR 0006). RLS only returns and changes refuelings of
 // the signed-in user's vehicles (M14). Every function throws the Supabase error; the hooks and
@@ -100,7 +101,25 @@ export async function updateRefueling(id: string, input: RefuelingInput): Promis
   return toRefueling(data);
 }
 
+/**
+ * The ids of all refuelings of a vehicle, to find their photos before the vehicle is deleted.
+ * Like listRefuelings it has no `.range()`: PostgREST caps the list at 1000.
+ */
+export async function listRefuelingIds(vehicleId: string): Promise<string[]> {
+  const { data, error } = await supabase.from("refuelings").select("id").eq("vehicle_id", vehicleId);
+  if (error) throw error;
+  return data.map((row) => row.id);
+}
+
+/**
+ * Deletes a refueling together with its photo. The photo object goes first: if deleting the
+ * row fails afterwards, a retry still works (a missing object is no error). The other way
+ * round, a failed object delete would leave a photo that no row points to anymore. The object
+ * is always removed, also for a refueling without a photo: that costs no lookup and cleans up
+ * a photo whose path was never stored.
+ */
 export async function deleteRefueling(id: string): Promise<void> {
+  await removeReceiptObjects([id]);
   const { error } = await supabase.from("refuelings").delete().eq("id", id);
   if (error) throw error;
 }
