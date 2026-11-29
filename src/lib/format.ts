@@ -5,6 +5,7 @@ import { FALLBACK_LANGUAGE, FORMAT_LOCALE, isSupportedLanguage } from "./languag
 import {
   CENTS_PER_EURO,
   LITER_FRACTION_DIGITS,
+  METERS_PER_KM,
   ML_PER_LITER,
   TENTH_CENTS_PER_CENT,
   TENTH_CENTS_PER_EURO,
@@ -35,6 +36,7 @@ export const UNIT_LITER = "L";
 export const UNIT_EURO = "€";
 export const UNIT_PRICE_PER_LITER = "€/L";
 export const UNIT_KM = "km";
+export const UNIT_METER = "m";
 
 /** Unit after every euro amount, e.g. "182,40 €". */
 export const EURO_SUFFIX = `${NBSP}${UNIT_EURO}`;
@@ -69,6 +71,23 @@ export function formatLiters(ml: number): string {
 /** 84230 → "84.230 km" */
 export function formatKm(km: number): string {
   return `${wholeNumber().format(km)}${NBSP}${UNIT_KM}`;
+}
+
+/** Distance to a station in meters: 850 → "850 m", 1240 → "1,2 km". Rounded before the unit is chosen. */
+export function formatDistance(meters: number): string {
+  if (!Number.isFinite(meters) || meters < 0) {
+    throw new Error(`Invalid distance in meters: ${meters}`);
+  }
+  const rounded = Math.round(meters);
+  if (rounded < METERS_PER_KM) return `${wholeNumber().format(rounded)}${NBSP}${UNIT_METER}`;
+  return `${oneDecimal().format(rounded / METERS_PER_KM)}${NBSP}${UNIT_KM}`;
+}
+
+const DETAILS_SEPARATOR = " · ";
+
+/** Joins the given parts for a card subtitle and skips missing ones: ["WES-GT 740", "Diesel"] → "WES-GT 740 · Diesel". */
+export function joinDetails(parts: readonly (string | null | undefined)[]): string {
+  return parts.filter(Boolean).join(DETAILS_SEPARATOR);
 }
 
 /** 6400 ml per 100 km → "6,4 L/100 km" */
