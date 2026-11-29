@@ -5,7 +5,7 @@ import { todayIsoDate } from "@/lib/today";
 import type { Vehicle } from "@/features/vehicles/types";
 
 import { defaultFormValues } from "../logic/formSchema";
-import type { SaveOutcome } from "../logic/saveOutcome";
+import { isRowStored, type SaveOutcome } from "../logic/saveOutcome";
 import type { Refueling, RefuelingInput } from "../types";
 import { withReceipt } from "./receiptSave";
 import { useReceiptPhoto } from "./useReceiptPhoto";
@@ -33,14 +33,16 @@ export function useNewRefuelingForm(
   // With offline saving (#107) this moves to where the mutation is handed over, not finished.
   async function save(input: RefuelingInput): Promise<SaveOutcome> {
     const outcome = await saveRefueling(input);
-    if (outcome.status === "saved" || outcome.status === "differs") draft.clear();
+    // The form may stay open (e.g. the photo upload failed); `finish` keeps further edits from
+    // bringing the draft of a saved refueling back.
+    if (isRowStored(outcome)) draft.finish();
     return outcome;
   }
 
   const form = useRefuelingForm(vehicle, refuelings, {
     id,
     defaultValues: draft.restored ?? defaultFormValues(todayIsoDate()),
-    save: withReceipt(save, receipt.apply),
+    save: withReceipt(save, receipt),
   });
 
   // A subscription instead of useWatch: typing must not re-render the whole form for the draft.

@@ -1,5 +1,16 @@
 import type { SaveFieldError } from "./saveError";
-import { failedOutcome, formStateOf, type SaveOutcome } from "./saveOutcome";
+import { failedOutcome, formStateOf, isRowStored, type SaveOutcome } from "./saveOutcome";
+
+describe("isRowStored", () => {
+  it("is true when the row exists, also if it differs from the input", () => {
+    expect(isRowStored({ status: "saved" })).toBe(true);
+    expect(isRowStored({ status: "differs", message: "x" })).toBe(true);
+  });
+
+  it("is false when nothing was stored", () => {
+    expect(isRowStored({ status: "failed", message: "x" })).toBe(false);
+  });
+});
 
 describe("formStateOf", () => {
   it("leaves with no error after a save", () => {

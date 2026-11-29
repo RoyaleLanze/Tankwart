@@ -44,12 +44,17 @@ export function ReceiptField({
     <View style={styles.field}>
       <Text variant="titleSmall">{t("receipt.title")}</Text>
       {hasPhoto && (
-        <View
-          style={[styles.preview, { backgroundColor: colors.surfaceVariant }]}
-          accessible
-          accessibilityLabel={t("receipt.photoLabel")}
-        >
-          {uri ? <Image source={{ uri }} style={styles.image} resizeMode="contain" /> : null}
+        <View style={[styles.preview, { backgroundColor: colors.surfaceVariant }]}>
+          {uri ? (
+            <Image
+              source={{ uri }}
+              style={styles.image}
+              resizeMode="contain"
+              accessible
+              accessibilityRole="image"
+              accessibilityLabel={t("receipt.photoLabel")}
+            />
+          ) : null}
           {isLoading && <ActivityIndicator accessibilityLabel={t("receipt.loading")} />}
           {loadFailed && message("receipt.loadFailed")}
         </View>

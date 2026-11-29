@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Linking } from "react-native";
 
@@ -6,7 +7,7 @@ import { changeAfterRemove, KEEP_RECEIPT, receiptView } from "../logic/receiptCh
 import type { CameraProblem, ReceiptFieldModel } from "../types";
 import { applyReceiptChange } from "./receiptSave";
 import { useInvalidateRefuelings } from "./useRefuelings";
-import { useReceiptUrl } from "./useReceiptUrl";
+import { receiptUrlKey, useReceiptUrl } from "./useReceiptUrl";
 
 /**
  * The receipt photo of the form (M3). Taking or removing only changes local state; `apply`
@@ -18,6 +19,7 @@ export function useReceiptPhoto(vehicleId: string, refuelingId: string, storedPa
   const [cameraProblem, setCameraProblem] = useState<CameraProblem | null>(null);
   const [changeFailed, setChangeFailed] = useState(false);
   const invalidateRefuelings = useInvalidateRefuelings(vehicleId);
+  const queryClient = useQueryClient();
   const view = receiptView(change, storedPath);
   const url = useReceiptUrl(view.kind === "stored" ? view.path : null);
 
@@ -38,7 +40,11 @@ export function useReceiptPhoto(vehicleId: string, refuelingId: string, storedPa
   async function apply() {
     const outcome = await applyReceiptChange(refuelingId, change);
     setChangeFailed(outcome.status !== "saved");
-    if (outcome.status === "saved" && change.kind !== "keep") await invalidateRefuelings();
+    if (outcome.status === "saved" && change.kind !== "keep") {
+      // The name stays the same when the photo is replaced, so the cached link shows the old one.
+      if (storedPath) queryClient.removeQueries({ queryKey: receiptUrlKey(storedPath) });
+      await invalidateRefuelings();
+    }
     return outcome;
   }
 
@@ -53,5 +59,5 @@ export function useReceiptPhoto(vehicleId: string, refuelingId: string, storedPa
     onRemove: remove,
     onOpenSettings: () => void Linking.openSettings(),
   };
-  return { field, apply };
+  return { field, applyPhoto: apply, resetFailure: () => setChangeFailed(false) };
 }
