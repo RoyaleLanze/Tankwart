@@ -7,15 +7,13 @@ import {
   formatKmParts,
   formatPricePerLiter,
   formatPricePerLiterTextParts,
+  NO_VALUE,
 } from "@/lib/format";
 import { useIsLargeFont } from "@/lib/fontScale";
 import { LIST_BOTTOM_PADDING, spacing } from "@/lib/theme";
 
 import { HomeSummaryCard } from "./HomeSummaryCard";
 import { KpiTile } from "./KpiTile";
-
-/** Shown instead of a value that does not exist (no interval, no refueling this month). */
-const NO_VALUE = "–";
 
 type Props = { overview: HomeOverview };
 
