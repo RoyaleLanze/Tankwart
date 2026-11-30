@@ -310,6 +310,7 @@ export const de = {
     monthSummary_other: "{{month}} · {{count}} Betankungen · {{liters}} · {{total}}",
     partial: "½ Teilbetankung",
     notCounted: "nicht gewertet",
+    bargain: "Schnäppchen",
     itemHint: "Öffnet die Betankung",
     refreshFailed: "Aktualisieren fehlgeschlagen. Du siehst den zuletzt geladenen Stand.",
     // Spoken label of a row: "Shell, 18. Nov., 42,5 L, 1 Euro 74,9 Cent pro Liter, 74,10 €"
