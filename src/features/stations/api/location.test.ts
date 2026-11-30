@@ -1,5 +1,6 @@
 import {
   getCurrentPositionAsync,
+  getForegroundPermissionsAsync,
   getLastKnownPositionAsync,
   requestForegroundPermissionsAsync,
 } from "expo-location";
@@ -10,12 +11,14 @@ import {
   LAST_KNOWN_MAX_AGE_MS,
   LAST_KNOWN_REQUIRED_ACCURACY_M,
   locateDevice,
+  readLocationAccess,
 } from "./location";
 
 // Factory mock: the real module needs the native location module.
 jest.mock("expo-location", () => ({
   Accuracy: { High: 4 },
   getCurrentPositionAsync: jest.fn(),
+  getForegroundPermissionsAsync: jest.fn(),
   getLastKnownPositionAsync: jest.fn(),
   requestForegroundPermissionsAsync: jest.fn(),
 }));
@@ -167,5 +170,60 @@ describe("locateDevice", () => {
 
       await expect(result).resolves.toMatchObject({ kind: "located", position: POSITION });
     });
+  });
+});
+
+describe("readLocationAccess", () => {
+  const readPermission = jest.mocked(getForegroundPermissionsAsync);
+  type Stored = Awaited<ReturnType<typeof getForegroundPermissionsAsync>>;
+
+  beforeEach(() => jest.resetAllMocks());
+
+  it("reads the permission without asking the user", async () => {
+    readPermission.mockResolvedValue({
+      status: "granted",
+      android: { accuracy: "fine" },
+    } as Stored);
+
+    await readLocationAccess();
+
+    expect(readPermission).toHaveBeenCalledTimes(1);
+    expect(requestPermission).not.toHaveBeenCalled();
+  });
+
+  it("passes a fine grant on as precise", async () => {
+    readPermission.mockResolvedValue({
+      status: "granted",
+      android: { accuracy: "fine" },
+    } as Stored);
+    await expect(readLocationAccess()).resolves.toBe("precise");
+  });
+
+  it("passes a coarse grant on as approximate", async () => {
+    readPermission.mockResolvedValue({
+      status: "granted",
+      android: { accuracy: "coarse" },
+    } as Stored);
+    await expect(readLocationAccess()).resolves.toBe("approximate");
+  });
+
+  it("treats a grant without android information as precise", async () => {
+    readPermission.mockResolvedValue({ status: "granted" } as Stored);
+    await expect(readLocationAccess()).resolves.toBe("precise");
+  });
+
+  it("passes a denial on, whatever canAskAgain says", async () => {
+    readPermission.mockResolvedValue({ status: "denied", canAskAgain: false } as Stored);
+    await expect(readLocationAccess()).resolves.toBe("denied");
+  });
+
+  it("passes the undetermined state on", async () => {
+    readPermission.mockResolvedValue({ status: "undetermined", canAskAgain: true } as Stored);
+    await expect(readLocationAccess()).resolves.toBe("undetermined");
+  });
+
+  it("throws when reading the permission fails", async () => {
+    readPermission.mockRejectedValue(new Error("module broken"));
+    await expect(readLocationAccess()).rejects.toThrow("module broken");
   });
 });

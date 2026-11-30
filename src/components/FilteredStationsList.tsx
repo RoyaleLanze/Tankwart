@@ -11,6 +11,8 @@ type Props = {
   view: ListView;
   selection: StationsSelection;
   approximate: boolean;
+  /** Replaces the banner text of a failed refresh. */
+  refreshFailedMessage?: string;
   onFuelChange: (fuelType: FuelType) => void;
   onRadiusChange: (radiusKm: RadiusKm) => void;
   onSortChange: (sortOrder: StationSortOrder) => void;
@@ -23,6 +25,7 @@ export function FilteredStationsList({
   view,
   selection,
   approximate,
+  refreshFailedMessage,
   onFuelChange,
   onRadiusChange,
   onSortChange,
@@ -35,8 +38,10 @@ export function FilteredStationsList({
       highlight={view.highlight}
       refreshing={view.refreshing}
       refreshFailed={view.refreshFailed}
+      refreshFailedMessage={refreshFailedMessage}
       selection={selection}
       approximate={approximate}
+      showPlaceCredit={view.fromPlace}
       {...refresh}
       filters={
         <StationsFilters

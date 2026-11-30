@@ -1,11 +1,13 @@
 import {
   Accuracy,
   getCurrentPositionAsync,
+  getForegroundPermissionsAsync,
   getLastKnownPositionAsync,
   requestForegroundPermissionsAsync,
 } from "expo-location";
 
 import { withTimeout } from "@/lib/withTimeout";
+import { toLocationAccess, type LocationAccess } from "../logic/locationAccess";
 import { toLocationResult, type LocationResult } from "../logic/locationResult";
 
 // Device location (ADR 0002): the only place that talks to expo-location. Foreground only; the
@@ -48,6 +50,12 @@ export async function locateDevice(): Promise<LocationResult> {
     logDevError("permission request failed", error);
     return { kind: "permissionError" };
   }
+}
+
+/** Reads the permission without asking the user (for the settings). Throws if reading fails. */
+export async function readLocationAccess(): Promise<LocationAccess> {
+  const response = await getForegroundPermissionsAsync();
+  return toLocationAccess({ state: response.status, androidAccuracy: response.android?.accuracy });
 }
 
 /** The cached position as fast path, otherwise a fresh one. Null if neither is available. */

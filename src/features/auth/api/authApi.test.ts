@@ -1,6 +1,6 @@
 import { AuthApiError, AuthRetryableFetchError, type AuthChangeEvent } from "@supabase/supabase-js";
 
-import { loadSession, signOut, subscribeToSessionChanges } from "./authApi";
+import { loadSession, loadUserEmail, signOut, subscribeToSessionChanges } from "./authApi";
 
 let mockGetSession: Promise<{ data: unknown; error: unknown }> = Promise.resolve({
   data: { session: null },
@@ -58,6 +58,26 @@ describe("loadSession (rejected read)", () => {
     const failure = new Error("storage unavailable");
     mockGetSession = Promise.reject(failure);
     await expect(loadSession()).rejects.toBe(failure);
+  });
+});
+
+describe("loadUserEmail", () => {
+  it("returns the e-mail of the stored session", async () => {
+    mockGetSession = Promise.resolve({
+      data: { session: { user: { email: "a@example.com" } } },
+      error: null,
+    });
+    await expect(loadUserEmail()).resolves.toBe("a@example.com");
+  });
+
+  it("returns null when nobody is signed in", async () => {
+    mockGetSession = Promise.resolve({ data: { session: null }, error: null });
+    await expect(loadUserEmail()).resolves.toBeNull();
+  });
+
+  it("returns null for a user without an e-mail", async () => {
+    mockGetSession = Promise.resolve({ data: { session: { user: {} } }, error: null });
+    await expect(loadUserEmail()).resolves.toBeNull();
   });
 });
 

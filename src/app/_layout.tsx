@@ -13,6 +13,8 @@ import { UserIdProvider } from "@/features/auth/hooks/sessionContext";
 import { useSession, type SessionState } from "@/features/auth/hooks/useSession";
 import { useSignOut } from "@/features/auth/hooks/useSignOut";
 import { registerCreateRefuelingDefaults } from "@/features/refuelings/hooks/createRefuelingMutation";
+import { clearAllRefuelingDrafts } from "@/features/refuelings/hooks/useClearDraft";
+import { clearAllStoredPrices } from "@/features/stations/hooks/useClearPriceCache";
 import { useActiveVehicleId } from "@/features/vehicles/hooks/useActiveVehicle";
 import { useVehicles } from "@/features/vehicles/hooks/useVehicles";
 import { LOAD_ERROR_TEXT } from "@/features/vehicles/messages";
@@ -112,9 +114,15 @@ function RootNavigator({ isSignedIn }: { isSignedIn: boolean }) {
   const activeVehicleId = useActiveVehicleId({ enabled: isSignedIn });
   const { signOut, error: signOutError } = useSignOut();
 
-  // The cache holds the data of the signed-in user. The next user must not see it.
+  // The cache holds the data of the signed-in user. The next user must not see it. The same goes
+  // for what is stored on the device (drafts, last prices, ADR 0010). Here and not in the sign-out
+  // action, so it also happens if the session ends otherwise (revoked token, failed sign-out). The
+  // screens that close with the session may still flush a draft; this runs after they unmounted.
   useEffect(() => {
-    if (!isSignedIn) queryClient.clear();
+    if (isSignedIn) return;
+    queryClient.clear();
+    clearAllRefuelingDrafts();
+    clearAllStoredPrices();
   }, [isSignedIn, queryClient]);
 
   // Like the session, the vehicles decide which screens are reachable, so the navigator waits
@@ -173,6 +181,11 @@ function RootNavigator({ isSignedIn }: { isSignedIn: boolean }) {
       <Stack.Protected guard={!isSignedIn}>
         <Stack.Screen name="login" options={{ headerShown: false }} />
       </Stack.Protected>
+      {/* Outside the guards: readable signed in and out (login, settings). When a guard changes,
+          Expo Router moves to the first unguarded route, sorted by the length of the route name
+          (not by the order here). "privacy" (7) would beat "onboarding" (10), so the screen is
+          the folder route "privacy/index" (13), like "vehicles/index". */}
+      <Stack.Screen name="privacy/index" options={{ title: t("privacy.title") }} />
     </Stack>
   );
 }

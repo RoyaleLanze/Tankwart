@@ -15,6 +15,7 @@ export const de = {
   },
   format: {
     fetchedAt: "abgerufen um {{time}}",
+    fetchedAtOn: "abgerufen am {{date}} um {{time}}",
     centPerLiter: "{{value}} Cent pro Liter",
     euroAndCentPerLiter: "{{euros}} Euro {{value}} Cent pro Liter",
   },
@@ -29,6 +30,8 @@ export const de = {
     email: "E-Mail",
     password: "Passwort",
     dataInEu: "Deine Daten werden in der EU gespeichert.",
+    privacyLink: "Datenschutzhinweis",
+    signedInAs: "Angemeldet als",
     fieldErrors: {
       emailMissing: "Gib deine E-Mail-Adresse ein.",
       emailInvalid: "Diese E-Mail-Adresse ist ungültig.",
@@ -44,6 +47,54 @@ export const de = {
       rateLimited: "Zu viele Versuche. Warte kurz und versuche es dann erneut.",
       emailNotConfirmed: "Bestätige zuerst deine E-Mail-Adresse über den Link in der Mail.",
       unknown: "Das hat nicht geklappt. Versuche es später erneut.",
+    },
+  },
+  settings: {
+    account: "Konto",
+    about: "Über",
+    activeVehicle_one: "{{count}} Fahrzeug · aktiv: {{name}}",
+    activeVehicle_other: "{{count}} Fahrzeuge · aktiv: {{name}}",
+    version: "Version {{version}}",
+    priceSource: "Preisdaten Tankerkönig.de / MTS-K · CC BY 4.0",
+    location: {
+      title: "Standort",
+      access: "Standortzugriff",
+      loading: "Standortzugriff wird geprüft …",
+      error: "Der Standortzugriff konnte nicht gelesen werden.",
+      status: {
+        precise: "Genau, beim Verwenden erlaubt",
+        approximate: "Ungefähr, beim Verwenden erlaubt",
+        denied: "Nicht erlaubt",
+        undetermined: "Noch nicht gefragt",
+      },
+      accessWithStatus: "Standortzugriff: {{status}}",
+      undeterminedHint: "Die App fragt bei der ersten Tankstellensuche nach der Freigabe.",
+      explanation:
+        "Wird nur für die Tankstellensuche und den Tankstellenvorschlag bei einer Betankung genutzt, wenn du es auslöst. Gespeichert wird die Tankstelle, nicht deine Position.",
+      openSettings: "Systemeinstellungen öffnen",
+    },
+  },
+  privacy: {
+    title: "Datenschutzhinweis",
+    storage: {
+      title: "Speicherung",
+      body: "Wir speichern dein Konto, deine Fahrzeuge, deine Betankungen und die Fotos deiner Belege. Alles liegt bei Supabase in der EU.",
+    },
+    receipts: {
+      title: "Belegfotos",
+      body: "Die App kodiert jedes Foto neu, bevor sie es hochlädt. Dabei fallen Standort-Daten aus dem Foto weg.",
+    },
+    location: {
+      title: "Standort",
+      body: "Die App fragt deinen Standort nur ab, wenn du es auslöst. Sie tut das nie im Hintergrund. Für die Preissuche geht er an unseren Server. Der Server rundet ihn auf etwa 100 m, bevor er an Tankerkönig geht. Die gerundete Position bleibt als Zwischenspeicher-Schlüssel auf dem Server. Sie wird erst bei einer späteren Suche aufgeräumt. Sie ist nicht direkt mit deinem Konto verknüpft.",
+    },
+    prices: {
+      title: "Gespeicherte Preise",
+      body: "Die App speichert die zuletzt geladene Liste auf deinem Gerät: Tankstellen mit Preisen und Entfernungen, Abrufzeit und gesuchten Ort. Aus den Entfernungen lässt sich grob ablesen, wo du gesucht hast. Beim Abmelden wird alles gelöscht. So zeigt die App Preise auch ohne Netz.",
+    },
+    refuelings: {
+      title: "Betankungen",
+      body: "Bei einer Betankung speichern wir die Tankstelle. Deine Position speichern wir nicht.",
     },
   },
   tabs: {
@@ -289,6 +340,7 @@ export const de = {
     monthSummary_other: "{{month}} · {{count}} Betankungen · {{liters}} · {{total}}",
     partial: "½ Teilbetankung",
     notCounted: "nicht gewertet",
+    bargain: "Schnäppchen",
     itemHint: "Öffnet die Betankung",
     refreshFailed: "Aktualisieren fehlgeschlagen. Du siehst den zuletzt geladenen Stand.",
     // Spoken label of a row: "Shell, 18. Nov., 42,5 L, 1 Euro 74,9 Cent pro Liter, 74,10 €"
@@ -356,7 +408,7 @@ export const de = {
         "Du hast gerade viele Preise abgefragt. Warte eine Minute und versuche es dann erneut.",
     },
     intro:
-      "Finde die günstigste Tankstelle in deiner Nähe. Dafür brauchen wir deinen Standort, er wird nur für diese Suche verwendet.",
+      "Finde die günstigste Tankstelle an deinem Standort oder an einem Ort deiner Wahl. Der Standort wird nur für diese Suche verwendet.",
     useLocation: "Meinen Standort verwenden",
     relocate: "Standort neu bestimmen",
     openSettings: "Einstellungen öffnen",
@@ -364,6 +416,12 @@ export const de = {
     loading: "Preise werden geladen …",
     refresh: "Preise aktualisieren",
     refreshFailed: "Aktualisierung fehlgeschlagen, Preise von {{time}}",
+    stored: {
+      banner:
+        "Keine neuen Preise. Gespeicherter Stand der Suche {{origin}}. Entfernungen gelten für diese Suche.",
+      originDevice: "am damaligen Standort, {{radius}} km",
+      originPlace: "um {{label}}, {{radius}} km",
+    },
     empty: "Im Umkreis von {{radius}} km gibt es keine Tankstellen.",
     widenRadius: "Umkreis vergrößern",
     orderSummary: {
@@ -388,8 +446,25 @@ export const de = {
         "Dein Standort konnte nicht bestimmt werden. Schalte den Standort am Gerät ein und versuche es erneut.",
       permissionError:
         "Die Standortfreigabe konnte nicht abgefragt werden. Versuche es erneut oder prüfe die App-Berechtigungen in den Einstellungen.",
+      // Appended to the problem on the station list, where the place field is above (not in the form).
+      placeHint: "Du kannst oben auch einen Ort oder eine PLZ eingeben.",
+      granted:
+        "Danke, der Standort ist jetzt freigegeben. Tippe unten, um Tankstellen in deiner Nähe zu suchen.",
+      searchNearby: "Tankstellen in der Nähe suchen",
       approximate:
         "Du hast nur den ungefähren Standort freigegeben. Entfernungen und Treffer sind deshalb ungenau.",
+    },
+    place: {
+      label: "Ort oder PLZ",
+      search: "Ort suchen",
+      credit: "Ortsdaten: GeoNames (CC BY 4.0)",
+      origin: "Tankstellen bei {{place}}",
+      choose: "Welchen Ort meinst du?",
+      problem: {
+        tooShort: "Gib mindestens {{min}} Zeichen ein.",
+        notFound: "Ort nicht gefunden. Versuche die PLZ.",
+        loadError: "Die Ortsliste konnte nicht geladen werden. Versuche es erneut.",
+      },
     },
   },
 } as const;

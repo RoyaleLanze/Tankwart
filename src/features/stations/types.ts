@@ -1,4 +1,5 @@
 import type { FuelType, StationPriceInput } from "./logic/cheapestStation";
+import type { PlaceResult } from "./logic/placeSearch";
 import type { RadiusKm, StationSortOrder } from "./logic/sortStations";
 
 export type { FuelType };
@@ -42,3 +43,25 @@ export type StationsSelection = {
   radiusKm: RadiusKm;
   sortOrder: StationSortOrder;
 };
+
+/** What the place field above the stations needs; the hook owns the state, the components render it (M9). */
+export type PlaceSearchModel = {
+  query: string;
+  onQueryChange: (text: string) => void;
+  onSubmit: () => void;
+  /** Why the last submit found no place to search around; null if nothing is wrong. */
+  problem: "tooShort" | "notFound" | "loadError" | null;
+  /** Several hits to choose from (replaces the list); null otherwise. */
+  choices: readonly PlaceResult[] | null;
+  onChoose: (place: PlaceResult) => void;
+  onCancelChoice: () => void;
+  /** The place the list is for; null while it is for the device location. */
+  originLabel: string | null;
+  onUseDevice: () => void;
+};
+
+/** What the distances of a stored list refer to: the searched place (null: the device) and the radius. */
+export type SearchOrigin = { placeLabel: string | null; radiusKm: RadiusKm };
+
+/** The last list that loaded, as kept on the device (M15). */
+export type StoredPrices = { list: StationList; origin: SearchOrigin };

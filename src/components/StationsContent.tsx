@@ -5,6 +5,7 @@ import { FilteredStationsList } from "@/components/FilteredStationsList";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { MessageScreen } from "@/components/MessageScreen";
 import { NoStations } from "@/components/NoStations";
+import { StoredStationsList } from "@/components/StoredStationsList";
 import { StationsFiltersFrame } from "@/components/StationsFiltersFrame";
 import type { RadiusKm, StationSortOrder } from "@/features/stations/logic/sortStations";
 import type { StationsView } from "@/features/stations/logic/stationsView";
@@ -21,7 +22,8 @@ type Props = {
   onRadiusChange: (radiusKm: RadiusKm) => void;
   onSortChange: (sortOrder: StationSortOrder) => void;
   onLocate: () => void;
-  onRelocate: () => void;
+  /** Missing while the list is for a searched place. */
+  onRelocate?: () => void;
   onRetry: () => void;
   onRefresh: () => void;
   onOpenSettings: () => void;
@@ -38,6 +40,8 @@ export function StationsContent({ view, selection, approximate, ...actions }: Pr
       return <LoadingScreen label={t("stations.locating")} />;
     case "locationProblem":
       return <LocationProblem view={view} actions={actions} />;
+    case "permissionGranted":
+      return <PermissionGranted onLocate={actions.onLocate} />;
     case "loading":
     case "error":
       return <PricesPending view={view} selection={selection} actions={actions} />;
@@ -56,6 +60,18 @@ export function StationsContent({ view, selection, approximate, ...actions }: Pr
           view={view}
           selection={selection}
           approximate={approximate}
+          onFuelChange={actions.onFuelChange}
+          onRadiusChange={actions.onRadiusChange}
+          onSortChange={actions.onSortChange}
+          onRefresh={actions.onRefresh}
+          onRetry={actions.onRetry}
+        />
+      );
+    case "storedList":
+      return (
+        <StoredStationsList
+          view={view}
+          selection={selection}
           onFuelChange={actions.onFuelChange}
           onRadiusChange={actions.onRadiusChange}
           onSortChange={actions.onSortChange}
@@ -107,6 +123,19 @@ function Intro({ onLocate }: { onLocate: () => void }) {
   );
 }
 
+/** Back from the settings with the permission: the search starts on tap only (M9). */
+function PermissionGranted({ onLocate }: { onLocate: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <MessageScreen
+      icon="map-marker-check-outline"
+      message={t("stations.location.granted")}
+      actionLabel={t("stations.location.searchNearby")}
+      onAction={onLocate}
+    />
+  );
+}
+
 type LocationProblemProps = {
   view: LocationProblemView;
   actions: Pick<Props, "onLocate" | "onOpenSettings">;
@@ -124,7 +153,7 @@ function LocationProblem({ view, actions }: LocationProblemProps) {
   return (
     <MessageScreen
       icon="map-marker-off-outline"
-      message={t(messageKey)}
+      message={`${t(messageKey)} ${t("stations.location.placeHint")}`}
       actionLabel={needsSettings ? t("stations.openSettings") : retry.label}
       onAction={needsSettings ? actions.onOpenSettings : retry.onPress}
       secondaryAction={needsSettings ? retry : undefined}

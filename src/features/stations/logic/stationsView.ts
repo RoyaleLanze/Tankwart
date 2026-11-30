@@ -1,7 +1,7 @@
 // Which state the station list screen shows (M9, M15). Pure: the hook collects the inputs,
 // the screen only switches over `kind`.
 
-import type { FuelType, StationList } from "../types";
+import type { FuelType, SearchOrigin, StationList } from "../types";
 import type { LocationResult } from "./locationResult";
 import type { StationsErrorCode } from "./pricesErrors";
 import { DEFAULT_RADIUS_KM, DEFAULT_SORT_ORDER } from "./sortStations";
@@ -23,14 +23,20 @@ export type StationsView =
   | { kind: "idle" }
   | { kind: "locating" }
   | { kind: "locationProblem"; problem: LocationProblem; canAskAgain: boolean }
+  /** Not from `toStationsView`: set by `withGrantedPermission` after a denial was lifted in the settings. */
+  | { kind: "permissionGranted" }
   | { kind: "loading" }
   | { kind: "error"; code: StationsErrorCode }
   | { kind: "empty" }
+  /** The search failed: the list stored on the device is shown instead (M15), see storedPricesView. */
+  | { kind: "storedList"; list: StationList; origin: SearchOrigin }
   | {
       kind: "list";
       list: StationList;
       /** The cheapest open station of the list (M10), null if no open station has a price. */
       highlight: StationHighlight | null;
+      /** The list is for a searched place: its data source is credited under the prices. */
+      fromPlace: boolean;
       refreshing: boolean;
       refreshFailed: boolean;
     };
@@ -43,6 +49,8 @@ export type StationsViewInput = {
   location: LocationResult | undefined;
   /** Belongs to the list in `prices.list`; passed through to the list view. */
   highlight: StationHighlight | null;
+  /** The list is for a searched place, not for the device; passed through to the list view. */
+  fromPlace: boolean;
   prices: {
     isFetching: boolean;
     errorCode: StationsErrorCode | null;
@@ -59,12 +67,10 @@ function canAskAgain(location: LocationResult): boolean {
 /** The list stays; a failed refresh shows as a banner with the time of the old prices. */
 function listView(
   list: StationList,
-  highlight: StationHighlight | null,
-  refreshing: boolean,
-  refreshFailed: boolean,
+  flags: Omit<Extract<StationsView, { kind: "list" }>, "kind" | "list">,
 ): StationsView {
   if (list.stations.length === 0) return { kind: "empty" };
-  return { kind: "list", list, highlight, refreshing, refreshFailed };
+  return { kind: "list", list, ...flags };
 }
 
 /**
@@ -82,6 +88,7 @@ export function toStationsView({
   isRefreshing,
   location,
   highlight,
+  fromPlace,
   prices,
 }: StationsViewInput): StationsView {
   const keepsList = isRefreshing && prices.list !== null;
@@ -90,12 +97,20 @@ export function toStationsView({
     if (!location) return { kind: "idle" };
   }
   if (location && location.kind !== "located") {
-    if (location.kind === "unavailable" && prices.list) return listView(prices.list, highlight, false, true);
+    if (location.kind === "unavailable" && prices.list) {
+      return listView(prices.list, {
+        highlight,
+        fromPlace,
+        refreshing: false,
+        refreshFailed: true,
+      });
+    }
     return { kind: "locationProblem", problem: location.kind, canAskAgain: canAskAgain(location) };
   }
   if (prices.list) {
     const failed = !prices.isFetching && !isRefreshing && prices.errorCode !== null;
-    return listView(prices.list, highlight, isRefreshing || prices.isFetching, failed);
+    const refreshing = isRefreshing || prices.isFetching;
+    return listView(prices.list, { highlight, fromPlace, refreshing, refreshFailed: failed });
   }
   if (!prices.isFetching && prices.errorCode) return { kind: "error", code: prices.errorCode };
   return { kind: "loading" };

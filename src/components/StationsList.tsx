@@ -7,7 +7,7 @@ import { Text } from "react-native-paper";
 import { RefreshFailedBanner } from "@/components/RefreshFailedBanner";
 import { StationCard } from "@/components/StationCard";
 import { StationsListHeader } from "@/components/StationsListHeader";
-import { PRICE_SOURCE_TEXT } from "@/features/stations/messages";
+import { PLACE_SOURCE_TEXT, PRICE_SOURCE_TEXT } from "@/features/stations/messages";
 import type { StationHighlight } from "@/features/stations/logic/stationHighlight";
 import type { Station, StationsSelection } from "@/features/stations/types";
 import { formatTimeOfDay } from "@/lib/format";
@@ -21,12 +21,16 @@ type Props = {
   highlight: StationHighlight | null;
   /** The position is only approximate: shows a hint above the list. */
   approximate: boolean;
+  /** The list is for a searched place: its source is named next to the price source. */
+  showPlaceCredit: boolean;
   /** The chips shown in the header; the caller owns them, the list only places them. */
   filters: ReactNode;
   /** A refresh (pull or retry) is running. */
   refreshing: boolean;
   /** The last refresh failed: the list is the old one, a banner says so. */
   refreshFailed: boolean;
+  /** Replaces the text of the banner, e.g. when the list is the one stored on the device. */
+  refreshFailedMessage?: string;
   onRefresh: () => void;
   onRetry: () => void;
 };
@@ -41,9 +45,11 @@ export function StationsList({
   fetchedAt,
   highlight,
   approximate,
+  showPlaceCredit,
   filters,
   refreshing,
   refreshFailed,
+  refreshFailedMessage,
   onRefresh,
   onRetry,
 }: Props) {
@@ -55,8 +61,12 @@ export function StationsList({
     <View style={styles.screen}>
       {refreshFailed && (
         <RefreshFailedBanner
-          message={t("stations.refreshFailed", { time: formatTimeOfDay(fetchedAt) })}
+          message={
+            refreshFailedMessage ??
+            t("stations.refreshFailed", { time: formatTimeOfDay(fetchedAt) })
+          }
           onRetry={onRetry}
+          retrying={refreshing}
         />
       )}
       <FlatList
@@ -86,7 +96,7 @@ export function StationsList({
         }
         ListFooterComponent={
           <Text variant="bodySmall" style={[styles.footer, { color: colors.onSurfaceVariant }]}>
-            {PRICE_SOURCE_TEXT}
+            {showPlaceCredit ? `${PRICE_SOURCE_TEXT}\n${PLACE_SOURCE_TEXT}` : PRICE_SOURCE_TEXT}
           </Text>
         }
       />

@@ -12,6 +12,9 @@ import { needsAppSettings, type StationSuggestion } from "./logic/stationSuggest
 /** Source note under every price list (ADR 0005, CC BY 4.0). */
 export const PRICE_SOURCE_TEXT = i18n.t("stations.priceSource");
 
+/** Source note for the place list, shown where a searched place is used (GeoNames, CC BY 4.0). */
+export const PLACE_SOURCE_TEXT = i18n.t("stations.place.credit");
+
 // For errors the user cannot fix: setup or programming errors, which a later try may solve.
 const GENERIC_ERROR_KEY: TextKey = "stations.errors.generic";
 

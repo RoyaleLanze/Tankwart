@@ -18,6 +18,7 @@ export function RefreshFailedBanner({ message, onRetry, retrying = false }: Prop
   return (
     <Banner
       visible
+      accessibilityLiveRegion="polite"
       icon="cloud-off-outline"
       actions={[
         {
