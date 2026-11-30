@@ -15,7 +15,7 @@ type Props = {
   station: Station;
   /** The card shows only the price of this fuel; the station record carries all three. */
   fuelType: FuelType;
-  /** Without it the card is not pressable (the detail screen does not exist yet). */
+  /** Opens the station detail. Without it the card is not pressable. */
   onPress?: () => void;
 };
 
@@ -64,7 +64,12 @@ export function StationCard({ station, fuelType, onPress }: Props) {
   return (
     <Card mode="elevated" style={styles.card}>
       {onPress ? (
-        <TouchableRipple onPress={onPress} accessibilityRole="button" accessibilityLabel={label}>
+        <TouchableRipple
+          onPress={onPress}
+          accessibilityRole="button"
+          accessibilityLabel={label}
+          accessibilityHint={t("stationCard.hint")}
+        >
           {content}
         </TouchableRipple>
       ) : (

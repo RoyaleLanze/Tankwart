@@ -20,6 +20,19 @@ export type Station = StationPriceInput & {
   place: string | null;
 };
 
+/** One opening period as Tankerkönig sends it: `text` names the days ("Mo-Fr"), times are "HH:MM:SS". */
+export type OpeningTime = { text: string; start: string; end: string };
+
+/**
+ * A station of the detail screen (M11): the facts of the list except the distance, plus the
+ * opening times. `wholeDay` means open around the clock; then the list of times is empty.
+ */
+export type StationDetail = Omit<Station, "distanceMeters"> & {
+  openingTimes: OpeningTime[];
+  wholeDay: boolean;
+  fetchedAt: Date;
+};
+
 /** The result of one search; `fetchedAt` is shown as "abgerufen um …" (M9, M15). */
 export type StationList = { stations: Station[]; fetchedAt: Date };
 

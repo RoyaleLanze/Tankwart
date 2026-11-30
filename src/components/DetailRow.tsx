@@ -8,14 +8,14 @@ type Props = {
   label: string;
   /** Plain text, or a component such as the price tag. */
   value: ReactNode;
-  /** Spoken value when `value` is not a string, e.g. the price as "1 Euro 82,5 Cent pro Liter". */
+  /** Spoken value when it differs from the shown one, e.g. the price as "1 Euro 82,5 Cent pro Liter". */
   valueLabel?: string;
 };
 
 /** One fact of a detail screen: label at the start, value at the end. Read as one element. */
 export function DetailRow({ label, value, valueLabel }: Props) {
   const { colors } = useAppTheme();
-  const spokenValue = typeof value === "string" ? value : valueLabel;
+  const spokenValue = valueLabel ?? (typeof value === "string" ? value : undefined);
 
   return (
     <View

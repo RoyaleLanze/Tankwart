@@ -3,8 +3,8 @@ import { FunctionsFetchError, FunctionsHttpError } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 
 import { pricesErrorCode, type StationsErrorCode } from "../logic/pricesErrors";
-import type { StationList, StationSearch } from "../types";
-import { parseStationList } from "./pricesResponse";
+import type { StationDetail, StationList, StationSearch } from "../types";
+import { parseStationDetail, parseStationList } from "./pricesResponse";
 
 // Repository for fuel prices (ADR 0005, 0006): the only place that calls the prices function.
 // supabase-js sends the user's token along; the function rejects calls without one.
@@ -22,20 +22,31 @@ export class StationsError extends Error {
 
 /** Stations in the radius with all three prices. Throws a StationsError. */
 export async function searchStations({ position, radiusKm }: StationSearch): Promise<StationList> {
-  const { data, error } = await invokeList({ position, radiusKm });
+  const body = { action: "list", lat: position.lat, lng: position.lng, radiusKm };
+  return callPrices(body, parseStationList);
+}
+
+/** One station with prices and opening times. Throws a StationsError (`stationNotFound` if unknown). */
+export async function fetchStationDetail(stationId: string): Promise<StationDetail> {
+  return callPrices({ action: "detail", stationId }, parseStationDetail);
+}
+
+async function callPrices<T>(
+  body: Record<string, unknown>,
+  parse: (data: unknown) => T,
+): Promise<T> {
+  const { data, error } = await invoke(body);
   if (error) throw new StationsError(await errorCode(error), { cause: error });
   try {
-    return parseStationList(data);
+    return parse(data);
   } catch (cause) {
     throw new StationsError("unknown", { cause });
   }
 }
 
-async function invokeList({ position, radiusKm }: StationSearch) {
+async function invoke(body: Record<string, unknown>) {
   try {
-    return await supabase.functions.invoke("prices", {
-      body: { action: "list", lat: position.lat, lng: position.lng, radiusKm },
-    });
+    return await supabase.functions.invoke("prices", { body });
   } catch (cause) {
     // invoke normally returns its errors; a thrown one (e.g. a TypeError) never reached the function.
     throw new StationsError("network", { cause });

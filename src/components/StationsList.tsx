@@ -1,3 +1,4 @@
+import { useRouter } from "expo-router";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, StyleSheet, View } from "react-native";
@@ -44,6 +45,7 @@ export function StationsList({
 }: Props) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
+  const router = useRouter();
 
   return (
     <View style={styles.screen}>
@@ -56,7 +58,14 @@ export function StationsList({
       <FlatList
         data={stations}
         keyExtractor={(station) => station.id}
-        renderItem={({ item }) => <StationCard station={item} fuelType={selection.fuelType} />}
+        renderItem={({ item }) => (
+          <StationCard
+            station={item}
+            fuelType={selection.fuelType}
+            // navigate, not push: a second tap while the detail opens must not stack another one.
+            onPress={() => router.navigate(`/stations/${item.id}`)}
+          />
+        )}
         refreshing={refreshing}
         onRefresh={onRefresh}
         contentContainerStyle={styles.list}
