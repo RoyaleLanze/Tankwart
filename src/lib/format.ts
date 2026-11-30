@@ -4,10 +4,10 @@ import { i18n } from "./i18n";
 import { FALLBACK_LANGUAGE, FORMAT_LOCALE, isSupportedLanguage } from "./language";
 import {
   CENTS_PER_EURO,
+  COST_PER_KM_FRACTION_DIGITS,
   LITER_FRACTION_DIGITS,
   METERS_PER_KM,
   ML_PER_LITER,
-  PRICE_PER_LITER_FRACTION_DIGITS,
   TENTH_CENTS_PER_CENT,
   TENTH_CENTS_PER_EURO,
 } from "./units";
@@ -56,11 +56,11 @@ const liters = perLocale(
       maximumFractionDigits: LITER_FRACTION_DIGITS,
     }),
 );
-const threeDecimals = perLocale(
+const costPerKm = perLocale(
   (locale) =>
     new Intl.NumberFormat(locale, {
-      minimumFractionDigits: PRICE_PER_LITER_FRACTION_DIGITS,
-      maximumFractionDigits: PRICE_PER_LITER_FRACTION_DIGITS,
+      minimumFractionDigits: COST_PER_KM_FRACTION_DIGITS,
+      maximumFractionDigits: COST_PER_KM_FRACTION_DIGITS,
     }),
 );
 const wholeNumber = perLocale(
@@ -165,7 +165,7 @@ export function formatPricePerLiterText(tenthCents: number): string {
 
 /** Spending per km in tenths of a cent: 128 → "0,128 €/km". */
 export function formatCostPerKm(tenthCents: number): string {
-  const euros = threeDecimals().format(tenthCents / TENTH_CENTS_PER_EURO);
+  const euros = costPerKm().format(tenthCents / TENTH_CENTS_PER_EURO);
   return joinValueUnit({ value: euros, unit: UNIT_COST_PER_KM });
 }
 
