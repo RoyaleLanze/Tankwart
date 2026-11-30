@@ -5,6 +5,8 @@ import { ActivityIndicator, Button, Icon, List, Text } from "react-native-paper"
 import type { LocationAccess } from "@/features/stations/logic/locationAccess";
 import { ICON_SIZE, sizes, spacing, useAppTheme } from "@/lib/theme";
 
+import { WrappingButton } from "./WrappingButton";
+
 type Props = {
   /** Undefined while loading or when reading failed. */
   access: LocationAccess | undefined;
@@ -67,15 +69,13 @@ export function LocationSection({
           {t("settings.location.explanation")}
           {access === "undetermined" ? ` ${t("settings.location.undeterminedHint")}` : ""}
         </Text>
-        <Button
+        <WrappingButton
           mode="outlined"
           icon="open-in-new"
+          label={t("settings.location.openSettings")}
           onPress={onOpenSettings}
           style={styles.button}
-          contentStyle={styles.buttonContent}
-        >
-          {t("settings.location.openSettings")}
-        </Button>
+        />
       </View>
     </List.Section>
   );

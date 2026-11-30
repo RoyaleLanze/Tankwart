@@ -1,10 +1,13 @@
 import { useTranslation } from "react-i18next";
 import { Keyboard, StyleSheet, View } from "react-native";
-import { Button, HelperText, Text, TextInput } from "react-native-paper";
+import { HelperText, Text, TextInput } from "react-native-paper";
 
 import { MIN_PLACE_QUERY_LENGTH } from "@/features/stations/logic/placeQuery";
 import type { PlaceSearchModel } from "@/features/stations/types";
+import { useIsLargeFont } from "@/lib/fontScale";
 import { radius, sizes, spacing, useAppTheme } from "@/lib/theme";
+
+import { WrappingButton } from "./WrappingButton";
 
 type Props = { placeSearch: PlaceSearchModel };
 
@@ -19,6 +22,7 @@ export function PlaceSearchPanel({ placeSearch }: Props) {
   const { colors } = useAppTheme();
   const { problem, originLabel, choices } = placeSearch;
   const label = t("stations.place.label");
+  const stacked = useIsLargeFont();
 
   return (
     <View style={[styles.panel, { backgroundColor: colors.background }]}>
@@ -51,24 +55,21 @@ export function PlaceSearchPanel({ placeSearch }: Props) {
         </HelperText>
       )}
       {originLabel && !choices && (
-        <View style={styles.origin}>
+        <View style={stacked ? styles.originStacked : styles.origin}>
           <Text
             variant="bodyMedium"
-            numberOfLines={2}
+            numberOfLines={stacked ? undefined : 2}
             accessibilityLiveRegion="polite"
-            style={styles.originText}
+            style={stacked ? undefined : styles.originText}
           >
             {t("stations.place.origin", { place: originLabel })}
           </Text>
-          <Button
+          <WrappingButton
             mode="text"
-            compact
             icon="crosshairs-gps"
+            label={t("stations.useLocation")}
             onPress={placeSearch.onUseDevice}
-            contentStyle={styles.buttonContent}
-          >
-            {t("stations.useLocation")}
-          </Button>
+          />
         </View>
       )}
     </View>
@@ -90,6 +91,7 @@ const styles = StyleSheet.create({
     borderRadius: radius("radius-full"),
   },
   origin: { flexDirection: "row", alignItems: "center", gap: spacing("space-2") },
+  // At a large system font the text next to the button would get a few words wide.
+  originStacked: { alignItems: "flex-start", gap: spacing("space-1") },
   originText: { flex: 1 },
-  buttonContent: { minHeight: sizes("touch-min") },
 });
