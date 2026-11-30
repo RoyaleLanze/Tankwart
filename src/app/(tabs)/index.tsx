@@ -1,14 +1,70 @@
+import { useRouter } from "expo-router";
+import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
-import { PlaceholderScreen } from "@/components/PlaceholderScreen";
+import { ErrorScreen } from "@/components/ErrorScreen";
+import { HomeOverviewContent } from "@/components/HomeOverviewContent";
+import { LoadingScreen } from "@/components/LoadingScreen";
+import { MessageScreen } from "@/components/MessageScreen";
+import { RefreshFailedBanner } from "@/components/RefreshFailedBanner";
 import { RefuelingFab } from "@/components/RefuelingFab";
+import { LOAD_ERROR_TEXT } from "@/features/refuelings/messages";
+import { useHomeOverview } from "@/features/stats/hooks/useHomeOverview";
+import { useActiveVehicle } from "@/features/vehicles/hooks/useActiveVehicle";
+import type { Vehicle } from "@/features/vehicles/types";
 
+/** Home: this month's spending and the key figures of the active vehicle (M8). */
 export default function HomeScreen() {
+  const { t } = useTranslation();
+  const vehicle = useActiveVehicle();
+
   return (
     <View style={styles.screen}>
-      <PlaceholderScreen />
-      <RefuelingFab />
+      {/* Only without a vehicle while signed out: the root layout shows the tabs only with one. */}
+      {vehicle ? <Home vehicle={vehicle} /> : <LoadingScreen label={t("home.loading")} />}
     </View>
+  );
+}
+
+function Home({ vehicle }: { vehicle: Vehicle }) {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const { overview, isEmpty, isError, refetch } = useHomeOverview(vehicle);
+
+  if (overview === undefined) {
+    return (
+      <>
+        {isError ? (
+          <ErrorScreen message={LOAD_ERROR_TEXT} onRetry={() => refetch()} />
+        ) : (
+          <LoadingScreen label={t("home.loading")} />
+        )}
+        <RefuelingFab />
+      </>
+    );
+  }
+
+  if (isEmpty) {
+    // No FAB here: the button of the message is the one primary action.
+    return (
+      <MessageScreen
+        icon="gas-station-outline"
+        message={t("home.empty")}
+        actionLabel={t("refuelingForm.fabLabel")}
+        onAction={() => router.navigate("/refuelings/new")}
+      />
+    );
+  }
+
+  return (
+    <>
+      {isError && (
+        // Reloading failed, but there is data to show: tell the user instead of hiding the failure.
+        <RefreshFailedBanner message={t("home.refreshFailed")} onRetry={() => refetch()} />
+      )}
+      <HomeOverviewContent overview={overview} />
+      <RefuelingFab />
+    </>
   );
 }
 
