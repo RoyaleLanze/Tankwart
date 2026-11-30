@@ -2,7 +2,9 @@
 // keys here and the wording lives in src/locales.
 import { i18n, translate, type TextKey } from "@/lib/i18n";
 
+import { SUGGESTION_RADIUS_KM } from "./logic/nearestStation";
 import type { StationsErrorCode } from "./logic/pricesErrors";
+import type { StationSuggestion } from "./logic/stationSuggestion";
 
 /** Source note under every price list (ADR 0005, CC BY 4.0). */
 export const PRICE_SOURCE_TEXT = i18n.t("stations.priceSource");
@@ -27,4 +29,23 @@ const ERROR_KEYS: Record<StationsErrorCode, TextKey> = {
 
 export function stationsErrorText(code: StationsErrorCode): string {
   return translate(ERROR_KEYS[code]);
+}
+
+/** The hint under the station field when "Nächste Tankstelle" brought no station. */
+export function suggestionHintText(
+  suggestion: Exclude<StationSuggestion, { kind: "found" }>,
+): string {
+  switch (suggestion.kind) {
+    case "none":
+      return translate("refuelingForm.nearestStationNone", { radius: SUGGESTION_RADIUS_KM });
+    case "error":
+      return stationsErrorText(suggestion.code);
+    case "location": {
+      const { problem } = suggestion;
+      if (problem.kind === "denied" && !problem.canAskAgain) {
+        return translate("stations.location.deniedSettings");
+      }
+      return translate(`stations.location.${problem.kind}`);
+    }
+  }
 }

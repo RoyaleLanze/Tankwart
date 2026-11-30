@@ -1,16 +1,22 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { newId } from "@/lib/id";
 import { todayIsoDate } from "@/lib/today";
 import type { Vehicle } from "@/features/vehicles/types";
 
 import { defaultFormValues } from "../logic/formSchema";
-import { startValues, syncStationLink, type PrefillStation } from "../logic/prefill";
+import {
+  startValues,
+  syncStationLink,
+  type PrefillStation,
+  type StationLink,
+} from "../logic/prefill";
 import { isRowStored, type SaveOutcome } from "../logic/saveOutcome";
 import type { Refueling, RefuelingInput } from "../types";
 import { withReceipt } from "./receiptSave";
 import { useReceiptPhoto } from "./useReceiptPhoto";
 import { useRefuelingDraft } from "./useRefuelingDraft";
+import { useNearestStationField } from "./useNearestStationField";
 import { useRefuelingForm } from "./useRefuelingForm";
 import { useSaveRefueling } from "./useSaveRefueling";
 
@@ -58,21 +64,25 @@ export function useNewRefuelingForm(
   });
 
   // A subscription instead of useWatch: typing must not re-render the whole form for the draft.
-  // With a station, a changed name makes the station free text: id and address go. setValue
-  // calls the subscription again, and that run saves the draft.
+  // With a chosen station (prefilled, restored from the draft or suggested), a changed name
+  // makes the station free text: id and address go. setValue calls the subscription again, and
+  // that run saves the draft. A ref, because "Nächste Tankstelle" changes the link later.
   const { watch, getValues, setValue, reset } = form;
   const { save: saveDraft } = draft;
-  const linked = station ? start.values : undefined;
+  const linkedRef = useRef<StationLink | undefined>(
+    start.values.stationId ? start.values : undefined,
+  );
+  const stationSuggestion = useNearestStationField(form, vehicle.fuelType, linkedRef);
   useEffect(() => {
     const subscription = watch(() => {
       const values = getValues();
-      const synced = linked ? syncStationLink(values, linked) : values;
+      const synced = linkedRef.current ? syncStationLink(values, linkedRef.current) : values;
       if (synced === values) return saveDraft(values);
       setValue("stationId", synced.stationId);
       setValue("stationAddress", synced.stationAddress);
     });
     return () => subscription.unsubscribe();
-  }, [watch, getValues, setValue, saveDraft, linked]);
+  }, [watch, getValues, setValue, saveDraft]);
 
   function discardDraft() {
     reset(defaultFormValues(todayIsoDate()));
@@ -83,6 +93,7 @@ export function useNewRefuelingForm(
   return {
     ...form,
     receipt: receipt.field,
+    stationSuggestion,
     showRestored,
     dismissRestored: () => setShowRestored(false),
     discardDraft,

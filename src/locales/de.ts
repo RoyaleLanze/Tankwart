@@ -147,6 +147,10 @@ export const de = {
     computedAffix: "berechnet",
     odometer: "Kilometerstand",
     station: "Tankstelle",
+    nearestStation: "Nächste Tankstelle",
+    nearestStationLoading: "Tankstelle wird gesucht …",
+    nearestStationNone:
+      "Im Umkreis von {{radius}} km gibt es keine Tankstelle. Trage sie von Hand ein.",
     note: "Notiz (optional)",
     fullTank: "Vollgetankt",
     previousMissed: "Vorherige Betankung nicht erfasst",

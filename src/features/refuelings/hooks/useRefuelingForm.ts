@@ -136,6 +136,7 @@ export function useRefuelingForm(
   return {
     control,
     setFocus,
+    clearErrors,
     reset,
     watch,
     getValues,

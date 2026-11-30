@@ -26,6 +26,14 @@ export type Refueling = RefuelingInput & {
 /** Why the camera could not be used; `denied` is fixed in the system settings, not in the app. */
 export type CameraProblem = "denied" | "unavailable";
 
+/** What the station field of the new-refueling form shows and can do for "Nächste Tankstelle" (M5). */
+export type StationSuggestionModel = {
+  onSuggest: () => void;
+  isLoading: boolean;
+  /** Why no station was entered, shown below the field; undefined if there is nothing to say. */
+  hint?: string;
+};
+
 /** What the receipt photo field of the form shows and can do (M3), see useReceiptPhoto. */
 export type ReceiptFieldModel = {
   hasPhoto: boolean;
