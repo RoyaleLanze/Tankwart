@@ -34,7 +34,8 @@ type FuelChoice = { vehicleId: string | null; fuelType: FuelType };
  * The list view carries the highlight of the cheapest open station for the chosen fuel (M10).
  * The search can also start at a place from the place field (`place`, M9 "gesuchter Ort"): it
  * then counts as a located position, so the device is not asked (works without permission,
- * M15). The latest action decides: "Meinen Standort verwenden" drops the place again.
+ * M15). The latest action decides: "Meinen Standort verwenden" drops the place again (and the
+ * field text with it; without a place the field is left alone).
  */
 export function useNearbyStations() {
   const queryClient = useQueryClient();
@@ -89,8 +90,10 @@ export function useNearbyStations() {
     setPlace(chosen);
   });
   const switchToDevice = () => {
-    setPlace(null);
-    placeField.reset(); // the field must not show a place the list is no longer for
+    if (place) {
+      setPlace(null);
+      placeField.reset(); // the field must not show a place the list is no longer for
+    }
     forgetList();
     locate();
   };
@@ -138,12 +141,15 @@ export function useNearbyStations() {
     approximate: location?.kind === "located" && location.approximate,
     placeSearch,
     locate: switchToDevice,
-    relocate: () => {
-      // The same position gives the same query key, so a cached (or failed) entry would answer
-      // without a new request. Dropping the entries makes "locate again" really search again.
-      queryClient.removeQueries({ queryKey: STATIONS_KEY });
-      switchToDevice();
-    },
+    // Around a place the way back to the device is `placeSearch.onUseDevice`, not this.
+    relocate: place
+      ? undefined
+      : () => {
+          // The same position gives the same query key, so a cached (or failed) entry would
+          // answer without a new request. Dropping the entries makes "locate again" search again.
+          queryClient.removeQueries({ queryKey: STATIONS_KEY });
+          switchToDevice();
+        },
     // Without a position (a refresh found none) there is no query to refetch: refresh instead.
     retry: () => (search ? void prices.refetch() : void refresh()),
     refresh,

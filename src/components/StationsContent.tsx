@@ -17,18 +17,21 @@ type Props = {
   view: StationsView;
   selection: StationsSelection;
   approximate: boolean;
+  /** The list is for a searched place: its data source is credited under the prices. */
+  fromPlace: boolean;
   onFuelChange: (fuelType: FuelType) => void;
   onRadiusChange: (radiusKm: RadiusKm) => void;
   onSortChange: (sortOrder: StationSortOrder) => void;
   onLocate: () => void;
-  onRelocate: () => void;
+  /** Missing while the list is for a searched place. */
+  onRelocate?: () => void;
   onRetry: () => void;
   onRefresh: () => void;
   onOpenSettings: () => void;
 };
 
 /** One full screen per state of the station search (M15); the state itself is chosen in the logic. */
-export function StationsContent({ view, selection, approximate, ...actions }: Props) {
+export function StationsContent({ view, selection, approximate, fromPlace, ...actions }: Props) {
   const { t } = useTranslation();
 
   switch (view.kind) {
@@ -56,6 +59,7 @@ export function StationsContent({ view, selection, approximate, ...actions }: Pr
           view={view}
           selection={selection}
           approximate={approximate}
+          fromPlace={fromPlace}
           onFuelChange={actions.onFuelChange}
           onRadiusChange={actions.onRadiusChange}
           onSortChange={actions.onSortChange}
@@ -124,7 +128,7 @@ function LocationProblem({ view, actions }: LocationProblemProps) {
   return (
     <MessageScreen
       icon="map-marker-off-outline"
-      message={t(messageKey)}
+      message={`${t(messageKey)} ${t("stations.location.placeHint")}`}
       actionLabel={needsSettings ? t("stations.openSettings") : retry.label}
       onAction={needsSettings ? actions.onOpenSettings : retry.onPress}
       secondaryAction={needsSettings ? retry : undefined}

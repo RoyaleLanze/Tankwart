@@ -11,6 +11,7 @@ type Props = {
   view: ListView;
   selection: StationsSelection;
   approximate: boolean;
+  fromPlace: boolean;
   onFuelChange: (fuelType: FuelType) => void;
   onRadiusChange: (radiusKm: RadiusKm) => void;
   onSortChange: (sortOrder: StationSortOrder) => void;
@@ -23,6 +24,7 @@ export function FilteredStationsList({
   view,
   selection,
   approximate,
+  fromPlace,
   onFuelChange,
   onRadiusChange,
   onSortChange,
@@ -37,6 +39,7 @@ export function FilteredStationsList({
       refreshFailed={view.refreshFailed}
       selection={selection}
       approximate={approximate}
+      showPlaceCredit={fromPlace}
       {...refresh}
       filters={
         <StationsFilters

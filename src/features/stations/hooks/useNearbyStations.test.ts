@@ -225,7 +225,7 @@ describe("useNearbyStations", () => {
       hook.setFuelType("diesel");
       hook.setRadiusKm(25);
       hook.setSortOrder("distance");
-      render().relocate();
+      render().relocate?.();
       expect(removeQueries).toHaveBeenCalledTimes(1);
       expect(render().selection).toEqual({
         fuelType: "diesel",
@@ -314,7 +314,7 @@ describe("useNearbyStations", () => {
     it("relocate drops the cached stations before it locates", () => {
       const { hook, removeQueries, locate, calls } = callHook({ location: LOCATED });
 
-      hook.relocate();
+      hook.relocate?.();
 
       expect(removeQueries).toHaveBeenCalledTimes(1);
       expect(removeQueries).toHaveBeenCalledWith({ queryKey: STATIONS_KEY });
@@ -484,7 +484,7 @@ describe("useNearbyStations", () => {
     it.each([
       ["a new radius", (h: ReturnType<typeof hookUnderTest>) => h.setRadiusKm(10)],
       ["locate", (h: ReturnType<typeof hookUnderTest>) => h.locate()],
-      ["relocate", (h: ReturnType<typeof hookUnderTest>) => h.relocate()],
+      ["relocate", (h: ReturnType<typeof hookUnderTest>) => h.relocate?.()],
     ])("shows no old list after a failed refresh when the user starts %s", async (_name, act) => {
       refetchStationsMock.mockRejectedValue(new Error("network"));
       const { hook, render } = callHook({

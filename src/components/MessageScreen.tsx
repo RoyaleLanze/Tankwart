@@ -9,9 +9,9 @@ type Props = {
   icon: string;
   /** Says what is missing and what the user can do. */
   message: string;
-  /** The one way out, e.g. "Zur Startseite". */
-  actionLabel: string;
-  onAction: () => void;
+  /** The one way out, e.g. "Zur Startseite"; without both there is no main button. */
+  actionLabel?: string;
+  onAction?: () => void;
   /** A way out besides the main action, shown as a text button. */
   secondaryAction?: { label: string; onPress: () => void };
   /** Extra content between message and buttons, e.g. a hint. */
@@ -38,9 +38,11 @@ export function MessageScreen({
         {message}
       </Text>
       {children}
-      <Button mode="contained" onPress={onAction} contentStyle={styles.buttonContent}>
-        {actionLabel}
-      </Button>
+      {actionLabel && onAction && (
+        <Button mode="contained" onPress={onAction} contentStyle={styles.buttonContent}>
+          {actionLabel}
+        </Button>
+      )}
       {secondaryAction && (
         <Button mode="text" onPress={secondaryAction.onPress} contentStyle={styles.buttonContent}>
           {secondaryAction.label}

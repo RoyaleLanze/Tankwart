@@ -1,7 +1,8 @@
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet } from "react-native";
 import { Button, List, Text } from "react-native-paper";
 
+import { PLACE_SOURCE_TEXT } from "@/features/stations/messages";
 import type { PlaceResult } from "@/features/stations/logic/placeSearch";
 import { sizes, spacing, useAppTheme } from "@/lib/theme";
 
@@ -17,14 +18,20 @@ export function PlaceChoices({ places, onChoose, onCancel }: Props) {
   const { colors } = useAppTheme();
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <Text variant="titleMedium" accessibilityRole="header" style={styles.title}>
+    <ScrollView style={[styles.container, { backgroundColor: colors.background }]}>
+      <Text
+        variant="titleMedium"
+        accessibilityRole="header"
+        accessibilityLiveRegion="polite"
+        style={styles.title}
+      >
         {t("stations.place.choose")}
       </Text>
       {places.map((place) => (
         <List.Item
           key={`${place.label}-${place.lat}-${place.lng}`}
           title={place.label}
+          titleNumberOfLines={2}
           left={(props) => <List.Icon {...props} icon="map-marker-outline" />}
           onPress={() => onChoose(place)}
           accessibilityRole="button"
@@ -34,7 +41,10 @@ export function PlaceChoices({ places, onChoose, onCancel }: Props) {
       <Button mode="text" onPress={onCancel} contentStyle={styles.buttonContent}>
         {t("common.cancel")}
       </Button>
-    </View>
+      <Text variant="bodySmall" style={[styles.credit, { color: colors.onSurfaceVariant }]}>
+        {PLACE_SOURCE_TEXT}
+      </Text>
+    </ScrollView>
   );
 }
 
@@ -42,5 +52,6 @@ const styles = StyleSheet.create({
   container: { flex: 1, paddingTop: spacing("space-2") },
   title: { paddingHorizontal: spacing("space-4"), paddingVertical: spacing("space-2") },
   item: { minHeight: sizes("touch-min"), paddingHorizontal: spacing("space-2") },
+  credit: { padding: spacing("space-4") },
   buttonContent: { minHeight: sizes("touch-min") },
 });
