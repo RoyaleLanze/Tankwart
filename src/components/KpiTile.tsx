@@ -15,7 +15,12 @@ type Props = {
 };
 
 /** Key figure tile on surface-variant (design-system.md → KpiTile); label on top, value and unit at the bottom. */
-export function KpiTile({ label, value, unit, spokenValue = `${value} ${unit ?? ""}`.trim() }: Props) {
+export function KpiTile({
+  label,
+  value,
+  unit,
+  spokenValue = `${value} ${unit ?? ""}`.trim(),
+}: Props) {
   const { colors } = useAppTheme();
   // on-surface, not on-surface-variant: the latter misses 4.5:1 on surface-variant.
   const color = { color: colors.onSurface };
