@@ -46,7 +46,8 @@ export function WrappingButton({ mode, label, icon, selected, onPress, style }: 
 }
 
 const styles = StyleSheet.create({
-  button: { borderRadius: radius("radius-full") },
+  // maxWidth: with alignSelf "flex-start" a wrapping label would else widen the button past its parent.
+  button: { borderRadius: radius("radius-full"), maxWidth: "100%" },
   content: {
     flexDirection: "row",
     alignItems: "center",
