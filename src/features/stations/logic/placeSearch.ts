@@ -1,4 +1,4 @@
-// Place search over the bundled GeoNames list (ADR 0018). Pure: the list is a parameter.
+// Place search over the bundled GeoNames list (ADR 0018). Pure: the prepared list is a parameter.
 
 import { COORDINATE_DECIMALS, type PlaceRow } from "./parsePlaces";
 
@@ -14,6 +14,7 @@ export const MAX_PLACE_RESULTS = 5;
 export const POSTAL_CODE_LENGTH = 5;
 const POSTAL_CODE_PATTERN = new RegExp(`^\\d{${POSTAL_CODE_LENGTH}}$`);
 const UMLAUT_EXPANSIONS: Record<string, string> = { ä: "ae", ö: "oe", ü: "ue" };
+const COMBINING_MARKS = /[\u0300-\u036f]/g; // accents left over after Unicode decomposition
 
 /** Lower case, umlauts replaced via `umlauts`, "ß" -> "ss", accents dropped, punctuation -> one space. */
 function fold(text: string, umlauts: Record<string, string>): string {
@@ -23,7 +24,7 @@ function fold(text: string, umlauts: Record<string, string>): string {
     .replace(/[äöü]/g, (char) => umlauts[char] ?? char)
     .replace(/ß/g, "ss")
     .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(COMBINING_MARKS, "")
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 }
@@ -47,19 +48,25 @@ function rankName(name: string, query: string): MatchRank | null {
   return ` ${name}`.includes(` ${query}`) ? 2 : null;
 }
 
+/** A row with its name folded once in both umlaut spellings, so a search does not fold 23.000 names. */
+export type PreparedPlace = { row: PlaceRow; names: string[] };
+
+export function preparePlaces(rows: readonly PlaceRow[]): PreparedPlace[] {
+  return rows.map((row) => ({
+    row,
+    names: [...new Set([normalizePlaceText(row[1]), normalizeWithoutUmlauts(row[1])])],
+  }));
+}
+
 /** Best rank of a place name against the query, in both spellings of its umlauts. */
-function rankPlace(place: string, query: string): MatchRank | null {
-  const ranks = [normalizePlaceText(place), normalizeWithoutUmlauts(place)]
-    .map((name) => rankName(name, query))
-    .filter((rank) => rank !== null);
+function rankPlace(names: string[], query: string): MatchRank | null {
+  const ranks = names.map((name) => rankName(name, query)).filter((rank) => rank !== null);
   return ranks.length === 0 ? null : (Math.min(...ranks) as MatchRank);
 }
 
-type Candidate = {
-  rank: MatchRank;
-  name: string;
-  state: string;
-  kreis: string;
+type Ranked = { rank: MatchRank; name: string; state: string; kreis: string };
+
+type Candidate = Ranked & {
   lats: number[];
   lngs: number[];
 };
@@ -68,10 +75,13 @@ const mean = (values: number[]) =>
   roundCoordinate(values.reduce((a, b) => a + b, 0) / values.length);
 
 /** Merges rows of the same place, Bundesland and Kreis (several postcodes) into one candidate. */
-function groupByPlace(rows: readonly PlaceRow[], query: string): Candidate[] {
+function groupByPlace(places: readonly PreparedPlace[], query: string): Candidate[] {
   const groups = new Map<string, Candidate>();
-  for (const [, name, state, kreis, lat, lng] of rows) {
-    const rank = rankPlace(name, query);
+  for (const {
+    row: [, name, state, kreis, lat, lng],
+    names,
+  } of places) {
+    const rank = rankPlace(names, query);
     if (rank === null) continue;
     const key = `${name}\t${state}\t${kreis}`;
     const group = groups.get(key) ?? { rank, name, state, kreis, lats: [], lngs: [] };
@@ -82,7 +92,7 @@ function groupByPlace(rows: readonly PlaceRow[], query: string): Candidate[] {
   return [...groups.values()];
 }
 
-function byRankThenName(a: Candidate, b: Candidate): number {
+function byRankThenName(a: Ranked, b: Ranked): number {
   return (
     a.rank - b.rank ||
     a.name.localeCompare(b.name, "de") ||
@@ -103,8 +113,8 @@ function labelFor(place: Candidate, sameName: Candidate[]): string {
     : `${place.name}, ${place.state}`;
 }
 
-function searchByName(rows: readonly PlaceRow[], query: string): PlaceResult[] {
-  const candidates = groupByPlace(rows, query).sort(byRankThenName);
+function searchByName(places: readonly PreparedPlace[], query: string): PlaceResult[] {
+  const candidates = groupByPlace(places, query).sort(byRankThenName);
   // Counted over all matches, so a label does not change depending on where the cut falls.
   const byName = new Map<string, Candidate[]>();
   candidates.forEach((c) => byName.set(c.name, [...(byName.get(c.name) ?? []), c]));
@@ -117,16 +127,20 @@ function searchByName(rows: readonly PlaceRow[], query: string): PlaceResult[] {
 
 /** Rows with this postcode; `name` narrows them to places matching the rest of the input. */
 function searchByPostalCode(
-  rows: readonly PlaceRow[],
+  places: readonly PreparedPlace[],
   postalCode: string,
   name: string,
 ): PlaceResult[] {
-  return rows
-    .filter(
-      ([code, place]) => code === postalCode && (name === "" || rankPlace(place, name) !== null),
-    )
+  const matches = places.flatMap(({ row: [code, place, state, kreis, lat, lng], names }) => {
+    const rank = name === "" ? 0 : rankPlace(names, name);
+    return code === postalCode && rank !== null
+      ? [{ rank, name: place, state, kreis, result: { label: `${code} ${place}`, lat, lng } }]
+      : [];
+  });
+  return matches
+    .sort(byRankThenName)
     .slice(0, MAX_PLACE_RESULTS)
-    .map(([code, place, , , lat, lng]) => ({ label: `${code} ${place}`, lat, lng }));
+    .map(({ result }) => result);
 }
 
 /**
@@ -134,12 +148,12 @@ function searchByPostalCode(
  * to a place name ("44137 Dortmund"); anything else is matched against place names (exact
  * first, then word prefixes). Empty if nothing matches.
  */
-export function searchPlaces(rows: readonly PlaceRow[], input: string): PlaceResult[] {
+export function searchPlaces(places: readonly PreparedPlace[], input: string): PlaceResult[] {
   const words = normalizePlaceText(input).split(" ").filter(Boolean);
   const postalCode = words.find((word) => POSTAL_CODE_PATTERN.test(word));
   if (postalCode === undefined) {
-    return words.length === 0 ? [] : searchByName(rows, words.join(" "));
+    return words.length === 0 ? [] : searchByName(places, words.join(" "));
   }
   const name = words.filter((word) => word !== postalCode).join(" ");
-  return searchByPostalCode(rows, postalCode, name);
+  return searchByPostalCode(places, postalCode, name);
 }

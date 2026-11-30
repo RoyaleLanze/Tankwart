@@ -5,8 +5,8 @@ import { parsePlaces } from "./parsePlaces";
 const FIXTURE = readFileSync(join(__dirname, "../../../../scripts/fixtures/DE.sample.txt"), "utf8");
 
 // Builds a GeoNames line with the 12 tab-separated columns; admin columns may be empty.
-const line = (plz: string, place: string, lat: string, lng: string) =>
-  ["DE", plz, place, "Bayern", "BY", "", "", "", "", lat, lng, "4"].join("\t");
+const line = (plz: string, place: string, lat: string, lng: string, accuracy = "4") =>
+  ["DE", plz, place, "Bayern", "BY", "", "", "", "", lat, lng, accuracy].join("\t");
 
 describe("parsePlaces (fixture)", () => {
   const rows = parsePlaces(FIXTURE);
@@ -96,9 +96,62 @@ describe("parsePlaces (edge cases)", () => {
     expect(parsePlaces(line("10000", "Beta", lat, lng))).toEqual([]);
   });
 
+  it.each([
+    ["latitude above 90", "91", "2.5"],
+    ["latitude below -90", "-90.5", "2.5"],
+    ["longitude above 180", "1.5", "181"],
+    ["hexadecimal", "0x10", "2.5"],
+    ["exponent", "1e1", "2.5"],
+    ["comma decimal", "1,5", "2.5"],
+  ])("skips rows with out-of-range or non-decimal coordinates: %s", (_, lat, lng) => {
+    expect(parsePlaces(line("10000", "Beta", lat, lng))).toEqual([]);
+  });
+
+  it("keeps coordinates on the limits", () => {
+    expect(parsePlaces(line("10000", "Beta", "-90", "180"))).toHaveLength(1);
+  });
+
+  it("trims the place name and the postcode", () => {
+    expect(parsePlaces(line(" 10000 ", "  Beta Dorf ", "1", "2"))[0].slice(0, 2)).toEqual([
+      "10000",
+      "Beta Dorf",
+    ]);
+  });
+
   it("keeps a real coordinate of 0", () => {
     expect(parsePlaces(line("10000", "Beta", "0", "0"))).toEqual([
       ["10000", "Beta", "Bayern", "", 0, 0],
     ]);
+  });
+});
+
+describe("parsePlaces (company filter)", () => {
+  it.each([
+    "Koeln messe GmbH",
+    "Amtsgericht Köln",
+    "Agentur für Arbeit Bonn",
+    "AachenMünchener Versicherungen",
+    "Sparkasse KölnBonn",
+    "Westfalen-Zeitung",
+    "Diözesan-Caritasverband e.V.",
+    "KÖLN MESSE GMBH",
+  ])("drops %j without accuracy", (name) => {
+    expect(parsePlaces(line("50667", name, "50.9", "6.9", ""))).toEqual([]);
+  });
+
+  it("keeps the same name when it has an accuracy value", () => {
+    expect(parsePlaces(line("50667", "Amtsgericht Köln", "50.9", "6.9", "4"))).toHaveLength(1);
+  });
+
+  it.each(["Brunnhartshausen", "Löbnitz", "Stuttgart Degerloch", "Montag", "Tag", "Kammer"])(
+    "keeps the real place %j without accuracy",
+    (name) => {
+      expect(parsePlaces(line("12345", name, "50.9", "6.9", ""))).toHaveLength(1);
+    },
+  );
+
+  it("treats a line that ends before the accuracy column as without accuracy", () => {
+    const short = line("50667", "Koeln messe GmbH", "50.9", "6.9").split("\t").slice(0, 11);
+    expect(parsePlaces(short.join("\t"))).toEqual([]);
   });
 });
