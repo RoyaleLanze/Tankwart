@@ -73,11 +73,6 @@ const wholeNumber = perLocale(
   (locale) => new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }),
 );
 
-/** 18240 → "182,40 €" */
-export function formatEuro(cents: number): string {
-  return `${twoDecimals().format(cents / CENTS_PER_EURO)}${EURO_SUFFIX}`;
-}
-
 /** 52400 → "52,4 L" */
 export function formatLiters(ml: number): string {
   return `${liters().format(ml / ML_PER_LITER)}${NBSP}${UNIT_LITER}`;
@@ -88,6 +83,16 @@ export type ValueWithUnit = { value: string; unit: string };
 
 function joinValueUnit({ value, unit }: ValueWithUnit): string {
   return `${value}${NBSP}${unit}`;
+}
+
+/** 18240 → { value: "182,40", unit: "€" } */
+export function formatEuroParts(cents: number): ValueWithUnit {
+  return { value: twoDecimals().format(cents / CENTS_PER_EURO), unit: UNIT_EURO };
+}
+
+/** 18240 → "182,40 €" */
+export function formatEuro(cents: number): string {
+  return joinValueUnit(formatEuroParts(cents));
 }
 
 /** 84230 → { value: "84.230", unit: "km" } */
