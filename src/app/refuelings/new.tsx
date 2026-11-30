@@ -1,4 +1,5 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { DraftRestoredSnackbar } from "@/components/DraftRestoredSnackbar";
@@ -26,7 +27,9 @@ import type { Vehicle } from "@/features/vehicles/types";
 export default function NewRefuelingScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { stationId } = useLocalSearchParams<{ stationId?: string }>();
+  const params = useLocalSearchParams<{ stationId?: string | string[] }>();
+  // A repeated parameter (?stationId=a&stationId=b) is ignored instead of guessing which one counts.
+  const stationId = typeof params.stationId === "string" ? params.stationId : undefined;
   const userId = useUserId();
   const vehicle = useActiveVehicle();
   const refuelings = useRefuelings(vehicle?.id);
@@ -62,22 +65,40 @@ export default function NewRefuelingScreen() {
   );
 }
 
+const HISTORY_ROUTE = "/history";
+
 type FormProps = { userId: string; vehicle: Vehicle; refuelings: readonly Refueling[] };
 
 /**
  * The form reads its start values once, so the station has to be there before it mounts. The
- * detail screen has just loaded it, so it normally comes from the cache. Without it the form
- * waits or shows the error with a retry: a form without the station would look as if "Hier
- * tanken" had silently done nothing.
+ * detail screen has just loaded it, so it normally comes from the cache. If it cannot be loaded,
+ * the user can still record the refueling without it.
  */
 function PrefilledRefuelingForm({ stationId, ...formProps }: FormProps & { stationId: string }) {
   const { t } = useTranslation();
   const { data, error, refetch } = useStationDetail(stationId);
+  const [withoutStation, setWithoutStation] = useState(false);
+
+  if (withoutStation) return <NewRefuelingForm {...formProps} />;
   if (data) return <NewRefuelingForm {...formProps} station={data} />;
-  if (error) {
-    return <ErrorScreen message={stationsErrorText(error.code)} onRetry={() => void refetch()} />;
-  }
-  return <LoadingScreen label={t("stationDetail.loading")} />;
+  if (!error) return <LoadingScreen label={t("stationDetail.loading")} />;
+
+  const skip = { label: t("refuelingForm.withoutStation"), onPress: () => setWithoutStation(true) };
+  // Retrying cannot bring back a station that does not exist.
+  return error.code === "stationNotFound" ? (
+    <MessageScreen
+      icon="gas-station-off-outline"
+      message={stationsErrorText(error.code)}
+      actionLabel={skip.label}
+      onAction={skip.onPress}
+    />
+  ) : (
+    <ErrorScreen
+      message={stationsErrorText(error.code)}
+      onRetry={() => void refetch()}
+      secondaryAction={skip}
+    />
+  );
 }
 
 /** The form reads its start values once, so it is only shown once the refuelings are known. */
@@ -94,7 +115,8 @@ function NewRefuelingForm({
     refuelings,
     station,
   );
-  const saveAndLeave = useSaveAndLeave(submit, formProps.isSubmitting);
+  // After "Refuel here" the history is the next stop; Back from there must not reopen the form.
+  const saveAndLeave = useSaveAndLeave(submit, formProps.isSubmitting, station && HISTORY_ROUTE);
   return (
     <>
       <RefuelingForm
