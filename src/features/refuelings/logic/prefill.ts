@@ -31,6 +31,20 @@ export function prefillFromStation(
   };
 }
 
+/**
+ * "Nächste Tankstelle": like `prefillFromStation`, but a station that does not sell the vehicle's
+ * fuel keeps the price already in the form, since the user may know it better.
+ */
+export function suggestStation(
+  values: RefuelingFormValues,
+  station: PrefillStation,
+  fuelType: FuelType,
+): RefuelingFormValues {
+  const filled = prefillFromStation(values, station, fuelType);
+  if (station.pricesTenthCents[fuelType] !== null) return filled;
+  return { ...filled, pricePerLiter: values.pricePerLiter };
+}
+
 type StartValuesInput = {
   today: string;
   /** The stored draft of a new refueling, if there is one. */

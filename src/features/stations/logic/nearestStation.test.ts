@@ -26,4 +26,10 @@ describe("nearestStationWithin", () => {
   it("uses the given radius", () => {
     expect(nearestStationWithin([at("a", 3000)], 5)?.id).toBe("a");
   });
+
+  it("ignores NaN and negative distances", () => {
+    const invalid = [at("nan", Number.NaN), at("neg", -5)];
+    expect(nearestStationWithin([...invalid, at("ok", 800)])?.id).toBe("ok");
+    expect(nearestStationWithin(invalid)).toBeNull();
+  });
 });
