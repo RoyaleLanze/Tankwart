@@ -6,13 +6,16 @@ import type { Vehicle } from "@/features/vehicles/types";
 import type { StationsError } from "../api/stationsApi";
 import type { LocationResult } from "../logic/locationResult";
 import type { FuelType, StationList } from "../types";
+import type { PlaceResult } from "../logic/placeSearch";
 import { useCurrentPosition } from "./useCurrentPosition";
 import { useNearbyStations as hookUnderTest } from "./useNearbyStations";
+import { usePlaceSearch } from "./usePlaceSearch";
 import { refetchStations, STATIONS_KEY, useStations } from "./useStations";
 
 // Factory mocks: the hook is called without a renderer, so every hook it uses is replaced.
 jest.mock("@/features/vehicles/hooks/useActiveVehicle", () => ({ useActiveVehicle: jest.fn() }));
 jest.mock("./useCurrentPosition", () => ({ useCurrentPosition: jest.fn() }));
+jest.mock("./usePlaceSearch", () => ({ usePlaceSearch: jest.fn() }));
 jest.mock("./useStations", () => ({
   STATIONS_KEY: ["stations"],
   refetchStations: jest.fn(),
@@ -44,6 +47,7 @@ jest.mock("react", () => ({
 
 const useActiveVehicleMock = jest.mocked(useActiveVehicle);
 const useCurrentPositionMock = jest.mocked(useCurrentPosition);
+const usePlaceSearchMock = jest.mocked(usePlaceSearch);
 const useStationsMock = jest.mocked(useStations);
 const refetchStationsMock = jest.mocked(refetchStations);
 const useQueryClientMock = jest.mocked(useQueryClient);
@@ -97,11 +101,28 @@ function callHook({ vehicle, location, located, isLocating = false, prices = {} 
     data: prices.data,
     refetch,
   } as never);
+  // The place field is its own hook: the test only needs the callback it was given and `reset`.
+  const resetField = jest.fn();
+  let choosePlace: (place: PlaceResult) => void = () => undefined;
+  usePlaceSearchMock.mockImplementation((onChosen) => {
+    choosePlace = onChosen;
+    return { query: "", problem: null, choices: null, reset: resetField } as never;
+  });
   const render = () => {
     mockSlotIndex = 0;
     return hookUnderTest();
   };
-  return { hook: render(), render, removeQueries, locate, locateAsync, refetch, calls };
+  return {
+    hook: render(),
+    render,
+    removeQueries,
+    locate,
+    locateAsync,
+    refetch,
+    calls,
+    resetField,
+    choosePlace: (place: PlaceResult) => choosePlace(place),
+  };
 }
 
 /** The arguments of the latest useStations call. */
@@ -204,7 +225,7 @@ describe("useNearbyStations", () => {
       hook.setFuelType("diesel");
       hook.setRadiusKm(25);
       hook.setSortOrder("distance");
-      render().relocate();
+      render().relocate?.();
       expect(removeQueries).toHaveBeenCalledTimes(1);
       expect(render().selection).toEqual({
         fuelType: "diesel",
@@ -293,7 +314,7 @@ describe("useNearbyStations", () => {
     it("relocate drops the cached stations before it locates", () => {
       const { hook, removeQueries, locate, calls } = callHook({ location: LOCATED });
 
-      hook.relocate();
+      hook.relocate?.();
 
       expect(removeQueries).toHaveBeenCalledTimes(1);
       expect(removeQueries).toHaveBeenCalledWith({ queryKey: STATIONS_KEY });
@@ -316,6 +337,95 @@ describe("useNearbyStations", () => {
       expect(locate).not.toHaveBeenCalled();
       expect(refetch).not.toHaveBeenCalled();
       expect(removeQueries).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("searched place (M9, M15)", () => {
+    const ULM: PlaceResult = { label: "Ulm", lat: 48.4, lng: 9.99 };
+
+    it("searches around the place without locating the device", () => {
+      const { choosePlace, render, locate } = callHook({ isLocating: true });
+      choosePlace(ULM);
+      const next = render();
+      expect(lastStationsCall().search).toEqual({
+        position: { lat: 48.4, lng: 9.99 },
+        radiusKm: 5,
+      });
+      expect(next.view.kind).toBe("loading"); // not "locating": the device is not asked
+      expect(next.placeSearch.originLabel).toBe("Ulm");
+      expect(next.approximate).toBe(false);
+      expect(locate).not.toHaveBeenCalled();
+    });
+
+    it("also works when the device location was denied", () => {
+      const { choosePlace, render, locate, locateAsync } = callHook({
+        location: { kind: "denied", canAskAgain: false },
+      });
+      choosePlace(ULM);
+      const next = render();
+      expect(lastStationsCall().search).toEqual({
+        position: { lat: 48.4, lng: 9.99 },
+        radiusKm: 5,
+      });
+      expect(next.view.kind).toBe("loading");
+      expect(next.placeSearch.originLabel).toBe("Ulm");
+      expect(locate).not.toHaveBeenCalled();
+      expect(locateAsync).not.toHaveBeenCalled();
+    });
+
+    it("offers no relocate around a place, but around the device", () => {
+      const { hook, choosePlace, render } = callHook({ location: LOCATED });
+      expect(hook.relocate).toBeDefined();
+      choosePlace(ULM);
+      expect(render().relocate).toBeUndefined();
+    });
+
+    it.each([
+      ["locate", (h: ReturnType<typeof hookUnderTest>) => h.locate()],
+      ["onUseDevice", (h: ReturnType<typeof hookUnderTest>) => h.placeSearch.onUseDevice()],
+    ])("%s drops the place, resets the field and locates", (_name, act) => {
+      const { choosePlace, render, locate, resetField } = callHook();
+      choosePlace(ULM);
+
+      act(render());
+
+      expect(render().placeSearch.originLabel).toBeNull();
+      expect(resetField).toHaveBeenCalledTimes(1);
+      expect(locate).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ["locate", (h: ReturnType<typeof hookUnderTest>) => h.locate()],
+      ["onUseDevice", (h: ReturnType<typeof hookUnderTest>) => h.placeSearch.onUseDevice()],
+    ])("%s without a place leaves the field alone but still locates", (_name, act) => {
+      const { hook, locate, resetField } = callHook();
+
+      act(hook);
+
+      expect(resetField).not.toHaveBeenCalled();
+      expect(locate).toHaveBeenCalledTimes(1);
+    });
+
+    it("goes back to the device: drops the place and the typed text, then locates", () => {
+      const { choosePlace, render, locate, resetField } = callHook();
+      choosePlace(ULM);
+      render().placeSearch.onUseDevice();
+      const next = render();
+      expect(next.placeSearch.originLabel).toBeNull();
+      expect(resetField).toHaveBeenCalledTimes(1);
+      expect(locate).toHaveBeenCalledTimes(1);
+      expect(lastStationsCall().search).toBeNull();
+    });
+
+    it("refreshes around the place without locating the device", async () => {
+      const { choosePlace, render, locateAsync } = callHook();
+      choosePlace(ULM);
+      await render().refresh();
+      expect(locateAsync).not.toHaveBeenCalled();
+      expect(refetchStations).toHaveBeenCalledWith(expect.anything(), {
+        position: { lat: 48.4, lng: 9.99 },
+        radiusKm: 5,
+      });
     });
   });
 
@@ -415,7 +525,7 @@ describe("useNearbyStations", () => {
     it.each([
       ["a new radius", (h: ReturnType<typeof hookUnderTest>) => h.setRadiusKm(10)],
       ["locate", (h: ReturnType<typeof hookUnderTest>) => h.locate()],
-      ["relocate", (h: ReturnType<typeof hookUnderTest>) => h.relocate()],
+      ["relocate", (h: ReturnType<typeof hookUnderTest>) => h.relocate?.()],
     ])("shows no old list after a failed refresh when the user starts %s", async (_name, act) => {
       refetchStationsMock.mockRejectedValue(new Error("network"));
       const { hook, render } = callHook({
@@ -500,6 +610,7 @@ describe("useNearbyStations", () => {
         kind: "list",
         list: LIST,
         highlight: { cheapestId: "s", savings: null },
+        fromPlace: false,
         refreshing: false,
         refreshFailed: false,
       });

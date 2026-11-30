@@ -37,6 +37,7 @@ export function FilteredStationsList({
       refreshFailed={view.refreshFailed}
       selection={selection}
       approximate={approximate}
+      showPlaceCredit={view.fromPlace}
       {...refresh}
       filters={
         <StationsFilters

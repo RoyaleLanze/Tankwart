@@ -326,7 +326,7 @@ export const de = {
         "Du hast gerade viele Preise abgefragt. Warte eine Minute und versuche es dann erneut.",
     },
     intro:
-      "Finde die günstigste Tankstelle in deiner Nähe. Dafür brauchen wir deinen Standort, er wird nur für diese Suche verwendet.",
+      "Finde die günstigste Tankstelle an deinem Standort oder an einem Ort deiner Wahl. Der Standort wird nur für diese Suche verwendet.",
     useLocation: "Meinen Standort verwenden",
     relocate: "Standort neu bestimmen",
     openSettings: "Einstellungen öffnen",
@@ -358,8 +358,22 @@ export const de = {
         "Dein Standort konnte nicht bestimmt werden. Schalte den Standort am Gerät ein und versuche es erneut.",
       permissionError:
         "Die Standortfreigabe konnte nicht abgefragt werden. Versuche es erneut oder prüfe die App-Berechtigungen in den Einstellungen.",
+      // Appended to the problem on the station list, where the place field is above (not in the form).
+      placeHint: "Du kannst oben auch einen Ort oder eine PLZ eingeben.",
       approximate:
         "Du hast nur den ungefähren Standort freigegeben. Entfernungen und Treffer sind deshalb ungenau.",
+    },
+    place: {
+      label: "Ort oder PLZ",
+      search: "Ort suchen",
+      credit: "Ortsdaten: GeoNames (CC BY 4.0)",
+      origin: "Tankstellen bei {{place}}",
+      choose: "Welchen Ort meinst du?",
+      problem: {
+        tooShort: "Gib mindestens {{min}} Zeichen ein.",
+        notFound: "Ort nicht gefunden. Versuche die PLZ.",
+        loadError: "Die Ortsliste konnte nicht geladen werden. Versuche es erneut.",
+      },
     },
   },
 } as const;

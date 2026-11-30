@@ -21,7 +21,8 @@ type Props = {
   onRadiusChange: (radiusKm: RadiusKm) => void;
   onSortChange: (sortOrder: StationSortOrder) => void;
   onLocate: () => void;
-  onRelocate: () => void;
+  /** Missing while the list is for a searched place. */
+  onRelocate?: () => void;
   onRetry: () => void;
   onRefresh: () => void;
   onOpenSettings: () => void;
@@ -124,7 +125,7 @@ function LocationProblem({ view, actions }: LocationProblemProps) {
   return (
     <MessageScreen
       icon="map-marker-off-outline"
-      message={t(messageKey)}
+      message={`${t(messageKey)} ${t("stations.location.placeHint")}`}
       actionLabel={needsSettings ? t("stations.openSettings") : retry.label}
       onAction={needsSettings ? actions.onOpenSettings : retry.onPress}
       secondaryAction={needsSettings ? retry : undefined}

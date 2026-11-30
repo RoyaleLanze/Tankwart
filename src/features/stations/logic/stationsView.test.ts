@@ -35,6 +35,7 @@ function input(overrides: Partial<StationsViewInput> = {}): StationsViewInput {
     isRefreshing: false,
     location: LOCATED,
     highlight: null,
+    fromPlace: false,
     prices: { isFetching: false, errorCode: null, list: null },
     ...overrides,
   };
@@ -114,6 +115,7 @@ describe("toStationsView", () => {
       kind: "list",
       list: fetching.list,
       highlight: null,
+      fromPlace: false,
       refreshing: true,
       refreshFailed: false,
     });
@@ -121,6 +123,7 @@ describe("toStationsView", () => {
       kind: "list",
       list: failed.list,
       highlight: null,
+      fromPlace: false,
       refreshing: false,
       refreshFailed: true,
     });
@@ -132,12 +135,21 @@ describe("toStationsView", () => {
     expect(toStationsView(input({ highlight, prices }))).toMatchObject({ kind: "list", highlight });
   });
 
+  it("passes the place flag of the list through", () => {
+    const prices = { isFetching: false, errorCode: null, list: listOf(3) };
+    expect(toStationsView(input({ fromPlace: true, prices }))).toMatchObject({
+      kind: "list",
+      fromPlace: true,
+    });
+  });
+
   it("flags no failure for a list without error", () => {
     const prices = { isFetching: false, errorCode: null, list: listOf(3) };
     expect(toStationsView(input({ prices }))).toEqual({
       kind: "list",
       list: prices.list,
       highlight: null,
+      fromPlace: false,
       refreshing: false,
       refreshFailed: false,
     });
@@ -192,6 +204,7 @@ describe("toStationsView", () => {
         kind: "list",
         list: listPrices.list,
         highlight: null,
+        fromPlace: false,
         refreshing: true,
         refreshFailed: false,
       });
@@ -227,6 +240,7 @@ describe("toStationsView", () => {
         kind: "list",
         list: listPrices.list,
         highlight: null,
+        fromPlace: false,
         refreshing: false,
         refreshFailed: true,
       });
