@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useActiveVehicle } from "@/features/vehicles/hooks/useActiveVehicle";
 
 import { sortStations, type RadiusKm, type StationSortOrder } from "../logic/sortStations";
+import { stationHighlight } from "../logic/stationHighlight";
 import { toStationsView, DEFAULT_FUEL_TYPE, DEFAULT_SEARCH_OPTIONS } from "../logic/stationsView";
 import type { FuelType, StationList, StationSearch, StationsSelection } from "../types";
 import { useCurrentPosition } from "./useCurrentPosition";
@@ -21,6 +22,7 @@ type FuelChoice = { vehicleId: string | null; fuelType: FuelType };
  * clearing the cache first. It usually finds a new position, i.e. a new cache entry without
  * data, so the list shown before is remembered (`previousList`) and stays on screen while the
  * request runs and if it fails (view: list + refreshFailed). Any other search forgets it.
+ * `highlight` marks the cheapest open station for the chosen fuel (M10); it follows the chips.
  */
 export function useNearbyStations() {
   const queryClient = useQueryClient();
@@ -52,6 +54,7 @@ export function useNearbyStations() {
       ...previousList,
       stations: sortStations(previousList.stations, fuelType, sortOrder),
     });
+  const highlight = list && stationHighlight(list.stations, fuelType, vehicle?.tankCapacityMl);
   const view = toStationsView({
     isLocating,
     isRefreshing,
@@ -86,6 +89,7 @@ export function useNearbyStations() {
 
   return {
     view,
+    highlight,
     selection,
     setFuelType: (chosen: FuelType) => setFuelChoice({ vehicleId, fuelType: chosen }),
     setRadiusKm: (chosen: RadiusKm) => {
