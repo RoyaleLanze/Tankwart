@@ -1,0 +1,75 @@
+import { useRouter } from "expo-router";
+import { useTranslation } from "react-i18next";
+import { StyleSheet, View } from "react-native";
+
+import { ErrorScreen } from "@/components/ErrorScreen";
+import { LoadingScreen } from "@/components/LoadingScreen";
+import { MessageScreen } from "@/components/MessageScreen";
+import { MonthComparisonContent } from "@/components/MonthComparisonContent";
+import { RefreshFailedBanner } from "@/components/RefreshFailedBanner";
+import { LOAD_ERROR_TEXT } from "@/features/refuelings/messages";
+import { useMonthComparison } from "@/features/stats/hooks/useMonthComparison";
+import { useActiveVehicle } from "@/features/vehicles/hooks/useActiveVehicle";
+import type { Vehicle } from "@/features/vehicles/types";
+
+/** Month comparison of the active vehicle: two months, differences and savings (M13). */
+export default function CompareScreen() {
+  const { t } = useTranslation();
+  const vehicle = useActiveVehicle();
+
+  return (
+    <View style={styles.screen}>
+      {/* Only without a vehicle while signed out: the root layout shows this screen only with one. */}
+      {vehicle ? <Compare vehicle={vehicle} /> : <LoadingScreen label={t("comparison.loading")} />}
+    </View>
+  );
+}
+
+function Compare({ vehicle }: { vehicle: Vehicle }) {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const { comparison, months, canMoveLater, moveMonth, isEmpty, isError, refetch } =
+    useMonthComparison(vehicle);
+
+  if (comparison === undefined) {
+    return isError ? (
+      <ErrorScreen message={LOAD_ERROR_TEXT} onRetry={() => refetch()} />
+    ) : (
+      <LoadingScreen label={t("comparison.loading")} />
+    );
+  }
+  // Reloading failed, but there is data to show: tell the user instead of hiding the failure.
+  const banner = isError && (
+    <RefreshFailedBanner message={t("comparison.refreshFailed")} onRetry={() => refetch()} />
+  );
+
+  if (isEmpty) {
+    return (
+      <>
+        {banner}
+        <MessageScreen
+          icon="gas-station-outline"
+          message={t("comparison.empty")}
+          actionLabel={t("refuelingForm.fabLabel")}
+          onAction={() => router.navigate("/refuelings/new")}
+        />
+      </>
+    );
+  }
+
+  return (
+    <>
+      {banner}
+      <MonthComparisonContent
+        comparison={comparison}
+        months={months}
+        canMoveLater={canMoveLater}
+        onMoveMonth={moveMonth}
+      />
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+});
