@@ -55,6 +55,21 @@ export const de = {
     activeVehicle_other: "{{count}} Fahrzeuge · aktiv: {{name}}",
     version: "Version {{version}}",
     priceSource: "Preisdaten Tankerkönig.de / MTS-K · CC BY 4.0",
+    location: {
+      title: "Standort",
+      access: "Standortzugriff",
+      loading: "Standortzugriff wird geprüft …",
+      error: "Der Standortzugriff konnte nicht gelesen werden.",
+      status: {
+        precise: "Beim Verwenden erlaubt",
+        approximate: "Beim Verwenden erlaubt (ungefähr)",
+        denied: "Nicht erlaubt",
+        undetermined: "Noch nicht gefragt",
+      },
+      explanation:
+        "Wird nur für die Tankstellensuche und den Tankstellenvorschlag bei einer Betankung genutzt, wenn du es auslöst. Gespeichert wird die Tankstelle, nicht deine Position.",
+      openSettings: "Systemeinstellungen öffnen",
+    },
   },
   privacy: {
     title: "Datenschutzhinweis",
