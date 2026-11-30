@@ -4,10 +4,12 @@ import { StyleSheet, View } from "react-native";
 import type { PeriodStats } from "@/features/stats/logic/period";
 import {
   formatConsumptionParts,
-  formatEuro,
+  formatEuroParts,
   formatKmParts,
+  formatPricePerLiter,
   formatPricePerLiterTextParts,
   NO_VALUE,
+  type ValueWithUnit,
 } from "@/lib/format";
 import { spacing } from "@/lib/theme";
 
@@ -19,7 +21,7 @@ type Props = {
   total: PeriodStats;
 };
 
-type Figure = { value: string; unit?: string };
+type Figure = ValueWithUnit & { spokenValue?: string };
 
 /** The four key figures of the year as a 2 × 2 grid, independent of the metric switch (M12). */
 export function YearKpiTiles({ year, total }: Props) {
@@ -31,7 +33,7 @@ export function YearKpiTiles({ year, total }: Props) {
   const tiles: { label: string; figure: Figure | null }[] = [
     {
       label: t("yearChart.tileSpending", { year }),
-      figure: hasRefuelings ? { value: formatEuro(total.totalCents) } : null,
+      figure: hasRefuelings ? formatEuroParts(total.totalCents) : null,
     },
     {
       label: t("yearChart.tileDistance", { year }),
@@ -39,11 +41,26 @@ export function YearKpiTiles({ year, total }: Props) {
     },
     {
       label: t("yearChart.tilePrice", { year }),
-      figure: price === null ? null : formatPricePerLiterTextParts(price),
+      // Plain text without superscript: PriceTag is not allowed on surface-variant (design-system.md).
+      figure:
+        price === null
+          ? null
+          : {
+              ...formatPricePerLiterTextParts(price),
+              spokenValue: formatPricePerLiter(price).accessibilityLabel,
+            },
     },
     {
       label: t("yearChart.tileConsumption", { year }),
-      figure: consumption === null ? null : formatConsumptionParts(consumption),
+      figure:
+        consumption === null
+          ? null
+          : {
+              ...formatConsumptionParts(consumption),
+              spokenValue: t("home.consumptionSpoken", {
+                value: formatConsumptionParts(consumption).value,
+              }),
+            },
     },
   ];
 

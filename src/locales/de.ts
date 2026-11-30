@@ -368,7 +368,7 @@ export const de = {
     laterYear: "Späteres Jahr",
     // Labels of the year tiles carry the period (design-system.md → KpiTile)
     tileSpending: "Ausgaben {{year}}",
-    tileDistance: "km {{year}}",
+    tileDistance: "Gefahrene km {{year}}",
     tilePrice: "Ø-Literpreis {{year}}",
     tileConsumption: "Ø-Verbrauch {{year}}",
     compareMonths: "Monate vergleichen",
