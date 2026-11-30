@@ -29,6 +29,8 @@ type Props = {
   refreshing: boolean;
   /** The last refresh failed: the list is the old one, a banner says so. */
   refreshFailed: boolean;
+  /** Replaces the text of the banner, e.g. when the list is the one stored on the device. */
+  refreshFailedMessage?: string;
   onRefresh: () => void;
   onRetry: () => void;
 };
@@ -47,6 +49,7 @@ export function StationsList({
   filters,
   refreshing,
   refreshFailed,
+  refreshFailedMessage,
   onRefresh,
   onRetry,
 }: Props) {
@@ -58,7 +61,10 @@ export function StationsList({
     <View style={styles.screen}>
       {refreshFailed && (
         <RefreshFailedBanner
-          message={t("stations.refreshFailed", { time: formatTimeOfDay(fetchedAt) })}
+          message={
+            refreshFailedMessage ??
+            t("stations.refreshFailed", { time: formatTimeOfDay(fetchedAt) })
+          }
           onRetry={onRetry}
         />
       )}

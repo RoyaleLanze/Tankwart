@@ -15,6 +15,7 @@ export const de = {
   },
   format: {
     fetchedAt: "abgerufen um {{time}}",
+    fetchedAtOn: "abgerufen am {{date}} um {{time}}",
     centPerLiter: "{{value}} Cent pro Liter",
     euroAndCentPerLiter: "{{euros}} Euro {{value}} Cent pro Liter",
   },
@@ -86,6 +87,10 @@ export const de = {
     location: {
       title: "Standort",
       body: "Die App fragt deinen Standort nur ab, wenn du es auslöst. Sie tut das nie im Hintergrund. Für die Preissuche geht er an unseren Server. Der Server rundet ihn auf etwa 100 m, bevor er an Tankerkönig geht. Die gerundete Position bleibt als Zwischenspeicher-Schlüssel auf dem Server. Sie wird erst bei einer späteren Suche aufgeräumt. Sie ist nicht direkt mit deinem Konto verknüpft.",
+    },
+    prices: {
+      title: "Gespeicherte Preise",
+      body: "Die App speichert die zuletzt geladenen Preise auf deinem Gerät, bis du dich abmeldest. So kann sie sie zeigen, wenn gerade kein Netz da ist.",
     },
     refuelings: {
       title: "Betankungen",
@@ -380,6 +385,12 @@ export const de = {
     loading: "Preise werden geladen …",
     refresh: "Preise aktualisieren",
     refreshFailed: "Aktualisierung fehlgeschlagen, Preise von {{time}}",
+    stored: {
+      banner:
+        "Neue Preise konnten nicht geladen werden. Du siehst gespeicherte Preise, {{fetched}} ({{origin}}). Die Entfernungen gelten für diese damalige Suche.",
+      originDevice: "damaliger Standort",
+      originPlace: "Suche um {{label}}",
+    },
     empty: "Im Umkreis von {{radius}} km gibt es keine Tankstellen.",
     widenRadius: "Umkreis vergrößern",
     orderSummary: {
