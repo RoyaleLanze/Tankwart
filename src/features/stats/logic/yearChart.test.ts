@@ -49,4 +49,11 @@ describe("yearOf", () => {
   it("reads the year of an ISO date", () => {
     expect(yearOf("2026-11-30")).toBe(2026);
   });
+
+  it.each(["", "2026", "2026-11", "26-11-30", "2026-13-01", "2026/11/30"])(
+    "throws on %j",
+    (value) => {
+      expect(() => yearOf(value)).toThrow("Expected YYYY-MM-DD");
+    },
+  );
 });

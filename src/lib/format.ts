@@ -1,5 +1,7 @@
 // Central formatting for amounts and dates in the locale of the UI language. Inputs use the
 // database units (cents, ml, tenths of a cent, km), so callers never convert on their own.
+import type { MonthKey } from "@/features/stats/logic/period";
+
 import { i18n } from "./i18n";
 import { FALLBACK_LANGUAGE, FORMAT_LOCALE, isSupportedLanguage } from "./language";
 import { todayIsoDate } from "./today";
@@ -206,9 +208,18 @@ export function formatMonth(isoDate: string): string {
   return monthLong().format(parseIsoDate(isoDate));
 }
 
-/** "2026-03-01" (any day of the month) → "M", for axis labels with little room */
-export function formatMonthNarrow(isoDate: string): string {
-  return monthNarrow().format(parseIsoDate(isoDate));
+/** "2026-11" → "November 2026" */
+export function formatMonthKey(month: MonthKey): string {
+  return formatMonth(firstDayOf(month));
+}
+
+/** "2026-03" → "M", for axis labels with little room */
+export function formatMonthNarrow(month: MonthKey): string {
+  return monthNarrow().format(parseIsoDate(firstDayOf(month)));
+}
+
+function firstDayOf(month: MonthKey): string {
+  return `${month}-01`;
 }
 
 /** Local time of day → "09:52" */
