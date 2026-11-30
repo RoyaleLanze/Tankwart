@@ -301,6 +301,37 @@ export const de = {
     // Spoken form of "6,4 L/100 km"
     consumptionSpoken: "{{value}} Liter pro 100 Kilometer",
   },
+  comparison: {
+    title: "Monatsvergleich",
+    loading: "Vergleich wird geladen …",
+    empty:
+      "Du hast noch keine Betankung erfasst. Lege die erste an, dann kannst du hier Monate vergleichen.",
+    refreshFailed: "Aktualisieren fehlgeschlagen. Du siehst den zuletzt geladenen Stand.",
+    baseMonth: "Ausgangsmonat",
+    currentMonth: "Vergleichsmonat",
+    earlierMonth: "{{label}}, früherer Monat",
+    laterMonth: "{{label}}, späterer Monat",
+    avgPrice: "Ø-Literpreis",
+    spending: "Ausgaben",
+    distance: "Gefahrene km",
+    liters: "Getankte Liter",
+    consumption: "Ø-Verbrauch",
+    costPerKm: "Kosten pro km",
+    // Difference of the Vergleichsmonat to the Ausgangsmonat
+    more: "{{amount}} mehr",
+    less: "{{amount}} weniger",
+    same: "unverändert",
+    noChange: "kein Vergleich möglich",
+    noData: "keine Daten",
+    // Spoken row: "Ø-Literpreis: Oktober 2026 1,749 €/L, November 2026 1,712 €/L, 0,037 €/L weniger"
+    rowLabel: "{{label}}: {{baseMonth}} {{base}}, {{currentMonth}} {{current}}, {{change}}",
+    savings: "Ersparnis",
+    extraCost: "Mehrkosten",
+    savingsGained: "Im {{current}} hast du pro Liter weniger bezahlt als im {{base}}.",
+    savingsLost: "Im {{current}} hast du pro Liter mehr bezahlt als im {{base}}.",
+    savingsSame: "Dein Ø-Literpreis war in beiden Monaten gleich.",
+    savingsUnknown: "Für die Ersparnis brauchst du in beiden Monaten mindestens eine Betankung.",
+  },
   history: {
     loading: "Verlauf wird geladen …",
     empty:
@@ -310,6 +341,7 @@ export const de = {
     monthSummary_other: "{{month}} · {{count}} Betankungen · {{liters}} · {{total}}",
     partial: "½ Teilbetankung",
     notCounted: "nicht gewertet",
+    bargain: "Schnäppchen",
     itemHint: "Öffnet die Betankung",
     refreshFailed: "Aktualisieren fehlgeschlagen. Du siehst den zuletzt geladenen Stand.",
     // Spoken label of a row: "Shell, 18. Nov., 42,5 L, 1 Euro 74,9 Cent pro Liter, 74,10 €"

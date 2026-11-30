@@ -24,17 +24,22 @@ type Props = {
   refueling: Refueling;
   /** Result of the full-tank method for this refueling; undefined or "start" shows no badge. */
   consumption: RefuelingConsumption | undefined;
+  /** Cheaper per liter than the average of its month (M13): shows the "Schnäppchen" badge. */
+  isBargain: boolean;
   onPress: () => void;
 };
 
 /** One refueling in the history (mockup 7.5): station, date · liters · price, total and consumption. */
-export function RefuelingListItem({ refueling, consumption, onPress }: Props) {
+export function RefuelingListItem({ refueling, consumption, isBargain, onPress }: Props) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   const date = formatDayShort(refueling.refueledOn);
   const liters = formatLiters(refueling.volumeMl);
   const total = formatEuro(refueling.totalCents);
-  const badge = consumptionBadge(consumption, t);
+  const bargain: Badge | null = isBargain
+    ? { icon: "tag-outline", label: t("history.bargain"), tone: "success" }
+    : null;
+  const badges = [consumptionBadge(consumption, t), bargain].filter((badge) => badge !== null);
 
   // One label for the row, so TalkBack does not read its parts one by one.
   const label = joinDetails([
@@ -45,7 +50,7 @@ export function RefuelingListItem({ refueling, consumption, onPress }: Props) {
       price: formatPricePerLiter(refueling.pricePerLiterTenthCents).accessibilityLabel,
       total,
     }),
-    badge?.label,
+    ...badges.map((badge) => badge.label),
   ]);
 
   return (
@@ -71,7 +76,13 @@ export function RefuelingListItem({ refueling, consumption, onPress }: Props) {
             ])}
           </Text>
           {/* Under the details, not next to the total: a wide badge would squeeze them to a second line. */}
-          {badge && <StatusBadge {...badge} />}
+          {badges.length > 0 && (
+            <View style={styles.badges}>
+              {badges.map((badge) => (
+                <StatusBadge key={badge.label} {...badge} />
+              ))}
+            </View>
+          )}
         </View>
         <Text variant="titleMedium">{total}</Text>
       </View>
@@ -119,4 +130,5 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   texts: { flex: 1, gap: spacing("space-1") },
+  badges: { flexDirection: "row", flexWrap: "wrap", gap: spacing("space-1") },
 });

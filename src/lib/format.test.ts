@@ -1,6 +1,7 @@
 import {
   formatConsumption,
   formatConsumptionParts,
+  formatCostPerKm,
   formatDate,
   formatDayShort,
   formatDistance,
@@ -117,6 +118,16 @@ describe("formatPricePerLiterText", () => {
     [500, "0,500 €/L"],
   ])("%i → %s", (tenthCents, expected) => {
     expect(readable(formatPricePerLiterText(tenthCents))).toBe(expected);
+  });
+});
+
+describe("formatCostPerKm", () => {
+  it.each([
+    [128, "0,128 €/km"],
+    [0, "0,000 €/km"],
+    [1500, "1,500 €/km"],
+  ])("%i → %s", (tenthCents, expected) => {
+    expect(readable(formatCostPerKm(tenthCents))).toBe(expected);
   });
 });
 
