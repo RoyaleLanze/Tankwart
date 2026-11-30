@@ -1,29 +1,26 @@
-import { serializePriceCache, type StoredPrices } from "../logic/priceCache";
+import type { Station, StoredPrices } from "../types";
 import {
   clearAllPriceCaches,
   loadPriceCache,
   PRICE_CACHE_KEY_PREFIX,
+  PRICE_CACHE_VERSION,
   savePriceCache,
 } from "./priceCacheStorage";
 
+const station: Station = {
+  id: "s1",
+  name: "Aral",
+  brand: "ARAL",
+  street: "Hauptstraße",
+  houseNumber: null,
+  place: "Dortmund",
+  isOpen: true,
+  distanceMeters: 1234,
+  pricesTenthCents: { e5: 1799, e10: 1749, diesel: null },
+};
 const stored: StoredPrices = {
-  list: {
-    stations: [
-      {
-        id: "s1",
-        name: "Aral",
-        brand: null,
-        street: null,
-        houseNumber: null,
-        place: null,
-        isOpen: true,
-        distanceMeters: 500,
-        pricesTenthCents: { e5: null, e10: 1749, diesel: null },
-      },
-    ],
-    fetchedAt: new Date("2026-11-28T08:52:00.000Z"),
-  },
-  origin: { kind: "device" },
+  list: { stations: [station], fetchedAt: new Date("2026-11-28T08:52:00.000Z") },
+  origin: { placeLabel: null, radiusKm: 5 },
 };
 
 const store = new Map<string, string>();
@@ -39,6 +36,14 @@ const storage = {
 const fail = () => {
   throw new Error("broken");
 };
+const KEY = `${PRICE_CACHE_KEY_PREFIX}u1`;
+const envelope = (overrides: object) =>
+  JSON.stringify({
+    version: PRICE_CACHE_VERSION,
+    origin: { placeLabel: null, radiusKm: 5 },
+    list: { stations: [], fetchedAt: "2026-11-28T08:52:00.000Z" },
+    ...overrides,
+  });
 
 let warn: jest.SpyInstance;
 beforeEach(() => {
@@ -50,9 +55,12 @@ beforeEach(() => {
 afterEach(() => warn.mockRestore());
 
 describe("priceCacheStorage", () => {
-  it("loads what was saved", () => {
-    savePriceCache("u1", stored);
-    expect(loadPriceCache("u1")).toEqual(stored);
+  it.each([
+    ["the device", { placeLabel: null, radiusKm: 5 }],
+    ["a place", { placeLabel: "Dortmund", radiusKm: 25 }],
+  ] as const)("gives back what was saved for %s", (_name, origin) => {
+    savePriceCache("u1", { ...stored, origin });
+    expect(loadPriceCache("u1")).toEqual({ ...stored, origin });
   });
 
   it("keeps one entry per user", () => {
@@ -60,22 +68,26 @@ describe("priceCacheStorage", () => {
     expect(loadPriceCache("u2")).toBeNull();
   });
 
-  it("gives null for nothing stored", () => {
+  it.each([
+    ["nothing stored", null],
+    ["broken JSON", "{not json"],
+    ["not an object", "42"],
+    ["another version", envelope({ version: PRICE_CACHE_VERSION + 1 })],
+    ["an unknown radius", envelope({ origin: { placeLabel: null, radiusKm: 7 } })],
+    ["a list of the wrong shape", envelope({ list: { stations: "x" } })],
+    ["a list without time", envelope({ list: { stations: [] } })],
+    ["an empty list", envelope({})],
+  ])("gives null for %s", (_name, raw) => {
+    if (raw !== null) store.set(KEY, raw);
     expect(loadPriceCache("u1")).toBeNull();
   });
 
-  it("gives null for broken JSON and for the wrong schema", () => {
-    store.set(`${PRICE_CACHE_KEY_PREFIX}u1`, "{broken");
-    expect(loadPriceCache("u1")).toBeNull();
-    store.set(`${PRICE_CACHE_KEY_PREFIX}u1`, JSON.stringify({ version: 1, foo: "bar" }));
-    expect(loadPriceCache("u1")).toBeNull();
-  });
-
-  it("overwrites the entry of the user with the newer list", () => {
+  it("skips a damaged station and keeps the others", () => {
     savePriceCache("u1", stored);
-    const newer = { ...stored, origin: { kind: "place", label: "Hamm" } } as const;
-    savePriceCache("u1", newer);
-    expect(loadPriceCache("u1")?.origin).toEqual(newer.origin);
+    const wire = JSON.parse(store.get(KEY) ?? "");
+    wire.list.stations.push({ id: 5 });
+    store.set(KEY, JSON.stringify(wire));
+    expect(loadPriceCache("u1")?.list.stations).toEqual([station]);
   });
 
   it("does not throw when reading or writing fails", () => {
@@ -89,7 +101,7 @@ describe("priceCacheStorage", () => {
   it("clears the prices of all users and nothing else", () => {
     savePriceCache("u1", stored);
     savePriceCache("u2", stored);
-    store.set("refueling-draft:u1:v1", serializePriceCache(stored));
+    store.set("refueling-draft:u1:v1", "{}");
     clearAllPriceCaches();
     expect([...store.keys()]).toEqual(["refueling-draft:u1:v1"]);
   });

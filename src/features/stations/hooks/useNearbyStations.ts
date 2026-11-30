@@ -91,7 +91,7 @@ export function useNearbyStations() {
   // A failed search shows the list stored on the device (M15): an older state, never a refetch.
   const stored = usePriceCache(
     prices.data,
-    place ? { kind: "place", label: place.label } : { kind: "device" },
+    { placeLabel: place?.label ?? null, radiusKm },
     listView.kind === "error",
   );
   const view = withStoredPrices(listView, stored, selection);

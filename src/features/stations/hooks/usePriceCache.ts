@@ -3,8 +3,7 @@ import { useEffect, useMemo } from "react";
 import { useUserId } from "@/features/auth/hooks/sessionContext";
 
 import { loadPriceCache, savePriceCache } from "../api/priceCacheStorage";
-import type { SearchOrigin, StoredPrices } from "../logic/priceCache";
-import type { StationList } from "../types";
+import type { SearchOrigin, StationList, StoredPrices } from "../types";
 
 /**
  * Keeps the last successfully loaded list on the device (M15) and hands it back when a search
@@ -17,16 +16,14 @@ export function usePriceCache(
   failed: boolean,
 ): StoredPrices | null {
   const userId = useUserId();
-  const originLabel = origin.kind === "place" ? origin.label : null;
+  const { placeLabel, radiusKm } = origin;
 
+  // An empty list is no use later, it would only hide the error.
   useEffect(() => {
-    if (fresh) {
-      savePriceCache(userId, {
-        list: fresh,
-        origin: originLabel === null ? { kind: "device" } : { kind: "place", label: originLabel },
-      });
+    if (fresh && fresh.stations.length > 0) {
+      savePriceCache(userId, { list: fresh, origin: { placeLabel, radiusKm } });
     }
-  }, [fresh, originLabel, userId]);
+  }, [fresh, placeLabel, radiusKm, userId]);
 
   return useMemo(() => (failed ? loadPriceCache(userId) : null), [failed, userId]);
 }

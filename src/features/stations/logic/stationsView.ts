@@ -1,9 +1,8 @@
 // Which state the station list screen shows (M9, M15). Pure: the hook collects the inputs,
 // the screen only switches over `kind`.
 
-import type { FuelType, StationList } from "../types";
+import type { FuelType, SearchOrigin, StationList } from "../types";
 import type { LocationResult } from "./locationResult";
-import type { SearchOrigin } from "./priceCache";
 import type { StationsErrorCode } from "./pricesErrors";
 import { DEFAULT_RADIUS_KM, DEFAULT_SORT_ORDER } from "./sortStations";
 import type { StationHighlight } from "./stationHighlight";

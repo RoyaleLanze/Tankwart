@@ -1,4 +1,4 @@
-import type { StoredPrices } from "./priceCache";
+import type { StoredPrices } from "../types";
 import type { StationsView } from "./stationsView";
 import { withStoredPrices } from "./storedPricesView";
 
@@ -16,7 +16,7 @@ const station = (id: string, e10: number) => ({
 });
 const stored: StoredPrices = {
   list: { stations: [station("dear", 1899), station("cheap", 1699)], fetchedAt: new Date(0) },
-  origin: { kind: "place", label: "Dortmund" },
+  origin: { placeLabel: "Dortmund", radiusKm: 5 },
 };
 const error: StationsView = { kind: "error", code: "network" };
 
@@ -30,10 +30,18 @@ describe("withStoredPrices", () => {
     expect(view.origin).toEqual(stored.origin);
   });
 
-  it.each(["unknown", "upstreamUnavailable", "rateLimited"] as const)(
+  it.each(["network", "unknown", "upstreamUnavailable", "rateLimited", "internalError"] as const)(
     "also shows it for the error %s",
     (code) => {
       expect(withStoredPrices({ kind: "error", code }, stored, order).kind).toBe("storedList");
+    },
+  );
+
+  it.each(["unauthorized", "outsideGermany", "invalidInput", "missingApiKey"] as const)(
+    "shows the error %s as it is",
+    (code) => {
+      const view: StationsView = { kind: "error", code };
+      expect(withStoredPrices(view, stored, order)).toBe(view);
     },
   );
 
@@ -41,32 +49,20 @@ describe("withStoredPrices", () => {
     expect(withStoredPrices(error, null, order)).toBe(error);
   });
 
-  it("keeps the error for a place outside Germany", () => {
-    const outside: StationsView = { kind: "error", code: "outsideGermany" };
-    expect(withStoredPrices(outside, stored, order)).toBe(outside);
-  });
-
-  it("never shows the stored list for a denied location", () => {
-    const denied: StationsView = { kind: "locationProblem", problem: "denied", canAskAgain: false };
-    expect(withStoredPrices(denied, stored, order)).toBe(denied);
-  });
-
-  it.each<StationsView>([{ kind: "idle" }, { kind: "loading" }, { kind: "empty" }])(
-    "leaves the state %j alone",
-    (view) => {
-      expect(withStoredPrices(view, stored, order)).toBe(view);
-    },
-  );
-
-  it("leaves a list on screen alone (a failed refresh keeps the current one)", () => {
-    const list: StationsView = {
+  it.each<StationsView>([
+    { kind: "locationProblem", problem: "denied", canAskAgain: false },
+    { kind: "idle" },
+    { kind: "loading" },
+    { kind: "empty" },
+    {
       kind: "list",
       list: { stations: [station("now", 1749)], fetchedAt: new Date(1) },
       highlight: null,
       fromPlace: false,
       refreshing: false,
       refreshFailed: true,
-    };
-    expect(withStoredPrices(list, stored, order)).toBe(list);
+    },
+  ])("leaves the state %j alone", (view) => {
+    expect(withStoredPrices(view, stored, order)).toBe(view);
   });
 });

@@ -2,6 +2,7 @@
 // database units (cents, ml, tenths of a cent, km), so callers never convert on their own.
 import { i18n } from "./i18n";
 import { FALLBACK_LANGUAGE, FORMAT_LOCALE, isSupportedLanguage } from "./language";
+import { todayIsoDate } from "./today";
 import {
   CENTS_PER_EURO,
   LITER_FRACTION_DIGITS,
@@ -204,19 +205,16 @@ export function formatTimeOfDay(date: Date): string {
   return timeOfDay().format(date);
 }
 
-function isSameLocalDay(a: Date, b: Date): boolean {
-  return a.toDateString() === b.toDateString();
-}
-
-/** Local day as ISO date for formatDayShort (which formats in UTC, so the local parts are used). */
-function localIsoDate(date: Date): string {
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
-
-/** Local time of a price fetch → "abgerufen um 09:52", on another day "abgerufen am 28. Nov. um 09:52" */
+/**
+ * Local time of a price fetch → "abgerufen um 09:52". On another day the date is named
+ * ("abgerufen am 28. Nov. um 09:52"), in another year with the year ("28. November 2025").
+ */
 export function formatFetchedAt(fetchedAt: Date, now: Date = new Date()): string {
   const time = formatTimeOfDay(fetchedAt);
-  if (isSameLocalDay(fetchedAt, now)) return i18n.t("format.fetchedAt", { time });
-  return i18n.t("format.fetchedAtOn", { date: formatDayShort(localIsoDate(fetchedAt)), time });
+  const day = todayIsoDate(fetchedAt);
+  const today = todayIsoDate(now);
+  if (day === today) return i18n.t("format.fetchedAt", { time });
+  const sameYear = day.slice(0, 4) === today.slice(0, 4);
+  const date = sameYear ? formatDayShort(day) : formatDate(day);
+  return i18n.t("format.fetchedAtOn", { date, time });
 }

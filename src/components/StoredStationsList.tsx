@@ -4,7 +4,6 @@ import { FilteredStationsList } from "@/components/FilteredStationsList";
 import type { RadiusKm, StationSortOrder } from "@/features/stations/logic/sortStations";
 import type { StationsView } from "@/features/stations/logic/stationsView";
 import type { FuelType, StationsSelection } from "@/features/stations/types";
-import { formatFetchedAt } from "@/lib/format";
 
 type Props = {
   view: Extract<StationsView, { kind: "storedList" }>;
@@ -23,10 +22,10 @@ type Props = {
 export function StoredStationsList({ view, ...rest }: Props) {
   const { t } = useTranslation();
   const { origin, list } = view;
-  const originText =
-    origin.kind === "place"
-      ? t("stations.stored.originPlace", { label: origin.label })
-      : t("stations.stored.originDevice");
+  const { placeLabel, radiusKm } = origin;
+  const originText = placeLabel
+    ? t("stations.stored.originPlace", { label: placeLabel, radius: radiusKm })
+    : t("stations.stored.originDevice", { radius: radiusKm });
 
   return (
     <FilteredStationsList
@@ -34,15 +33,12 @@ export function StoredStationsList({ view, ...rest }: Props) {
         kind: "list",
         list,
         highlight: null, // old prices must not be advertised as "cheapest now"
-        fromPlace: origin.kind === "place",
+        fromPlace: placeLabel !== null,
         refreshing: false,
         refreshFailed: true,
       }}
       approximate={false}
-      refreshFailedMessage={t("stations.stored.banner", {
-        fetched: formatFetchedAt(list.fetchedAt),
-        origin: originText,
-      })}
+      refreshFailedMessage={t("stations.stored.banner", { origin: originText })}
       {...rest}
     />
   );

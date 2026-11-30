@@ -90,7 +90,7 @@ export const de = {
     },
     prices: {
       title: "Gespeicherte Preise",
-      body: "Die App speichert die zuletzt geladenen Preise auf deinem Gerät, bis du dich abmeldest. So kann sie sie zeigen, wenn gerade kein Netz da ist.",
+      body: "Die App speichert die zuletzt geladene Liste auf deinem Gerät: Tankstellen mit Preisen und Entfernungen, Abrufzeit und gesuchten Ort. Aus den Entfernungen lässt sich grob ablesen, wo du gesucht hast. Beim Abmelden wird alles gelöscht. So zeigt die App Preise auch ohne Netz.",
     },
     refuelings: {
       title: "Betankungen",
@@ -387,9 +387,9 @@ export const de = {
     refreshFailed: "Aktualisierung fehlgeschlagen, Preise von {{time}}",
     stored: {
       banner:
-        "Neue Preise konnten nicht geladen werden. Du siehst gespeicherte Preise, {{fetched}} ({{origin}}). Die Entfernungen gelten für diese damalige Suche.",
-      originDevice: "damaliger Standort",
-      originPlace: "Suche um {{label}}",
+        "Keine neuen Preise. Gespeicherter Stand der Suche {{origin}}. Entfernungen gelten für diese Suche.",
+      originDevice: "am damaligen Standort, {{radius}} km",
+      originPlace: "um {{label}}, {{radius}} km",
     },
     empty: "Im Umkreis von {{radius}} km gibt es keine Tankstellen.",
     widenRadius: "Umkreis vergrößern",

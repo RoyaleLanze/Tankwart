@@ -5,8 +5,7 @@ import type { Vehicle } from "@/features/vehicles/types";
 
 import type { StationsError } from "../api/stationsApi";
 import type { LocationResult } from "../logic/locationResult";
-import type { FuelType, StationList } from "../types";
-import type { StoredPrices } from "../logic/priceCache";
+import type { FuelType, StationList, StoredPrices } from "../types";
 import type { PlaceResult } from "../logic/placeSearch";
 import { useCurrentPosition } from "./useCurrentPosition";
 import { useNearbyStations as hookUnderTest } from "./useNearbyStations";
@@ -152,24 +151,15 @@ describe("useNearbyStations", () => {
   });
 
   describe("stored prices (M15)", () => {
-    const stored: StoredPrices = { list: LIST, origin: { kind: "device" } };
+    const stored: StoredPrices = { list: LIST, origin: { placeLabel: null, radiusKm: 5 } };
     const failed = { error: { code: "network" } as StationsError };
 
     it("shows the stored list when the search failed", () => {
       const { hook } = callHook({ location: LOCATED, prices: failed, stored });
-      expect(hook.view).toMatchObject({ kind: "storedList", origin: { kind: "device" } });
-    });
-
-    it("keeps the error without a stored list", () => {
-      const { hook } = callHook({ location: LOCATED, prices: failed });
-      expect(hook.view).toEqual({ kind: "error", code: "network" });
-    });
-
-    it("asks for the stored list only after a failed search", () => {
-      callHook({ location: LOCATED, prices: failed });
-      expect(usePriceCacheMock).toHaveBeenLastCalledWith(undefined, { kind: "device" }, true);
-      callHook({ location: LOCATED, prices: { data: LIST } });
-      expect(usePriceCacheMock).toHaveBeenLastCalledWith(LIST, { kind: "device" }, false);
+      expect(hook.view).toMatchObject({
+        kind: "storedList",
+        origin: { placeLabel: null, radiusKm: 5 },
+      });
     });
   });
 

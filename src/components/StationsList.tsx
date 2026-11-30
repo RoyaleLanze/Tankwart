@@ -66,6 +66,7 @@ export function StationsList({
             t("stations.refreshFailed", { time: formatTimeOfDay(fetchedAt) })
           }
           onRetry={onRetry}
+          retrying={refreshing}
         />
       )}
       <FlatList

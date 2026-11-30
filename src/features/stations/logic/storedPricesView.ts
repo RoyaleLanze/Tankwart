@@ -1,12 +1,17 @@
 // Decides whether a failed price search shows the stored list (M15). Pure.
-import type { FuelType } from "../types";
-import type { StoredPrices } from "./priceCache";
+import type { FuelType, StoredPrices } from "../types";
 import type { StationsErrorCode } from "./pricesErrors";
 import { sortStations, type StationSortOrder } from "./sortStations";
 import type { StationsView } from "./stationsView";
 
-/** Searching a place outside Germany is a wrong input; an old list is no answer to it. */
-const CODES_WITHOUT_STORED_LIST: readonly StationsErrorCode[] = ["outsideGermany"];
+/** Only when the prices could not be reached: other errors (e.g. unauthorized) are shown as they are. */
+const CODES_WITH_STORED_LIST: readonly StationsErrorCode[] = [
+  "network",
+  "upstreamUnavailable",
+  "rateLimited",
+  "internalError",
+  "unknown",
+];
 
 /**
  * Only the plain error state is replaced: a list on screen, a denied location (no search was
@@ -18,7 +23,7 @@ export function withStoredPrices(
   stored: StoredPrices | null,
   order: { fuelType: FuelType; sortOrder: StationSortOrder },
 ): StationsView {
-  if (view.kind !== "error" || !stored || CODES_WITHOUT_STORED_LIST.includes(view.code)) {
+  if (view.kind !== "error" || !stored || !CODES_WITH_STORED_LIST.includes(view.code)) {
     return view;
   }
   const stations = sortStations(stored.list.stations, order.fuelType, order.sortOrder);
