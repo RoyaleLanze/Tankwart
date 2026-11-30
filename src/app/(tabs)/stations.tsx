@@ -13,7 +13,6 @@ export default function StationsScreen() {
   return (
     <StationsContent
       view={search.view}
-      highlight={search.highlight}
       selection={search.selection}
       approximate={search.approximate}
       onFuelChange={search.setFuelType}

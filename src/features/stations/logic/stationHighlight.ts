@@ -17,9 +17,6 @@ export type StationHighlight = {
   savings: { cents: number; reference: SavingsReference } | null;
 };
 
-/** Without a tank size the comparison still finds the cheapest station; it just saves nothing. */
-const UNKNOWN_TANK_ML = 0;
-
 /**
  * Highlight for the fuel of the list, or null if no open station has a price for it.
  * `tankCapacityMl` is undefined without an active vehicle: the label stays, the savings go.
@@ -29,10 +26,11 @@ export function stationHighlight(
   fuelType: FuelType,
   tankCapacityMl: number | undefined,
 ): StationHighlight | null {
-  const result = cheapestStation(stations, fuelType, tankCapacityMl ?? UNKNOWN_TANK_ML);
+  // The tank size only feeds the savings, so cheapestStation gets a size even when it is unknown.
+  const result = cheapestStation(stations, fuelType, tankCapacityMl ?? 0);
   if (!result) return null;
   const reference = stations.find((station) => station.id === result.nearestId);
-  if (!reference || result.savingsCents <= 0) {
+  if (tankCapacityMl === undefined || !reference || result.savingsCents <= 0) {
     return { cheapestId: result.cheapestId, savings: null };
   }
   return {

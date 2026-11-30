@@ -34,6 +34,7 @@ function input(overrides: Partial<StationsViewInput> = {}): StationsViewInput {
     isLocating: false,
     isRefreshing: false,
     location: LOCATED,
+    highlight: null,
     prices: { isFetching: false, errorCode: null, list: null },
     ...overrides,
   };
@@ -112,15 +113,23 @@ describe("toStationsView", () => {
     expect(toStationsView(input({ prices: fetching }))).toEqual({
       kind: "list",
       list: fetching.list,
+      highlight: null,
       refreshing: true,
       refreshFailed: false,
     });
     expect(toStationsView(input({ prices: failed }))).toEqual({
       kind: "list",
       list: failed.list,
+      highlight: null,
       refreshing: false,
       refreshFailed: true,
     });
+  });
+
+  it("passes the highlight of the list through", () => {
+    const highlight = { cheapestId: "s", savings: null };
+    const prices = { isFetching: false, errorCode: null, list: listOf(3) };
+    expect(toStationsView(input({ highlight, prices }))).toMatchObject({ kind: "list", highlight });
   });
 
   it("flags no failure for a list without error", () => {
@@ -128,6 +137,7 @@ describe("toStationsView", () => {
     expect(toStationsView(input({ prices }))).toEqual({
       kind: "list",
       list: prices.list,
+      highlight: null,
       refreshing: false,
       refreshFailed: false,
     });
@@ -181,6 +191,7 @@ describe("toStationsView", () => {
       expect(view).toEqual({
         kind: "list",
         list: listPrices.list,
+        highlight: null,
         refreshing: true,
         refreshFailed: false,
       });
@@ -215,6 +226,7 @@ describe("toStationsView", () => {
       expect(view).toEqual({
         kind: "list",
         list: listPrices.list,
+        highlight: null,
         refreshing: false,
         refreshFailed: true,
       });

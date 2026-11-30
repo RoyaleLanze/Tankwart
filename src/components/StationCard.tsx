@@ -45,7 +45,12 @@ export function StationCard({ station, fuelType, cheapest, onPress }: Props) {
         : formatPricePerLiter(price).accessibilityLabel,
     state: station.isOpen ? t("stationCard.open") : t("stationCard.closed"),
   });
-  const label = [baseLabel, cheapest && spokenHighlight(cheapest, t)]
+  // "Cheapest station" comes first, so TalkBack users hear at once what is special; the savings close the label.
+  const label = [
+    cheapest && t("stationCard.cheapestSpoken"),
+    baseLabel,
+    cheapest?.savings && spokenSavings(cheapest.savings, t),
+  ]
     .filter(Boolean)
     .join(SPOKEN_SEPARATOR);
 
@@ -54,7 +59,7 @@ export function StationCard({ station, fuelType, cheapest, onPress }: Props) {
       <View style={styles.row}>
         <View style={styles.texts}>
           {cheapest && (
-            <StatusBadge icon="star-outline" label={t("stationCard.cheapest")} tone="accent" />
+            <StatusBadge icon="star" label={t("stationCard.cheapest")} tone="accent" />
           )}
           <Text variant="titleMedium">{station.name}</Text>
           <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
@@ -95,16 +100,13 @@ export function StationCard({ station, fuelType, cheapest, onPress }: Props) {
   );
 }
 
-/** What a screen reader adds for the highlighted card; the badge and the savings line are part of the one label. */
-function spokenHighlight(cheapest: Pick<StationHighlight, "savings">, t: TFunction): string {
-  const { savings } = cheapest;
-  if (!savings) return t("stationCard.cheapestSpoken");
-  const spokenSavings = t("stationCard.savingsSpoken", {
+/** The savings line as a screen reader says it; it is part of the one label of the card. */
+function spokenSavings(savings: NonNullable<StationHighlight["savings"]>, t: TFunction): string {
+  return t("stationCard.savingsSpoken", {
     amount: formatEuro(savings.cents),
     name: savings.reference.name,
     distance: formatDistance(savings.reference.distanceMeters),
   });
-  return [t("stationCard.cheapestSpoken"), spokenSavings].join(SPOKEN_SEPARATOR);
 }
 
 const styles = StyleSheet.create({

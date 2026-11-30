@@ -5,6 +5,7 @@ import type { FuelType, StationList } from "../types";
 import type { LocationResult } from "./locationResult";
 import type { StationsErrorCode } from "./pricesErrors";
 import { DEFAULT_RADIUS_KM, DEFAULT_SORT_ORDER } from "./sortStations";
+import type { StationHighlight } from "./stationHighlight";
 
 /** Used without an active vehicle (practically only while signed out). E10 is what most cars take. */
 export const DEFAULT_FUEL_TYPE: FuelType = "e10";
@@ -25,7 +26,14 @@ export type StationsView =
   | { kind: "loading" }
   | { kind: "error"; code: StationsErrorCode }
   | { kind: "empty" }
-  | { kind: "list"; list: StationList; refreshing: boolean; refreshFailed: boolean };
+  | {
+      kind: "list";
+      list: StationList;
+      /** The cheapest open station of the list (M10), null if no open station has a price. */
+      highlight: StationHighlight | null;
+      refreshing: boolean;
+      refreshFailed: boolean;
+    };
 
 export type StationsViewInput = {
   isLocating: boolean;
@@ -33,6 +41,8 @@ export type StationsViewInput = {
   isRefreshing: boolean;
   /** The last outcome of locating; undefined before the first tap. */
   location: LocationResult | undefined;
+  /** Belongs to the list in `prices.list`; passed through to the list view. */
+  highlight: StationHighlight | null;
   prices: {
     isFetching: boolean;
     errorCode: StationsErrorCode | null;
@@ -47,9 +57,14 @@ function canAskAgain(location: LocationResult): boolean {
 }
 
 /** The list stays; a failed refresh shows as a banner with the time of the old prices. */
-function listView(list: StationList, refreshing: boolean, refreshFailed: boolean): StationsView {
+function listView(
+  list: StationList,
+  highlight: StationHighlight | null,
+  refreshing: boolean,
+  refreshFailed: boolean,
+): StationsView {
   if (list.stations.length === 0) return { kind: "empty" };
-  return { kind: "list", list, refreshing, refreshFailed };
+  return { kind: "list", list, highlight, refreshing, refreshFailed };
 }
 
 /**
@@ -66,6 +81,7 @@ export function toStationsView({
   isLocating,
   isRefreshing,
   location,
+  highlight,
   prices,
 }: StationsViewInput): StationsView {
   const keepsList = isRefreshing && prices.list !== null;
@@ -74,12 +90,12 @@ export function toStationsView({
     if (!location) return { kind: "idle" };
   }
   if (location && location.kind !== "located") {
-    if (location.kind === "unavailable" && prices.list) return listView(prices.list, false, true);
+    if (location.kind === "unavailable" && prices.list) return listView(prices.list, highlight, false, true);
     return { kind: "locationProblem", problem: location.kind, canAskAgain: canAskAgain(location) };
   }
   if (prices.list) {
     const failed = !prices.isFetching && !isRefreshing && prices.errorCode !== null;
-    return listView(prices.list, isRefreshing || prices.isFetching, failed);
+    return listView(prices.list, highlight, isRefreshing || prices.isFetching, failed);
   }
   if (!prices.isFetching && prices.errorCode) return { kind: "error", code: prices.errorCode };
   return { kind: "loading" };

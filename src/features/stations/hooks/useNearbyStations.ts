@@ -22,7 +22,7 @@ type FuelChoice = { vehicleId: string | null; fuelType: FuelType };
  * clearing the cache first. It usually finds a new position, i.e. a new cache entry without
  * data, so the list shown before is remembered (`previousList`) and stays on screen while the
  * request runs and if it fails (view: list + refreshFailed). Any other search forgets it.
- * `highlight` marks the cheapest open station for the chosen fuel (M10); it follows the chips.
+ * The list view carries the highlight of the cheapest open station for the chosen fuel (M10).
  */
 export function useNearbyStations() {
   const queryClient = useQueryClient();
@@ -59,6 +59,7 @@ export function useNearbyStations() {
     isLocating,
     isRefreshing,
     location,
+    highlight,
     prices: {
       isFetching: prices.isFetching,
       errorCode: prices.error?.code ?? null,
@@ -89,7 +90,6 @@ export function useNearbyStations() {
 
   return {
     view,
-    highlight,
     selection,
     setFuelType: (chosen: FuelType) => setFuelChoice({ vehicleId, fuelType: chosen }),
     setRadiusKm: (chosen: RadiusKm) => {

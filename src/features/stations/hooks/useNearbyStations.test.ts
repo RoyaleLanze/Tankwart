@@ -130,22 +130,24 @@ describe("useNearbyStations", () => {
       ],
     };
 
-    it("is null without a list", () => {
-      expect(callHook({ vehicle: { fuelType: "e10" } }).hook.highlight).toBeNull();
-    });
+    function listHighlight(setup: Setup) {
+      const { view } = callHook({ location: LOCATED, ...setup }).hook;
+      if (view.kind !== "list") throw new Error(`expected the list view, got ${view.kind}`);
+      return view.highlight;
+    }
 
     it("marks the cheapest station for the fuel and computes the savings for the tank", () => {
-      const { hook } = callHook({
+      const highlight = listHighlight({
         vehicle: { fuelType: "e10", tankCapacityMl: 50_000 },
         prices: { data: CHEAP_AND_NEAR },
       });
       // 40 L × 5 ct/L = 2.00 €
-      expect(hook.highlight).toMatchObject({ cheapestId: "cheap", savings: { cents: 200 } });
+      expect(highlight).toMatchObject({ cheapestId: "cheap", savings: { cents: 200 } });
     });
 
     it("keeps the label without a vehicle, but has no savings", () => {
-      const { hook } = callHook({ prices: { data: CHEAP_AND_NEAR } });
-      expect(hook.highlight).toEqual({ cheapestId: "cheap", savings: null });
+      const highlight = listHighlight({ prices: { data: CHEAP_AND_NEAR } });
+      expect(highlight).toEqual({ cheapestId: "cheap", savings: null });
     });
   });
 
@@ -497,6 +499,7 @@ describe("useNearbyStations", () => {
       expect(hook.view).toEqual({
         kind: "list",
         list: LIST,
+        highlight: { cheapestId: "s", savings: null },
         refreshing: false,
         refreshFailed: false,
       });
