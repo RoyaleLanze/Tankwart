@@ -256,6 +256,7 @@ export const de = {
     spokenRangeJoin: " und ",
     wholeDay: "Rund um die Uhr geöffnet",
     noHours: "Keine Öffnungszeiten bekannt",
+    refuelHere: "Hier tanken",
   },
   vehicleForm: {
     optionalSection: "Weitere Angaben (optional)",
