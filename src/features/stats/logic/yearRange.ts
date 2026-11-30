@@ -18,9 +18,14 @@ export function yearRange(firstYear: number | undefined, currentYear: number): Y
   return { first: Math.min(firstYear ?? currentYear, currentYear), last: currentYear };
 }
 
+/** The nearest year inside the range, e.g. after a vehicle switch or a new year. */
+export function clampYear(year: number, range: YearRange): number {
+  return Math.min(Math.max(year, range.first), range.last);
+}
+
 /** Moves a year by whole years, but stays inside the range. */
 export function shiftYear(year: number, offset: number, range: YearRange): number {
-  return Math.min(Math.max(year + offset, range.first), range.last);
+  return clampYear(year + offset, range);
 }
 
 /** True if a step of `offset` years leads to another year inside the range. */

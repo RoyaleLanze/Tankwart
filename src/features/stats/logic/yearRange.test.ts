@@ -1,4 +1,4 @@
-import { canShiftYear, firstRefuelingYear, shiftYear, yearRange } from "./yearRange";
+import { clampYear, canShiftYear, firstRefuelingYear, shiftYear, yearRange } from "./yearRange";
 
 describe("firstRefuelingYear", () => {
   it("is the year of the oldest refueling, whatever the order", () => {
@@ -50,5 +50,24 @@ describe("shiftYear and canShiftYear", () => {
     const single = { first: 2026, last: 2026 };
     expect(canShiftYear(2026, -1, single)).toBe(false);
     expect(canShiftYear(2026, 1, single)).toBe(false);
+  });
+});
+
+describe("clampYear", () => {
+  const range = { first: 2026, last: 2026 };
+
+  it("keeps a year inside the range", () => {
+    expect(clampYear(2025, { first: 2024, last: 2026 })).toBe(2025);
+  });
+
+  it("pulls a year outside the range to the nearest end", () => {
+    expect(clampYear(2025, range)).toBe(2026);
+    expect(clampYear(2027, range)).toBe(2026);
+  });
+
+  it("makes the stepper of a clamped year behave: no step back from the first year", () => {
+    const clamped = clampYear(2025, range);
+    expect(canShiftYear(clamped, -1, range)).toBe(false);
+    expect(canShiftYear(clamped, 1, range)).toBe(false);
   });
 });
