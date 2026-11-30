@@ -345,7 +345,7 @@ export const de = {
       label: "Ort oder PLZ",
       search: "Ort suchen",
       credit: "Ortsdaten: GeoNames (CC BY 4.0)",
-      origin: "Tankstellen in der Nähe von {{place}}",
+      origin: "Tankstellen bei {{place}}",
       choose: "Welchen Ort meinst du?",
       problem: {
         tooShort: "Gib mindestens 2 Zeichen ein.",
