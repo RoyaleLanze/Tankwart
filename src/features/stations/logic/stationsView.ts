@@ -25,10 +25,12 @@ export type StationsView =
   | { kind: "loading" }
   | { kind: "error"; code: StationsErrorCode }
   | { kind: "empty" }
-  | { kind: "list"; list: StationList };
+  | { kind: "list"; list: StationList; refreshing: boolean; refreshFailed: boolean };
 
 export type StationsViewInput = {
   isLocating: boolean;
+  /** A pull-to-refresh is running (locating and prices): the list stays on screen meanwhile. */
+  isRefreshing: boolean;
   /** The last outcome of locating; undefined before the first tap. */
   location: LocationResult | undefined;
   prices: {
@@ -44,22 +46,40 @@ function canAskAgain(location: LocationResult): boolean {
   return location.kind === "denied" ? location.canAskAgain : true;
 }
 
+/** The list stays; a failed refresh shows as a banner with the time of the old prices. */
+function listView(list: StationList, refreshing: boolean, refreshFailed: boolean): StationsView {
+  if (list.stations.length === 0) return { kind: "empty" };
+  return { kind: "list", list, refreshing, refreshFailed };
+}
+
 /**
  * A list wins over everything on the price side: with prices in the cache the user sees them,
- * also while they are fetched again. Without a list, a running request is "loading" and only a
- * finished failed one is "error". A failed refetch while a list exists keeps the list silently:
- * 2b-2 must show that failure once there is an action that refetches.
+ * also while they are fetched again (`refreshing`). Without a list, a running request is
+ * "loading" and only a finished failed one is "error". A failed refetch while a list exists
+ * keeps the old list and flags `refreshFailed`, so the screen can say the prices are old.
+ * During a pull-to-refresh the list also survives the locating step (the position is unknown
+ * for a moment), unlike "locate again" from the empty state, which starts from scratch. If
+ * only locating fails with `unavailable` (no fix, a transient problem), the old list stays
+ * with the banner; a denied permission or a permission error still shows the explanation.
  */
-export function toStationsView({ isLocating, location, prices }: StationsViewInput): StationsView {
-  if (isLocating) return { kind: "locating" };
-  if (!location) return { kind: "idle" };
-  if (location.kind !== "located") {
+export function toStationsView({
+  isLocating,
+  isRefreshing,
+  location,
+  prices,
+}: StationsViewInput): StationsView {
+  const keepsList = isRefreshing && prices.list !== null;
+  if (!keepsList) {
+    if (isLocating) return { kind: "locating" };
+    if (!location) return { kind: "idle" };
+  }
+  if (location && location.kind !== "located") {
+    if (location.kind === "unavailable" && prices.list) return listView(prices.list, false, true);
     return { kind: "locationProblem", problem: location.kind, canAskAgain: canAskAgain(location) };
   }
   if (prices.list) {
-    return prices.list.stations.length === 0
-      ? { kind: "empty" }
-      : { kind: "list", list: prices.list };
+    const failed = !prices.isFetching && !isRefreshing && prices.errorCode !== null;
+    return listView(prices.list, isRefreshing || prices.isFetching, failed);
   }
   if (!prices.isFetching && prices.errorCode) return { kind: "error", code: prices.errorCode };
   return { kind: "loading" };
