@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { Text } from "react-native-paper";
+import { IconButton, Text } from "react-native-paper";
 
 import { ApproximateLocationHint } from "@/components/ApproximateLocationHint";
 import type { StationsSelection } from "@/features/stations/types";
 import { formatFetchedAt } from "@/lib/format";
-import { spacing, useAppTheme } from "@/lib/theme";
+import { radius, sizes, spacing, useAppTheme } from "@/lib/theme";
 
 type Props = {
   selection: StationsSelection;
@@ -14,12 +14,20 @@ type Props = {
   fetchedAt: Date;
   /** The position is only approximate: shows a hint below the chips. */
   approximate: boolean;
+  /** Asks the prices anew; the visible alternative to pull-to-refresh. */
+  onRefresh: () => void;
   /** The chips, between summary and hint. */
   children: ReactNode;
 };
 
 /** Top of the stations list: how it is sorted, when it was fetched, the chips and the approximate-position hint. */
-export function StationsListHeader({ selection, fetchedAt, approximate, children }: Props) {
+export function StationsListHeader({
+  selection,
+  fetchedAt,
+  approximate,
+  onRefresh,
+  children,
+}: Props) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   return (
@@ -28,9 +36,21 @@ export function StationsListHeader({ selection, fetchedAt, approximate, children
         <Text variant="titleMedium" accessibilityRole="header" accessibilityLiveRegion="polite">
           {t(`stations.orderSummary.${selection.sortOrder}`)}
         </Text>
-        <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>
-          {formatFetchedAt(fetchedAt)}
-        </Text>
+        <View style={styles.fetched}>
+          <Text
+            variant="bodySmall"
+            accessibilityLiveRegion="polite"
+            style={[styles.fetchedText, { color: colors.onSurfaceVariant }]}
+          >
+            {formatFetchedAt(fetchedAt)}
+          </Text>
+          <IconButton
+            icon="refresh"
+            onPress={onRefresh}
+            accessibilityLabel={t("stations.refresh")}
+            style={styles.refresh}
+          />
+        </View>
       </View>
       {children}
       {approximate && <ApproximateLocationHint />}
@@ -40,4 +60,14 @@ export function StationsListHeader({ selection, fetchedAt, approximate, children
 
 const styles = StyleSheet.create({
   header: { gap: spacing("space-3") },
+  fetched: { flexDirection: "row", alignItems: "center" },
+  fetchedText: { flex: 1 },
+  // Paper's icon button is 40 dp and its hitSlop does not work on Android: the button gets
+  // touch-min itself; Paper's default margin is dropped so the button sits at the row's end.
+  refresh: {
+    margin: 0,
+    width: sizes("touch-min"),
+    height: sizes("touch-min"),
+    borderRadius: radius("radius-full"),
+  },
 });

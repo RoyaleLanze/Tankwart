@@ -283,6 +283,7 @@ export const de = {
     openSettings: "Einstellungen öffnen",
     locating: "Standort wird bestimmt …",
     loading: "Preise werden geladen …",
+    refresh: "Preise aktualisieren",
     refreshFailed: "Aktualisierung fehlgeschlagen, Preise von {{time}}",
     empty: "Im Umkreis von {{radius}} km gibt es keine Tankstellen.",
     widenRadius: "Umkreis vergrößern",

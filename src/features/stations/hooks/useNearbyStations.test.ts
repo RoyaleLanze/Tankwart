@@ -25,6 +25,11 @@ const mockSlots: unknown[] = [];
 let mockSlotIndex = 0;
 jest.mock("react", () => ({
   ...jest.requireActual("react"),
+  useRef: (initial: unknown) => {
+    const slot = mockSlotIndex++;
+    if (!(slot in mockSlots)) mockSlots[slot] = { current: initial };
+    return mockSlots[slot];
+  },
   useState: (initial: unknown) => {
     const slot = mockSlotIndex++;
     if (!(slot in mockSlots)) mockSlots[slot] = initial;
@@ -101,9 +106,8 @@ function callHook({ vehicle, location, located, isLocating = false, prices = {} 
 
 /** The arguments of the latest useStations call. */
 function lastStationsCall() {
-  const [search, order, keepPreviousList] =
-    useStationsMock.mock.calls[useStationsMock.mock.calls.length - 1];
-  return { search, order, keepPreviousList };
+  const [search, order] = useStationsMock.mock.calls[useStationsMock.mock.calls.length - 1];
+  return { search, order };
 }
 
 describe("useNearbyStations", () => {
@@ -280,12 +284,20 @@ describe("useNearbyStations", () => {
     });
   });
 
-  describe("refresh (pull-to-refresh)", () => {
+  describe("refresh (pull-to-refresh and button)", () => {
     const MOVED: LocationResult = {
       kind: "located",
       position: { lat: 52.5, lng: 13.4 },
       approximate: false,
     };
+    const pricesOf = (overrides: object) =>
+      useStationsMock.mockReturnValue({
+        isFetching: false,
+        error: null,
+        data: undefined,
+        refetch: jest.fn(),
+        ...overrides,
+      } as never);
 
     beforeEach(() => {
       refetchStationsMock.mockResolvedValue(LIST);
@@ -308,11 +320,14 @@ describe("useNearbyStations", () => {
       });
     });
 
-    it("uses the radius of the chips", async () => {
-      const { hook, render } = callHook({ location: LOCATED, located: MOVED });
-      hook.setRadiusKm(25);
+    it("uses the radius chosen while it ran, not the one it started with", async () => {
+      const { hook, render, locateAsync } = callHook({ location: LOCATED, located: MOVED });
+      locateAsync.mockImplementation(async () => {
+        render().setRadiusKm(25);
+        return MOVED;
+      });
 
-      await render().refresh();
+      await hook.refresh();
 
       expect(refetchStationsMock).toHaveBeenCalledWith(expect.anything(), {
         position: MOVED.position,
@@ -332,33 +347,93 @@ describe("useNearbyStations", () => {
       expect(refetchStationsMock).not.toHaveBeenCalled();
     });
 
-    it("does not throw when the request fails, the failure stays in the query", async () => {
+    it("keeps the list with refreshFailed when the new position's search fails", async () => {
       refetchStationsMock.mockRejectedValue(new Error("network"));
-      const { hook } = callHook({ location: LOCATED, located: MOVED });
+      const { hook, render } = callHook({
+        location: LOCATED,
+        located: MOVED,
+        prices: { data: LIST },
+      });
 
       await expect(hook.refresh()).resolves.toBeUndefined();
+      // The new position has no data, only the error; the list from before is what is shown.
+      pricesOf({ error: { code: "upstreamUnavailable" } as StationsError });
+      const { view } = render();
+
+      expect(view).toMatchObject({ kind: "list", refreshing: false, refreshFailed: true });
+      expect(view.kind === "list" && view.list.stations).toEqual(LIST.stations);
     });
 
-    it("keeps the previous list for the search only while it refreshes", async () => {
-      const { hook, render } = callHook({ location: LOCATED, located: MOVED });
-      expect(lastStationsCall().keepPreviousList).toBe(false);
+    it("forgets the old list once the new search succeeded", async () => {
+      const { hook, render } = callHook({
+        location: LOCATED,
+        located: MOVED,
+        prices: { data: LIST },
+      });
 
-      const running = hook.refresh();
-      expect(render().view).toBeDefined();
-      expect(lastStationsCall().keepPreviousList).toBe(true);
+      await hook.refresh();
+      pricesOf({});
 
-      await running;
-      render();
-      expect(lastStationsCall().keepPreviousList).toBe(false);
+      expect(render().view).toEqual({ kind: "loading" });
     });
 
-    it("ignores a second pull while one runs", async () => {
-      const { hook, render, locateAsync } = callHook({ location: LOCATED, located: MOVED });
+    it.each([
+      ["a new radius", (h: ReturnType<typeof hookUnderTest>) => h.setRadiusKm(10)],
+      ["locate", (h: ReturnType<typeof hookUnderTest>) => h.locate()],
+      ["relocate", (h: ReturnType<typeof hookUnderTest>) => h.relocate()],
+    ])("shows no old list after a failed refresh when the user starts %s", async (_name, act) => {
+      refetchStationsMock.mockRejectedValue(new Error("network"));
+      const { hook, render } = callHook({
+        location: LOCATED,
+        located: MOVED,
+        prices: { data: LIST },
+      });
+      await hook.refresh();
+      pricesOf({ error: { code: "upstreamUnavailable" } as StationsError });
 
-      const running = hook.refresh();
+      act(render());
+      pricesOf({ error: { code: "upstreamUnavailable" } as StationsError });
+
+      expect(render().view).toEqual({ kind: "error", code: "upstreamUnavailable" });
+    });
+
+    it("resets the refreshing state after a failed pull and a second pull works", async () => {
+      refetchStationsMock.mockRejectedValueOnce(new Error("network"));
+      const { hook, render, locateAsync } = callHook({
+        location: LOCATED,
+        located: MOVED,
+        prices: { data: LIST },
+      });
+
+      await hook.refresh();
+      expect(render().view).toMatchObject({ kind: "list", refreshing: false });
       await render().refresh();
-      await running;
 
+      expect(locateAsync).toHaveBeenCalledTimes(2);
+      expect(refetchStationsMock).toHaveBeenCalledTimes(2);
+    });
+
+    it("ignores a second pull before the first one has re-rendered", async () => {
+      const { hook, locateAsync } = callHook({ location: LOCATED, located: MOVED });
+
+      // Both calls come from the same render: the closure's state still says "not refreshing".
+      await Promise.all([hook.refresh(), hook.refresh()]);
+
+      expect(locateAsync).toHaveBeenCalledTimes(1);
+      expect(refetchStationsMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("refreshes instead of refetching when retry runs without a position", async () => {
+      const { hook, refetch, locateAsync } = callHook({
+        location: { kind: "unavailable" },
+        located: MOVED,
+        prices: { data: LIST },
+      });
+
+      hook.retry();
+      await Promise.resolve();
+
+      expect(refetch).not.toHaveBeenCalled();
       expect(locateAsync).toHaveBeenCalledTimes(1);
     });
   });

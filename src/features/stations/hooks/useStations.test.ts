@@ -1,8 +1,8 @@
-import { QueryClient } from "@tanstack/react-query";
+import { QueryClient, QueryObserver } from "@tanstack/react-query";
 
 import { searchStations } from "../api/stationsApi";
 import type { StationList } from "../types";
-import { refetchStations, STATIONS_KEY, stationsKey } from "./useStations";
+import { NO_AUTOMATIC_REQUESTS, refetchStations, STATIONS_KEY, stationsKey } from "./useStations";
 
 // The api module creates the Supabase client on import; stationsKey does not need it.
 jest.mock("../api/stationsApi", () => ({ searchStations: jest.fn() }));
@@ -65,5 +65,75 @@ describe("refetchStations", () => {
     await expect(refetchStations(client, SEARCH)).rejects.toThrow("network");
 
     expect(client.getQueryData(stationsKey(SEARCH))).toEqual(list(9));
+  });
+});
+
+describe("a pull to a new position against a real query cache", () => {
+  const OLD = { position: POSITION, radiusKm: 5 as const };
+  const NEW = { position: { lat: 52.5, lng: 13.4 }, radiusKm: 5 as const };
+  const list = (hour: number): StationList => ({
+    stations: [],
+    fetchedAt: new Date(2026, 10, 30, hour),
+  });
+  const searchMock = jest.mocked(searchStations);
+  const client = new QueryClient();
+  let unsubscribe: () => void;
+
+  /** The observer plays useQuery: it moves to the new key once the screen renders the new position. */
+  function observe(search: typeof OLD) {
+    return new QueryObserver<StationList>(client, {
+      queryKey: stationsKey(search),
+      queryFn: () => searchStations(search),
+      ...NO_AUTOMATIC_REQUESTS,
+    });
+  }
+
+  function startOnOldPosition() {
+    client.setQueryData(stationsKey(OLD), list(9));
+    const observer = observe(OLD);
+    unsubscribe = observer.subscribe(() => undefined);
+    return observer;
+  }
+
+  afterEach(() => {
+    unsubscribe();
+    client.clear();
+    searchMock.mockReset();
+  });
+
+  it.each(["the pull asks first", "the screen renders the new position first"])(
+    "sends exactly one request (M9 rate limit) when %s",
+    async (order) => {
+      searchMock.mockResolvedValue(list(10));
+      const observer = startOnOldPosition();
+
+      if (order === "the pull asks first") {
+        const pull = refetchStations(client, NEW);
+        observer.setOptions(observe(NEW).options);
+        await pull;
+      } else {
+        observer.setOptions(observe(NEW).options);
+        await refetchStations(client, NEW);
+      }
+
+      expect(searchMock).toHaveBeenCalledTimes(1);
+      expect(observer.getCurrentResult().data).toEqual(list(10));
+    },
+  );
+
+  it("leaves the new position without data and the old list in the cache when the request fails", async () => {
+    searchMock.mockRejectedValue(new Error("network"));
+    const observer = startOnOldPosition();
+
+    const pull = refetchStations(client, NEW).catch(() => undefined);
+    observer.setOptions(observe(NEW).options);
+    await pull;
+
+    const result = observer.getCurrentResult();
+    expect(searchMock).toHaveBeenCalledTimes(1);
+    // The hook shows the list from before the pull while the new position has none.
+    expect(result.data).toBeUndefined();
+    expect(result.isError).toBe(true);
+    expect(client.getQueryData(stationsKey(OLD))).toEqual(list(9));
   });
 });

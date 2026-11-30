@@ -1,4 +1,4 @@
-import { keepPreviousData, skipToken, useQuery, type QueryClient } from "@tanstack/react-query";
+import { skipToken, useQuery, type QueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 
 import { searchStations, type StationsError } from "../api/stationsApi";
@@ -26,18 +26,26 @@ export function refetchStations(queryClient: QueryClient, search: StationSearch)
 }
 
 /**
- * Stations around the searched position, sorted for the chosen fuel. Prices are only requested
- * on a user action (M9, Tankerkönig's terms): with `search` null nothing loads, and a result is
- * never refetched on its own. A new search (position, radius) or `refetch()` asks again.
- * `refetch()` is only valid while `search` is set: with `skipToken` it rejects.
- * `keepPreviousList` shows the last list while the search changes (a refresh locates again, so
- * the search is briefly null); otherwise a new search starts without a list.
+ * Never stale and no automatic request of any kind: not on mount (also not a retry of a failed
+ * search when the screen is mounted again), focus or reconnect. Every request counts against
+ * the rate limit (M9, Tankerkönig's terms), so only a user action may start one.
  */
-export function useStations(
-  search: StationSearch | null,
-  { fuelType, sortOrder }: ListOrder,
-  keepPreviousList: boolean,
-) {
+export const NO_AUTOMATIC_REQUESTS = {
+  staleTime: Infinity,
+  retry: false,
+  retryOnMount: false,
+  refetchOnMount: false,
+  refetchOnWindowFocus: false,
+  refetchOnReconnect: false,
+} as const;
+
+/**
+ * Stations around the searched position, sorted for the chosen fuel. Prices are only requested
+ * on a user action: with `search` null nothing loads, and a result is never refetched on its
+ * own. A new search (position, radius) or `refetch()` asks again.
+ * `refetch()` is only valid while `search` is set: with `skipToken` it rejects.
+ */
+export function useStations(search: StationSearch | null, { fuelType, sortOrder }: ListOrder) {
   // Sorting in `select` runs on the cached list, so switching fuel or order needs no request.
   const sortList = useCallback(
     (list: StationList): StationList => ({
@@ -50,15 +58,6 @@ export function useStations(
     queryKey: stationsKey(search),
     queryFn: search ? () => searchStations(search) : skipToken,
     select: sortList,
-    placeholderData: keepPreviousList ? keepPreviousData : undefined,
-    // Never stale and no automatic request of any kind: not on mount (also not a retry of a
-    // failed search when the screen is mounted again), focus or reconnect. Every request counts
-    // against the rate limit, so only a user action may start one.
-    staleTime: Infinity,
-    retry: false,
-    retryOnMount: false,
-    refetchOnMount: false,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
+    ...NO_AUTOMATIC_REQUESTS,
   });
 }

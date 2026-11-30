@@ -210,12 +210,30 @@ describe("toStationsView", () => {
       });
     });
 
-    it("shows the location problem if locating failed on refresh", () => {
-      const location: LocationResult = { kind: "denied", canAskAgain: false };
-      const view = toStationsView(
-        input({ isRefreshing: true, isLocating: false, location, prices: listPrices }),
-      );
-      expect(view).toEqual({ kind: "locationProblem", problem: "denied", canAskAgain: false });
+    it("keeps the list with the banner if locating gave no fix (unavailable)", () => {
+      const view = toStationsView(input({ location: { kind: "unavailable" }, prices: listPrices }));
+      expect(view).toEqual({
+        kind: "list",
+        list: listPrices.list,
+        refreshing: false,
+        refreshFailed: true,
+      });
+    });
+
+    it.each<[string, LocationResult]>([
+      ["denied", { kind: "denied", canAskAgain: false }],
+      ["permissionError", { kind: "permissionError" }],
+    ])("shows the explanation, not the list, if locating gave %s", (_name, location) => {
+      const view = toStationsView(input({ location, prices: listPrices }));
+      expect(view).toMatchObject({ kind: "locationProblem", problem: location.kind });
+    });
+
+    it("shows the problem screen for unavailable if there is no list to keep", () => {
+      const prices = { isFetching: false, errorCode: null, list: null };
+      expect(toStationsView(input({ location: { kind: "unavailable" }, prices }))).toMatchObject({
+        kind: "locationProblem",
+        problem: "unavailable",
+      });
     });
 
     it("shows locating without a list, also when a refresh is flagged", () => {
@@ -227,12 +245,19 @@ describe("toStationsView", () => {
       ).toEqual({ kind: "locating" });
     });
 
-    it("shows the error if the refresh found no list for the new position", () => {
-      const prices = { isFetching: false, errorCode: "rateLimited" as const, list: null };
-      expect(toStationsView(input({ isRefreshing: false, prices }))).toEqual({
-        kind: "error",
-        code: "rateLimited",
+    it("keeps the previous list with the banner if the search of the new position failed", () => {
+      // The hook passes the list from before the pull while the new position has none.
+      const prices = { isFetching: false, errorCode: "rateLimited" as const, list: listOf(3) };
+      expect(toStationsView(input({ isRefreshing: false, prices }))).toMatchObject({
+        kind: "list",
+        refreshing: false,
+        refreshFailed: true,
       });
+    });
+
+    it("still shows the error if there is no list at all", () => {
+      const prices = { isFetching: false, errorCode: "rateLimited" as const, list: null };
+      expect(toStationsView(input({ prices }))).toEqual({ kind: "error", code: "rateLimited" });
     });
   });
 });

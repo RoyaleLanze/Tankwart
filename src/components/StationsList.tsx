@@ -61,7 +61,12 @@ export function StationsList({
         onRefresh={onRefresh}
         contentContainerStyle={styles.list}
         ListHeaderComponent={
-          <StationsListHeader selection={selection} fetchedAt={fetchedAt} approximate={approximate}>
+          <StationsListHeader
+            selection={selection}
+            fetchedAt={fetchedAt}
+            approximate={approximate}
+            onRefresh={onRefresh}
+          >
             {filters}
           </StationsListHeader>
         }
