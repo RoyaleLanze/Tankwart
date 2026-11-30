@@ -1,6 +1,8 @@
 // The only place that reads and writes the refueling draft (ADR 0010). localStorage is global
 // once src/lib/supabase.ts has installed it. One key per user and vehicle: another account on
 // the device does not see the draft, and a draft for one vehicle never overwrites another's.
+import { removeItemsWithPrefix } from "@/lib/localStorageKeys";
+
 import { parseDraft, serializeDraft, type RefuelingDraft } from "../logic/draft";
 
 export const DRAFT_KEY_PREFIX = "refueling-draft:";
@@ -38,16 +40,10 @@ export function clearDraft(userId: string, vehicleId: string): void {
   }
 }
 
-/**
- * Deletes the drafts of all users on this device (used when signing out). The keys are
- * collected first, because removing an item shifts the index of the following ones.
- */
+/** Deletes the drafts of all users on this device (used when signing out). */
 export function clearAllDrafts(): void {
   try {
-    const keys = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i));
-    for (const key of keys) {
-      if (key?.startsWith(DRAFT_KEY_PREFIX)) localStorage.removeItem(key);
-    }
+    removeItemsWithPrefix(DRAFT_KEY_PREFIX);
   } catch (error) {
     console.warn("Drafts could not be cleared", error);
   }

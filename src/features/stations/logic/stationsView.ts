@@ -3,6 +3,7 @@
 
 import type { FuelType, StationList } from "../types";
 import type { LocationResult } from "./locationResult";
+import type { SearchOrigin } from "./priceCache";
 import type { StationsErrorCode } from "./pricesErrors";
 import { DEFAULT_RADIUS_KM, DEFAULT_SORT_ORDER } from "./sortStations";
 import type { StationHighlight } from "./stationHighlight";
@@ -26,6 +27,8 @@ export type StationsView =
   | { kind: "loading" }
   | { kind: "error"; code: StationsErrorCode }
   | { kind: "empty" }
+  /** The search failed: the list stored on the device is shown instead (M15), see storedPricesView. */
+  | { kind: "storedList"; list: StationList; origin: SearchOrigin }
   | {
       kind: "list";
       list: StationList;
