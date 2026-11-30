@@ -13,9 +13,7 @@ import { useHistory } from "@/features/refuelings/hooks/useHistory";
 import { LOAD_ERROR_TEXT } from "@/features/refuelings/messages";
 import { useActiveVehicle } from "@/features/vehicles/hooks/useActiveVehicle";
 import type { Vehicle } from "@/features/vehicles/types";
-
-/** design-system.md: lists keep 88 dp free at the bottom, so the FAB hides no entry. */
-const LIST_BOTTOM_PADDING = 88;
+import { LIST_BOTTOM_PADDING } from "@/lib/theme";
 
 /** History of the active vehicle, grouped by month (M6). */
 export default function HistoryScreen() {

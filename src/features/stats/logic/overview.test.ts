@@ -86,6 +86,24 @@ describe("homeOverview 12-month consumption", () => {
     expect(homeOverview(history, INITIAL_KM, TODAY).averageConsumptionMlPer100Km).toBe(7_000);
   });
 
+  it("counts the interval of the closing refueling at the start of the window, not the one before", () => {
+    const history = [
+      refueling({ refueledOn: "2025-10-01", odometerKm: 10_000 }),
+      refueling({ refueledOn: "2025-11-30", odometerKm: 10_500, volumeMl: 25_000 }),
+      refueling({ refueledOn: "2025-12-01", odometerKm: 11_000, volumeMl: 35_000 }),
+    ];
+    // Window 2025-12 … 2026-11: only the interval closed on 2025-12-01 counts (35 L / 500 km).
+    expect(homeOverview(history, INITIAL_KM, TODAY).averageConsumptionMlPer100Km).toBe(7_000);
+  });
+
+  it("returns null when refuelings exist but no counted interval closes in the window", () => {
+    const history = [
+      refueling({ refueledOn: "2026-05-01", odometerKm: 10_000 }),
+      refueling({ refueledOn: "2026-06-01", odometerKm: 10_400, isFullTank: false }),
+    ];
+    expect(homeOverview(history, INITIAL_KM, TODAY).averageConsumptionMlPer100Km).toBeNull();
+  });
+
   it("weights intervals by km and leaves out one with a missed refueling", () => {
     const history = [
       refueling({ refueledOn: "2026-01-05", odometerKm: 10_000 }),

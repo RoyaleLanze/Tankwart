@@ -68,9 +68,21 @@ export function formatLiters(ml: number): string {
   return `${liters().format(ml / ML_PER_LITER)}${NBSP}${UNIT_LITER}`;
 }
 
+/** A formatted number and its unit, for layouts that show them on separate lines (KpiTile). */
+export type ValueWithUnit = { value: string; unit: string };
+
+function joinValueUnit({ value, unit }: ValueWithUnit): string {
+  return `${value}${NBSP}${unit}`;
+}
+
+/** 84230 → { value: "84.230", unit: "km" } */
+export function formatKmParts(km: number): ValueWithUnit {
+  return { value: wholeNumber().format(km), unit: UNIT_KM };
+}
+
 /** 84230 → "84.230 km" */
 export function formatKm(km: number): string {
-  return `${wholeNumber().format(km)}${NBSP}${UNIT_KM}`;
+  return joinValueUnit(formatKmParts(km));
 }
 
 /** Distance to a station in meters: 850 → "850 m", 1240 → "1,2 km". Rounded before the unit is chosen. */
@@ -90,9 +102,17 @@ export function joinDetails(parts: readonly (string | null | undefined)[]): stri
   return parts.filter(Boolean).join(DETAILS_SEPARATOR);
 }
 
+/** 6400 ml per 100 km → { value: "6,4", unit: "L/100 km" } */
+export function formatConsumptionParts(mlPer100Km: number): ValueWithUnit {
+  return {
+    value: oneDecimal().format(mlPer100Km / ML_PER_LITER),
+    unit: `L/100${NBSP}km`,
+  };
+}
+
 /** 6400 ml per 100 km → "6,4 L/100 km" */
 export function formatConsumption(mlPer100Km: number): string {
-  return `${oneDecimal().format(mlPer100Km / ML_PER_LITER)}${NBSP}L/100${NBSP}km`;
+  return joinValueUnit(formatConsumptionParts(mlPer100Km));
 }
 
 /** Price per liter split like a price board: 1749 → "1,74" + superscript "9". */
@@ -123,10 +143,15 @@ export function formatPricePerLiter(tenthCents: number): PricePerLiterParts {
   };
 }
 
+/** 1749 → { value: "1,749", unit: "€/L" }: the whole price without superscript. */
+export function formatPricePerLiterTextParts(tenthCents: number): ValueWithUnit {
+  const { euroAndCents, tenthCent } = formatPricePerLiter(tenthCents);
+  return { value: `${euroAndCents}${tenthCent}`, unit: UNIT_PRICE_PER_LITER };
+}
+
 /** 1749 → "1,749 €/L": the whole price as plain text, e.g. in a hint (no superscript). */
 export function formatPricePerLiterText(tenthCents: number): string {
-  const { euroAndCents, tenthCent } = formatPricePerLiter(tenthCents);
-  return `${euroAndCents}${tenthCent}${NBSP}${UNIT_PRICE_PER_LITER}`;
+  return joinValueUnit(formatPricePerLiterTextParts(tenthCents));
 }
 
 // Dates from the database are ISO dates without time ("2026-11-18"). They are read and
