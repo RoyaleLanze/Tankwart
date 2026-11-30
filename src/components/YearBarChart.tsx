@@ -69,6 +69,7 @@ export function YearBarChart({ bars, metric, selected, onSelect }: Props) {
       data={data}
       width={width - 2 * spacing("space-4")}
       height={CHART_HEIGHT}
+      overflowTop={MARK_ICON_SIZE}
       barWidth={slot * BAR_SHARE_OF_SLOT}
       spacing={slot * (1 - BAR_SHARE_OF_SLOT)}
       initialSpacing={0}
