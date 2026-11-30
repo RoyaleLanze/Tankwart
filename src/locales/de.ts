@@ -358,8 +358,9 @@ export const de = {
     price: "Ø-Preis",
     consumption: "Verbrauch",
     // Spoken label of a bar: "März 2026: 182,40 €"
-    barLabel: "{{month}}: {{value}}",
-    barEmpty: "{{month}}: keine Betankung",
+    barLabel: "{{month}}: {{value}}.",
+    barEmpty: "{{month}}: keine Betankung.",
+    noValue: "keine Angabe",
     highest: "Höchster Monat: {{month}}",
     lowest: "Niedrigster Monat: {{month}}",
     selectHint: "Tippe auf einen Balken, um die Werte des Monats zu sehen.",

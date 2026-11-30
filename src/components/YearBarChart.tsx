@@ -1,0 +1,111 @@
+import { useTranslation } from "react-i18next";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
+import { BarChart, type barDataItem } from "react-native-gifted-charts";
+import { Icon, Text } from "react-native-paper";
+
+import { formatMetric } from "@/features/stats/formatMetric";
+import type { MonthKey } from "@/features/stats/logic/period";
+import type { ChartBar } from "@/features/stats/logic/yearChart";
+import type { YearMetric } from "@/features/stats/logic/yearStats";
+import { formatMonthKey, formatMonthNarrow } from "@/lib/format";
+import { radius, spacing, useAppTheme } from "@/lib/theme";
+
+const CHART_HEIGHT = 160;
+const BAR_SHARE_OF_SLOT = 0.6;
+const SELECTED_BORDER_WIDTH = 2;
+const MARK_ICON_SIZE = 16;
+const RULE_SECTIONS = 4;
+const LABEL_WIDTH = 24;
+
+const MARK_ICON = { highest: "arrow-up-bold", lowest: "arrow-down-bold" } as const;
+
+type Props = {
+  bars: readonly ChartBar[];
+  metric: YearMetric;
+  selected: MonthKey | null;
+  onSelect: (month: MonthKey) => void;
+};
+
+/**
+ * One bar per month (M12). Not by color alone: the highest and lowest month have an arrow above
+ * the bar, the selected one a border (bar) and a highlighted axis letter. A bar is read as "March 2026: 182,40 €".
+ */
+export function YearBarChart({ bars, metric, selected, onSelect }: Props) {
+  const { t } = useTranslation();
+  const { colors } = useAppTheme();
+  const { width } = useWindowDimensions();
+  const slot = (width - 2 * spacing("space-4")) / bars.length;
+
+  const data: barDataItem[] = bars.map((bar) => {
+    const spoken =
+      bar.value === null
+        ? t("yearChart.barEmpty", { month: formatMonthKey(bar.month) })
+        : t("yearChart.barLabel", {
+            month: formatMonthKey(bar.month),
+            value: formatMetric(metric, bar.value),
+          });
+    const { mark } = bar;
+    const markIcon = mark
+      ? () => <Icon source={MARK_ICON[mark]} size={MARK_ICON_SIZE} color={colors.onSurface} />
+      : undefined;
+    return {
+      value: bar.value ?? 0,
+      frontColor: bar.mark === "highest" ? colors.accent : colors.primary,
+      barBorderWidth: bar.month === selected ? SELECTED_BORDER_WIDTH : 0,
+      barBorderColor: colors.onSurface,
+      onPress: () => onSelect(bar.month),
+      // The library has no accessibility props for a bar, but its touchable merges the labels of
+      // its children. So the axis letter ("J", "M", ambiguous when spoken) carries the full spoken
+      // label instead and is never read itself. A month without bar is selected by its axis label.
+      labelComponent: () => (
+        <View
+          style={[
+            styles.pill,
+            bar.month === selected && { backgroundColor: colors.primaryContainer },
+          ]}
+        >
+          <Text
+            variant="labelSmall"
+            accessibilityLabel={spoken}
+            style={bar.month === selected && { color: colors.onPrimaryContainer }}
+          >
+            {formatMonthNarrow(bar.month)}
+          </Text>
+        </View>
+      ),
+      topLabelComponent: markIcon,
+    };
+  });
+
+  return (
+    <BarChart
+      data={data}
+      width={width - 2 * spacing("space-4")}
+      height={CHART_HEIGHT}
+      overflowTop={MARK_ICON_SIZE}
+      barWidth={slot * BAR_SHARE_OF_SLOT}
+      spacing={slot * (1 - BAR_SHARE_OF_SLOT)}
+      initialSpacing={0}
+      endSpacing={0}
+      yAxisLabelWidth={0}
+      hideYAxisText
+      yAxisThickness={0}
+      noOfSections={RULE_SECTIONS}
+      rulesColor={colors.outlineVariant}
+      xAxisColor={colors.outline}
+      barBorderTopLeftRadius={radius("radius-xs")}
+      barBorderTopRightRadius={radius("radius-xs")}
+      disableScroll
+    />
+  );
+}
+
+const styles = StyleSheet.create({
+  // Fixed width: the selection pill is not narrow, whatever the letter. No vertical padding: the
+  // library clips the label to 18 dp.
+  pill: {
+    width: LABEL_WIDTH,
+    alignItems: "center",
+    borderRadius: radius("radius-sm"),
+  },
+});

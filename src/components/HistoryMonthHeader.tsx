@@ -3,7 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { Text } from "react-native-paper";
 
 import type { MonthKey } from "@/features/stats/logic/period";
-import { formatEuro, formatLiters, formatMonth } from "@/lib/format";
+import { formatEuro, formatLiters, formatMonthKey } from "@/lib/format";
 import { spacing, useAppTheme } from "@/lib/theme";
 
 type Props = {
@@ -27,8 +27,7 @@ export function HistoryMonthHeader({ month, refuelingCount, volumeMl, totalCents
       >
         {t("history.monthSummary", {
           count: refuelingCount,
-          // formatMonth takes any day of the month.
-          month: formatMonth(`${month}-01`),
+          month: formatMonthKey(month),
           liters: formatLiters(volumeMl),
           total: formatEuro(totalCents),
         })}
