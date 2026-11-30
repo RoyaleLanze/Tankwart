@@ -1,9 +1,9 @@
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { ActivityIndicator, Button, Icon, List, Text } from "react-native-paper";
+import { ActivityIndicator, Icon, List, Text } from "react-native-paper";
 
 import type { LocationAccess } from "@/features/stations/logic/locationAccess";
-import { ICON_SIZE, sizes, spacing, useAppTheme } from "@/lib/theme";
+import { ICON_SIZE, spacing, useAppTheme } from "@/lib/theme";
 
 import { WrappingButton } from "./WrappingButton";
 
@@ -60,9 +60,7 @@ export function LocationSection({
             <Text variant="bodyMedium" style={styles.label} accessibilityLiveRegion="polite">
               {t("settings.location.error")}
             </Text>
-            <Button mode="text" onPress={onRetry} contentStyle={styles.buttonContent}>
-              {t("common.retry")}
-            </Button>
+            <WrappingButton mode="text" label={t("common.retry")} onPress={onRetry} />
           </View>
         ) : null}
         <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
@@ -100,5 +98,4 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: spacing("space-3") },
   label: { flex: 1 },
   button: { alignSelf: "flex-start" },
-  buttonContent: { minHeight: sizes("touch-min") },
 });

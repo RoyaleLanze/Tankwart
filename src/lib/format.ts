@@ -34,7 +34,7 @@ function perLocale<T>(create: (locale: string) => T): () => T {
 const NBSP = "\u00A0";
 
 /** Word joiner: invisible, stops Android from breaking a line after the slash in "€/L" (issue #55). */
-const WJ = "⁠";
+const WJ = "\u2060";
 
 /** Units as shown in input fields (affixes) and after values. */
 export const UNIT_LITER = "L";

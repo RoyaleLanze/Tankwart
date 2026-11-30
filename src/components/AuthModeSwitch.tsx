@@ -31,10 +31,14 @@ export function AuthModeSwitch({ mode, onChange, disabled }: Props) {
         {MODES.map((value) => (
           <WrappingButton
             key={value}
-            mode={value === mode ? "contained" : "outlined"}
+            // Tonal like Paper's selected segment, so it differs from the filled submit button.
+            mode={value === mode ? "tonal" : "outlined"}
+            // The check mark shows the selected mode without relying on color alone.
+            icon={value === mode ? "check" : undefined}
             selected={value === mode}
+            disabled={disabled}
             label={t(MODE_LABEL_KEYS[value])}
-            onPress={() => !disabled && onChange(value)}
+            onPress={() => onChange(value)}
           />
         ))}
       </View>

@@ -106,7 +106,7 @@ describe("value and unit parts", () => {
   it("splits consumption, distance and price for separate lines", () => {
     expect(formatConsumptionParts(6_400)).toEqual({ value: "6,4", unit: "L/\u2060100\u00A0km" });
     expect(formatKmParts(84_230)).toEqual({ value: "84.230", unit: "km" });
-    expect(formatPricePerLiterTextParts(1749)).toEqual({ value: "1,749", unit: "€/⁠L" });
+    expect(formatPricePerLiterTextParts(1749)).toEqual({ value: "1,749", unit: "€/\u2060L" });
   });
 });
 
