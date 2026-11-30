@@ -30,7 +30,13 @@ export default function StationDetailScreen() {
             retrying={isFetching}
           />
         ) : null}
-        <StationDetailContent station={data} />
+        <StationDetailContent
+          station={data}
+          // navigate, not push: a second tap while the form opens must not stack another form.
+          onRefuel={() =>
+            router.navigate({ pathname: "/refuelings/new", params: { stationId: data.id } })
+          }
+        />
       </View>
     );
   }

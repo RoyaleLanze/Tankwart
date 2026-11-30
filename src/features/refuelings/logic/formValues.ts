@@ -32,6 +32,11 @@ export const refuelingFormValuesSchema = z.object({
 
 export type RefuelingFormValues = z.infer<typeof refuelingFormValuesSchema>;
 
+/** 1749 tenths of a cent → "1,749": the text of the price field for a price from the database. */
+export function pricePerLiterInputText(tenthCents: number): string {
+  return decimalInputText(tenthCents / TENTH_CENTS_PER_EURO, PRICE_PER_LITER_FRACTION_DIGITS);
+}
+
 /**
  * The form values for editing a stored refueling: database units back to the text the user
  * types (decimal comma, no unit, no grouping; euros with 2 and the price with 3 decimals), so saving without a change yields the same
@@ -41,10 +46,7 @@ export function formValuesOf(refueling: RefuelingInput): RefuelingFormValues {
   return {
     refueledOn: refueling.refueledOn,
     volumeLiters: decimalInputText(refueling.volumeMl / ML_PER_LITER),
-    pricePerLiter: decimalInputText(
-      refueling.pricePerLiterTenthCents / TENTH_CENTS_PER_EURO,
-      PRICE_PER_LITER_FRACTION_DIGITS,
-    ),
+    pricePerLiter: pricePerLiterInputText(refueling.pricePerLiterTenthCents),
     totalEuros: decimalInputText(refueling.totalCents / CENTS_PER_EURO, EURO_FRACTION_DIGITS),
     odometerKm: String(refueling.odometerKm),
     stationId: refueling.stationId,

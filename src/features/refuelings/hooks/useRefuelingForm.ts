@@ -126,6 +126,7 @@ export function useRefuelingForm(
     reset,
     watch,
     getValues,
+    setValue,
     formState,
   } = useForm<RefuelingFormValues, unknown, RefuelingInput>({ resolver, defaultValues });
   const { computed, odometerKm } = useComputedAmount(control, clearErrors);
@@ -138,6 +139,7 @@ export function useRefuelingForm(
     reset,
     watch,
     getValues,
+    setValue,
     submit,
     isSubmitting: formState.isSubmitting,
     /** Error that belongs to no field (rejected or not reached), shown above the button. */

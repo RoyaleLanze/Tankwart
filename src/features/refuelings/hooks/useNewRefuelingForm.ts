@@ -5,6 +5,7 @@ import { todayIsoDate } from "@/lib/today";
 import type { Vehicle } from "@/features/vehicles/types";
 
 import { defaultFormValues } from "../logic/formSchema";
+import { startValues, syncStationLink, type PrefillStation } from "../logic/prefill";
 import { isRowStored, type SaveOutcome } from "../logic/saveOutcome";
 import type { Refueling, RefuelingInput } from "../types";
 import { withReceipt } from "./receiptSave";
@@ -14,18 +15,29 @@ import { useRefuelingForm } from "./useRefuelingForm";
 import { useSaveRefueling } from "./useSaveRefueling";
 
 /**
- * The form for a new refueling: today's date and empty amounts, or the saved draft. Saved under
- * a fresh id. The draft is written while the user types and deleted once the row is stored.
+ * The form for a new refueling: today's date and empty amounts, or the saved draft. With a
+ * `station` ("Refuel here") it is a fresh form with that station and its price of the vehicle's
+ * fuel; the draft stays untouched until the user types. Saved under a fresh id. The draft is
+ * written while the user types and deleted once the row is stored.
  */
 export function useNewRefuelingForm(
   userId: string,
   vehicle: Vehicle,
   refuelings: readonly Refueling[],
+  station?: PrefillStation,
 ) {
   // One id per form: a retry after a failed attempt sends the same one (ADR 0017).
   const [id] = useState(newId);
   const draft = useRefuelingDraft(userId, vehicle.id);
-  const [showRestored, setShowRestored] = useState(draft.restored !== null);
+  const [start] = useState(() =>
+    startValues({
+      today: todayIsoDate(),
+      draft: draft.restored,
+      station,
+      fuelType: vehicle.fuelType,
+    }),
+  );
+  const [showRestored, setShowRestored] = useState(start.isRestored);
   const saveRefueling = useSaveRefueling(vehicle.id, id);
   const receipt = useReceiptPhoto(vehicle.id, id, null);
 
@@ -41,17 +53,26 @@ export function useNewRefuelingForm(
 
   const form = useRefuelingForm(vehicle, refuelings, {
     id,
-    defaultValues: draft.restored ?? defaultFormValues(todayIsoDate()),
+    defaultValues: start.values,
     save: withReceipt(save, receipt.applyPhoto),
   });
 
   // A subscription instead of useWatch: typing must not re-render the whole form for the draft.
-  const { watch, getValues, reset } = form;
+  // With a station, a changed name makes the station free text: id and address go. setValue
+  // calls the subscription again, and that run saves the draft.
+  const { watch, getValues, setValue, reset } = form;
   const { save: saveDraft } = draft;
+  const linked = station ? start.values : undefined;
   useEffect(() => {
-    const subscription = watch(() => saveDraft(getValues()));
+    const subscription = watch(() => {
+      const values = getValues();
+      const synced = linked ? syncStationLink(values, linked) : values;
+      if (synced === values) return saveDraft(values);
+      setValue("stationId", synced.stationId);
+      setValue("stationAddress", synced.stationAddress);
+    });
     return () => subscription.unsubscribe();
-  }, [watch, getValues, saveDraft]);
+  }, [watch, getValues, setValue, saveDraft, linked]);
 
   function discardDraft() {
     reset(defaultFormValues(todayIsoDate()));

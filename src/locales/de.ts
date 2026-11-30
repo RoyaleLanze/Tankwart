@@ -165,6 +165,7 @@ export const de = {
     loading: "Betankungen werden geladen …",
     deleting: "Betankung wird gelöscht …",
     noVehicle: "Lege zuerst ein Fahrzeug an, dann kannst du Betankungen erfassen.",
+    withoutStation: "Ohne Tankstelle erfassen",
     savedButDiffers:
       "Die Betankung wurde schon gespeichert, deine letzten Änderungen nicht. Bearbeite sie in der Liste.",
     notFound: "Diese Betankung gibt es nicht mehr.",
@@ -256,6 +257,7 @@ export const de = {
     spokenRangeJoin: " und ",
     wholeDay: "Rund um die Uhr geöffnet",
     noHours: "Keine Öffnungszeiten bekannt",
+    refuelHere: "Hier tanken",
   },
   vehicleForm: {
     optionalSection: "Weitere Angaben (optional)",
