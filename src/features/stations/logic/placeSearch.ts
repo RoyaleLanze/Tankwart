@@ -13,21 +13,26 @@ export type PlaceResult = {
 export const MAX_PLACE_RESULTS = 5;
 export const POSTAL_CODE_LENGTH = 5;
 const POSTAL_CODE_PATTERN = new RegExp(`^\\d{${POSTAL_CODE_LENGTH}}$`);
+const UMLAUT_EXPANSIONS: Record<string, string> = { ä: "ae", ö: "oe", ü: "ue" };
 
-/** Lower case, "ä" -> "ae", "ß" -> "ss", other accents dropped, punctuation becomes one space. */
-export function normalizePlaceText(text: string): string {
+/** Lower case, umlauts replaced via `umlauts`, "ß" -> "ss", accents dropped, punctuation -> one space. */
+function fold(text: string, umlauts: Record<string, string>): string {
   return text
     .normalize("NFC")
     .toLowerCase()
-    .replace(/ä/g, "ae")
-    .replace(/ö/g, "oe")
-    .replace(/ü/g, "ue")
+    .replace(/[äöü]/g, (char) => umlauts[char] ?? char)
     .replace(/ß/g, "ss")
     .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[̀-ͯ]/g, "")
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 }
+
+/** The canonical form: "ä" -> "ae". Typed queries are folded this way. */
+export const normalizePlaceText = (text: string): string => fold(text, UMLAUT_EXPANSIONS);
+
+/** The second form of a place name: "ä" -> "a", so "munchen" finds "München" (#161). */
+const normalizeWithoutUmlauts = (text: string): string => fold(text, {});
 
 function roundCoordinate(value: number): number {
   return Number(value.toFixed(COORDINATE_DECIMALS));
@@ -42,19 +47,34 @@ function rankName(name: string, query: string): MatchRank | null {
   return ` ${name}`.includes(` ${query}`) ? 2 : null;
 }
 
-type Candidate = { rank: MatchRank; name: string; state: string; lats: number[]; lngs: number[] };
+/** Best rank of a place name against the query, in both spellings of its umlauts. */
+function rankPlace(place: string, query: string): MatchRank | null {
+  const ranks = [normalizePlaceText(place), normalizeWithoutUmlauts(place)]
+    .map((name) => rankName(name, query))
+    .filter((rank) => rank !== null);
+  return ranks.length === 0 ? null : (Math.min(...ranks) as MatchRank);
+}
+
+type Candidate = {
+  rank: MatchRank;
+  name: string;
+  state: string;
+  kreis: string;
+  lats: number[];
+  lngs: number[];
+};
 
 const mean = (values: number[]) =>
   roundCoordinate(values.reduce((a, b) => a + b, 0) / values.length);
 
-/** Merges rows of the same place and state (several postcodes) into one candidate. */
+/** Merges rows of the same place, Bundesland and Kreis (several postcodes) into one candidate. */
 function groupByPlace(rows: readonly PlaceRow[], query: string): Candidate[] {
   const groups = new Map<string, Candidate>();
-  for (const [, name, state, lat, lng] of rows) {
-    const rank = rankName(normalizePlaceText(name), query);
+  for (const [, name, state, kreis, lat, lng] of rows) {
+    const rank = rankPlace(name, query);
     if (rank === null) continue;
-    const key = `${name}\t${state}`;
-    const group = groups.get(key) ?? { rank, name, state, lats: [], lngs: [] };
+    const key = `${name}\t${state}\t${kreis}`;
+    const group = groups.get(key) ?? { rank, name, state, kreis, lats: [], lngs: [] };
     group.lats.push(lat);
     group.lngs.push(lng);
     groups.set(key, group);
@@ -64,38 +84,62 @@ function groupByPlace(rows: readonly PlaceRow[], query: string): Candidate[] {
 
 function byRankThenName(a: Candidate, b: Candidate): number {
   return (
-    a.rank - b.rank || a.name.localeCompare(b.name, "de") || a.state.localeCompare(b.state, "de")
+    a.rank - b.rank ||
+    a.name.localeCompare(b.name, "de") ||
+    a.state.localeCompare(b.state, "de") ||
+    a.kreis.localeCompare(b.kreis, "de")
   );
+}
+
+/**
+ * The name alone if it is unique, else with the Bundesland, and with the Kreis where the
+ * Bundesland does not tell two places apart (#161).
+ */
+function labelFor(place: Candidate, sameName: Candidate[]): string {
+  if (sameName.length === 1) return place.name;
+  const sameState = sameName.filter(({ state }) => state === place.state).length;
+  return sameState > 1 && place.kreis !== ""
+    ? `${place.name} (${place.kreis})`
+    : `${place.name}, ${place.state}`;
 }
 
 function searchByName(rows: readonly PlaceRow[], query: string): PlaceResult[] {
   const candidates = groupByPlace(rows, query).sort(byRankThenName);
   // Counted over all matches, so a label does not change depending on where the cut falls.
-  const nameCounts = new Map<string, number>();
-  candidates.forEach(({ name }) => nameCounts.set(name, (nameCounts.get(name) ?? 0) + 1));
-  return candidates.slice(0, MAX_PLACE_RESULTS).map(({ name, state, lats, lngs }) => ({
-    // The Bundesland is only shown where the name alone would be ambiguous.
-    label: (nameCounts.get(name) ?? 0) > 1 ? `${name}, ${state}` : name,
-    lat: mean(lats),
-    lng: mean(lngs),
+  const byName = new Map<string, Candidate[]>();
+  candidates.forEach((c) => byName.set(c.name, [...(byName.get(c.name) ?? []), c]));
+  return candidates.slice(0, MAX_PLACE_RESULTS).map((place) => ({
+    label: labelFor(place, byName.get(place.name) ?? []),
+    lat: mean(place.lats),
+    lng: mean(place.lngs),
   }));
 }
 
-function searchByPostalCode(rows: readonly PlaceRow[], postalCode: string): PlaceResult[] {
+/** Rows with this postcode; `name` narrows them to places matching the rest of the input. */
+function searchByPostalCode(
+  rows: readonly PlaceRow[],
+  postalCode: string,
+  name: string,
+): PlaceResult[] {
   return rows
-    .filter(([code]) => code === postalCode)
+    .filter(
+      ([code, place]) => code === postalCode && (name === "" || rankPlace(place, name) !== null),
+    )
     .slice(0, MAX_PLACE_RESULTS)
-    .map(([code, name, , lat, lng]) => ({ label: `${code} ${name}`, lat, lng }));
+    .map(([code, place, , , lat, lng]) => ({ label: `${code} ${place}`, lat, lng }));
 }
 
 /**
- * Finds places for the input "place or postcode". Five digits match a postcode exactly, anything
- * else is matched against place names (exact first, then word prefixes). Empty if nothing matches.
+ * Finds places for the input "place or postcode". A five-digit part is a postcode, alone or next
+ * to a place name ("44137 Dortmund"); anything else is matched against place names (exact
+ * first, then word prefixes). Empty if nothing matches.
  */
 export function searchPlaces(rows: readonly PlaceRow[], input: string): PlaceResult[] {
-  const query = normalizePlaceText(input);
-  if (query === "") return [];
-  return POSTAL_CODE_PATTERN.test(query)
-    ? searchByPostalCode(rows, query)
-    : searchByName(rows, query);
+  const words = normalizePlaceText(input).split(" ").filter(Boolean);
+  const postalCode = words.find((word) => POSTAL_CODE_PATTERN.test(word));
+  if (postalCode === undefined) {
+    return words.length === 0 ? [] : searchByName(rows, words.join(" "));
+  }
+  const name = words.filter((word) => word !== postalCode).join(" ");
+  return searchByPostalCode(rows, postalCode, name);
 }

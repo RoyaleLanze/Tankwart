@@ -13,7 +13,7 @@ describe("parsePlaces (fixture)", () => {
 
   it("removes the duplicate (postcode, place) pair", () => {
     expect(rows.filter(([plz, name]) => plz === "44137" && name === "Dortmund")).toHaveLength(1);
-    expect(rows).toHaveLength(11);
+    expect(rows).toHaveLength(16);
   });
 
   it("keeps the postcode as a string with its leading zero", () => {
@@ -21,7 +21,7 @@ describe("parsePlaces (fixture)", () => {
   });
 
   it("reads place, Bundesland and rounded coordinates", () => {
-    expect(rows[0]).toEqual(["44135", "Dortmund", "Nordrhein-Westfalen", 51.514, 7.465]);
+    expect(rows[0]).toEqual(["44135", "Dortmund", "Nordrhein-Westfalen", "", 51.514, 7.465]);
   });
 
   it("keeps the same place name in different states apart", () => {
@@ -34,16 +34,47 @@ describe("parsePlaces (fixture)", () => {
       "66482",
       "Zweibrücken",
       "Rheinland-Pfalz",
+      "",
       49.247,
       7.369,
     ]);
   });
 });
 
+describe("parsePlaces (Kreis)", () => {
+  const rows = parsePlaces(FIXTURE);
+  const hausen = rows.filter(([, name]) => name === "Hausen");
+
+  it("keeps the Kreis where a name occurs in several Kreise of one Bundesland", () => {
+    const bavaria = hausen.filter(([, , state]) => state === "Bayern");
+    expect(bavaria.map(([code, , , kreis]) => [code, kreis])).toEqual([
+      ["63840", "Landkreis Miltenberg"],
+      ["63841", "Landkreis Miltenberg"],
+      ["93345", "Landkreis Kelheim"],
+    ]);
+  });
+
+  it("leaves the Kreis empty where the name is unique in its Bundesland", () => {
+    const others = hausen.filter(([, , state]) => state !== "Bayern");
+    expect(others.map(([, , , kreis]) => kreis)).toEqual(["", ""]);
+  });
+
+  it("uses the German Bundesland name from the state code", () => {
+    expect(hausen.map(([, , state]) => state)).toContain("Thüringen");
+  });
+
+  it("falls back to the file's name for an unknown state code", () => {
+    const text = ["DE", "10000", "Beta", "Atlantis", "XX", "", "", "", "", "1", "2", "4"].join(
+      "\t",
+    );
+    expect(parsePlaces(text)[0][2]).toBe("Atlantis");
+  });
+});
+
 describe("parsePlaces (edge cases)", () => {
   it("skips empty and short lines", () => {
     const text = ["", "DE\t12345\tAlpha", line("10000", "Beta", "1.5", "2.5"), ""].join("\n");
-    expect(parsePlaces(text)).toEqual([["10000", "Beta", "Bayern", 1.5, 2.5]]);
+    expect(parsePlaces(text)).toEqual([["10000", "Beta", "Bayern", "", 1.5, 2.5]]);
   });
 
   it("treats CRLF like LF", () => {
@@ -52,7 +83,7 @@ describe("parsePlaces (edge cases)", () => {
   });
 
   it("rounds coordinates to 3 decimals", () => {
-    expect(parsePlaces(line("10000", "Beta", "51.52049", "7.4716"))[0].slice(3)).toEqual([
+    expect(parsePlaces(line("10000", "Beta", "51.52049", "7.4716"))[0].slice(4)).toEqual([
       51.52, 7.472,
     ]);
   });
@@ -67,7 +98,7 @@ describe("parsePlaces (edge cases)", () => {
 
   it("keeps a real coordinate of 0", () => {
     expect(parsePlaces(line("10000", "Beta", "0", "0"))).toEqual([
-      ["10000", "Beta", "Bayern", 0, 0],
+      ["10000", "Beta", "Bayern", "", 0, 0],
     ]);
   });
 });
