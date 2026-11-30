@@ -6,7 +6,7 @@ import { Text } from "react-native-paper";
 import type { MonthKey } from "@/features/stats/logic/period";
 import { chartBars } from "@/features/stats/logic/yearChart";
 import { summarizeMetric, type YearMetric, type YearStats } from "@/features/stats/logic/yearStats";
-import { formatMonth } from "@/lib/format";
+import { formatMonthKey } from "@/lib/format";
 import { LIST_BOTTOM_PADDING, spacing } from "@/lib/theme";
 
 import { MetricSwitch } from "./MetricSwitch";
@@ -35,10 +35,10 @@ export function YearStatsContent({ stats, today }: Props) {
       {summary.highestMonth !== null && summary.lowestMonth !== null && (
         <View>
           <Text variant="bodyMedium">
-            {t("yearChart.highest", { month: formatMonth(`${summary.highestMonth}-01`) })}
+            {t("yearChart.highest", { month: formatMonthKey(summary.highestMonth) })}
           </Text>
           <Text variant="bodyMedium">
-            {t("yearChart.lowest", { month: formatMonth(`${summary.lowestMonth}-01`) })}
+            {t("yearChart.lowest", { month: formatMonthKey(summary.lowestMonth) })}
           </Text>
         </View>
       )}

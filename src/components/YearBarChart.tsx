@@ -7,7 +7,7 @@ import { formatMetric } from "@/features/stats/formatMetric";
 import type { MonthKey } from "@/features/stats/logic/period";
 import type { ChartBar } from "@/features/stats/logic/yearChart";
 import type { YearMetric } from "@/features/stats/logic/yearStats";
-import { formatMonth, formatMonthNarrow } from "@/lib/format";
+import { formatMonthKey, formatMonthNarrow } from "@/lib/format";
 import { radius, spacing, useAppTheme } from "@/lib/theme";
 
 const CHART_HEIGHT = 160;
@@ -36,12 +36,11 @@ export function YearBarChart({ bars, metric, selected, onSelect }: Props) {
   const slot = (width - 2 * spacing("space-4")) / bars.length;
 
   const data: barDataItem[] = bars.map((bar) => {
-    const monthDate = `${bar.month}-01`;
     const spoken =
       bar.value === null
-        ? t("yearChart.barEmpty", { month: formatMonth(monthDate) })
+        ? t("yearChart.barEmpty", { month: formatMonthKey(bar.month) })
         : t("yearChart.barLabel", {
-            month: formatMonth(monthDate),
+            month: formatMonthKey(bar.month),
             value: formatMetric(metric, bar.value),
           });
     const { mark } = bar;
@@ -57,7 +56,7 @@ export function YearBarChart({ bars, metric, selected, onSelect }: Props) {
       // The touchable of the library merges the text of its children into its spoken label.
       labelComponent: () => (
         <Text variant="labelSmall" style={styles.label} accessibilityLabel={spoken}>
-          {formatMonthNarrow(monthDate)}
+          {formatMonthNarrow(bar.month)}
         </Text>
       ),
       topLabelComponent: markIcon,

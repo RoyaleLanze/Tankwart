@@ -4,7 +4,7 @@ import { StyleSheet, View } from "react-native";
 import { Icon, Text } from "react-native-paper";
 
 import type { MonthStats } from "@/features/stats/logic/period";
-import { formatEuro, formatLiters, formatMonth } from "@/lib/format";
+import { formatEuro, formatLiters, formatMonthKey } from "@/lib/format";
 import { radius, spacing, useAppTheme } from "@/lib/theme";
 
 type Props = {
@@ -38,7 +38,7 @@ export function HomeSummaryCard({ current, costDifferenceCents, hasPreviousMonth
     // One TalkBack node: the card is read as a whole instead of line by line.
     <View style={[styles.card, { backgroundColor: colors.primaryContainer }]} accessible>
       <Text variant="labelLarge" style={color}>
-        {t("home.spending", { month: formatMonth(`${current.month}-01`) })}
+        {t("home.spending", { month: formatMonthKey(current.month) })}
       </Text>
       <Text variant="displayMedium" style={[styles.total, color]}>
         {formatEuro(current.totalCents)}

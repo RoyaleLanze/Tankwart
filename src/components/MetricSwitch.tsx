@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet } from "react-native";
 import { SegmentedButtons } from "react-native-paper";
 
-import { METRIC_LABEL_KEY, YEAR_METRICS } from "@/features/stats/formatMetric";
+import { isYearMetric, METRIC_LABEL_KEY, YEAR_METRICS } from "@/features/stats/formatMetric";
 import type { YearMetric } from "@/features/stats/logic/yearStats";
 import { translate } from "@/lib/i18n";
 import { sizes, spacing, typeStyle } from "@/lib/theme";
@@ -16,7 +16,9 @@ export function MetricSwitch({ value, onChange }: Props) {
   return (
     <SegmentedButtons
       value={value}
-      onValueChange={(metric) => onChange(metric as YearMetric)}
+      onValueChange={(metric) => {
+        if (isYearMetric(metric)) onChange(metric);
+      }}
       buttons={YEAR_METRICS.map((metric) => ({
         value: metric,
         label: translate(METRIC_LABEL_KEY[metric]),

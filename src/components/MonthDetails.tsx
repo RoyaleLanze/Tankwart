@@ -6,7 +6,7 @@ import { DetailRow } from "@/components/DetailRow";
 import { formatMetric, METRIC_LABEL_KEY, YEAR_METRICS } from "@/features/stats/formatMetric";
 import type { MonthStats } from "@/features/stats/logic/period";
 import { metricValue } from "@/features/stats/logic/yearStats";
-import { formatMonth } from "@/lib/format";
+import { formatMonthKey } from "@/lib/format";
 import { translate } from "@/lib/i18n";
 import { radius, spacing, useAppTheme } from "@/lib/theme";
 
@@ -33,7 +33,7 @@ export function MonthDetails({ month }: Props) {
       ) : (
         <>
           <Text variant="titleSmall" accessibilityRole="header" style={color}>
-            {formatMonth(`${month.month}-01`)}
+            {formatMonthKey(month.month)}
             {" · "}
             {t("yearChart.refuelings", { count: month.refuelingCount })}
           </Text>
