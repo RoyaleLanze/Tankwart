@@ -222,6 +222,24 @@ export const de = {
     removeFailedRejected:
       "Foto nicht entfernt. Die Betankung ist gespeichert. Tippe später noch einmal auf „Speichern“.",
   },
+  home: {
+    loading: "Übersicht wird geladen …",
+    empty:
+      "Du hast noch keine Betankung erfasst. Lege die erste an, dann siehst du hier deine Ausgaben.",
+    refreshFailed: "Aktualisieren fehlgeschlagen. Du siehst den zuletzt geladenen Stand.",
+    spending: "Ausgaben {{month}}",
+    // "3 Betankungen · 112,5 L"
+    summary_one: "{{count}} Betankung · {{liters}}",
+    summary_other: "{{count}} Betankungen · {{liters}}",
+    moreThanPreviousMonth: "{{amount}} mehr als im Vormonat",
+    lessThanPreviousMonth: "{{amount}} weniger als im Vormonat",
+    sameAsPreviousMonth: "Genauso viel wie im Vormonat",
+    noPreviousMonth: "Im Vormonat hast du nicht getankt",
+    consumption: "Ø-Verbrauch (12 Monate)",
+    distance: "km (Monat)",
+    price: "Ø-Preis (Monat)",
+    noData: "keine Daten",
+  },
   history: {
     loading: "Verlauf wird geladen …",
     empty:
