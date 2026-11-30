@@ -72,9 +72,15 @@ export function useNewRefuelingForm(
   const linkedRef = useRef<StationLink | undefined>(
     start.values.stationId ? start.values : undefined,
   );
-  const stationSuggestion = useNearestStationField(form, vehicle.fuelType, linkedRef);
+  const { field: stationSuggestion, cancel: cancelSuggestion } = useNearestStationField(
+    form,
+    vehicle.fuelType,
+    linkedRef,
+  );
   useEffect(() => {
-    const subscription = watch(() => {
+    const subscription = watch((_values, { name }) => {
+      // A search that runs while the user types the station must not overwrite it.
+      if (name === "stationName") cancelSuggestion();
       const values = getValues();
       const synced = linkedRef.current ? syncStationLink(values, linkedRef.current) : values;
       if (synced === values) return saveDraft(values);
@@ -82,10 +88,12 @@ export function useNewRefuelingForm(
       setValue("stationAddress", synced.stationAddress);
     });
     return () => subscription.unsubscribe();
-  }, [watch, getValues, setValue, saveDraft]);
+  }, [watch, getValues, setValue, saveDraft, cancelSuggestion]);
 
   function discardDraft() {
     reset(defaultFormValues(todayIsoDate()));
+    linkedRef.current = undefined;
+    cancelSuggestion();
     draft.clear();
     setShowRestored(false);
   }

@@ -1,7 +1,7 @@
 import type { Control, UseFormSetFocus } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { StyleSheet } from "react-native";
-import { ActivityIndicator, TextInput } from "react-native-paper";
+import { ActivityIndicator, Button, TextInput } from "react-native-paper";
 
 import type { RefuelingFormValues } from "@/features/refuelings/logic/formValues";
 import { refuelingErrorText } from "@/features/refuelings/messages";
@@ -24,7 +24,10 @@ export function RefuelingDetailFields({ control, setFocus, stationSuggestion }: 
   const { colors } = useAppTheme();
   const loading = stationSuggestion?.isLoading ?? false;
   // The hint and the loading text share the live hint below the field.
-  const hint = loading ? t("refuelingForm.nearestStationLoading") : stationSuggestion?.hint;
+  const hint = loading
+    ? { text: t("refuelingForm.nearestStationLoading"), isWarning: false }
+    : stationSuggestion?.hint;
+  const warning = hint?.isWarning;
 
   return (
     <>
@@ -35,9 +38,9 @@ export function RefuelingDetailFields({ control, setFocus, stationSuggestion }: 
         icon="gas-station"
         errorText={refuelingErrorText}
         autoCapitalize="words"
-        helperText={hint}
-        helperColor={loading ? undefined : colors.warningStrong}
-        helperIcon={loading ? undefined : "alert-outline"}
+        helperText={hint?.text}
+        helperColor={warning ? colors.warningStrong : undefined}
+        helperIcon={warning ? "alert-outline" : undefined}
         helperLive
         right={
           stationSuggestion && (
@@ -55,6 +58,15 @@ export function RefuelingDetailFields({ control, setFocus, stationSuggestion }: 
         returnKeyType="next"
         onSubmitEditing={() => setFocus("note")}
       />
+      {stationSuggestion?.onOpenSettings && (
+        <Button
+          icon="cog-outline"
+          onPress={stationSuggestion.onOpenSettings}
+          contentStyle={styles.settingsButton}
+        >
+          {t("stations.openSettings")}
+        </Button>
+      )}
       <FormSwitch control={control} name="isFullTank" label={t("refuelingForm.fullTank")} />
       <FormSwitch
         control={control}
@@ -79,5 +91,8 @@ const styles = StyleSheet.create({
   suggestionButton: {
     width: sizes("touch-min"),
     height: sizes("touch-min"),
+  },
+  settingsButton: {
+    minHeight: sizes("touch-min"),
   },
 });

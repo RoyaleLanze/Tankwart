@@ -1,9 +1,9 @@
 import { useRef, useState } from "react";
 
 import { searchStations, StationsError } from "../api/stationsApi";
-import { nearestStationWithin, SUGGESTION_RADIUS_KM } from "../logic/nearestStation";
+import { SUGGESTION_RADIUS_KM } from "../logic/nearestStation";
 import type { StationsErrorCode } from "../logic/pricesErrors";
-import type { StationSuggestion } from "../logic/stationSuggestion";
+import { suggestionFromStations, type StationSuggestion } from "../logic/stationSuggestion";
 import { useCurrentPosition } from "./useCurrentPosition";
 
 /**
@@ -45,8 +45,7 @@ async function findNearest(
       position: location.position,
       radiusKm: SUGGESTION_RADIUS_KM,
     });
-    const station = nearestStationWithin(stations);
-    return station ? { kind: "found", station } : { kind: "none" };
+    return suggestionFromStations(stations, location.approximate);
   } catch (error) {
     return { kind: "error", code: errorCodeOf(error) };
   }

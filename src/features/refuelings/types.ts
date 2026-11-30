@@ -1,3 +1,5 @@
+import type { SuggestionHint } from "@/features/stations/messages";
+
 import type { RefuelingFields } from "./logic/schema";
 
 /**
@@ -30,8 +32,10 @@ export type CameraProblem = "denied" | "unavailable";
 export type StationSuggestionModel = {
   onSuggest: () => void;
   isLoading: boolean;
-  /** Why no station was entered, shown below the field; undefined if there is nothing to say. */
-  hint?: string;
+  /** What the last suggestion brought or why it failed, shown below the field; cleared when the name changes. */
+  hint?: SuggestionHint;
+  /** Only set if the location permission is blocked for good: opens the system settings. */
+  onOpenSettings?: () => void;
 };
 
 /** What the receipt photo field of the form shows and can do (M3), see useReceiptPhoto. */
