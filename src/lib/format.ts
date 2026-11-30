@@ -29,6 +29,9 @@ function perLocale<T>(create: (locale: string) => T): () => T {
   };
 }
 
+/** Shown instead of a value that does not exist (no interval, no refueling in the month). */
+export const NO_VALUE = "–";
+
 /** Non-breaking space, so a value never wraps away from its unit. */
 const NBSP = "\u00A0";
 
@@ -172,6 +175,9 @@ const dayLong = perLocale(
 const monthLong = perLocale(
   (locale) => new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }),
 );
+const monthNarrow = perLocale(
+  (locale) => new Intl.DateTimeFormat(locale, { month: "narrow", timeZone: "UTC" }),
+);
 const timeOfDay = perLocale(
   (locale) => new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" }),
 );
@@ -198,6 +204,11 @@ export function formatDate(isoDate: string): string {
 /** "2026-11-18" (any day of the month) → "November 2026" */
 export function formatMonth(isoDate: string): string {
   return monthLong().format(parseIsoDate(isoDate));
+}
+
+/** "2026-03-01" (any day of the month) → "M", for axis labels with little room */
+export function formatMonthNarrow(isoDate: string): string {
+  return monthNarrow().format(parseIsoDate(isoDate));
 }
 
 /** Local time of day → "09:52" */

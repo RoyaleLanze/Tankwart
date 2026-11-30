@@ -10,6 +10,7 @@ import {
   formatKmParts,
   formatLiters,
   formatMonth,
+  formatMonthNarrow,
   formatPricePerLiter,
   formatPricePerLiterText,
   formatPricePerLiterTextParts,
@@ -156,6 +157,13 @@ describe("date formats", () => {
     ["2027-01-01", "Januar 2027"],
   ])("formatMonth(%s) = %s", (isoDate, expected) => {
     expect(formatMonth(isoDate)).toBe(expected);
+  });
+
+  it.each([
+    ["2026-03-01", "M"],
+    ["2026-12-31", "D"],
+  ])("formatMonthNarrow(%s) = %s", (isoDate, expected) => {
+    expect(formatMonthNarrow(isoDate)).toBe(expected);
   });
 
   it.each([
