@@ -1,0 +1,52 @@
+import { refueling } from "../__fixtures__/statsFixture";
+import { chartBars, yearOf } from "./yearChart";
+import { summarizeMetric, yearStats, type YearMetric } from "./yearStats";
+
+const TODAY = "2026-12-01";
+
+function barsOf(metric: YearMetric) {
+  const stats = yearStats(
+    [
+      refueling({ refueledOn: "2026-02-10", odometerKm: 10_500, totalCents: 5000 }),
+      refueling({ refueledOn: "2026-04-10", odometerKm: 11_800, totalCents: 9000 }),
+      refueling({ refueledOn: "2026-05-10", odometerKm: 12_000, totalCents: 7000 }),
+    ],
+    10_000,
+    2026,
+  );
+  return chartBars(stats, metric, summarizeMetric(stats, metric, TODAY));
+}
+
+describe("chartBars", () => {
+  it("returns twelve bars from January", () => {
+    const bars = barsOf("totalCents");
+    expect(bars).toHaveLength(12);
+    expect(bars[0].month).toBe("2026-01");
+    expect(bars[11].month).toBe("2026-12");
+  });
+
+  it("gives a month without refuelings no value and no mark", () => {
+    expect(barsOf("totalCents")[0]).toEqual({ month: "2026-01", value: null, mark: null });
+  });
+
+  it("marks the highest and the lowest month of the metric", () => {
+    const marks = barsOf("totalCents").flatMap((bar) => (bar.mark ? [[bar.month, bar.mark]] : []));
+    expect(marks).toEqual([
+      ["2026-02", "lowest"],
+      ["2026-04", "highest"],
+    ]);
+  });
+
+  it("uses the chosen metric for the values and marks", () => {
+    const bars = barsOf("distanceKm");
+    expect(bars.map((bar) => bar.value).slice(1, 5)).toEqual([500, null, 1300, 200]);
+    expect(bars[4].mark).toBe("lowest");
+    expect(bars[3].mark).toBe("highest");
+  });
+});
+
+describe("yearOf", () => {
+  it("reads the year of an ISO date", () => {
+    expect(yearOf("2026-11-30")).toBe(2026);
+  });
+});
