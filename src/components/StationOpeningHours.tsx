@@ -3,7 +3,7 @@ import { Text } from "react-native-paper";
 
 import { DetailRow } from "@/components/DetailRow";
 import { DetailSection } from "@/components/DetailSection";
-import { prepareOpeningHours } from "@/features/stations/logic/openingHours";
+import { formatOpeningRange, prepareOpeningHours } from "@/features/stations/logic/openingHours";
 import type { StationDetail } from "@/features/stations/types";
 
 type Props = Pick<StationDetail, "openingTimes" | "wholeDay">;
@@ -20,7 +20,15 @@ export function StationOpeningHours({ openingTimes, wholeDay }: Props) {
           <DetailRow
             key={days}
             label={days}
-            value={t("stationDetail.timeRange", { times: ranges.join(", ") })}
+            value={t("stationDetail.timeRange", {
+              times: ranges.map(formatOpeningRange).join(", "),
+            })}
+            // "06:00–22:00" would be read as a dash between numbers.
+            valueLabel={t("stationDetail.timeRange", {
+              times: ranges
+                .map((range) => t("stationDetail.spokenRange", range))
+                .join(t("stationDetail.spokenRangeJoin")),
+            })}
           />
         ))
       ) : (

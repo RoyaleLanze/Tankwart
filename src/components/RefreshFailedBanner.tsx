@@ -8,16 +8,26 @@ type Props = {
   /** What went wrong and what the user sees instead, already translated. */
   message: string;
   onRetry: () => void;
+  /** A retry is running: the button is disabled and shows a spinner, so a second tap does nothing. */
+  retrying?: boolean;
 };
 
 /** Non-blocking notice above a list that stays visible: reloading failed, the old data is shown (M15). */
-export function RefreshFailedBanner({ message, onRetry }: Props) {
+export function RefreshFailedBanner({ message, onRetry, retrying = false }: Props) {
   const { t } = useTranslation();
   return (
     <Banner
       visible
       icon="cloud-off-outline"
-      actions={[{ label: t("common.retry"), onPress: onRetry, contentStyle: styles.action }]}
+      actions={[
+        {
+          label: t("common.retry"),
+          onPress: onRetry,
+          loading: retrying,
+          disabled: retrying,
+          contentStyle: styles.action,
+        },
+      ]}
     >
       {message}
     </Banner>

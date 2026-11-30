@@ -25,9 +25,6 @@ export function StationDetailContent({ station }: Props) {
     <SafeAreaView edges={["bottom"]} style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.header}>
-          <Text variant="titleLarge" accessibilityRole="header">
-            {station.name}
-          </Text>
           {subtitle ? (
             <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
               {subtitle}

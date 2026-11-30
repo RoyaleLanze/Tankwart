@@ -68,6 +68,35 @@ describe("parseStationDetail", () => {
     expect(detail.wholeDay).toBe(false);
   });
 
+  it("treats null openingTimes and wholeDay like missing ones", () => {
+    const detail = parseStationDetail(detailBody({ openingTimes: null, wholeDay: null }));
+    expect(detail.openingTimes).toEqual([]);
+    expect(detail.wholeDay).toBe(false);
+  });
+
+  it("skips opening times with an invalid or missing time", () => {
+    const valid = { text: "Mo", start: "06:00:00", end: "22:00:00" };
+    const openingTimes = [
+      valid,
+      { text: "Di", start: "99:99", end: "22:00:00" },
+      { text: "Mi", start: "6:00", end: "22:00" },
+      { text: "Do", start: "06:00:00", end: "24:01" },
+      { text: "Fr", start: "06:60", end: "22:00" },
+      { text: "Sa", start: "06:00:00" },
+    ];
+    expect(parseStationDetail(detailBody({ openingTimes })).openingTimes).toEqual([valid]);
+  });
+
+  it.each(["00:00", "23:59", "23:59:59", "24:00", "24:00:00"])("accepts the time %s", (time) => {
+    const openingTimes = [{ text: "Mo", start: "00:00", end: time }];
+    expect(parseStationDetail(detailBody({ openingTimes })).openingTimes).toHaveLength(1);
+  });
+
+  it("rejects a station without isOpen: the open state is required", () => {
+    const { isOpen: _isOpen, ...station } = detailBody().station;
+    expect(() => parseStationDetail({ station, fetchedAt: FETCHED_AT })).toThrow();
+  });
+
   it("reads wholeDay", () => {
     const detail = parseStationDetail(detailBody({ wholeDay: true, openingTimes: [] }));
     expect(detail.wholeDay).toBe(true);

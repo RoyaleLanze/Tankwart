@@ -246,12 +246,14 @@ export const de = {
   stationDetail: {
     title: "Tankstelle",
     loading: "Tankstelle wird geladen …",
-    refreshFailed: "Aktualisieren fehlgeschlagen. Du siehst den zuletzt geladenen Stand.",
     prices: "Preise",
     noPrice: "nicht verfügbar",
     openingHours: "Öffnungszeiten",
     // "06:00–22:00 Uhr" or "06:00–12:00, 14:00–22:00 Uhr"
     timeRange: "{{times}} Uhr",
+    // Spoken with timeRange: "von 06:00 bis 12:00 und von 14:00 bis 22:00 Uhr"
+    spokenRange: "von {{start}} bis {{end}}",
+    spokenRangeJoin: " und ",
     wholeDay: "Rund um die Uhr geöffnet",
     noHours: "Keine Öffnungszeiten bekannt",
   },

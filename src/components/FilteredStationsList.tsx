@@ -14,7 +14,6 @@ type Props = {
   refreshFailed: boolean;
   onRefresh: () => void;
   onRetry: () => void;
-  onStationPress: (stationId: string) => void;
 };
 
 /** The station list with its fuel, radius and order chips in the header. */

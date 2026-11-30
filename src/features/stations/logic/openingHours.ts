@@ -5,9 +5,12 @@ import type { OpeningTime } from "../types";
 export type OpeningHoursRow = {
   /** The days as Tankerkönig names them, e.g. "Mo-Fr" or "Sa, So". */
   days: string;
-  /** One or more periods of these days, sorted by start, e.g. ["06:00–12:00", "14:00–22:00"]. */
-  ranges: string[];
+  /** One or more periods of these days, sorted by start. */
+  ranges: OpeningRange[];
 };
+
+/** "HH:MM" to "HH:MM"; an end at midnight is "24:00". */
+export type OpeningRange = { start: string; end: string };
 
 export type OpeningHours =
   { kind: "wholeDay" } | { kind: "unknown" } | { kind: "rows"; rows: OpeningHoursRow[] };
@@ -15,6 +18,11 @@ export type OpeningHours =
 const RANGE_SEPARATOR = "–";
 const MIDNIGHT = "00:00";
 const END_OF_DAY = "24:00";
+
+/** { start: "06:00", end: "22:00" } → "06:00–22:00" */
+export function formatOpeningRange({ start, end }: OpeningRange): string {
+  return `${start}${RANGE_SEPARATOR}${end}`;
+}
 
 /** "06:00:00" → "06:00" */
 function toHoursAndMinutes(time: string): string {
@@ -38,7 +46,7 @@ export function prepareOpeningHours(
   if (wholeDay) return { kind: "wholeDay" };
   if (openingTimes.length === 0) return { kind: "unknown" };
 
-  const periodsByDays = new Map<string, { start: string; end: string }[]>();
+  const periodsByDays = new Map<string, OpeningRange[]>();
   for (const { text, start, end } of openingTimes) {
     const periods = periodsByDays.get(text) ?? [];
     periods.push({ start: toHoursAndMinutes(start), end: toEnd(end) });
@@ -46,9 +54,7 @@ export function prepareOpeningHours(
   }
   const rows = [...periodsByDays].map(([days, periods]) => ({
     days,
-    ranges: periods
-      .sort((a, b) => a.start.localeCompare(b.start))
-      .map(({ start, end }) => `${start}${RANGE_SEPARATOR}${end}`),
+    ranges: periods.sort((a, b) => a.start.localeCompare(b.start)),
   }));
   return { kind: "rows", rows };
 }

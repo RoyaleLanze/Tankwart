@@ -1,35 +1,51 @@
-import { useLocalSearchParams } from "expo-router";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
 import { ErrorScreen } from "@/components/ErrorScreen";
 import { LoadingScreen } from "@/components/LoadingScreen";
+import { MessageScreen } from "@/components/MessageScreen";
 import { RefreshFailedBanner } from "@/components/RefreshFailedBanner";
 import { StationDetailContent } from "@/components/StationDetailContent";
 import { useStationDetail } from "@/features/stations/hooks/useStationDetail";
 import { stationsErrorText } from "@/features/stations/messages";
+import { formatTimeOfDay } from "@/lib/format";
 
 /** One station with prices and opening times (M11). The app bar comes from the stack. */
 export default function StationDetailScreen() {
   const { t } = useTranslation();
+  const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data, error, isError, refetch } = useStationDetail(id);
+  const { data, error, isError, isFetching, refetch } = useStationDetail(id);
 
   if (data) {
     return (
       <View style={styles.screen}>
+        {/* The station name is the title: one title per screen (design-system.md → TopAppBar). */}
+        <Stack.Screen options={{ title: data.name }} />
         {isError ? (
           <RefreshFailedBanner
-            message={t("stationDetail.refreshFailed")}
-            onRetry={() => refetch()}
+            message={t("stations.refreshFailed", { time: formatTimeOfDay(data.fetchedAt) })}
+            onRetry={() => void refetch()}
+            retrying={isFetching}
           />
         ) : null}
         <StationDetailContent station={data} />
       </View>
     );
   }
+  if (error?.code === "stationNotFound") {
+    return (
+      <MessageScreen
+        icon="gas-station-off-outline"
+        message={stationsErrorText(error.code)}
+        actionLabel={t("common.back")}
+        onAction={() => (router.canGoBack() ? router.back() : router.replace("/stations"))}
+      />
+    );
+  }
   if (error)
-    return <ErrorScreen message={stationsErrorText(error.code)} onRetry={() => refetch()} />;
+    return <ErrorScreen message={stationsErrorText(error.code)} onRetry={() => void refetch()} />;
   return <LoadingScreen label={t("stationDetail.loading")} />;
 }
 

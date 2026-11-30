@@ -63,7 +63,8 @@ export function parseStationList(body: unknown): StationList {
   };
 }
 
-const TIME_PATTERN = /^\d{2}:\d{2}(:\d{2})?$/;
+// "HH:MM" or "HH:MM:SS", hours 00-23, minutes and seconds 00-59; "24:00" is the end of the day.
+const TIME_PATTERN = /^(?:(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?|24:00(?::00)?)$/;
 const openingTimeSchema = z.object({
   text: z.string().trim(),
   start: z.string().regex(TIME_PATTERN),
@@ -74,8 +75,15 @@ const stationDetailSchema = z.object({
   station: z
     .object({
       ...stationFields,
-      openingTimes: z.array(z.unknown()).default([]),
-      wholeDay: z.boolean().default(false),
+      // Missing or null: no times known, not around the clock.
+      openingTimes: z
+        .array(z.unknown())
+        .nullish()
+        .transform((times) => times ?? []),
+      wholeDay: z
+        .boolean()
+        .nullish()
+        .transform((whole) => whole ?? false),
     })
     .transform(({ e5, e10, diesel, openingTimes, ...station }) => ({
       ...station,
