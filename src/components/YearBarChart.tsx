@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { StyleSheet, useWindowDimensions } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { BarChart, type barDataItem } from "react-native-gifted-charts";
 import { Icon, Text } from "react-native-paper";
 
@@ -15,6 +15,7 @@ const BAR_SHARE_OF_SLOT = 0.6;
 const SELECTED_BORDER_WIDTH = 2;
 const MARK_ICON_SIZE = 16;
 const RULE_SECTIONS = 4;
+const LABEL_WIDTH = 24;
 
 const MARK_ICON = { highest: "arrow-up-bold", lowest: "arrow-down-bold" } as const;
 
@@ -27,7 +28,7 @@ type Props = {
 
 /**
  * One bar per month (M12). Not by color alone: the highest and lowest month have an arrow above
- * the bar, the selected one a border. A bar is read as "March 2026: 182,40 €".
+ * the bar, the selected one a border (bar) and a highlighted axis letter. A bar is read as "March 2026: 182,40 €".
  */
 export function YearBarChart({ bars, metric, selected, onSelect }: Props) {
   const { t } = useTranslation();
@@ -57,9 +58,20 @@ export function YearBarChart({ bars, metric, selected, onSelect }: Props) {
       // its children. So the axis letter ("J", "M", ambiguous when spoken) carries the full spoken
       // label instead and is never read itself. A month without bar is selected by its axis label.
       labelComponent: () => (
-        <Text variant="labelSmall" style={styles.label} accessibilityLabel={spoken}>
-          {formatMonthNarrow(bar.month)}
-        </Text>
+        <View
+          style={[
+            styles.pill,
+            bar.month === selected && { backgroundColor: colors.primaryContainer },
+          ]}
+        >
+          <Text
+            variant="labelSmall"
+            accessibilityLabel={spoken}
+            style={bar.month === selected && { color: colors.onPrimaryContainer }}
+          >
+            {formatMonthNarrow(bar.month)}
+          </Text>
+        </View>
       ),
       topLabelComponent: markIcon,
     };
@@ -89,5 +101,11 @@ export function YearBarChart({ bars, metric, selected, onSelect }: Props) {
 }
 
 const styles = StyleSheet.create({
-  label: { textAlign: "center" },
+  // Fixed width: the selection pill is not narrow, whatever the letter. No vertical padding: the
+  // library clips the label to 18 dp.
+  pill: {
+    width: LABEL_WIDTH,
+    alignItems: "center",
+    borderRadius: radius("radius-sm"),
+  },
 });
