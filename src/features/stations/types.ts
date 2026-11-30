@@ -59,3 +59,9 @@ export type PlaceSearchModel = {
   originLabel: string | null;
   onUseDevice: () => void;
 };
+
+/** What the distances of a stored list refer to: the searched place (null: the device) and the radius. */
+export type SearchOrigin = { placeLabel: string | null; radiusKm: RadiusKm };
+
+/** The last list that loaded, as kept on the device (M15). */
+export type StoredPrices = { list: StationList; origin: SearchOrigin };

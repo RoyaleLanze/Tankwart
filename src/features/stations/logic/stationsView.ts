@@ -1,7 +1,7 @@
 // Which state the station list screen shows (M9, M15). Pure: the hook collects the inputs,
 // the screen only switches over `kind`.
 
-import type { FuelType, StationList } from "../types";
+import type { FuelType, SearchOrigin, StationList } from "../types";
 import type { LocationResult } from "./locationResult";
 import type { StationsErrorCode } from "./pricesErrors";
 import { DEFAULT_RADIUS_KM, DEFAULT_SORT_ORDER } from "./sortStations";
@@ -26,6 +26,8 @@ export type StationsView =
   | { kind: "loading" }
   | { kind: "error"; code: StationsErrorCode }
   | { kind: "empty" }
+  /** The search failed: the list stored on the device is shown instead (M15), see storedPricesView. */
+  | { kind: "storedList"; list: StationList; origin: SearchOrigin }
   | {
       kind: "list";
       list: StationList;

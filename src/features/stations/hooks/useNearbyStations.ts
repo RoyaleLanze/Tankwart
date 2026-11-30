@@ -7,6 +7,7 @@ import { placeLocation } from "../logic/placeQuery";
 import type { PlaceResult } from "../logic/placeSearch";
 import { sortStations, type RadiusKm, type StationSortOrder } from "../logic/sortStations";
 import { stationHighlight } from "../logic/stationHighlight";
+import { withStoredPrices } from "../logic/storedPricesView";
 import { toStationsView, DEFAULT_FUEL_TYPE, DEFAULT_SEARCH_OPTIONS } from "../logic/stationsView";
 import type {
   FuelType,
@@ -17,6 +18,7 @@ import type {
 } from "../types";
 import { useCurrentPosition } from "./useCurrentPosition";
 import { usePlaceSearch } from "./usePlaceSearch";
+import { usePriceCache } from "./usePriceCache";
 import { refetchStations, STATIONS_KEY, useStations } from "./useStations";
 
 /** The fuel chip the user tapped, tied to the vehicle that was active then (null: none). */
@@ -31,6 +33,7 @@ type FuelChoice = { vehicleId: string | null; fuelType: FuelType };
  * clearing the cache first. It usually finds a new position, i.e. a new cache entry without
  * data, so the list shown before is remembered (`previousList`) and stays on screen while the
  * request runs and if it fails (view: list + refreshFailed). Any other search forgets it.
+ * A failed search with no list on screen shows the list stored on the device (usePriceCache).
  * The list view carries the highlight of the cheapest open station for the chosen fuel (M10).
  * The search can also start at a place from the place field (`place`, M9 "gesuchter Ort"): it
  * then counts as a located position, so the device is not asked (works without permission,
@@ -72,7 +75,7 @@ export function useNearbyStations() {
       stations: sortStations(previousList.stations, fuelType, sortOrder),
     });
   const highlight = list && stationHighlight(list.stations, fuelType, vehicle?.tankCapacityMl);
-  const view = toStationsView({
+  const listView = toStationsView({
     isLocating,
     isRefreshing,
     location,
@@ -84,6 +87,14 @@ export function useNearbyStations() {
       list,
     },
   });
+
+  // A failed search shows the list stored on the device (M15): an older state, never a refetch.
+  const stored = usePriceCache(
+    prices.data,
+    { placeLabel: place?.label ?? null, radiusKm },
+    listView.kind === "error",
+  );
+  const view = withStoredPrices(listView, stored, selection);
 
   const forgetList = () => setPreviousList(null);
   const placeField = usePlaceSearch((chosen) => {

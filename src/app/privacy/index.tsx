@@ -5,7 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { spacing } from "@/lib/theme";
 
-const SECTIONS = ["storage", "receipts", "location", "refuelings"] as const;
+const SECTIONS = ["storage", "receipts", "location", "prices", "refuelings"] as const;
 
 /** Privacy notice: static text, reachable from the login and the settings. */
 export default function PrivacyScreen() {

@@ -5,6 +5,7 @@ import { FilteredStationsList } from "@/components/FilteredStationsList";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { MessageScreen } from "@/components/MessageScreen";
 import { NoStations } from "@/components/NoStations";
+import { StoredStationsList } from "@/components/StoredStationsList";
 import { StationsFiltersFrame } from "@/components/StationsFiltersFrame";
 import type { RadiusKm, StationSortOrder } from "@/features/stations/logic/sortStations";
 import type { StationsView } from "@/features/stations/logic/stationsView";
@@ -57,6 +58,18 @@ export function StationsContent({ view, selection, approximate, ...actions }: Pr
           view={view}
           selection={selection}
           approximate={approximate}
+          onFuelChange={actions.onFuelChange}
+          onRadiusChange={actions.onRadiusChange}
+          onSortChange={actions.onSortChange}
+          onRefresh={actions.onRefresh}
+          onRetry={actions.onRetry}
+        />
+      );
+    case "storedList":
+      return (
+        <StoredStationsList
+          view={view}
+          selection={selection}
           onFuelChange={actions.onFuelChange}
           onRadiusChange={actions.onRadiusChange}
           onSortChange={actions.onSortChange}
