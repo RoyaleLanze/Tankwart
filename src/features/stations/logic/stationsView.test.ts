@@ -32,6 +32,7 @@ function listOf(count: number): StationList {
 function input(overrides: Partial<StationsViewInput> = {}): StationsViewInput {
   return {
     isLocating: false,
+    isRefreshing: false,
     location: LOCATED,
     prices: { isFetching: false, errorCode: null, list: null },
     ...overrides,
@@ -111,8 +112,34 @@ describe("toStationsView", () => {
     expect(toStationsView(input({ prices: fetching }))).toEqual({
       kind: "list",
       list: fetching.list,
+      refreshing: true,
+      refreshFailed: false,
     });
-    expect(toStationsView(input({ prices: failed }))).toEqual({ kind: "list", list: failed.list });
+    expect(toStationsView(input({ prices: failed }))).toEqual({
+      kind: "list",
+      list: failed.list,
+      refreshing: false,
+      refreshFailed: true,
+    });
+  });
+
+  it("flags no failure for a list without error", () => {
+    const prices = { isFetching: false, errorCode: null, list: listOf(3) };
+    expect(toStationsView(input({ prices }))).toEqual({
+      kind: "list",
+      list: prices.list,
+      refreshing: false,
+      refreshFailed: false,
+    });
+  });
+
+  it("hides the failure while a retry runs, the list shows as refreshing", () => {
+    const prices = { isFetching: true, errorCode: "network" as const, list: listOf(3) };
+    expect(toStationsView(input({ prices }))).toMatchObject({
+      kind: "list",
+      refreshing: true,
+      refreshFailed: false,
+    });
   });
 
   it("is empty for an empty list while it is fetched again", () => {
@@ -138,9 +165,74 @@ describe("toStationsView", () => {
   it("goes on to the list for an approximate position", () => {
     const location: LocationResult = { ...LOCATED, approximate: true };
     const prices = { isFetching: false, errorCode: null, list: listOf(2) };
-    expect(toStationsView(input({ location, prices }))).toEqual({
+    expect(toStationsView(input({ location, prices }))).toMatchObject({
       kind: "list",
       list: prices.list,
+    });
+  });
+
+  describe("pull-to-refresh", () => {
+    const listPrices = { isFetching: false, errorCode: null, list: listOf(3) };
+
+    it("keeps the list while the device is located again (the position is unknown then)", () => {
+      const view = toStationsView(
+        input({ isRefreshing: true, isLocating: true, location: undefined, prices: listPrices }),
+      );
+      expect(view).toEqual({
+        kind: "list",
+        list: listPrices.list,
+        refreshing: true,
+        refreshFailed: false,
+      });
+    });
+
+    it("keeps an empty list as empty while locating again", () => {
+      const prices = { ...listPrices, list: listOf(0) };
+      const view = toStationsView(
+        input({ isRefreshing: true, isLocating: true, location: undefined, prices }),
+      );
+      expect(view).toEqual({ kind: "empty" });
+    });
+
+    it("keeps the list refreshing while the prices of the new position load", () => {
+      const prices = { ...listPrices, isFetching: true };
+      expect(toStationsView(input({ isRefreshing: true, prices }))).toMatchObject({
+        kind: "list",
+        refreshing: true,
+      });
+    });
+
+    it("hides an old failure while refreshing", () => {
+      const prices = { ...listPrices, errorCode: "network" as const };
+      expect(toStationsView(input({ isRefreshing: true, prices }))).toMatchObject({
+        refreshing: true,
+        refreshFailed: false,
+      });
+    });
+
+    it("shows the location problem if locating failed on refresh", () => {
+      const location: LocationResult = { kind: "denied", canAskAgain: false };
+      const view = toStationsView(
+        input({ isRefreshing: true, isLocating: false, location, prices: listPrices }),
+      );
+      expect(view).toEqual({ kind: "locationProblem", problem: "denied", canAskAgain: false });
+    });
+
+    it("shows locating without a list, also when a refresh is flagged", () => {
+      const prices = { isFetching: false, errorCode: null, list: null };
+      expect(
+        toStationsView(
+          input({ isRefreshing: true, isLocating: true, location: undefined, prices }),
+        ),
+      ).toEqual({ kind: "locating" });
+    });
+
+    it("shows the error if the refresh found no list for the new position", () => {
+      const prices = { isFetching: false, errorCode: "rateLimited" as const, list: null };
+      expect(toStationsView(input({ isRefreshing: false, prices }))).toEqual({
+        kind: "error",
+        code: "rateLimited",
+      });
     });
   });
 });

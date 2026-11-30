@@ -2,6 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useRef } from "react";
 
 import { locateDevice } from "../api/location";
+import type { LocationResult } from "../logic/locationResult";
 
 /**
  * Locates the device on demand: `locate()` is meant for a button and never runs on mount
@@ -13,7 +14,7 @@ import { locateDevice } from "../api/location";
 export function useCurrentPosition() {
   // A ref, not isPending: the state only updates on the next render, so two quick taps would both pass.
   const running = useRef(false);
-  const { mutate, isPending, data } = useMutation({
+  const { mutate, mutateAsync, isPending, data } = useMutation({
     mutationFn: locateDevice,
     // Locating needs no internet. By default a mutation would wait until the device is online.
     networkMode: "always",
@@ -26,6 +27,12 @@ export function useCurrentPosition() {
       if (running.current) return;
       running.current = true;
       mutate();
+    },
+    /** Like `locate`, but resolves with the outcome (undefined if a locate was already running). */
+    locateAsync: async (): Promise<LocationResult | undefined> => {
+      if (running.current) return undefined;
+      running.current = true;
+      return mutateAsync();
     },
     isLocating: isPending,
     result: data,

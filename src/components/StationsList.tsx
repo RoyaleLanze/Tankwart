@@ -1,12 +1,14 @@
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { FlatList, StyleSheet, View } from "react-native";
 import { Text } from "react-native-paper";
 
+import { RefreshFailedBanner } from "@/components/RefreshFailedBanner";
 import { StationCard } from "@/components/StationCard";
 import { StationsListHeader } from "@/components/StationsListHeader";
 import { PRICE_SOURCE_TEXT } from "@/features/stations/messages";
 import type { Station, StationsSelection } from "@/features/stations/types";
-import { formatFetchedAt } from "@/lib/format";
+import { formatTimeOfDay } from "@/lib/format";
 import { spacing, useAppTheme } from "@/lib/theme";
 
 type Props = {
@@ -17,39 +19,64 @@ type Props = {
   approximate: boolean;
   /** The chips shown in the header; the caller owns them, the list only places them. */
   filters: ReactNode;
+  /** A refresh (pull or retry) is running. */
+  refreshing: boolean;
+  /** The last refresh failed: the list is the old one, a banner says so. */
+  refreshFailed: boolean;
+  onRefresh: () => void;
+  onRetry: () => void;
 };
 
-/** The sorted stations with what the list shows (fuel, radius, order), chips, a hint, fetch time and source (M9). */
-export function StationsList({ stations, selection, fetchedAt, approximate, filters }: Props) {
+/**
+ * The sorted stations with chips, fetch time and a hint in the header and the source in the
+ * footer (M9). Pull to refresh; a failed refresh shows a banner above the old list (M15).
+ */
+export function StationsList({
+  stations,
+  selection,
+  fetchedAt,
+  approximate,
+  filters,
+  refreshing,
+  refreshFailed,
+  onRefresh,
+  onRetry,
+}: Props) {
+  const { t } = useTranslation();
   const { colors } = useAppTheme();
-  const subtle = { color: colors.onSurfaceVariant };
 
   return (
-    <FlatList
-      data={stations}
-      keyExtractor={(station) => station.id}
-      renderItem={({ item }) => <StationCard station={item} fuelType={selection.fuelType} />}
-      contentContainerStyle={styles.list}
-      ListHeaderComponent={
-        <StationsListHeader selection={selection} approximate={approximate}>
-          {filters}
-        </StationsListHeader>
-      }
-      ListFooterComponent={
-        <View style={styles.footer}>
-          <Text variant="bodySmall" style={subtle}>
-            {formatFetchedAt(fetchedAt)}
-          </Text>
-          <Text variant="bodySmall" style={subtle}>
+    <View style={styles.screen}>
+      {refreshFailed && (
+        <RefreshFailedBanner
+          message={t("stations.refreshFailed", { time: formatTimeOfDay(fetchedAt) })}
+          onRetry={onRetry}
+        />
+      )}
+      <FlatList
+        data={stations}
+        keyExtractor={(station) => station.id}
+        renderItem={({ item }) => <StationCard station={item} fuelType={selection.fuelType} />}
+        refreshing={refreshing}
+        onRefresh={onRefresh}
+        contentContainerStyle={styles.list}
+        ListHeaderComponent={
+          <StationsListHeader selection={selection} fetchedAt={fetchedAt} approximate={approximate}>
+            {filters}
+          </StationsListHeader>
+        }
+        ListFooterComponent={
+          <Text variant="bodySmall" style={[styles.footer, { color: colors.onSurfaceVariant }]}>
             {PRICE_SOURCE_TEXT}
           </Text>
-        </View>
-      }
-    />
+        }
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: { flex: 1 },
   list: { gap: spacing("space-3"), padding: spacing("space-4") },
-  footer: { gap: spacing("space-1"), paddingTop: spacing("space-2") },
+  footer: { paddingTop: spacing("space-2") },
 });

@@ -7,7 +7,7 @@ import type { RadiusKm, StationSortOrder } from "../logic/sortStations";
 import { toStationsView, DEFAULT_FUEL_TYPE, DEFAULT_SEARCH_OPTIONS } from "../logic/stationsView";
 import type { FuelType, StationSearch, StationsSelection } from "../types";
 import { useCurrentPosition } from "./useCurrentPosition";
-import { STATIONS_KEY, useStations } from "./useStations";
+import { refetchStations, STATIONS_KEY, useStations } from "./useStations";
 
 /** The fuel chip the user tapped, tied to the vehicle that was active then (null: none). */
 type FuelChoice = { vehicleId: string | null; fuelType: FuelType };
@@ -17,6 +17,8 @@ type FuelChoice = { vehicleId: string | null; fuelType: FuelType };
  * position starts the price search. Nothing runs on mount, both steps only start on a tap.
  * The chips are plain screen state (`selection`): fuel (until chosen, the one of the active
  * vehicle) and order only re-sort the cached list, a new radius is a new search.
+ * `refresh` (pull-to-refresh) locates again and asks the prices anew without clearing the
+ * cache first: the old list stays on screen and is the fallback if the request fails.
  */
 export function useNearbyStations() {
   const queryClient = useQueryClient();
@@ -32,12 +34,14 @@ export function useNearbyStations() {
       ? fuelChoice.fuelType
       : (vehicle?.fuelType ?? DEFAULT_FUEL_TYPE);
   const selection: StationsSelection = { fuelType, radiusKm, sortOrder };
-  const { locate, isLocating, result: location } = useCurrentPosition();
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const { locate, locateAsync, isLocating, result: location } = useCurrentPosition();
   const search: StationSearch | null =
     location?.kind === "located" ? { position: location.position, radiusKm } : null;
-  const prices = useStations(search, selection);
+  const prices = useStations(search, selection, isRefreshing);
   const view = toStationsView({
     isLocating,
+    isRefreshing,
     location,
     prices: {
       isFetching: prices.isFetching,
@@ -61,5 +65,19 @@ export function useNearbyStations() {
       locate();
     },
     retry: () => void prices.refetch(),
+    refresh: async () => {
+      if (isRefreshing) return;
+      setIsRefreshing(true);
+      try {
+        const outcome = await locateAsync();
+        if (outcome?.kind === "located") {
+          await refetchStations(queryClient, { position: outcome.position, radiusKm });
+        }
+      } catch {
+        // Not swallowed: the failed request sits in the query, the view shows it (refreshFailed).
+      } finally {
+        setIsRefreshing(false);
+      }
+    },
   };
 }

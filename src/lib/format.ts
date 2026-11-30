@@ -174,7 +174,12 @@ export function formatMonth(isoDate: string): string {
   return monthLong().format(parseIsoDate(isoDate));
 }
 
+/** Local time of day → "09:52" */
+export function formatTimeOfDay(date: Date): string {
+  return timeOfDay().format(date);
+}
+
 /** Local time of a price fetch → "abgerufen um 09:52" */
 export function formatFetchedAt(fetchedAt: Date): string {
-  return i18n.t("format.fetchedAt", { time: timeOfDay().format(fetchedAt) });
+  return i18n.t("format.fetchedAt", { time: formatTimeOfDay(fetchedAt) });
 }

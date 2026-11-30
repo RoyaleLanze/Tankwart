@@ -10,6 +10,10 @@ type Props = {
   onFuelChange: (fuelType: FuelType) => void;
   onRadiusChange: (radiusKm: RadiusKm) => void;
   onSortChange: (sortOrder: StationSortOrder) => void;
+  refreshing: boolean;
+  refreshFailed: boolean;
+  onRefresh: () => void;
+  onRetry: () => void;
 };
 
 /** The station list with its fuel, radius and order chips in the header. */
@@ -20,6 +24,7 @@ export function FilteredStationsList({
   onFuelChange,
   onRadiusChange,
   onSortChange,
+  ...refresh
 }: Props) {
   return (
     <StationsList
@@ -27,6 +32,7 @@ export function FilteredStationsList({
       fetchedAt={list.fetchedAt}
       selection={selection}
       approximate={approximate}
+      {...refresh}
       filters={
         <StationsFilters
           selection={selection}

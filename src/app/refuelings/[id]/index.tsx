@@ -42,6 +42,7 @@ export default function RefuelingDetailScreen() {
  * "not found". The app bar is drawn here (not by the stack) so it stays visible in every state.
  */
 function Detail({ vehicle, id }: { vehicle: Vehicle; id: string }) {
+  const { t } = useTranslation();
   const { entry, receipt, isLoaded, isError, refetch } = useRefuelingDetail(vehicle, id);
   const deletion = useRefuelingDeletion(vehicle.id);
 
@@ -60,7 +61,9 @@ function Detail({ vehicle, id }: { vehicle: Vehicle; id: string }) {
       >
         {entry ? (
           <>
-            {isError ? <RefreshFailedBanner onRetry={() => refetch()} /> : null}
+            {isError ? (
+              <RefreshFailedBanner message={t("history.refreshFailed")} onRetry={() => refetch()} />
+            ) : null}
             <RefuelingDetail
               refueling={entry.refueling}
               consumption={entry.consumption}

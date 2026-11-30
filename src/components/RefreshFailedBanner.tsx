@@ -5,11 +5,13 @@ import { Banner } from "react-native-paper";
 import { sizes } from "@/lib/theme";
 
 type Props = {
+  /** What went wrong and what the user sees instead, already translated. */
+  message: string;
   onRetry: () => void;
 };
 
 /** Non-blocking notice above a list that stays visible: reloading failed, the old data is shown (M15). */
-export function RefreshFailedBanner({ onRetry }: Props) {
+export function RefreshFailedBanner({ message, onRetry }: Props) {
   const { t } = useTranslation();
   return (
     <Banner
@@ -17,7 +19,7 @@ export function RefreshFailedBanner({ onRetry }: Props) {
       icon="cloud-off-outline"
       actions={[{ label: t("common.retry"), onPress: onRetry, contentStyle: styles.action }]}
     >
-      {t("history.refreshFailed")}
+      {message}
     </Banner>
   );
 }

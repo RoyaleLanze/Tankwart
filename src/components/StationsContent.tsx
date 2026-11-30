@@ -5,7 +5,7 @@ import { FilteredStationsList } from "@/components/FilteredStationsList";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { MessageScreen } from "@/components/MessageScreen";
 import { NoStations } from "@/components/NoStations";
-import { RadiusChipsFrame } from "@/components/RadiusChipsFrame";
+import { StationsFiltersFrame } from "@/components/StationsFiltersFrame";
 import type { RadiusKm, StationSortOrder } from "@/features/stations/logic/sortStations";
 import type { StationsView } from "@/features/stations/logic/stationsView";
 import { stationsErrorText } from "@/features/stations/messages";
@@ -23,6 +23,7 @@ type Props = {
   onLocate: () => void;
   onRelocate: () => void;
   onRetry: () => void;
+  onRefresh: () => void;
   onOpenSettings: () => void;
 };
 
@@ -39,7 +40,7 @@ export function StationsContent({ view, selection, approximate, ...actions }: Pr
       return <LocationProblem view={view} actions={actions} />;
     case "loading":
     case "error":
-      return <PricesPending view={view} radiusKm={selection.radiusKm} actions={actions} />;
+      return <PricesPending view={view} selection={selection} actions={actions} />;
     case "empty":
       return (
         <NoStations
@@ -58,6 +59,10 @@ export function StationsContent({ view, selection, approximate, ...actions }: Pr
           onFuelChange={actions.onFuelChange}
           onRadiusChange={actions.onRadiusChange}
           onSortChange={actions.onSortChange}
+          refreshing={view.refreshing}
+          refreshFailed={view.refreshFailed}
+          onRefresh={actions.onRefresh}
+          onRetry={actions.onRetry}
         />
       );
     default: {
@@ -69,21 +74,26 @@ export function StationsContent({ view, selection, approximate, ...actions }: Pr
 
 type PricesPendingProps = {
   view: Extract<StationsView, { kind: "loading" | "error" }>;
-  radiusKm: RadiusKm;
-  actions: Pick<Props, "onRadiusChange" | "onRetry">;
+  selection: StationsSelection;
+  actions: Pick<Props, "onFuelChange" | "onRadiusChange" | "onSortChange" | "onRetry">;
 };
 
-/** No list yet: the radius chips stay, so a slow or failed search never locks the radius in. */
-function PricesPending({ view, radiusKm, actions }: PricesPendingProps) {
+/** No list yet: the chips stay, so a slow or failed search never locks the radius in. */
+function PricesPending({ view, selection, actions }: PricesPendingProps) {
   const { t } = useTranslation();
   return (
-    <RadiusChipsFrame radiusKm={radiusKm} onRadiusChange={actions.onRadiusChange}>
+    <StationsFiltersFrame
+      selection={selection}
+      onFuelChange={actions.onFuelChange}
+      onRadiusChange={actions.onRadiusChange}
+      onSortChange={actions.onSortChange}
+    >
       {view.kind === "loading" ? (
         <LoadingScreen label={t("stations.loading")} />
       ) : (
         <ErrorScreen message={stationsErrorText(view.code)} onRetry={actions.onRetry} />
       )}
-    </RadiusChipsFrame>
+    </StationsFiltersFrame>
   );
 }
 

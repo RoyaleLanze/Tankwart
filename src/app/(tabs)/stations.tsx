@@ -21,6 +21,7 @@ export default function StationsScreen() {
       onLocate={search.locate}
       onRelocate={search.relocate}
       onRetry={search.retry}
+      onRefresh={() => void search.refresh()}
       onOpenSettings={() => void Linking.openSettings()}
     />
   );

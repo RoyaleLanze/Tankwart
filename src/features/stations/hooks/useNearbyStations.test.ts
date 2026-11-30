@@ -8,13 +8,14 @@ import type { LocationResult } from "../logic/locationResult";
 import type { FuelType, StationList } from "../types";
 import { useCurrentPosition } from "./useCurrentPosition";
 import { useNearbyStations as hookUnderTest } from "./useNearbyStations";
-import { STATIONS_KEY, useStations } from "./useStations";
+import { refetchStations, STATIONS_KEY, useStations } from "./useStations";
 
 // Factory mocks: the hook is called without a renderer, so every hook it uses is replaced.
 jest.mock("@/features/vehicles/hooks/useActiveVehicle", () => ({ useActiveVehicle: jest.fn() }));
 jest.mock("./useCurrentPosition", () => ({ useCurrentPosition: jest.fn() }));
 jest.mock("./useStations", () => ({
   STATIONS_KEY: ["stations"],
+  refetchStations: jest.fn(),
   useStations: jest.fn(),
 }));
 jest.mock("@tanstack/react-query", () => ({ useQueryClient: jest.fn() }));
@@ -39,6 +40,7 @@ jest.mock("react", () => ({
 const useActiveVehicleMock = jest.mocked(useActiveVehicle);
 const useCurrentPositionMock = jest.mocked(useCurrentPosition);
 const useStationsMock = jest.mocked(useStations);
+const refetchStationsMock = jest.mocked(refetchStations);
 const useQueryClientMock = jest.mocked(useQueryClient);
 
 const POSITION = { lat: 51.5136, lng: 7.4653 };
@@ -63,19 +65,27 @@ const LIST: StationList = {
 type Setup = {
   vehicle?: Pick<Vehicle, "fuelType"> & { id?: string };
   location?: LocationResult;
+  /** What `locateAsync` resolves with (a refresh). */
+  located?: LocationResult;
   isLocating?: boolean;
   prices?: { isFetching?: boolean; error?: StationsError | null; data?: StationList };
 };
 
 /** Arranges the mocked dependencies and calls the hook directly (no renderer in this project). */
-function callHook({ vehicle, location, isLocating = false, prices = {} }: Setup = {}) {
+function callHook({ vehicle, location, located, isLocating = false, prices = {} }: Setup = {}) {
   const calls: string[] = [];
   const removeQueries = jest.fn(() => calls.push("removeQueries"));
   const locate = jest.fn(() => calls.push("locate"));
+  const locateAsync = jest.fn(() => Promise.resolve(located));
   const refetch = jest.fn(() => Promise.resolve());
   useQueryClientMock.mockReturnValue({ removeQueries } as never);
   useActiveVehicleMock.mockReturnValue(vehicle && ({ id: "v1", ...vehicle } as Vehicle));
-  useCurrentPositionMock.mockReturnValue({ locate, isLocating, result: location } as never);
+  useCurrentPositionMock.mockReturnValue({
+    locate,
+    locateAsync,
+    isLocating,
+    result: location,
+  } as never);
   useStationsMock.mockReturnValue({
     isFetching: prices.isFetching ?? false,
     error: prices.error ?? null,
@@ -86,13 +96,14 @@ function callHook({ vehicle, location, isLocating = false, prices = {} }: Setup 
     mockSlotIndex = 0;
     return hookUnderTest();
   };
-  return { hook: render(), render, removeQueries, locate, refetch, calls };
+  return { hook: render(), render, removeQueries, locate, locateAsync, refetch, calls };
 }
 
 /** The arguments of the latest useStations call. */
 function lastStationsCall() {
-  const [search, order] = useStationsMock.mock.calls[useStationsMock.mock.calls.length - 1];
-  return { search, order };
+  const [search, order, keepPreviousList] =
+    useStationsMock.mock.calls[useStationsMock.mock.calls.length - 1];
+  return { search, order, keepPreviousList };
 }
 
 describe("useNearbyStations", () => {
@@ -269,6 +280,89 @@ describe("useNearbyStations", () => {
     });
   });
 
+  describe("refresh (pull-to-refresh)", () => {
+    const MOVED: LocationResult = {
+      kind: "located",
+      position: { lat: 52.5, lng: 13.4 },
+      approximate: false,
+    };
+
+    beforeEach(() => {
+      refetchStationsMock.mockResolvedValue(LIST);
+    });
+
+    it("locates, then asks the prices of the new position without clearing the cache", async () => {
+      const { hook, removeQueries, locateAsync } = callHook({
+        location: LOCATED,
+        located: MOVED,
+        prices: { data: LIST },
+      });
+
+      await hook.refresh();
+
+      expect(locateAsync).toHaveBeenCalledTimes(1);
+      expect(removeQueries).not.toHaveBeenCalled();
+      expect(refetchStationsMock).toHaveBeenCalledWith(expect.anything(), {
+        position: MOVED.position,
+        radiusKm: 5,
+      });
+    });
+
+    it("uses the radius of the chips", async () => {
+      const { hook, render } = callHook({ location: LOCATED, located: MOVED });
+      hook.setRadiusKm(25);
+
+      await render().refresh();
+
+      expect(refetchStationsMock).toHaveBeenCalledWith(expect.anything(), {
+        position: MOVED.position,
+        radiusKm: 25,
+      });
+    });
+
+    it.each<[string, LocationResult | undefined]>([
+      ["denied", { kind: "denied", canAskAgain: false }],
+      ["unavailable", { kind: "unavailable" }],
+      ["a locate that was already running", undefined],
+    ])("asks no prices when locating gives %s", async (_name, located) => {
+      const { hook } = callHook({ location: LOCATED, located });
+
+      await hook.refresh();
+
+      expect(refetchStationsMock).not.toHaveBeenCalled();
+    });
+
+    it("does not throw when the request fails, the failure stays in the query", async () => {
+      refetchStationsMock.mockRejectedValue(new Error("network"));
+      const { hook } = callHook({ location: LOCATED, located: MOVED });
+
+      await expect(hook.refresh()).resolves.toBeUndefined();
+    });
+
+    it("keeps the previous list for the search only while it refreshes", async () => {
+      const { hook, render } = callHook({ location: LOCATED, located: MOVED });
+      expect(lastStationsCall().keepPreviousList).toBe(false);
+
+      const running = hook.refresh();
+      expect(render().view).toBeDefined();
+      expect(lastStationsCall().keepPreviousList).toBe(true);
+
+      await running;
+      render();
+      expect(lastStationsCall().keepPreviousList).toBe(false);
+    });
+
+    it("ignores a second pull while one runs", async () => {
+      const { hook, render, locateAsync } = callHook({ location: LOCATED, located: MOVED });
+
+      const running = hook.refresh();
+      await render().refresh();
+      await running;
+
+      expect(locateAsync).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe("view", () => {
     it("is idle before the first tap", () => {
       expect(callHook().hook.view).toEqual({ kind: "idle" });
@@ -292,7 +386,12 @@ describe("useNearbyStations", () => {
     it("carries the list of the prices", () => {
       const { hook } = callHook({ location: LOCATED, prices: { data: LIST } });
 
-      expect(hook.view).toEqual({ kind: "list", list: LIST });
+      expect(hook.view).toEqual({
+        kind: "list",
+        list: LIST,
+        refreshing: false,
+        refreshFailed: false,
+      });
     });
 
     it("is loading while the prices are fetched", () => {

@@ -5,6 +5,7 @@ import {
   formatDistance,
   formatEuro,
   formatFetchedAt,
+  formatTimeOfDay,
   formatKm,
   formatLiters,
   formatMonth,
@@ -178,5 +179,12 @@ describe("date formats", () => {
     [new Date(2026, 10, 25, 23, 59), "abgerufen um 23:59"],
   ])("formatFetchedAt(%s) = %s", (fetchedAt, expected) => {
     expect(formatFetchedAt(fetchedAt)).toBe(expected);
+  });
+
+  it.each([
+    [new Date(2026, 10, 25, 9, 52), "09:52"],
+    [new Date(2026, 10, 25, 0, 5), "00:05"],
+  ])("formatTimeOfDay(%s) = %s", (date, expected) => {
+    expect(formatTimeOfDay(date)).toBe(expected);
   });
 });
