@@ -1,5 +1,11 @@
 import { defaultFormValues } from "./formSchema";
-import { prefillFromStation, startValues, syncStationLink, type PrefillStation } from "./prefill";
+import {
+  prefillFromStation,
+  startValues,
+  suggestStation,
+  syncStationLink,
+  type PrefillStation,
+} from "./prefill";
 
 const station: PrefillStation = {
   id: "st-1",
@@ -36,6 +42,30 @@ describe("prefillFromStation", () => {
   it("leaves the address empty if the station has none", () => {
     const noAddress = { ...station, street: null, houseNumber: null, place: null };
     expect(prefillFromStation(blank, noAddress, "e10").stationAddress).toBe("");
+  });
+});
+
+describe("suggestStation", () => {
+  const typed = { ...blank, stationName: "Alt", pricePerLiter: "1,699", note: "x" };
+
+  it("replaces station and price if the station sells the fuel, other fields stay", () => {
+    expect(suggestStation(typed, station, "e5")).toEqual({
+      ...typed,
+      stationId: "st-1",
+      stationName: "Aral",
+      stationAddress: "Hauptstraße 12, Dortmund",
+      pricePerLiter: "1,799",
+    });
+  });
+
+  it("keeps the existing price if the station does not sell the fuel", () => {
+    const result = suggestStation(typed, station, "diesel");
+    expect(result.pricePerLiter).toBe("1,699");
+    expect(result.stationName).toBe("Aral");
+  });
+
+  it("leaves the price empty if there is none and the station has none", () => {
+    expect(suggestStation(blank, station, "diesel").pricePerLiter).toBe("");
   });
 });
 

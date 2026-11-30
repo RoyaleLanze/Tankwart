@@ -1,5 +1,7 @@
 import { PRICES_ERROR_CODES, type StationsErrorCode } from "./logic/pricesErrors";
-import { stationsErrorText } from "./messages";
+import type { StationSuggestion } from "./logic/stationSuggestion";
+import { stationsErrorText, suggestionHint } from "./messages";
+import type { Station } from "./types";
 
 const ALL_CODES: StationsErrorCode[] = [...PRICES_ERROR_CODES, "network", "unknown"];
 
@@ -18,5 +20,74 @@ describe("stationsErrorText", () => {
 
   it("does not reveal setup details like the API key", () => {
     expect(stationsErrorText("missingApiKey")).toBe(stationsErrorText("unknown"));
+  });
+});
+
+describe("suggestionHint", () => {
+  const hint = (suggestion: StationSuggestion) => suggestionHint(suggestion, "e5");
+  const found = (prices: Partial<Station["pricesTenthCents"]>, approximate = false) =>
+    hint({
+      kind: "found",
+      approximate,
+      station: {
+        id: "s",
+        name: "Aral",
+        brand: null,
+        street: null,
+        houseNumber: null,
+        place: null,
+        isOpen: true,
+        distanceMeters: 840,
+        pricesTenthCents: { e5: null, e10: null, diesel: null, ...prices },
+      },
+    });
+
+  it("names station and distance neutrally if it sells the fuel", () => {
+    expect(found({ e5: 1799 })).toEqual({
+      text: "Vorgeschlagen: Aral, 840\u00a0m. Du kannst Tankstelle und Preis ändern.",
+      isWarning: false,
+    });
+  });
+
+  it("warns if the station has no price for the fuel", () => {
+    const result = found({ diesel: 1699 });
+    expect(result.text).toContain("Für Super E5 liegt hier kein Preis vor.");
+    expect(result.isWarning).toBe(true);
+  });
+
+  it("adds the approximate location hint", () => {
+    const result = found({ e5: 1799 }, true);
+    expect(result.text).toContain("ungefähren Standort");
+    expect(result.isWarning).toBe(true);
+  });
+
+  it("names the 2 km radius when no station is near and says the field stays free", () => {
+    expect(hint({ kind: "none" }).text).toContain("2 km");
+    expect(hint({ kind: "none" }).text).toContain("von Hand eintragen");
+  });
+
+  it("uses the price error text for a failed request", () => {
+    expect(hint({ kind: "error", code: "rateLimited" }).text).toContain(
+      stationsErrorText("rateLimited"),
+    );
+  });
+
+  it("does not ask for a place outside Germany, the form has no place picker", () => {
+    const { text } = hint({ kind: "error", code: "outsideGermany" });
+    expect(text).toContain("Deutschland");
+    expect(text).not.toContain("Wähle");
+  });
+
+  it("sends a permanently denied permission to the settings", () => {
+    const denied = (canAskAgain: boolean) =>
+      hint({ kind: "location", problem: { kind: "denied", canAskAgain } }).text;
+    expect(denied(false)).toContain("Einstellungen");
+    expect(denied(true)).not.toBe(denied(false));
+  });
+
+  it.each(["unavailable", "permissionError"] as const)("has a text for %s", (kind) => {
+    const { text, isWarning } = hint({ kind: "location", problem: { kind } });
+    expect(text).toMatch(/\.$/);
+    expect(isWarning).toBe(true);
   });
 });

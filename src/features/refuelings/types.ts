@@ -1,3 +1,5 @@
+import type { SuggestionHint } from "@/features/stations/messages";
+
 import type { RefuelingFields } from "./logic/schema";
 
 /**
@@ -25,6 +27,16 @@ export type Refueling = RefuelingInput & {
 
 /** Why the camera could not be used; `denied` is fixed in the system settings, not in the app. */
 export type CameraProblem = "denied" | "unavailable";
+
+/** What the station field of the new-refueling form shows and can do for "Nächste Tankstelle" (M5). */
+export type StationSuggestionModel = {
+  onSuggest: () => void;
+  isLoading: boolean;
+  /** What the last suggestion brought or why it failed, shown below the field; cleared when the name changes. */
+  hint?: SuggestionHint;
+  /** Only set if the location permission is blocked for good: opens the system settings. */
+  onOpenSettings?: () => void;
+};
 
 /** What the receipt photo field of the form shows and can do (M3), see useReceiptPhoto. */
 export type ReceiptFieldModel = {
