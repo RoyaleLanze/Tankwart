@@ -1,11 +1,12 @@
 import type { Control, UseFormSetFocus } from "react-hook-form";
 import { useTranslation } from "react-i18next";
+import { StyleSheet } from "react-native";
 import { ActivityIndicator, TextInput } from "react-native-paper";
 
 import type { RefuelingFormValues } from "@/features/refuelings/logic/formValues";
 import { refuelingErrorText } from "@/features/refuelings/messages";
 import type { RefuelingInput, StationSuggestionModel } from "@/features/refuelings/types";
-import { useAppTheme } from "@/lib/theme";
+import { sizes, useAppTheme } from "@/lib/theme";
 
 import { FormSwitch } from "./FormSwitch";
 import { FormTextField } from "./FormTextField";
@@ -44,6 +45,9 @@ export function RefuelingDetailFields({ control, setFocus, stationSuggestion }: 
               icon={loading ? () => <ActivityIndicator size="small" /> : "crosshairs-gps"}
               onPress={stationSuggestion.onSuggest}
               disabled={loading}
+              // A tap is no wish to type: without this the keyboard opens and hides the hint.
+              forceTextInputFocus={false}
+              style={styles.suggestionButton}
               accessibilityLabel={t("refuelingForm.nearestStation")}
             />
           )
@@ -69,3 +73,11 @@ export function RefuelingDetailFields({ control, setFocus, stationSuggestion }: 
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  // Paper's icon button is 40 dp; the field is 56 dp high, so the 48 dp target fits inside.
+  suggestionButton: {
+    width: sizes("touch-min"),
+    height: sizes("touch-min"),
+  },
+});
