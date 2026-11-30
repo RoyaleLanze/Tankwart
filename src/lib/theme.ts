@@ -67,6 +67,9 @@ export const radius = scale(tokens.radius, [
 ]);
 export const sizes = scale(tokens.size, ["touch-min", "top-app-bar", "navigation-bar", "fab"]);
 
+/** design-system.md: scrolling content keeps 88 dp free at the bottom, so the FAB hides nothing. */
+export const LIST_BOTTOM_PADDING = 88;
+
 /** Material 3 standard icon size in dp. */
 export const ICON_SIZE = 24;
 

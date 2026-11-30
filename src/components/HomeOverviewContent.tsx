@@ -2,14 +2,17 @@ import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, View } from "react-native";
 
 import type { HomeOverview } from "@/features/stats/logic/overview";
-import { formatConsumption, formatKm, formatPricePerLiterText } from "@/lib/format";
-import { spacing } from "@/lib/theme";
+import {
+  formatConsumptionParts,
+  formatKmParts,
+  formatPricePerLiter,
+  formatPricePerLiterTextParts,
+} from "@/lib/format";
+import { LIST_BOTTOM_PADDING, spacing } from "@/lib/theme";
 
 import { HomeSummaryCard } from "./HomeSummaryCard";
 import { KpiTile } from "./KpiTile";
 
-/** design-system.md: lists keep 88 dp free at the bottom, so the FAB hides no content. */
-const SCROLL_BOTTOM_PADDING = 88;
 /** Shown instead of a value that does not exist (no interval, no refueling this month). */
 const NO_VALUE = "–";
 
@@ -30,17 +33,27 @@ export function HomeOverviewContent({ overview }: Props) {
         hasPreviousMonth={previous.refuelingCount > 0}
       />
       <View style={styles.kpis}>
-        <KpiTile
-          label={t("home.consumption")}
-          value={consumption === null ? NO_VALUE : formatConsumption(consumption)}
-          spokenValue={consumption === null ? noData : undefined}
-        />
-        <KpiTile label={t("home.distance")} value={formatKm(current.distanceKm)} />
-        <KpiTile
-          label={t("home.price")}
-          value={price === null ? NO_VALUE : formatPricePerLiterText(price)}
-          spokenValue={price === null ? noData : undefined}
-        />
+        {consumption === null ? (
+          <KpiTile label={t("home.consumption")} value={NO_VALUE} spokenValue={noData} />
+        ) : (
+          <KpiTile
+            label={t("home.consumption")}
+            {...formatConsumptionParts(consumption)}
+            spokenValue={t("home.consumptionSpoken", {
+              value: formatConsumptionParts(consumption).value,
+            })}
+          />
+        )}
+        <KpiTile label={t("home.distance")} {...formatKmParts(current.distanceKm)} />
+        {price === null ? (
+          <KpiTile label={t("home.price")} value={NO_VALUE} spokenValue={noData} />
+        ) : (
+          <KpiTile
+            label={t("home.price")}
+            {...formatPricePerLiterTextParts(price)}
+            spokenValue={formatPricePerLiter(price).accessibilityLabel}
+          />
+        )}
       </View>
     </ScrollView>
   );
@@ -50,7 +63,7 @@ const styles = StyleSheet.create({
   content: {
     gap: spacing("space-3"),
     padding: spacing("space-4"),
-    paddingBottom: SCROLL_BOTTOM_PADDING,
+    paddingBottom: LIST_BOTTOM_PADDING,
   },
   kpis: { flexDirection: "row", gap: spacing("space-3") },
 });

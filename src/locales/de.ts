@@ -239,6 +239,8 @@ export const de = {
     distance: "km (Monat)",
     price: "Ø-Preis (Monat)",
     noData: "keine Daten",
+    // Spoken form of "6,4 L/100 km"
+    consumptionSpoken: "{{value}} Liter pro 100 Kilometer",
   },
   history: {
     loading: "Verlauf wird geladen …",

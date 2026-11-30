@@ -44,24 +44,29 @@ function Home({ vehicle }: { vehicle: Vehicle }) {
     );
   }
 
+  // Reloading failed, but there is data to show: tell the user instead of hiding the failure.
+  const banner = isError && (
+    <RefreshFailedBanner message={t("home.refreshFailed")} onRetry={() => refetch()} />
+  );
+
   if (isEmpty) {
     // No FAB here: the button of the message is the one primary action.
     return (
-      <MessageScreen
-        icon="gas-station-outline"
-        message={t("home.empty")}
-        actionLabel={t("refuelingForm.fabLabel")}
-        onAction={() => router.navigate("/refuelings/new")}
-      />
+      <>
+        {banner}
+        <MessageScreen
+          icon="gas-station-outline"
+          message={t("home.empty")}
+          actionLabel={t("refuelingForm.fabLabel")}
+          onAction={() => router.navigate("/refuelings/new")}
+        />
+      </>
     );
   }
 
   return (
     <>
-      {isError && (
-        // Reloading failed, but there is data to show: tell the user instead of hiding the failure.
-        <RefreshFailedBanner message={t("home.refreshFailed")} onRetry={() => refetch()} />
-      )}
+      {banner}
       <HomeOverviewContent overview={overview} />
       <RefuelingFab />
     </>
