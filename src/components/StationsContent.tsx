@@ -6,6 +6,7 @@ import { LoadingScreen } from "@/components/LoadingScreen";
 import { MessageScreen } from "@/components/MessageScreen";
 import { NoStations } from "@/components/NoStations";
 import { StationsFiltersFrame } from "@/components/StationsFiltersFrame";
+import type { StationHighlight } from "@/features/stations/logic/stationHighlight";
 import type { RadiusKm, StationSortOrder } from "@/features/stations/logic/sortStations";
 import type { StationsView } from "@/features/stations/logic/stationsView";
 import { stationsErrorText } from "@/features/stations/messages";
@@ -15,6 +16,8 @@ type LocationProblemView = Extract<StationsView, { kind: "locationProblem" }>;
 
 type Props = {
   view: StationsView;
+  /** The cheapest open station of the list (M10). */
+  highlight: StationHighlight | null;
   selection: StationsSelection;
   approximate: boolean;
   onFuelChange: (fuelType: FuelType) => void;
@@ -28,7 +31,7 @@ type Props = {
 };
 
 /** One full screen per state of the station search (M15); the state itself is chosen in the logic. */
-export function StationsContent({ view, selection, approximate, ...actions }: Props) {
+export function StationsContent({ view, highlight, selection, approximate, ...actions }: Props) {
   const { t } = useTranslation();
 
   switch (view.kind) {
@@ -54,6 +57,7 @@ export function StationsContent({ view, selection, approximate, ...actions }: Pr
       return (
         <FilteredStationsList
           list={view.list}
+          highlight={highlight}
           selection={selection}
           approximate={approximate}
           onFuelChange={actions.onFuelChange}

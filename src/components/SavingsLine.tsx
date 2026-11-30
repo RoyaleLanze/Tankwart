@@ -1,0 +1,38 @@
+import { useTranslation } from "react-i18next";
+import { StyleSheet, View } from "react-native";
+import { Icon, Text } from "react-native-paper";
+
+import type { StationHighlight } from "@/features/stations/logic/stationHighlight";
+import { formatDistance, formatEuro } from "@/lib/format";
+import { spacing, useAppTheme } from "@/lib/theme";
+
+const SAVINGS_ICON_SIZE = 18;
+
+type Props = {
+  savings: NonNullable<StationHighlight["savings"]>;
+};
+
+/** "↓ Spart 2,00 € ggü. Aral, 0,8 km": the arrow and the text carry the meaning, not the color. */
+export function SavingsLine({ savings }: Props) {
+  const { t } = useTranslation();
+  const { colors } = useAppTheme();
+  const { reference } = savings;
+
+  return (
+    <View style={styles.row}>
+      <Icon source="arrow-down" size={SAVINGS_ICON_SIZE} color={colors.successStrong} />
+      <Text variant="labelLarge" style={[styles.text, { color: colors.successStrong }]}>
+        {t("stationCard.savings", {
+          amount: formatEuro(savings.cents),
+          name: reference.name,
+          distance: formatDistance(reference.distanceMeters),
+        })}
+      </Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: "row", alignItems: "center", gap: spacing("space-1") },
+  text: { flex: 1 },
+});

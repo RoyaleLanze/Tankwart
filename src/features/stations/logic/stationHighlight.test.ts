@@ -44,7 +44,10 @@ describe("stationHighlight", () => {
 
   it("has no savings if the cheapest station is the nearest", () => {
     const stations = [station("near", 300, 1749), station("far", 2500, 1799)];
-    expect(stationHighlight(stations, "e5", TANK_ML)).toEqual({ cheapestId: "near", savings: null });
+    expect(stationHighlight(stations, "e5", TANK_ML)).toEqual({
+      cheapestId: "near",
+      savings: null,
+    });
   });
 
   it("has no savings if the nearest is exactly as cheap", () => {

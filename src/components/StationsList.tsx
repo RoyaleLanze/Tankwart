@@ -8,6 +8,7 @@ import { RefreshFailedBanner } from "@/components/RefreshFailedBanner";
 import { StationCard } from "@/components/StationCard";
 import { StationsListHeader } from "@/components/StationsListHeader";
 import { PRICE_SOURCE_TEXT } from "@/features/stations/messages";
+import type { StationHighlight } from "@/features/stations/logic/stationHighlight";
 import type { Station, StationsSelection } from "@/features/stations/types";
 import { formatTimeOfDay } from "@/lib/format";
 import { spacing, useAppTheme } from "@/lib/theme";
@@ -16,6 +17,8 @@ type Props = {
   stations: readonly Station[];
   selection: StationsSelection;
   fetchedAt: Date;
+  /** The cheapest open station and its savings (M10); null if no open station has a price. */
+  highlight: StationHighlight | null;
   /** The position is only approximate: shows a hint above the list. */
   approximate: boolean;
   /** The chips shown in the header; the caller owns them, the list only places them. */
@@ -36,6 +39,7 @@ export function StationsList({
   stations,
   selection,
   fetchedAt,
+  highlight,
   approximate,
   filters,
   refreshing,
@@ -62,6 +66,7 @@ export function StationsList({
           <StationCard
             station={item}
             fuelType={selection.fuelType}
+            cheapest={highlight?.cheapestId === item.id ? highlight : undefined}
             // navigate, not push: a second tap while the detail opens must not stack another one.
             onPress={() => router.navigate(`/stations/${item.id}`)}
           />
