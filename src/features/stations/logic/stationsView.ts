@@ -23,6 +23,8 @@ export type StationsView =
   | { kind: "idle" }
   | { kind: "locating" }
   | { kind: "locationProblem"; problem: LocationProblem; canAskAgain: boolean }
+  /** Not from `toStationsView`: set by `withGrantedPermission` after a denial was lifted in the settings. */
+  | { kind: "permissionGranted" }
   | { kind: "loading" }
   | { kind: "error"; code: StationsErrorCode }
   | { kind: "empty" }

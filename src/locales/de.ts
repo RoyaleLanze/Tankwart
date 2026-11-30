@@ -417,6 +417,9 @@ export const de = {
         "Die Standortfreigabe konnte nicht abgefragt werden. Versuche es erneut oder prüfe die App-Berechtigungen in den Einstellungen.",
       // Appended to the problem on the station list, where the place field is above (not in the form).
       placeHint: "Du kannst oben auch einen Ort oder eine PLZ eingeben.",
+      granted:
+        "Danke, der Standort ist jetzt freigegeben. Tippe unten, um Tankstellen in deiner Nähe zu suchen.",
+      searchNearby: "Tankstellen in der Nähe suchen",
       approximate:
         "Du hast nur den ungefähren Standort freigegeben. Entfernungen und Treffer sind deshalb ungenau.",
     },

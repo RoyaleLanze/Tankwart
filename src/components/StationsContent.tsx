@@ -40,6 +40,8 @@ export function StationsContent({ view, selection, approximate, ...actions }: Pr
       return <LoadingScreen label={t("stations.locating")} />;
     case "locationProblem":
       return <LocationProblem view={view} actions={actions} />;
+    case "permissionGranted":
+      return <PermissionGranted onLocate={actions.onLocate} />;
     case "loading":
     case "error":
       return <PricesPending view={view} selection={selection} actions={actions} />;
@@ -116,6 +118,19 @@ function Intro({ onLocate }: { onLocate: () => void }) {
       icon="map-marker-outline"
       message={t("stations.intro")}
       actionLabel={t("stations.useLocation")}
+      onAction={onLocate}
+    />
+  );
+}
+
+/** Back from the settings with the permission: the search starts on tap only (M9). */
+function PermissionGranted({ onLocate }: { onLocate: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <MessageScreen
+      icon="map-marker-check-outline"
+      message={t("stations.location.granted")}
+      actionLabel={t("stations.location.searchNearby")}
       onAction={onLocate}
     />
   );
