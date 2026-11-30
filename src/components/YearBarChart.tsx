@@ -53,7 +53,9 @@ export function YearBarChart({ bars, metric, selected, onSelect }: Props) {
       barBorderWidth: bar.month === selected ? SELECTED_BORDER_WIDTH : 0,
       barBorderColor: colors.onSurface,
       onPress: () => onSelect(bar.month),
-      // The touchable of the library merges the text of its children into its spoken label.
+      // The library has no accessibility props for a bar, but its touchable merges the labels of
+      // its children. So the axis letter ("J", "M", ambiguous when spoken) carries the full spoken
+      // label instead and is never read itself. A month without bar is selected by its axis label.
       labelComponent: () => (
         <Text variant="labelSmall" style={styles.label} accessibilityLabel={spoken}>
           {formatMonthNarrow(bar.month)}
