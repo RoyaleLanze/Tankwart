@@ -5,7 +5,10 @@ import { metricValue, type MetricSummary, type YearMetric, type YearStats } from
 
 export type BarMark = "highest" | "lowest" | null;
 
-/** One bar. `value` is null for a month without refuelings: no bar, but still selectable. */
+/**
+ * One bar. `value` is null for a month without refuelings: there is no bar to tap, so the chart
+ * lets the user select such a month by its axis label.
+ */
 export type ChartBar = { month: MonthKey; value: number | null; mark: BarMark };
 
 /** The bars of the chosen metric, with the months of `summary` marked. */
