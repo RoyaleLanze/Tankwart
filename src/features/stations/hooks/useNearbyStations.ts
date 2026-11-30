@@ -77,6 +77,7 @@ export function useNearbyStations() {
     isRefreshing,
     location,
     highlight,
+    fromPlace: place !== null,
     prices: {
       isFetching: prices.isFetching,
       errorCode: prices.error?.code ?? null,

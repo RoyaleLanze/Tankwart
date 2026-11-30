@@ -29,7 +29,6 @@ export default function StationsScreen() {
           view={search.view}
           selection={search.selection}
           approximate={search.approximate}
-          fromPlace={placeSearch.originLabel !== null}
           onFuelChange={search.setFuelType}
           onRadiusChange={search.setRadiusKm}
           onSortChange={search.setSortOrder}

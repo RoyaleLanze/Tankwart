@@ -17,8 +17,6 @@ type Props = {
   view: StationsView;
   selection: StationsSelection;
   approximate: boolean;
-  /** The list is for a searched place: its data source is credited under the prices. */
-  fromPlace: boolean;
   onFuelChange: (fuelType: FuelType) => void;
   onRadiusChange: (radiusKm: RadiusKm) => void;
   onSortChange: (sortOrder: StationSortOrder) => void;
@@ -31,7 +29,7 @@ type Props = {
 };
 
 /** One full screen per state of the station search (M15); the state itself is chosen in the logic. */
-export function StationsContent({ view, selection, approximate, fromPlace, ...actions }: Props) {
+export function StationsContent({ view, selection, approximate, ...actions }: Props) {
   const { t } = useTranslation();
 
   switch (view.kind) {
@@ -59,7 +57,6 @@ export function StationsContent({ view, selection, approximate, fromPlace, ...ac
           view={view}
           selection={selection}
           approximate={approximate}
-          fromPlace={fromPlace}
           onFuelChange={actions.onFuelChange}
           onRadiusChange={actions.onRadiusChange}
           onSortChange={actions.onSortChange}

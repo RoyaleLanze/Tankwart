@@ -569,6 +569,7 @@ describe("useNearbyStations", () => {
         kind: "list",
         list: LIST,
         highlight: { cheapestId: "s", savings: null },
+        fromPlace: false,
         refreshing: false,
         refreshFailed: false,
       });
