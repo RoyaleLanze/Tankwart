@@ -341,5 +341,17 @@ export const de = {
       approximate:
         "Du hast nur den ungefähren Standort freigegeben. Entfernungen und Treffer sind deshalb ungenau.",
     },
+    place: {
+      label: "Ort oder PLZ",
+      search: "Ort suchen",
+      credit: "Ortsdaten: GeoNames (CC BY 4.0)",
+      origin: "Tankstellen in der Nähe von {{place}}",
+      choose: "Welchen Ort meinst du?",
+      problem: {
+        tooShort: "Gib mindestens 2 Zeichen ein.",
+        notFound: "Diesen Ort kennen wir nicht. Prüfe die Schreibweise oder gib eine PLZ ein.",
+        loadError: "Die Ortsliste konnte nicht geladen werden. Versuche es erneut.",
+      },
+    },
   },
 } as const;

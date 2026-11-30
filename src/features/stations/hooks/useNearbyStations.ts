@@ -3,11 +3,20 @@ import { useRef, useState } from "react";
 
 import { useActiveVehicle } from "@/features/vehicles/hooks/useActiveVehicle";
 
+import { placeLocation } from "../logic/placeQuery";
+import type { PlaceResult } from "../logic/placeSearch";
 import { sortStations, type RadiusKm, type StationSortOrder } from "../logic/sortStations";
 import { stationHighlight } from "../logic/stationHighlight";
 import { toStationsView, DEFAULT_FUEL_TYPE, DEFAULT_SEARCH_OPTIONS } from "../logic/stationsView";
-import type { FuelType, StationList, StationSearch, StationsSelection } from "../types";
+import type {
+  FuelType,
+  PlaceSearchModel,
+  StationList,
+  StationSearch,
+  StationsSelection,
+} from "../types";
 import { useCurrentPosition } from "./useCurrentPosition";
+import { usePlaceSearch } from "./usePlaceSearch";
 import { refetchStations, STATIONS_KEY, useStations } from "./useStations";
 
 /** The fuel chip the user tapped, tied to the vehicle that was active then (null: none). */
@@ -23,6 +32,9 @@ type FuelChoice = { vehicleId: string | null; fuelType: FuelType };
  * data, so the list shown before is remembered (`previousList`) and stays on screen while the
  * request runs and if it fails (view: list + refreshFailed). Any other search forgets it.
  * The list view carries the highlight of the cheapest open station for the chosen fuel (M10).
+ * The search can also start at a place from the place field (`place`, M9 "gesuchter Ort"): it
+ * then counts as a located position, so the device is not asked (works without permission,
+ * M15). The latest action decides: "Meinen Standort verwenden" drops the place again.
  */
 export function useNearbyStations() {
   const queryClient = useQueryClient();
@@ -44,7 +56,11 @@ export function useNearbyStations() {
   // render must not both start (state would still say false).
   const radiusRef = useRef(radiusKm);
   const refreshRunning = useRef(false);
-  const { locate, locateAsync, isLocating, result: location } = useCurrentPosition();
+  const [place, setPlace] = useState<PlaceResult | null>(null);
+  const device = useCurrentPosition();
+  const { locate, locateAsync } = device;
+  const location = place ? placeLocation(place) : device.result;
+  const isLocating = device.isLocating && !place;
   const search: StationSearch | null =
     location?.kind === "located" ? { position: location.position, radiusKm } : null;
   const prices = useStations(search, selection);
@@ -68,13 +84,34 @@ export function useNearbyStations() {
   });
 
   const forgetList = () => setPreviousList(null);
+  const placeField = usePlaceSearch((chosen) => {
+    forgetList();
+    setPlace(chosen);
+  });
+  const switchToDevice = () => {
+    setPlace(null);
+    placeField.reset(); // the field must not show a place the list is no longer for
+    forgetList();
+    locate();
+  };
+  const placeSearch: PlaceSearchModel = {
+    query: placeField.query,
+    onQueryChange: placeField.setQuery,
+    onSubmit: placeField.submit,
+    problem: placeField.problem,
+    choices: placeField.choices,
+    onChoose: placeField.choose,
+    onCancelChoice: placeField.cancelChoice,
+    originLabel: place?.label ?? null,
+    onUseDevice: switchToDevice,
+  };
   const refresh = async () => {
     if (refreshRunning.current) return;
     refreshRunning.current = true;
     setIsRefreshing(true);
     setPreviousList(list);
     try {
-      const outcome = await locateAsync();
+      const outcome = place ? location : await locateAsync();
       if (outcome?.kind === "located") {
         const { position } = outcome;
         await refetchStations(queryClient, { position, radiusKm: radiusRef.current });
@@ -99,16 +136,13 @@ export function useNearbyStations() {
     },
     setSortOrder,
     approximate: location?.kind === "located" && location.approximate,
-    locate: () => {
-      forgetList();
-      locate();
-    },
+    placeSearch,
+    locate: switchToDevice,
     relocate: () => {
       // The same position gives the same query key, so a cached (or failed) entry would answer
       // without a new request. Dropping the entries makes "locate again" really search again.
       queryClient.removeQueries({ queryKey: STATIONS_KEY });
-      forgetList();
-      locate();
+      switchToDevice();
     },
     // Without a position (a refresh found none) there is no query to refetch: refresh instead.
     retry: () => (search ? void prices.refetch() : void refresh()),

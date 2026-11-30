@@ -1,0 +1,46 @@
+import { useTranslation } from "react-i18next";
+import { StyleSheet, View } from "react-native";
+import { Button, List, Text } from "react-native-paper";
+
+import type { PlaceResult } from "@/features/stations/logic/placeSearch";
+import { sizes, spacing, useAppTheme } from "@/lib/theme";
+
+type Props = {
+  places: readonly PlaceResult[];
+  onChoose: (place: PlaceResult) => void;
+  onCancel: () => void;
+};
+
+/** Several places match the input: the user picks one, the search around it starts (M9). */
+export function PlaceChoices({ places, onChoose, onCancel }: Props) {
+  const { t } = useTranslation();
+  const { colors } = useAppTheme();
+
+  return (
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <Text variant="titleMedium" accessibilityRole="header" style={styles.title}>
+        {t("stations.place.choose")}
+      </Text>
+      {places.map((place) => (
+        <List.Item
+          key={`${place.label}-${place.lat}-${place.lng}`}
+          title={place.label}
+          left={(props) => <List.Icon {...props} icon="map-marker-outline" />}
+          onPress={() => onChoose(place)}
+          accessibilityRole="button"
+          style={styles.item}
+        />
+      ))}
+      <Button mode="text" onPress={onCancel} contentStyle={styles.buttonContent}>
+        {t("common.cancel")}
+      </Button>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, paddingTop: spacing("space-2") },
+  title: { paddingHorizontal: spacing("space-4"), paddingVertical: spacing("space-2") },
+  item: { minHeight: sizes("touch-min"), paddingHorizontal: spacing("space-2") },
+  buttonContent: { minHeight: sizes("touch-min") },
+});
