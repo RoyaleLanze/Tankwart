@@ -1,0 +1,92 @@
+import { useTranslation } from "react-i18next";
+import { StyleSheet, useWindowDimensions } from "react-native";
+import { BarChart, type barDataItem } from "react-native-gifted-charts";
+import { Icon, Text } from "react-native-paper";
+
+import { formatMetric } from "@/features/stats/formatMetric";
+import type { MonthKey } from "@/features/stats/logic/period";
+import type { ChartBar } from "@/features/stats/logic/yearChart";
+import type { YearMetric } from "@/features/stats/logic/yearStats";
+import { formatMonth, formatMonthNarrow } from "@/lib/format";
+import { radius, spacing, useAppTheme } from "@/lib/theme";
+
+const CHART_HEIGHT = 160;
+const BAR_SHARE_OF_SLOT = 0.6;
+const SELECTED_BORDER_WIDTH = 2;
+const MARK_ICON_SIZE = 16;
+const RULE_SECTIONS = 4;
+
+const MARK_ICON = { highest: "arrow-up-bold", lowest: "arrow-down-bold" } as const;
+
+type Props = {
+  bars: readonly ChartBar[];
+  metric: YearMetric;
+  selected: MonthKey | null;
+  onSelect: (month: MonthKey) => void;
+};
+
+/**
+ * One bar per month (M12). Not by color alone: the highest and lowest month have an arrow above
+ * the bar, the selected one a border. A bar is read as "March 2026: 182,40 €".
+ */
+export function YearBarChart({ bars, metric, selected, onSelect }: Props) {
+  const { t } = useTranslation();
+  const { colors } = useAppTheme();
+  const { width } = useWindowDimensions();
+  const slot = (width - 2 * spacing("space-4")) / bars.length;
+
+  const data: barDataItem[] = bars.map((bar) => {
+    const monthDate = `${bar.month}-01`;
+    const spoken =
+      bar.value === null
+        ? t("yearChart.barEmpty", { month: formatMonth(monthDate) })
+        : t("yearChart.barLabel", {
+            month: formatMonth(monthDate),
+            value: formatMetric(metric, bar.value),
+          });
+    const { mark } = bar;
+    const markIcon = mark
+      ? () => <Icon source={MARK_ICON[mark]} size={MARK_ICON_SIZE} color={colors.onSurface} />
+      : undefined;
+    return {
+      value: bar.value ?? 0,
+      frontColor: bar.mark === "highest" ? colors.accent : colors.primary,
+      barBorderWidth: bar.month === selected ? SELECTED_BORDER_WIDTH : 0,
+      barBorderColor: colors.onSurface,
+      onPress: () => onSelect(bar.month),
+      // The touchable of the library merges the text of its children into its spoken label.
+      labelComponent: () => (
+        <Text variant="labelSmall" style={styles.label} accessibilityLabel={spoken}>
+          {formatMonthNarrow(monthDate)}
+        </Text>
+      ),
+      topLabelComponent: markIcon,
+    };
+  });
+
+  return (
+    <BarChart
+      data={data}
+      width={width - 2 * spacing("space-4")}
+      height={CHART_HEIGHT}
+      overflowTop={MARK_ICON_SIZE}
+      barWidth={slot * BAR_SHARE_OF_SLOT}
+      spacing={slot * (1 - BAR_SHARE_OF_SLOT)}
+      initialSpacing={0}
+      endSpacing={0}
+      yAxisLabelWidth={0}
+      hideYAxisText
+      yAxisThickness={0}
+      noOfSections={RULE_SECTIONS}
+      rulesColor={colors.outlineVariant}
+      xAxisColor={colors.outline}
+      barBorderTopLeftRadius={radius("radius-xs")}
+      barBorderTopRightRadius={radius("radius-xs")}
+      disableScroll
+    />
+  );
+}
+
+const styles = StyleSheet.create({
+  label: { textAlign: "center" },
+});
