@@ -10,3 +10,8 @@ DE	80331	München	Bayern	BY	Oberbayern	091	München, Landeshauptstadt	09162000	4
 DE	80333	München	Bayern	BY	Oberbayern	091	München, Landeshauptstadt	09162000	48.1456	11.5679	4
 DE	66482	Zweibrücken	Rheinland-Pfalz	RP			Zweibrücken	07317000	49.2467	7.3694	4
 DE	37073	Göttingen	Niedersachsen	NI	Göttingen	03159	Göttingen	03159016	51.5328	9.9352	4
+DE	63840	Hausen	Bavaria	BY	Regierungsbezirk Unterfranken	09	Landkreis Miltenberg	09676	49.8	9.2	4
+DE	63841	Hausen	Bavaria	BY	Regierungsbezirk Unterfranken	09	Landkreis Miltenberg	09676	49.81	9.21	4
+DE	93345	Hausen	Bavaria	BY	Lower Bavaria	09	Landkreis Kelheim	09273	48.8	11.8	4
+DE	55608	Hausen	Rheinland-Pfalz	RP			Landkreis Birkenfeld	07134	49.7	7.3	4
+DE	37327	Hausen	Thuringia	TH			Eichsfeld	16061	51.4	10.2	4

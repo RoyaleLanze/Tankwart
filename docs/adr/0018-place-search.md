@@ -56,3 +56,14 @@ Option 1, GeoNames, wie empfohlen umgesetzt. Mehrdeutige Ortsnamen erscheinen al
 - Die Daten veralten langsam (neue PLZ sind selten). Aktualisieren heißt: `DE.txt` neu laden und das Skript laufen lassen.
 - ADR 0002 wird in diesem Punkt (Ortssuche über `geocodeAsync`) ersetzt. Der Standort selbst bleibt bei expo-location.
 - Im Übergabegespräch erklären können: warum keine Geräte-API (Android verlangt die Freigabe) und kein Dienst, die Lizenzpflicht (Quellenangabe), und dass die Suche eine reine, getestete Funktion ist.
+
+## Nachtrag 30.11.
+
+Entschieden von @SealJonny am 30.11.2026 (Kommentar in #161), umgesetzt in #16 Teil 2c:
+
+- **Landkreis im Schlüssel:** Gleicher Ortsname im selben Bundesland, aber in verschiedenen Landkreisen, sind getrennte Einträge. Das ersetzt den gemittelten Punkt über alle gleichnamigen Orte eines Bundeslands (Abschnitt „Suchen“, letzter Punkt). Mehrere PLZ desselben Orts im selben Kreis werden weiter zusammengefasst.
+- **Anzeige:** Der Name steht allein, solange er eindeutig ist. Sonst kommt das Bundesland dazu („Neustadt, Bayern“), und nur wo auch das nicht reicht, der Kreis („Hausen (Landkreis Miltenberg)“).
+- **Dateiformat:** Pro Eintrag PLZ, Ortsname, Bundesland, Kreis, lat, lng. Der Kreis ist nur gefüllt, wo der Name im Bundesland in mehreren Kreisen vorkommt (sonst leer), damit die Datei klein bleibt. Die Bundesländer stehen auf Deutsch (GeoNames liefert einige auf Englisch).
+- **Eingabe:** Ein fünfstelliger Teil („44137 Dortmund“, „Dortmund 44135“) gilt als PLZ, der Rest schränkt die Treffer nach dem Ortsnamen ein. Umlaute gelten beim Vergleich zusätzlich als a/o/u („munchen“ findet München), neben ae/oe/ue.
+- **Größe:** Mit Kreis und ohne Firmeneinträge (siehe unten) etwa 1,0 MB (227 KB gezippt) statt der geschätzten 0,5–1 MB, bei 17.551 Einträgen.
+- **Firmen- und Behördeneinträge:** Die Datei enthält auch Firmen- und Behörden-PLZ („Koeln messe GmbH“, „Amtsgericht Köln“), alle ohne Genauigkeitsangabe (Spalte 12 leer, echte kleine Orte teils auch). Der Generator verwirft nur Zeilen ohne Genauigkeit, deren Name ein Wort aus einer benannten Liste enthält (GmbH, AG, Gericht, Agentur, Versicherung, Kasse, Zeitung, Amt …, auch als Wortende wie „Amtsgericht“). Zeilen mit Genauigkeit bleiben immer, echte Orte ohne sie auch. Bekannte Lücken: Vereinzelt rutscht ein Firmenname durch, „Halle (Saale)“ heißt „Halle“, und gleichnamige Orte im selben Kreis werden gemittelt. Entschieden von @SealJonny am 30.11.2026 (Kommentar in #189).

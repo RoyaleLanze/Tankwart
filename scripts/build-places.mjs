@@ -1,5 +1,6 @@
 // Builds src/features/stations/data/places-de.json from the GeoNames postal code file (ADR 0018).
-// Usage: node scripts/build-places.mjs <path/to/DE.txt>
+// Usage: node scripts/build-places.mjs <path/to/DE.txt>   (or: npm run gen:places -- <path>)
+// Needs Node >= 22.18: the parser is imported as .ts via type stripping.
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";

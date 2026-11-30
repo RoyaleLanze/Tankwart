@@ -1,21 +1,28 @@
-import { MAX_PLACE_RESULTS, normalizePlaceText, searchPlaces, type PlaceRow } from "./placeSearch";
+import {
+  MAX_PLACE_RESULTS,
+  normalizePlaceText,
+  preparePlaces,
+  searchPlaces,
+  type PlaceRow,
+} from "./placeSearch";
 
 const NRW = "Nordrhein-Westfalen";
 const PLACES: PlaceRow[] = [
-  ["44135", "Dortmund", NRW, 51.514, 7.465],
-  ["44137", "Dortmund", NRW, 51.52, 7.471],
-  ["67433", "Neustadt an der Weinstraße", "Rheinland-Pfalz", 49.35, 8.139],
-  ["01844", "Neustadt in Sachsen", "Sachsen", 51.027, 14.211],
-  ["23730", "Neustadt", "Schleswig-Holstein", 54.106, 10.814],
-  ["91413", "Neustadt", "Bayern", 49.577, 10.606],
-  ["34471", "Neustadt", "Hessen", 51.333, 8.933],
-  ["80331", "München", "Bayern", 48.137, 11.575],
-  ["66482", "Zweibrücken", "Rheinland-Pfalz", 49.247, 7.369],
-  ["37073", "Göttingen", "Niedersachsen", 51.533, 9.935],
-  ["60311", "Frankfurt am Main", "Hessen", 50.11, 8.682],
+  ["44135", "Dortmund", NRW, "", 51.514, 7.465],
+  ["44137", "Dortmund", NRW, "", 51.52, 7.471],
+  ["67433", "Neustadt an der Weinstraße", "Rheinland-Pfalz", "", 49.35, 8.139],
+  ["01844", "Neustadt in Sachsen", "Sachsen", "", 51.027, 14.211],
+  ["23730", "Neustadt", "Schleswig-Holstein", "", 54.106, 10.814],
+  ["91413", "Neustadt", "Bayern", "", 49.577, 10.606],
+  ["34471", "Neustadt", "Hessen", "", 51.333, 8.933],
+  ["80331", "München", "Bayern", "", 48.137, 11.575],
+  ["66482", "Zweibrücken", "Rheinland-Pfalz", "", 49.247, 7.369],
+  ["37073", "Göttingen", "Niedersachsen", "", 51.533, 9.935],
+  ["60311", "Frankfurt am Main", "Hessen", "", 50.11, 8.682],
 ];
 
-const labels = (input: string, rows = PLACES) => searchPlaces(rows, input).map((r) => r.label);
+const search = (rows: PlaceRow[], input: string) => searchPlaces(preparePlaces(rows), input);
+const labels = (input: string, rows = PLACES) => search(rows, input).map((r) => r.label);
 
 describe("normalizePlaceText", () => {
   it.each([
@@ -33,21 +40,21 @@ describe("normalizePlaceText", () => {
 
 describe("searchPlaces: input", () => {
   it.each(["", "   ", "\t", "!!!"])("returns nothing for %j", (input) => {
-    expect(searchPlaces(PLACES, input)).toEqual([]);
+    expect(search(PLACES, input)).toEqual([]);
   });
 
   it("returns nothing for an unknown place", () => {
-    expect(searchPlaces(PLACES, "Atlantis")).toEqual([]);
+    expect(search(PLACES, "Atlantis")).toEqual([]);
   });
 
   it("returns nothing for an empty list", () => {
-    expect(searchPlaces([], "Dortmund")).toEqual([]);
+    expect(search([], "Dortmund")).toEqual([]);
   });
 });
 
 describe("searchPlaces: postcode", () => {
   it("matches five digits exactly, with leading zero", () => {
-    expect(searchPlaces(PLACES, "01844")).toEqual([
+    expect(search(PLACES, "01844")).toEqual([
       { label: "01844 Neustadt in Sachsen", lat: 51.027, lng: 14.211 },
     ]);
   });
@@ -57,17 +64,33 @@ describe("searchPlaces: postcode", () => {
   });
 
   it("returns nothing for an unknown postcode", () => {
-    expect(searchPlaces(PLACES, "99999")).toEqual([]);
+    expect(search(PLACES, "99999")).toEqual([]);
   });
 
   it.each(["441", "4413", "441377"])("does not match the partial or long number %s", (input) => {
-    expect(searchPlaces(PLACES, input)).toEqual([]);
+    expect(search(PLACES, input)).toEqual([]);
+  });
+
+  it("sorts the places of a postcode by name", () => {
+    const rows: PlaceRow[] = [
+      ["12345", "Zeta", "Bayern", "", 1, 2],
+      ["12345", "Alpha", "Bayern", "", 3, 4],
+    ];
+    expect(labels("12345", rows)).toEqual(["12345 Alpha", "12345 Zeta"]);
+  });
+
+  it("puts the place that starts with the name part before a later word", () => {
+    const rows: PlaceRow[] = [
+      ["12345", "Bad Neustadt", "Bayern", "", 1, 2],
+      ["12345", "Neustadt", "Bayern", "", 3, 4],
+    ];
+    expect(labels("12345 neustadt", rows)).toEqual(["12345 Neustadt", "12345 Bad Neustadt"]);
   });
 
   it("lists every place that shares a postcode", () => {
     const rows: PlaceRow[] = [
-      ["12345", "Alpha", "Bayern", 1, 2],
-      ["12345", "Beta", "Bayern", 3, 4],
+      ["12345", "Alpha", "Bayern", "", 1, 2],
+      ["12345", "Beta", "Bayern", "", 3, 4],
     ];
     expect(labels("12345", rows)).toEqual(["12345 Alpha", "12345 Beta"]);
   });
@@ -82,8 +105,17 @@ describe("searchPlaces: place name", () => {
     expect(labels(input)).toEqual(["München"]);
   });
 
-  it("does not guess umlauts from a bare vowel", () => {
-    expect(labels("munchen")).toEqual([]);
+  it.each(["munchen", "Munchen", "zweibrucken", "gottingen"])(
+    "accepts a bare vowel for an umlaut: %s",
+    (input) => {
+      expect(labels(input)).toHaveLength(1);
+    },
+  );
+
+  it("does not turn a real ue into an umlaut", () => {
+    const rows: PlaceRow[] = [["1", "Neuenhagen", "Brandenburg", "", 0, 0]];
+    expect(labels("nuenhagen", rows)).toEqual([]);
+    expect(labels("neuenhagen", rows)).toEqual(["Neuenhagen"]);
   });
 
   it.each(["Zweibruecken", "zweibrücken"])("finds Zweibrücken via %s", (input) => {
@@ -107,13 +139,84 @@ describe("searchPlaces: place name", () => {
   });
 
   it("does not match in the middle of a word", () => {
-    expect(searchPlaces(PLACES, "mund")).toEqual([]);
+    expect(search(PLACES, "mund")).toEqual([]);
+  });
+
+  it("merges three postcodes of one place and rounds the mean to 3 decimals", () => {
+    const rows: PlaceRow[] = [
+      ["1", "Alpha", "Bayern", "", 1, 1],
+      ["2", "Alpha", "Bayern", "", 1, 1.001],
+      ["3", "Alpha", "Bayern", "", 1.001, 1.001],
+    ];
+    expect(search(rows, "Alpha")).toEqual([{ label: "Alpha", lat: 1, lng: 1.001 }]);
   });
 
   it("merges the postcodes of one place and averages the coordinates", () => {
-    expect(searchPlaces(PLACES, "Dortmund")).toEqual([
-      { label: "Dortmund", lat: 51.517, lng: 7.468 },
+    expect(search(PLACES, "Dortmund")).toEqual([{ label: "Dortmund", lat: 51.517, lng: 7.468 }]);
+  });
+});
+
+describe("searchPlaces: postcode and place together", () => {
+  it.each(["44137 Dortmund", "Dortmund 44137", "dortmund   44137 "])(
+    "treats the five digits in %j as postcode",
+    (input) => {
+      expect(search(PLACES, input)).toEqual([{ label: "44137 Dortmund", lat: 51.52, lng: 7.471 }]);
+    },
+  );
+
+  it("narrows by the name part with the same matching as a name search", () => {
+    expect(labels("44137 dort")).toEqual(["44137 Dortmund"]);
+    expect(labels("80331 muenchen")).toEqual(["80331 München"]);
+    expect(labels("80331 munchen")).toEqual(["80331 München"]);
+  });
+
+  it("returns nothing if the name does not fit the postcode", () => {
+    expect(search(PLACES, "44137 München")).toEqual([]);
+  });
+
+  it("returns nothing for an unknown postcode with a name", () => {
+    expect(search(PLACES, "Dortmund 99999")).toEqual([]);
+  });
+
+  it("does not treat a longer number inside the text as postcode", () => {
+    expect(search(PLACES, "Dortmund 441377")).toEqual([]);
+  });
+});
+
+describe("searchPlaces: Kreis", () => {
+  const HAUSEN: PlaceRow[] = [
+    ["63840", "Hausen", "Bayern", "Landkreis Miltenberg", 49.8, 9.2],
+    ["63841", "Hausen", "Bayern", "Landkreis Miltenberg", 49.82, 9.22],
+    ["93345", "Hausen", "Bayern", "Landkreis Kelheim", 48.8, 11.8],
+    ["55608", "Hausen", "Rheinland-Pfalz", "", 49.7, 7.3],
+  ];
+
+  it("keeps the same name in different Kreise apart and shows the Kreis", () => {
+    expect(search(HAUSEN, "Hausen")).toEqual([
+      { label: "Hausen (Landkreis Kelheim)", lat: 48.8, lng: 11.8 },
+      { label: "Hausen (Landkreis Miltenberg)", lat: 49.81, lng: 9.21 },
+      { label: "Hausen, Rheinland-Pfalz", lat: 49.7, lng: 7.3 },
     ]);
+  });
+
+  it("shows only the Bundesland where that tells the places apart", () => {
+    const rows = HAUSEN.filter(([, , state]) => state === "Bayern").slice(0, 1);
+    expect(labels("Hausen", [...rows, HAUSEN[3]])).toEqual([
+      "Hausen, Bayern",
+      "Hausen, Rheinland-Pfalz",
+    ]);
+  });
+
+  it("falls back to the Bundesland if the Kreis is missing", () => {
+    const rows: PlaceRow[] = [
+      ["1", "Hausen", "Bayern", "", 0, 0],
+      ["2", "Hausen", "Bayern", "Landkreis A", 1, 1],
+    ];
+    expect(labels("Hausen", rows)).toEqual(["Hausen, Bayern", "Hausen (Landkreis A)"]);
+  });
+
+  it("shows no Kreis for a name that is unique", () => {
+    expect(labels("Dortmund")).toEqual(["Dortmund"]);
   });
 });
 
@@ -138,14 +241,14 @@ describe("searchPlaces: ambiguity and ordering", () => {
 
   it("puts names starting with the query before later-word matches", () => {
     const rows: PlaceRow[] = [
-      ["1", "Bad Neustadt", "Bayern", 0, 0],
-      ["2", "Neustadt", "Hessen", 0, 0],
+      ["1", "Bad Neustadt", "Bayern", "", 0, 0],
+      ["2", "Neustadt", "Hessen", "", 0, 0],
     ];
     expect(labels("neustadt", rows)).toEqual(["Neustadt", "Bad Neustadt"]);
   });
 
   it("keeps same-named places of different states apart", () => {
-    const results = searchPlaces(PLACES, "Neustadt").filter((r) => r.label.startsWith("Neustadt,"));
+    const results = search(PLACES, "Neustadt").filter((r) => r.label.startsWith("Neustadt,"));
     expect(results.map((r) => r.lat)).toEqual([49.577, 51.333, 54.106]);
   });
 
@@ -155,10 +258,11 @@ describe("searchPlaces: ambiguity and ordering", () => {
         String(10000 + i),
         `Ort${i}`,
         "Bayern",
+        "",
         i,
         i,
       ]),
-      ["20000", "Ort", "Hessen", 9, 9],
+      ["20000", "Ort", "Hessen", "", 9, 9],
     ];
     const results = labels("ort", rows);
     expect(results).toHaveLength(MAX_PLACE_RESULTS);
@@ -168,12 +272,12 @@ describe("searchPlaces: ambiguity and ordering", () => {
 
   it("decides on the Bundesland label before cutting the list", () => {
     const rows: PlaceRow[] = [
-      ["1", "Aaa", "S1", 0, 0],
-      ["2", "Aaa", "S2", 0, 0],
-      ["3", "Aab", "S1", 0, 0],
-      ["4", "Aac", "S1", 0, 0],
-      ["5", "Aad", "S1", 0, 0],
-      ["6", "Aad", "S2", 0, 0],
+      ["1", "Aaa", "S1", "", 0, 0],
+      ["2", "Aaa", "S2", "", 0, 0],
+      ["3", "Aab", "S1", "", 0, 0],
+      ["4", "Aac", "S1", "", 0, 0],
+      ["5", "Aad", "S1", "", 0, 0],
+      ["6", "Aad", "S2", "", 0, 0],
     ];
     expect(labels("aa", rows)).toEqual(["Aaa, S1", "Aaa, S2", "Aab", "Aac", "Aad, S1"]);
   });
@@ -183,9 +287,10 @@ describe("searchPlaces: ambiguity and ordering", () => {
       "12345",
       `Ort${i}`,
       "Bayern",
+      "",
       i,
       i,
     ]);
-    expect(searchPlaces(rows, "12345")).toHaveLength(MAX_PLACE_RESULTS);
+    expect(search(rows, "12345")).toHaveLength(MAX_PLACE_RESULTS);
   });
 });
