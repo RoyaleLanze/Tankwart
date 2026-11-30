@@ -1,9 +1,10 @@
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, View, type ViewStyle } from "react-native";
 import { Button, Text } from "react-native-paper";
 
 import type { AverageFigure, VehicleFiguresState } from "@/features/vehicles/logic/vehicleFigures";
 import { formatConsumption, formatKm } from "@/lib/format";
+import { useIsLargeFont } from "@/lib/fontScale";
 import { sizes, spacing, useAppTheme } from "@/lib/theme";
 
 type Props = { state: VehicleFiguresState; onRetry: () => void };
@@ -15,15 +16,18 @@ type Props = { state: VehicleFiguresState; onRetry: () => void };
 export function VehicleCardFigures({ state, onRetry }: Props) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
+  // Side by side at a large system font the labels break inside words, so the figures stack then.
+  const stacked = useIsLargeFont();
+  const figureStyle = stacked ? undefined : styles.figureInRow;
 
   if (state.status === "ready") {
     const { odometerKm, average } = state.figures;
     return (
-      <View style={styles.row}>
-        <Figure label={t("vehicles.figures.odometer")}>
+      <View style={stacked ? styles.column : styles.row}>
+        <Figure style={figureStyle} label={t("vehicles.figures.odometer")}>
           <Value text={formatKm(odometerKm)} />
         </Figure>
-        <Figure label={t("vehicles.figures.average")}>
+        <Figure style={figureStyle} label={t("vehicles.figures.average")}>
           {average.kind === "value" ? (
             <Value text={formatConsumption(average.mlPer100Km)} />
           ) : (
@@ -62,10 +66,18 @@ export function VehicleCardFigures({ state, onRetry }: Props) {
   }
 }
 
-function Figure({ label, children }: { label: string; children: React.ReactNode }) {
+function Figure({
+  label,
+  style,
+  children,
+}: {
+  label: string;
+  style: ViewStyle | undefined;
+  children: React.ReactNode;
+}) {
   const { colors } = useAppTheme();
   return (
-    <View style={styles.figure} accessible>
+    <View style={style} accessible>
       <Text variant="labelMedium" style={{ color: colors.onSurfaceVariant }}>
         {label}
       </Text>
@@ -89,7 +101,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: spacing("space-4"),
   },
-  figure: {
+  column: {
+    gap: spacing("space-2"),
+  },
+  figureInRow: {
     flex: 1,
   },
   value: {
