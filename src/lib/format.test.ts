@@ -200,4 +200,33 @@ describe("date formats", () => {
       "abgerufen am 29. Nov. um 23:59",
     );
   });
+
+  it.each([
+    [
+      "another year names the year",
+      new Date(2025, 10, 28, 9, 52),
+      new Date(2026, 10, 30, 8, 0),
+      "abgerufen am 28. November 2025 um 09:52",
+    ],
+    [
+      "New Year's Eve seen on 1 January",
+      new Date(2026, 11, 31, 23, 59),
+      new Date(2027, 0, 1, 0, 1),
+      "abgerufen am 31. Dezember 2026 um 23:59",
+    ],
+    [
+      "yesterday just before midnight",
+      new Date(2026, 10, 29, 23, 59),
+      new Date(2026, 10, 30, 0, 0),
+      "abgerufen am 29. Nov. um 23:59",
+    ],
+    [
+      "today right after midnight",
+      new Date(2026, 10, 30, 0, 0),
+      new Date(2026, 10, 30, 0, 1),
+      "abgerufen um 00:00",
+    ],
+  ])("formatFetchedAt: %s", (_name, fetchedAt, now, expected) => {
+    expect(formatFetchedAt(fetchedAt, now)).toBe(expected);
+  });
 });
