@@ -358,11 +358,52 @@ describe("useNearbyStations", () => {
     });
 
     it("also works when the device location was denied", () => {
-      const { choosePlace, render } = callHook({
+      const { choosePlace, render, locate, locateAsync } = callHook({
         location: { kind: "denied", canAskAgain: false },
       });
       choosePlace(ULM);
-      expect(render().view.kind).toBe("loading");
+      const next = render();
+      expect(lastStationsCall().search).toEqual({
+        position: { lat: 48.4, lng: 9.99 },
+        radiusKm: 5,
+      });
+      expect(next.view.kind).toBe("loading");
+      expect(next.placeSearch.originLabel).toBe("Ulm");
+      expect(locate).not.toHaveBeenCalled();
+      expect(locateAsync).not.toHaveBeenCalled();
+    });
+
+    it("offers no relocate around a place, but around the device", () => {
+      const { hook, choosePlace, render } = callHook({ location: LOCATED });
+      expect(hook.relocate).toBeDefined();
+      choosePlace(ULM);
+      expect(render().relocate).toBeUndefined();
+    });
+
+    it.each([
+      ["locate", (h: ReturnType<typeof hookUnderTest>) => h.locate()],
+      ["onUseDevice", (h: ReturnType<typeof hookUnderTest>) => h.placeSearch.onUseDevice()],
+    ])("%s drops the place, resets the field and locates", (_name, act) => {
+      const { choosePlace, render, locate, resetField } = callHook();
+      choosePlace(ULM);
+
+      act(render());
+
+      expect(render().placeSearch.originLabel).toBeNull();
+      expect(resetField).toHaveBeenCalledTimes(1);
+      expect(locate).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ["locate", (h: ReturnType<typeof hookUnderTest>) => h.locate()],
+      ["onUseDevice", (h: ReturnType<typeof hookUnderTest>) => h.placeSearch.onUseDevice()],
+    ])("%s without a place leaves the field alone but still locates", (_name, act) => {
+      const { hook, locate, resetField } = callHook();
+
+      act(hook);
+
+      expect(resetField).not.toHaveBeenCalled();
+      expect(locate).toHaveBeenCalledTimes(1);
     });
 
     it("goes back to the device: drops the place and the typed text, then locates", () => {
