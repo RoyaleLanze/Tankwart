@@ -1,0 +1,36 @@
+// What the year chart (M12) draws: one bar per month, marked when it is the highest or lowest.
+
+import { monthOf, type MonthKey } from "./period";
+import { metricValue, type MetricSummary, type YearMetric, type YearStats } from "./yearStats";
+
+export type BarMark = "highest" | "lowest" | null;
+
+/**
+ * One bar. `value` is null for a month without refuelings: there is no bar to tap, so the chart
+ * lets the user select such a month by its axis label.
+ */
+export type ChartBar = { month: MonthKey; value: number | null; mark: BarMark };
+
+/** The bars of the chosen metric, with the months of `summary` marked. */
+export function chartBars(
+  stats: YearStats,
+  metric: YearMetric,
+  summary: MetricSummary,
+): ChartBar[] {
+  return stats.months.map((month) => ({
+    month: month.month,
+    value: metricValue(month, metric),
+    mark: markOf(month.month, summary),
+  }));
+}
+
+function markOf(month: MonthKey, summary: MetricSummary): BarMark {
+  if (month === summary.highestMonth) return "highest";
+  if (month === summary.lowestMonth) return "lowest";
+  return null;
+}
+
+/** The year of an ISO date: "2026-11-30" → 2026. Throws on anything else (developer error). */
+export function yearOf(isoDate: string): number {
+  return Number(monthOf(isoDate).slice(0, "YYYY".length));
+}
