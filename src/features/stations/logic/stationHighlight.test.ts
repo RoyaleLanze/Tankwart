@@ -1,0 +1,77 @@
+import type { Station } from "../types";
+import { stationHighlight } from "./stationHighlight";
+
+const TANK_ML = 50_000;
+
+function station(
+  id: string,
+  distanceMeters: number,
+  e5: number | null,
+  overrides: Partial<Station> = {},
+): Station {
+  return {
+    id,
+    name: `Station ${id}`,
+    brand: null,
+    street: null,
+    houseNumber: null,
+    place: null,
+    isOpen: true,
+    distanceMeters,
+    pricesTenthCents: { e5, e10: null, diesel: null },
+    ...overrides,
+  };
+}
+
+describe("stationHighlight", () => {
+  it("names the cheapest station and the savings with the nearest one as reference", () => {
+    const stations = [station("near", 800, 1799), station("cheap", 2500, 1749)];
+    // 40 L × 5 ct/L = 2.00 €
+    expect(stationHighlight(stations, "e5", TANK_ML)).toEqual({
+      cheapestId: "cheap",
+      savings: { cents: 200, reference: { name: "Station near", distanceMeters: 800 } },
+    });
+  });
+
+  it("uses the nearest OPEN station as reference, not a closer closed one", () => {
+    const stations = [
+      station("closed", 100, 1999, { isOpen: false }),
+      station("open", 900, 1799),
+      station("cheap", 3000, 1749),
+    ];
+    expect(stationHighlight(stations, "e5", TANK_ML)?.savings?.reference.name).toBe("Station open");
+  });
+
+  it("has no savings if the cheapest station is the nearest", () => {
+    const stations = [station("near", 300, 1749), station("far", 2500, 1799)];
+    expect(stationHighlight(stations, "e5", TANK_ML)).toEqual({
+      cheapestId: "near",
+      savings: null,
+    });
+  });
+
+  it("has no savings if the nearest is exactly as cheap", () => {
+    const stations = [station("a", 300, 1749), station("b", 2500, 1749)];
+    expect(stationHighlight(stations, "e5", TANK_ML)).toEqual({ cheapestId: "a", savings: null });
+  });
+
+  it("has no savings that round down to zero cents", () => {
+    const stations = [station("near", 300, 1750), station("cheap", 2500, 1749)];
+    expect(stationHighlight(stations, "e5", 1_000)?.savings).toBeNull();
+  });
+
+  it("keeps the label but drops the savings without a tank size", () => {
+    const stations = [station("near", 800, 1799), station("cheap", 2500, 1749)];
+    expect(stationHighlight(stations, "e5", undefined)).toEqual({
+      cheapestId: "cheap",
+      savings: null,
+    });
+  });
+
+  it("is null if no open station has a price for the fuel", () => {
+    const stations = [station("closed", 100, 1749, { isOpen: false }), station("none", 200, null)];
+    expect(stationHighlight(stations, "e5", TANK_ML)).toBeNull();
+    expect(stationHighlight(stations, "e5", undefined)).toBeNull();
+    expect(stationHighlight([], "e5", TANK_ML)).toBeNull();
+  });
+});

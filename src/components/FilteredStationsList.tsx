@@ -1,24 +1,26 @@
 import { StationsFilters } from "@/components/StationsFilters";
 import { StationsList } from "@/components/StationsList";
 import type { RadiusKm, StationSortOrder } from "@/features/stations/logic/sortStations";
-import type { FuelType, StationList, StationsSelection } from "@/features/stations/types";
+import type { StationsView } from "@/features/stations/logic/stationsView";
+import type { FuelType, StationsSelection } from "@/features/stations/types";
+
+type ListView = Extract<StationsView, { kind: "list" }>;
 
 type Props = {
-  list: StationList;
+  /** The list state of the screen: list, highlight and refresh flags. */
+  view: ListView;
   selection: StationsSelection;
   approximate: boolean;
   onFuelChange: (fuelType: FuelType) => void;
   onRadiusChange: (radiusKm: RadiusKm) => void;
   onSortChange: (sortOrder: StationSortOrder) => void;
-  refreshing: boolean;
-  refreshFailed: boolean;
   onRefresh: () => void;
   onRetry: () => void;
 };
 
 /** The station list with its fuel, radius and order chips in the header. */
 export function FilteredStationsList({
-  list,
+  view,
   selection,
   approximate,
   onFuelChange,
@@ -28,8 +30,11 @@ export function FilteredStationsList({
 }: Props) {
   return (
     <StationsList
-      stations={list.stations}
-      fetchedAt={list.fetchedAt}
+      stations={view.list.stations}
+      fetchedAt={view.list.fetchedAt}
+      highlight={view.highlight}
+      refreshing={view.refreshing}
+      refreshFailed={view.refreshFailed}
       selection={selection}
       approximate={approximate}
       {...refresh}

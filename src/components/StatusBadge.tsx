@@ -5,7 +5,7 @@ import { radius, spacing, typeStyle, useAppTheme } from "@/lib/theme";
 
 const BADGE_ICON_SIZE = 16;
 
-export type BadgeTone = "success" | "warning" | "neutral";
+export type BadgeTone = "success" | "warning" | "neutral" | "accent";
 
 type Props = {
   /** Material Community icon name. Icon and text carry the meaning, the color only supports it. */
@@ -21,6 +21,7 @@ export function StatusBadge({ icon, label, tone }: Props) {
   const palette = {
     success: { background: colors.successContainer, foreground: colors.onSuccessContainer },
     warning: { background: colors.warningContainer, foreground: colors.onWarningContainer },
+    accent: { background: colors.accent, foreground: colors.onAccent },
     neutral: { background: colors.surfaceVariant, foreground: colors.onSurface },
   }[tone];
 

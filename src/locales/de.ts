@@ -251,6 +251,10 @@ export const de = {
     noPriceSpoken: "kein Preis für diesen Kraftstoff",
     label: "{{name}}, {{place}}, {{price}}, {{state}}",
     hint: "Öffnet die Tankstelle",
+    cheapest: "Günstigste",
+    cheapestSpoken: "günstigste Tankstelle",
+    savings: "Spart {{amount}} ggü. {{name}}, {{distance}}",
+    savingsSpoken: "spart {{amount}} gegenüber {{name}}, {{distance}} entfernt",
   },
   stationDetail: {
     title: "Tankstelle",

@@ -68,7 +68,7 @@ const LIST: StationList = {
 };
 
 type Setup = {
-  vehicle?: Pick<Vehicle, "fuelType"> & { id?: string };
+  vehicle?: Pick<Vehicle, "fuelType"> & { id?: string; tankCapacityMl?: number };
   location?: LocationResult;
   /** What `locateAsync` resolves with (a refresh). */
   located?: LocationResult;
@@ -114,6 +114,41 @@ describe("useNearbyStations", () => {
   afterEach(() => {
     jest.resetAllMocks();
     mockSlots.length = 0;
+  });
+
+  describe("highlight (M10)", () => {
+    const CHEAP_AND_NEAR: StationList = {
+      ...LIST,
+      stations: [
+        { ...LIST.stations[0], id: "near", distanceMeters: 500 },
+        {
+          ...LIST.stations[0],
+          id: "cheap",
+          distanceMeters: 2000,
+          pricesTenthCents: { e5: null, e10: 1699, diesel: null },
+        },
+      ],
+    };
+
+    function listHighlight(setup: Setup) {
+      const { view } = callHook({ location: LOCATED, ...setup }).hook;
+      if (view.kind !== "list") throw new Error(`expected the list view, got ${view.kind}`);
+      return view.highlight;
+    }
+
+    it("marks the cheapest station for the fuel and computes the savings for the tank", () => {
+      const highlight = listHighlight({
+        vehicle: { fuelType: "e10", tankCapacityMl: 50_000 },
+        prices: { data: CHEAP_AND_NEAR },
+      });
+      // 40 L × 5 ct/L = 2.00 €
+      expect(highlight).toMatchObject({ cheapestId: "cheap", savings: { cents: 200 } });
+    });
+
+    it("keeps the label without a vehicle, but has no savings", () => {
+      const highlight = listHighlight({ prices: { data: CHEAP_AND_NEAR } });
+      expect(highlight).toEqual({ cheapestId: "cheap", savings: null });
+    });
   });
 
   describe("selection (chips)", () => {
@@ -464,6 +499,7 @@ describe("useNearbyStations", () => {
       expect(hook.view).toEqual({
         kind: "list",
         list: LIST,
+        highlight: { cheapestId: "s", savings: null },
         refreshing: false,
         refreshFailed: false,
       });

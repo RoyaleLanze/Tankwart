@@ -53,14 +53,12 @@ export function StationsContent({ view, selection, approximate, ...actions }: Pr
     case "list":
       return (
         <FilteredStationsList
-          list={view.list}
+          view={view}
           selection={selection}
           approximate={approximate}
           onFuelChange={actions.onFuelChange}
           onRadiusChange={actions.onRadiusChange}
           onSortChange={actions.onSortChange}
-          refreshing={view.refreshing}
-          refreshFailed={view.refreshFailed}
           onRefresh={actions.onRefresh}
           onRetry={actions.onRetry}
         />
