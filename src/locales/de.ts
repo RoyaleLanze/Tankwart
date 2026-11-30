@@ -326,6 +326,7 @@ export const de = {
     // Spoken row: "Ø-Literpreis: Oktober 2026 1,749 €/L, November 2026 1,712 €/L, 0,037 €/L weniger"
     rowLabel: "{{label}}: {{baseMonth}} {{base}}, {{currentMonth}} {{current}}, {{change}}",
     savings: "Ersparnis",
+    extraCost: "Mehrkosten",
     savingsGained: "Im {{current}} hast du pro Liter weniger bezahlt als im {{base}}.",
     savingsLost: "Im {{current}} hast du pro Liter mehr bezahlt als im {{base}}.",
     savingsSame: "Dein Ø-Literpreis war in beiden Monaten gleich.",

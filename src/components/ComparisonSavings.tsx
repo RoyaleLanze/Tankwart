@@ -26,7 +26,7 @@ export function ComparisonSavings({ savingsCents, baseMonth, currentMonth }: Pro
   return (
     <View style={[styles.card, { backgroundColor: colors.primaryContainer }]} accessible>
       <Text variant="labelLarge" style={color}>
-        {t("comparison.savings")}
+        {t(titleKey(savingsCents))}
       </Text>
       {savingsCents !== null && (
         <Text variant="displaySmall" style={[styles.amount, color]}>
@@ -44,6 +44,9 @@ export function ComparisonSavings({ savingsCents, baseMonth, currentMonth }: Pro
     </View>
   );
 }
+
+const titleKey = (cents: number | null) =>
+  cents !== null && cents < 0 ? "comparison.extraCost" : "comparison.savings";
 
 const savingsDirection = (cents: number) => (cents > 0 ? "arrow-down" : "arrow-up");
 
