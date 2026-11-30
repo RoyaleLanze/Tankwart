@@ -6,7 +6,7 @@ import { DetailRow } from "@/components/DetailRow";
 import { formatMetric, METRIC_LABEL_KEY, YEAR_METRICS } from "@/features/stats/formatMetric";
 import type { MonthStats } from "@/features/stats/logic/period";
 import { metricValue } from "@/features/stats/logic/yearStats";
-import { formatMonthKey } from "@/lib/format";
+import { formatMonthKey, NO_VALUE } from "@/lib/format";
 import { translate } from "@/lib/i18n";
 import { radius, spacing, useAppTheme } from "@/lib/theme";
 
@@ -37,13 +37,17 @@ export function MonthDetails({ month }: Props) {
             {" · "}
             {t("yearChart.refuelings", { count: month.refuelingCount })}
           </Text>
-          {YEAR_METRICS.map((metric) => (
-            <DetailRow
-              key={metric}
-              label={translate(METRIC_LABEL_KEY[metric])}
-              value={formatMetric(metric, metricValue(month, metric))}
-            />
-          ))}
+          {YEAR_METRICS.map((metric) => {
+            const value = formatMetric(metric, metricValue(month, metric));
+            return (
+              <DetailRow
+                key={metric}
+                label={translate(METRIC_LABEL_KEY[metric])}
+                value={value}
+                valueLabel={value === NO_VALUE ? t("yearChart.noValue") : undefined}
+              />
+            );
+          })}
         </>
       )}
     </View>
