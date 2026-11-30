@@ -5,7 +5,7 @@ import type { MonthRole } from "@/features/stats/hooks/useMonthComparison";
 import type { MonthComparison } from "@/features/stats/logic/monthComparison";
 import type { MonthKey } from "@/features/stats/logic/period";
 import { formatMonth } from "@/lib/format";
-import { LIST_BOTTOM_PADDING, spacing } from "@/lib/theme";
+import { spacing } from "@/lib/theme";
 
 import { ComparisonSavings } from "./ComparisonSavings";
 import { MonthComparisonTable } from "./MonthComparisonTable";
@@ -59,6 +59,6 @@ const styles = StyleSheet.create({
   content: {
     gap: spacing("space-3"),
     padding: spacing("space-4"),
-    paddingBottom: LIST_BOTTOM_PADDING,
+    paddingBottom: spacing("space-6"),
   },
 });
