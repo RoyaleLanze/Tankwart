@@ -36,12 +36,10 @@ export function RefuelingListItem({ refueling, consumption, isBargain, onPress }
   const date = formatDayShort(refueling.refueledOn);
   const liters = formatLiters(refueling.volumeMl);
   const total = formatEuro(refueling.totalCents);
-  const badges = [
-    consumptionBadge(consumption, t),
-    isBargain
-      ? { icon: "tag-outline", label: t("history.bargain"), tone: "success" as const }
-      : null,
-  ].filter((badge) => badge !== null);
+  const bargain: Badge | null = isBargain
+    ? { icon: "tag-outline", label: t("history.bargain"), tone: "success" }
+    : null;
+  const badges = [consumptionBadge(consumption, t), bargain].filter((badge) => badge !== null);
 
   // One label for the row, so TalkBack does not read its parts one by one.
   const label = joinDetails([
