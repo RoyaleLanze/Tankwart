@@ -18,9 +18,7 @@ import {
   formatPricePerLiterTextParts,
   joinDetails,
 } from "./format";
-
-// Units are joined with a non-breaking space; written as a normal space here for readability.
-const readable = (text: string) => text.replace(/\u00A0/g, " ").replace(/\u2060/g, "");
+import { readable } from "./readableText";
 
 describe("number formats", () => {
   it.each([

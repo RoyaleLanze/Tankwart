@@ -1,4 +1,5 @@
 import { NO_VALUE } from "@/lib/format";
+import { readable } from "@/lib/readableText";
 
 import { formatMetric, isYearMetric, METRIC_LABEL_KEY, YEAR_METRICS } from "./formatMetric";
 import type { YearMetric } from "./logic/yearStats";
@@ -9,9 +10,6 @@ const SAMPLES: Record<YearMetric, [value: number, expected: string]> = {
   avgPricePerLiterTenthCents: [1749, "1,749 €/L"],
   consumptionMlPer100Km: [6400, "6,4 L/100 km"],
 };
-
-// Units are joined with a non-breaking space; written as a normal space here for readability.
-const readable = (text: string) => text.replace(/ /g, " ");
 
 describe("formatMetric", () => {
   it.each(YEAR_METRICS)("%s: no value is a dash", (metric) => {
