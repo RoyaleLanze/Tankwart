@@ -172,6 +172,11 @@ function RootNavigator({ isSignedIn }: { isSignedIn: boolean }) {
       <Stack.Protected guard={!isSignedIn}>
         <Stack.Screen name="login" options={{ headerShown: false }} />
       </Stack.Protected>
+      {/* Outside the guards: readable signed in and out (login, settings). When a guard changes,
+          Expo Router moves to the first unguarded route, sorted by the length of the route name
+          (not by the order here). "privacy" (7) would beat "onboarding" (10), so the screen is
+          the folder route "privacy/index" (13), like "vehicles/index". */}
+      <Stack.Screen name="privacy/index" options={{ title: t("privacy.title") }} />
     </Stack>
   );
 }

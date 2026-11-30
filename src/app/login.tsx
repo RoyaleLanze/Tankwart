@@ -1,3 +1,4 @@
+import { useRouter } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from "react-native";
@@ -25,6 +26,7 @@ const LOGO_ICON_SIZE = 36;
 /** Login screen (mockup 7.1). The auth guard in the root layout leaves it after success. */
 export default function LoginScreen() {
   const { t } = useTranslation();
+  const router = useRouter();
   const { colors } = useAppTheme();
   const [mode, setMode] = useState<AuthMode>("signIn");
   const { control, setFocus, submit, isSubmitting, submitError } = useAuthForm(mode);
@@ -99,9 +101,20 @@ export default function LoginScreen() {
             </Button>
           </View>
 
-          <Text variant="bodySmall" style={[styles.footer, { color: colors.onSurfaceVariant }]}>
-            {t("auth.dataInEu")}
-          </Text>
+          <View style={styles.footer}>
+            <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>
+              {t("auth.dataInEu")}
+            </Text>
+            <Button
+              mode="text"
+              compact
+              onPress={() => router.push("/privacy")}
+              contentStyle={styles.buttonContent}
+              accessibilityRole="link"
+            >
+              {t("auth.privacyLink")}
+            </Button>
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -147,6 +160,9 @@ const styles = StyleSheet.create({
   // Pushes the note to the bottom of the screen when there is space left.
   footer: {
     marginTop: "auto",
-    textAlign: "center",
+    alignItems: "center",
+  },
+  buttonContent: {
+    minHeight: sizes("touch-min"),
   },
 });
