@@ -61,11 +61,13 @@ export const de = {
       loading: "Standortzugriff wird geprüft …",
       error: "Der Standortzugriff konnte nicht gelesen werden.",
       status: {
-        precise: "Beim Verwenden erlaubt",
-        approximate: "Beim Verwenden erlaubt (ungefähr)",
+        precise: "Genau, beim Verwenden erlaubt",
+        approximate: "Ungefähr, beim Verwenden erlaubt",
         denied: "Nicht erlaubt",
         undetermined: "Noch nicht gefragt",
       },
+      accessWithStatus: "Standortzugriff: {{status}}",
+      undeterminedHint: "Die App fragt bei der ersten Tankstellensuche nach der Freigabe.",
       explanation:
         "Wird nur für die Tankstellensuche und den Tankstellenvorschlag bei einer Betankung genutzt, wenn du es auslöst. Gespeichert wird die Tankstelle, nicht deine Position.",
       openSettings: "Systemeinstellungen öffnen",

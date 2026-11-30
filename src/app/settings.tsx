@@ -52,6 +52,7 @@ export default function SettingsScreen() {
         <LocationSection
           access={location.access}
           isLoading={location.isLoading}
+          isFetching={location.isFetching}
           isError={location.isError}
           onRetry={location.retry}
           onOpenSettings={() => void Linking.openSettings()}

@@ -10,7 +10,7 @@ import { readLocationAccess } from "../api/location";
  * Reading needs no internet, so the query runs offline, too.
  */
 export function useLocationAccess() {
-  const { data, isPending, isError, refetch } = useQuery({
+  const { data, isPending, isFetching, isError, refetch } = useQuery({
     queryKey: ["locationAccess"],
     queryFn: readLocationAccess,
     networkMode: "always",
@@ -24,5 +24,5 @@ export function useLocationAccess() {
     return () => subscription.remove();
   }, [refetch]);
 
-  return { access: data, isLoading: isPending, isError, retry: () => void refetch() };
+  return { access: data, isLoading: isPending, isFetching, isError, retry: () => void refetch() };
 }
