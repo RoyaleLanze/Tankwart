@@ -6,16 +6,19 @@ import type { Vehicle } from "@/features/vehicles/types";
 import type { StationsError } from "../api/stationsApi";
 import type { LocationResult } from "../logic/locationResult";
 import type { FuelType, StationList } from "../types";
+import type { StoredPrices } from "../logic/priceCache";
 import type { PlaceResult } from "../logic/placeSearch";
 import { useCurrentPosition } from "./useCurrentPosition";
 import { useNearbyStations as hookUnderTest } from "./useNearbyStations";
 import { usePlaceSearch } from "./usePlaceSearch";
+import { usePriceCache } from "./usePriceCache";
 import { refetchStations, STATIONS_KEY, useStations } from "./useStations";
 
 // Factory mocks: the hook is called without a renderer, so every hook it uses is replaced.
 jest.mock("@/features/vehicles/hooks/useActiveVehicle", () => ({ useActiveVehicle: jest.fn() }));
 jest.mock("./useCurrentPosition", () => ({ useCurrentPosition: jest.fn() }));
 jest.mock("./usePlaceSearch", () => ({ usePlaceSearch: jest.fn() }));
+jest.mock("./usePriceCache", () => ({ usePriceCache: jest.fn() }));
 jest.mock("./useStations", () => ({
   STATIONS_KEY: ["stations"],
   refetchStations: jest.fn(),
@@ -48,6 +51,7 @@ jest.mock("react", () => ({
 const useActiveVehicleMock = jest.mocked(useActiveVehicle);
 const useCurrentPositionMock = jest.mocked(useCurrentPosition);
 const usePlaceSearchMock = jest.mocked(usePlaceSearch);
+const usePriceCacheMock = jest.mocked(usePriceCache);
 const useStationsMock = jest.mocked(useStations);
 const refetchStationsMock = jest.mocked(refetchStations);
 const useQueryClientMock = jest.mocked(useQueryClient);
@@ -77,11 +81,20 @@ type Setup = {
   /** What `locateAsync` resolves with (a refresh). */
   located?: LocationResult;
   isLocating?: boolean;
+  /** The list stored on the device. */
+  stored?: StoredPrices | null;
   prices?: { isFetching?: boolean; error?: StationsError | null; data?: StationList };
 };
 
 /** Arranges the mocked dependencies and calls the hook directly (no renderer in this project). */
-function callHook({ vehicle, location, located, isLocating = false, prices = {} }: Setup = {}) {
+function callHook({
+  vehicle,
+  location,
+  located,
+  isLocating = false,
+  stored = null,
+  prices = {},
+}: Setup = {}) {
   const calls: string[] = [];
   const removeQueries = jest.fn(() => calls.push("removeQueries"));
   const locate = jest.fn(() => calls.push("locate"));
@@ -95,6 +108,7 @@ function callHook({ vehicle, location, located, isLocating = false, prices = {} 
     isLocating,
     result: location,
   } as never);
+  usePriceCacheMock.mockReturnValue(stored);
   useStationsMock.mockReturnValue({
     isFetching: prices.isFetching ?? false,
     error: prices.error ?? null,
@@ -135,6 +149,28 @@ describe("useNearbyStations", () => {
   afterEach(() => {
     jest.resetAllMocks();
     mockSlots.length = 0;
+  });
+
+  describe("stored prices (M15)", () => {
+    const stored: StoredPrices = { list: LIST, origin: { kind: "device" } };
+    const failed = { error: { code: "network" } as StationsError };
+
+    it("shows the stored list when the search failed", () => {
+      const { hook } = callHook({ location: LOCATED, prices: failed, stored });
+      expect(hook.view).toMatchObject({ kind: "storedList", origin: { kind: "device" } });
+    });
+
+    it("keeps the error without a stored list", () => {
+      const { hook } = callHook({ location: LOCATED, prices: failed });
+      expect(hook.view).toEqual({ kind: "error", code: "network" });
+    });
+
+    it("asks for the stored list only after a failed search", () => {
+      callHook({ location: LOCATED, prices: failed });
+      expect(usePriceCacheMock).toHaveBeenLastCalledWith(undefined, { kind: "device" }, true);
+      callHook({ location: LOCATED, prices: { data: LIST } });
+      expect(usePriceCacheMock).toHaveBeenLastCalledWith(LIST, { kind: "device" }, false);
+    });
   });
 
   describe("highlight (M10)", () => {

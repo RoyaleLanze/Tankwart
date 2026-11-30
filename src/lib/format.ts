@@ -204,7 +204,19 @@ export function formatTimeOfDay(date: Date): string {
   return timeOfDay().format(date);
 }
 
-/** Local time of a price fetch → "abgerufen um 09:52" */
-export function formatFetchedAt(fetchedAt: Date): string {
-  return i18n.t("format.fetchedAt", { time: formatTimeOfDay(fetchedAt) });
+function isSameLocalDay(a: Date, b: Date): boolean {
+  return a.toDateString() === b.toDateString();
+}
+
+/** Local day as ISO date for formatDayShort (which formats in UTC, so the local parts are used). */
+function localIsoDate(date: Date): string {
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** Local time of a price fetch → "abgerufen um 09:52", on another day "abgerufen am 28. Nov. um 09:52" */
+export function formatFetchedAt(fetchedAt: Date, now: Date = new Date()): string {
+  const time = formatTimeOfDay(fetchedAt);
+  if (isSameLocalDay(fetchedAt, now)) return i18n.t("format.fetchedAt", { time });
+  return i18n.t("format.fetchedAtOn", { date: formatDayShort(localIsoDate(fetchedAt)), time });
 }
