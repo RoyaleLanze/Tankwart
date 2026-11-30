@@ -16,8 +16,18 @@ import {
   statsEntries,
 } from "./period";
 
-/** A month with the figures only the comparison shows. */
-export type ComparedMonth = MonthStats & {
+/**
+ * A month with the figures only the comparison shows. Without a single refueling every figure
+ * except the count is null ("no data"), not 0, so an empty month never shows as "0,00 €".
+ */
+export type ComparedMonth = {
+  month: MonthKey;
+  refuelingCount: number;
+  totalCents: number | null;
+  volumeMl: number | null;
+  distanceKm: number | null;
+  avgPricePerLiterTenthCents: number | null;
+  consumptionMlPer100Km: number | null;
   /** Spending per km driven, or null without km. */
   costPerKmTenthCents: number | null;
 };
@@ -47,8 +57,8 @@ export function compareMonths(
   months: { base: MonthKey; current: MonthKey },
 ): MonthComparison {
   const entries = statsEntries(refuelings, initialOdometerKm);
-  const base = withCostPerKm(monthStats(entries, months.base));
-  const current = withCostPerKm(monthStats(entries, months.current));
+  const base = toComparedMonth(monthStats(entries, months.base));
+  const current = toComparedMonth(monthStats(entries, months.current));
   const savingsCents = savings(entries, base, current);
   return { base, current, delta: delta(base, current), savingsCents };
 }
@@ -70,11 +80,18 @@ export function bargainIds(refuelings: readonly StatsInput[]): Set<string> {
   return bargains;
 }
 
-function withCostPerKm(month: MonthStats): ComparedMonth {
-  const { totalCents, distanceKm } = month;
+function toComparedMonth(stats: MonthStats): ComparedMonth {
+  const hasData = stats.refuelingCount > 0;
+  const { totalCents, volumeMl, distanceKm } = stats;
   const costPerKmTenthCents =
-    distanceKm > 0 ? Math.round((totalCents * TENTH_CENTS_PER_CENT) / distanceKm) : null;
-  return { ...month, costPerKmTenthCents };
+    hasData && distanceKm > 0 ? Math.round((totalCents * TENTH_CENTS_PER_CENT) / distanceKm) : null;
+  return {
+    ...stats,
+    totalCents: hasData ? totalCents : null,
+    volumeMl: hasData ? volumeMl : null,
+    distanceKm: hasData ? distanceKm : null,
+    costPerKmTenthCents,
+  };
 }
 
 function delta(base: ComparedMonth, current: ComparedMonth): MonthDelta {
@@ -105,7 +122,7 @@ function savings(
   base: ComparedMonth,
   current: ComparedMonth,
 ): number | null {
-  if (base.volumeMl === 0 || current.volumeMl === 0) return null;
+  if (!base.volumeMl || !current.volumeMl) return null;
   const basePriceTimesVolume = priceTimesVolume(refuelingsIn(entries, base.month));
   const atBasePrice = (basePriceTimesVolume * current.volumeMl) / base.volumeMl;
   const paid = priceTimesVolume(refuelingsIn(entries, current.month));

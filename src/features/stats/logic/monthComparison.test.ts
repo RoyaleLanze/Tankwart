@@ -110,11 +110,22 @@ describe("compareMonths", () => {
     expect(Object.is(savingsCents, 0)).toBe(true);
   });
 
-  it("has no rate deltas and no savings when the current month is empty", () => {
+  it("has no figures, no deltas and no savings when the current month is empty", () => {
     const empty = compareMonths(history, INITIAL_KM, { base: "2026-11", current: "2026-12" });
-    expect(empty.current).toMatchObject({ totalCents: 0, costPerKmTenthCents: null });
+    expect(empty.current).toEqual({
+      month: "2026-12",
+      refuelingCount: 0,
+      totalCents: null,
+      volumeMl: null,
+      distanceKm: null,
+      avgPricePerLiterTenthCents: null,
+      consumptionMlPer100Km: null,
+      costPerKmTenthCents: null,
+    });
     expect(empty.delta).toMatchObject({
-      totalCents: -13_225,
+      totalCents: null,
+      volumeMl: null,
+      distanceKm: null,
       avgPricePerLiterTenthCents: null,
       consumptionMlPer100Km: null,
       costPerKmTenthCents: null,
@@ -122,11 +133,19 @@ describe("compareMonths", () => {
     expect(empty.savingsCents).toBeNull();
   });
 
-  it("has no rate deltas and no savings when the base month is empty", () => {
+  it("has no figures, no deltas and no savings when the base month is empty", () => {
     const empty = compareMonths(history, INITIAL_KM, { base: "2026-09", current: "2026-10" });
-    expect(empty.base).toMatchObject({ totalCents: 0, costPerKmTenthCents: null });
+    expect(empty.base).toMatchObject({
+      refuelingCount: 0,
+      totalCents: null,
+      volumeMl: null,
+      distanceKm: null,
+      costPerKmTenthCents: null,
+    });
     expect(empty.delta).toMatchObject({
-      totalCents: 12_300,
+      totalCents: null,
+      volumeMl: null,
+      distanceKm: null,
       avgPricePerLiterTenthCents: null,
       consumptionMlPer100Km: null,
       costPerKmTenthCents: null,
