@@ -63,7 +63,7 @@ function MetricRow({ metric, base, current, delta, months }: RowProps) {
   const label = translate(metric.labelKey);
   const show = (value: number | null) => (value === null ? NO_VALUE : metric.format(value));
   const spoken = (value: number | null) => (value === null ? t("comparison.noData") : show(value));
-  const change = describeChange(t, metric, delta);
+  const change = describeChange(metric, delta);
 
   return (
     // One TalkBack node per figure, with the months named, as the captions are not part of the row.
@@ -99,17 +99,13 @@ function MetricRow({ metric, base, current, delta, months }: RowProps) {
 }
 
 /** Arrow and words, so the direction never depends on a color. */
-function describeChange(
-  t: ReturnType<typeof useTranslation>["t"],
-  metric: ComparisonMetric,
-  delta: number | null,
-) {
-  if (delta === null) return { icon: null, text: t("comparison.noChange") };
-  if (delta === 0) return { icon: null, text: t("comparison.same") };
+function describeChange(metric: ComparisonMetric, delta: number | null) {
+  if (delta === null) return { icon: null, text: translate("comparison.noChange") };
+  if (delta === 0) return { icon: null, text: translate("comparison.same") };
   const amount = metric.format(Math.abs(delta));
   return delta > 0
-    ? { icon: "arrow-up", text: t("comparison.more", { amount }) }
-    : { icon: "arrow-down", text: t("comparison.less", { amount }) };
+    ? { icon: "arrow-up", text: translate("comparison.more", { amount }) }
+    : { icon: "arrow-down", text: translate("comparison.less", { amount }) };
 }
 
 const styles = StyleSheet.create({
