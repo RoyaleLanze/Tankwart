@@ -1,10 +1,13 @@
 // Texts of the stations feature (ADR 0014, 0016). The API only knows codes; they map to i18n
 // keys here and the wording lives in src/locales.
+import { formatDistance } from "@/lib/format";
 import { i18n, translate, type TextKey } from "@/lib/i18n";
+import { FUEL_TYPE_LABELS } from "@/features/vehicles/messages";
+import type { FuelType } from "@/features/vehicles/types";
 
 import { SUGGESTION_RADIUS_KM } from "./logic/nearestStation";
 import type { StationsErrorCode } from "./logic/pricesErrors";
-import type { StationSuggestion } from "./logic/stationSuggestion";
+import { needsAppSettings, type StationSuggestion } from "./logic/stationSuggestion";
 
 /** Source note under every price list (ADR 0005, CC BY 4.0). */
 export const PRICE_SOURCE_TEXT = i18n.t("stations.priceSource");
@@ -31,21 +34,49 @@ export function stationsErrorText(code: StationsErrorCode): string {
   return translate(ERROR_KEYS[code]);
 }
 
-/** The hint under the station field when "Nächste Tankstelle" brought no station. */
-export function suggestionHintText(
-  suggestion: Exclude<StationSuggestion, { kind: "found" }>,
-): string {
+/** The hint under the station field of the refueling form; a warning gets color and icon. */
+export type SuggestionHint = { text: string; isWarning: boolean };
+
+type NoStation = Exclude<StationSuggestion, { kind: "found" }>;
+type Found = Extract<StationSuggestion, { kind: "found" }>;
+
+/** What "Nächste Tankstelle" tells the user: the suggested station, or why there is none. */
+export function suggestionHint(suggestion: StationSuggestion, fuelType: FuelType): SuggestionHint {
+  if (suggestion.kind === "found") return foundHint(suggestion, fuelType);
+  const text = [noStationText(suggestion), translate("refuelingForm.typeFreely")];
+  return { text: text.join(HINT_SEPARATOR), isWarning: true };
+}
+
+const HINT_SEPARATOR = " ";
+
+function foundHint({ station, approximate }: Found, fuelType: FuelType): SuggestionHint {
+  const noPrice = station.pricesTenthCents[fuelType] === null;
+  const parts = [
+    translate("refuelingForm.nearestStationFound", {
+      name: station.name,
+      distance: formatDistance(station.distanceMeters),
+    }),
+    noPrice &&
+      translate("refuelingForm.nearestStationNoPrice", { fuel: FUEL_TYPE_LABELS[fuelType] }),
+    approximate && translate("stations.location.approximate"),
+  ];
+  return { text: parts.filter(Boolean).join(HINT_SEPARATOR), isWarning: noPrice || approximate };
+}
+
+function noStationText(suggestion: NoStation): string {
   switch (suggestion.kind) {
     case "none":
       return translate("refuelingForm.nearestStationNone", { radius: SUGGESTION_RADIUS_KM });
     case "error":
-      return stationsErrorText(suggestion.code);
-    case "location": {
-      const { problem } = suggestion;
-      if (problem.kind === "denied" && !problem.canAskAgain) {
-        return translate("stations.location.deniedSettings");
-      }
-      return translate(`stations.location.${problem.kind}`);
-    }
+      // The form has no place picker, so the "choose a place" advice of the list does not fit.
+      return suggestion.code === "outsideGermany"
+        ? translate("refuelingForm.nearestStationOutsideGermany")
+        : stationsErrorText(suggestion.code);
+    case "location":
+      return translate(
+        needsAppSettings(suggestion)
+          ? "stations.location.deniedSettings"
+          : `stations.location.${suggestion.problem.kind}`,
+      );
   }
 }

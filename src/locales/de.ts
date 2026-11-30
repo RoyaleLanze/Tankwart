@@ -149,8 +149,12 @@ export const de = {
     station: "Tankstelle",
     nearestStation: "Nächste Tankstelle",
     nearestStationLoading: "Tankstelle wird gesucht …",
-    nearestStationNone:
-      "Im Umkreis von {{radius}} km gibt es keine Tankstelle. Trage sie von Hand ein.",
+    nearestStationFound:
+      "Vorgeschlagen: {{name}}, {{distance}}. Du kannst Tankstelle und Preis ändern.",
+    nearestStationNoPrice: "Für {{fuel}} liegt hier kein Preis vor.",
+    nearestStationNone: "Im Umkreis von {{radius}} km gibt es keine Tankstelle.",
+    nearestStationOutsideGermany: "Preise gibt es nur für Tankstellen in Deutschland.",
+    typeFreely: "Du kannst die Tankstelle auch von Hand eintragen.",
     note: "Notiz (optional)",
     fullTank: "Vollgetankt",
     previousMissed: "Vorherige Betankung nicht erfasst",
