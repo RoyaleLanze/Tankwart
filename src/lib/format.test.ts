@@ -10,6 +10,7 @@ import {
   formatKmParts,
   formatLiters,
   formatMonth,
+  formatMonthKey,
   formatMonthNarrow,
   formatPricePerLiter,
   formatPricePerLiterText,
@@ -160,10 +161,22 @@ describe("date formats", () => {
   });
 
   it.each([
-    ["2026-03-01", "M"],
-    ["2026-12-31", "D"],
-  ])("formatMonthNarrow(%s) = %s", (isoDate, expected) => {
-    expect(formatMonthNarrow(isoDate)).toBe(expected);
+    ["2026-11", "November 2026"],
+    ["2027-01", "Januar 2027"],
+  ])("formatMonthKey(%s) = %s", (month, expected) => {
+    expect(formatMonthKey(month)).toBe(expected);
+  });
+
+  it.each([
+    ["2026-03", "M"],
+    ["2026-12", "D"],
+  ])("formatMonthNarrow(%s) = %s", (month, expected) => {
+    expect(formatMonthNarrow(month)).toBe(expected);
+  });
+
+  it("rejects a month key that is not YYYY-MM", () => {
+    expect(() => formatMonthKey("2026-13")).toThrow("Invalid ISO date");
+    expect(() => formatMonthNarrow("2026-1")).toThrow("Invalid ISO date");
   });
 
   it.each([
