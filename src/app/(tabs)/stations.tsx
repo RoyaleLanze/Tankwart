@@ -3,7 +3,9 @@ import { Linking, StyleSheet, View } from "react-native";
 import { PlaceChoices } from "@/components/PlaceChoices";
 import { PlaceSearchPanel } from "@/components/PlaceSearchPanel";
 import { StationsContent } from "@/components/StationsContent";
+import { useLocationAccess } from "@/features/stations/hooks/useLocationAccess";
 import { useNearbyStations } from "@/features/stations/hooks/useNearbyStations";
+import { isPermissionGrantedAfterDenial } from "@/features/stations/logic/permissionGranted";
 
 /**
  * Stations around the device or a searched place (M9). Locating and the price request start on
@@ -13,6 +15,7 @@ import { useNearbyStations } from "@/features/stations/hooks/useNearbyStations";
  */
 export default function StationsScreen() {
   const search = useNearbyStations();
+  const { access } = useLocationAccess();
   const { placeSearch } = search;
 
   return (
@@ -29,6 +32,7 @@ export default function StationsScreen() {
           view={search.view}
           selection={search.selection}
           approximate={search.approximate}
+          permissionGranted={isPermissionGrantedAfterDenial(search.view, access)}
           onFuelChange={search.setFuelType}
           onRadiusChange={search.setRadiusKm}
           onSortChange={search.setSortOrder}
