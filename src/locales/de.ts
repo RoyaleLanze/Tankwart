@@ -315,6 +315,25 @@ export const de = {
     // Spoken label of a row: "Shell, 18. Nov., 42,5 L, 1 Euro 74,9 Cent pro Liter, 74,10 €"
     itemLabel: "{{station}}, {{date}}, {{liters}}, {{price}}, {{total}}",
   },
+  yearChart: {
+    loading: "Statistik wird geladen …",
+    empty:
+      "Du hast noch keine Betankung erfasst. Lege die erste an, dann erscheint hier deine Statistik.",
+    refreshFailed: "Aktualisieren fehlgeschlagen. Du siehst den zuletzt geladenen Stand.",
+    metricGroup: "Kennzahl",
+    distance: "km",
+    spending: "Ausgaben",
+    price: "Ø-Preis",
+    consumption: "Verbrauch",
+    // Spoken label of a bar: "März 2026: 182,40 €"
+    barLabel: "{{month}}: {{value}}",
+    barEmpty: "{{month}}: keine Betankung",
+    highest: "Höchster Monat: {{month}}",
+    lowest: "Niedrigster Monat: {{month}}",
+    selectHint: "Tippe auf einen Balken, um die Werte des Monats zu sehen.",
+    refuelings_one: "{{count}} Betankung",
+    refuelings_other: "{{count}} Betankungen",
+  },
   stationCard: {
     open: "Geöffnet",
     closed: "Geschlossen",
