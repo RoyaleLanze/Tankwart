@@ -2,7 +2,7 @@ import { FunctionsFetchError, FunctionsHttpError } from "@supabase/supabase-js";
 
 import { supabase } from "@/lib/supabase";
 
-import { searchStations, StationsError } from "./stationsApi";
+import { fetchStationDetail, searchStations, StationsError } from "./stationsApi";
 
 jest.mock("@/lib/supabase", () => ({ supabase: { functions: { invoke: jest.fn() } } }));
 
@@ -75,5 +75,47 @@ describe("searchStations", () => {
   it("reports unknown for an answer of the wrong shape", async () => {
     invoke.mockResolvedValueOnce({ data: "not json", error: null });
     expect(await codeOf(searchStations(SEARCH))).toBe("unknown");
+  });
+});
+
+describe("fetchStationDetail", () => {
+  const STATION_ID = "00000000-0000-4000-8000-000000000001";
+
+  it("sends a detail request with the station id and parses the answer", async () => {
+    invoke.mockResolvedValueOnce({
+      data: {
+        station: {
+          id: STATION_ID,
+          name: "Mock",
+          isOpen: true,
+          e5: 1.789,
+          e10: 1.729,
+          diesel: null,
+        },
+        fetchedAt: "2026-11-30T09:52:00.000Z",
+      },
+      error: null,
+    });
+    const detail = await fetchStationDetail(STATION_ID);
+    expect(detail.pricesTenthCents).toEqual({ e5: 1789, e10: 1729, diesel: null });
+    expect(detail.fetchedAt).toEqual(new Date("2026-11-30T09:52:00.000Z"));
+    expect(invoke).toHaveBeenLastCalledWith("prices", {
+      body: { action: "detail", stationId: STATION_ID },
+    });
+  });
+
+  it("reports stationNotFound from the error body", async () => {
+    failWith(httpError(404, JSON.stringify({ error: "stationNotFound" })));
+    expect(await codeOf(fetchStationDetail(STATION_ID))).toBe("stationNotFound");
+  });
+
+  it("reports network if the request did not reach the function", async () => {
+    failWith(new FunctionsFetchError(new TypeError("Network request failed")));
+    expect(await codeOf(fetchStationDetail(STATION_ID))).toBe("network");
+  });
+
+  it("reports unknown for an answer of the wrong shape", async () => {
+    invoke.mockResolvedValueOnce({ data: { stations: [] }, error: null });
+    expect(await codeOf(fetchStationDetail(STATION_ID))).toBe("unknown");
   });
 });

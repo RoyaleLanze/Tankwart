@@ -1,3 +1,4 @@
+import { useRouter } from "expo-router";
 import { Linking } from "react-native";
 
 import { StationsContent } from "@/components/StationsContent";
@@ -8,6 +9,7 @@ import { useNearbyStations } from "@/features/stations/hooks/useNearbyStations";
  * mount. Every state of the search has its own screen (M15), see StationsContent.
  */
 export default function StationsScreen() {
+  const router = useRouter();
   const search = useNearbyStations();
 
   return (
@@ -23,6 +25,7 @@ export default function StationsScreen() {
       onRetry={search.retry}
       onRefresh={() => void search.refresh()}
       onOpenSettings={() => void Linking.openSettings()}
+      onStationPress={(stationId) => router.navigate(`/stations/${stationId}`)}
     />
   );
 }

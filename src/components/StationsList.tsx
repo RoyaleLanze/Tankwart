@@ -25,6 +25,7 @@ type Props = {
   refreshFailed: boolean;
   onRefresh: () => void;
   onRetry: () => void;
+  onStationPress: (stationId: string) => void;
 };
 
 /**
@@ -41,6 +42,7 @@ export function StationsList({
   refreshFailed,
   onRefresh,
   onRetry,
+  onStationPress,
 }: Props) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
@@ -56,7 +58,13 @@ export function StationsList({
       <FlatList
         data={stations}
         keyExtractor={(station) => station.id}
-        renderItem={({ item }) => <StationCard station={item} fuelType={selection.fuelType} />}
+        renderItem={({ item }) => (
+          <StationCard
+            station={item}
+            fuelType={selection.fuelType}
+            onPress={() => onStationPress(item.id)}
+          />
+        )}
         refreshing={refreshing}
         onRefresh={onRefresh}
         contentContainerStyle={styles.list}

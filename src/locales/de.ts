@@ -241,6 +241,19 @@ export const de = {
     noPrice: "Kein Preis",
     noPriceSpoken: "kein Preis für diesen Kraftstoff",
     label: "{{name}}, {{place}}, {{price}}, {{state}}",
+    hint: "Öffnet die Tankstelle",
+  },
+  stationDetail: {
+    title: "Tankstelle",
+    loading: "Tankstelle wird geladen …",
+    refreshFailed: "Aktualisieren fehlgeschlagen. Du siehst den zuletzt geladenen Stand.",
+    prices: "Preise",
+    noPrice: "nicht verfügbar",
+    openingHours: "Öffnungszeiten",
+    // "06:00–22:00 Uhr" or "06:00–12:00, 14:00–22:00 Uhr"
+    timeRange: "{{times}} Uhr",
+    wholeDay: "Rund um die Uhr geöffnet",
+    noHours: "Keine Öffnungszeiten bekannt",
   },
   vehicleForm: {
     optionalSection: "Weitere Angaben (optional)",

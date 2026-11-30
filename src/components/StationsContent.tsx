@@ -25,6 +25,7 @@ type Props = {
   onRetry: () => void;
   onRefresh: () => void;
   onOpenSettings: () => void;
+  onStationPress: (stationId: string) => void;
 };
 
 /** One full screen per state of the station search (M15); the state itself is chosen in the logic. */
@@ -63,6 +64,7 @@ export function StationsContent({ view, selection, approximate, ...actions }: Pr
           refreshFailed={view.refreshFailed}
           onRefresh={actions.onRefresh}
           onRetry={actions.onRetry}
+          onStationPress={actions.onStationPress}
         />
       );
     default: {
