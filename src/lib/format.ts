@@ -7,6 +7,7 @@ import {
   LITER_FRACTION_DIGITS,
   METERS_PER_KM,
   ML_PER_LITER,
+  PRICE_PER_LITER_FRACTION_DIGITS,
   TENTH_CENTS_PER_CENT,
   TENTH_CENTS_PER_EURO,
 } from "./units";
@@ -35,6 +36,7 @@ const NBSP = "\u00A0";
 export const UNIT_LITER = "L";
 export const UNIT_EURO = "€";
 export const UNIT_PRICE_PER_LITER = "€/L";
+export const UNIT_COST_PER_KM = "€/km";
 export const UNIT_KM = "km";
 export const UNIT_METER = "m";
 
@@ -52,6 +54,13 @@ const liters = perLocale(
     new Intl.NumberFormat(locale, {
       minimumFractionDigits: LITER_FRACTION_DIGITS,
       maximumFractionDigits: LITER_FRACTION_DIGITS,
+    }),
+);
+const threeDecimals = perLocale(
+  (locale) =>
+    new Intl.NumberFormat(locale, {
+      minimumFractionDigits: PRICE_PER_LITER_FRACTION_DIGITS,
+      maximumFractionDigits: PRICE_PER_LITER_FRACTION_DIGITS,
     }),
 );
 const wholeNumber = perLocale(
@@ -152,6 +161,12 @@ export function formatPricePerLiterTextParts(tenthCents: number): ValueWithUnit 
 /** 1749 → "1,749 €/L": the whole price as plain text, e.g. in a hint (no superscript). */
 export function formatPricePerLiterText(tenthCents: number): string {
   return joinValueUnit(formatPricePerLiterTextParts(tenthCents));
+}
+
+/** Spending per km in tenths of a cent: 128 → "0,128 €/km". */
+export function formatCostPerKm(tenthCents: number): string {
+  const euros = threeDecimals().format(tenthCents / TENTH_CENTS_PER_EURO);
+  return joinValueUnit({ value: euros, unit: UNIT_COST_PER_KM });
 }
 
 // Dates from the database are ISO dates without time ("2026-11-18"). They are read and
