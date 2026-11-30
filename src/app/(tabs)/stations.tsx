@@ -5,7 +5,7 @@ import { PlaceSearchPanel } from "@/components/PlaceSearchPanel";
 import { StationsContent } from "@/components/StationsContent";
 import { useLocationAccess } from "@/features/stations/hooks/useLocationAccess";
 import { useNearbyStations } from "@/features/stations/hooks/useNearbyStations";
-import { isPermissionGrantedAfterDenial } from "@/features/stations/logic/permissionGranted";
+import { withGrantedPermission } from "@/features/stations/logic/permissionGranted";
 
 /**
  * Stations around the device or a searched place (M9). Locating and the price request start on
@@ -29,10 +29,9 @@ export default function StationsScreen() {
         />
       ) : (
         <StationsContent
-          view={search.view}
+          view={withGrantedPermission(search.view, access)}
           selection={search.selection}
           approximate={search.approximate}
-          permissionGranted={isPermissionGrantedAfterDenial(search.view, access)}
           onFuelChange={search.setFuelType}
           onRadiusChange={search.setRadiusKm}
           onSortChange={search.setSortOrder}

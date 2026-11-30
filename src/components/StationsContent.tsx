@@ -18,8 +18,6 @@ type Props = {
   view: StationsView;
   selection: StationsSelection;
   approximate: boolean;
-  /** The permission was granted since the denied state was shown; offers the search on tap. */
-  permissionGranted?: boolean;
   onFuelChange: (fuelType: FuelType) => void;
   onRadiusChange: (radiusKm: RadiusKm) => void;
   onSortChange: (sortOrder: StationSortOrder) => void;
@@ -32,13 +30,7 @@ type Props = {
 };
 
 /** One full screen per state of the station search (M15); the state itself is chosen in the logic. */
-export function StationsContent({
-  view,
-  selection,
-  approximate,
-  permissionGranted = false,
-  ...actions
-}: Props) {
+export function StationsContent({ view, selection, approximate, ...actions }: Props) {
   const { t } = useTranslation();
 
   switch (view.kind) {
@@ -47,7 +39,9 @@ export function StationsContent({
     case "locating":
       return <LoadingScreen label={t("stations.locating")} />;
     case "locationProblem":
-      return <LocationProblem view={view} granted={permissionGranted} actions={actions} />;
+      return <LocationProblem view={view} actions={actions} />;
+    case "permissionGranted":
+      return <PermissionGranted onLocate={actions.onLocate} />;
     case "loading":
     case "error":
       return <PricesPending view={view} selection={selection} actions={actions} />;
@@ -129,25 +123,27 @@ function Intro({ onLocate }: { onLocate: () => void }) {
   );
 }
 
+/** Back from the settings with the permission: the search starts on tap only (M9). */
+function PermissionGranted({ onLocate }: { onLocate: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <MessageScreen
+      icon="map-marker-check-outline"
+      message={t("stations.location.granted")}
+      actionLabel={t("stations.location.searchNearby")}
+      onAction={onLocate}
+    />
+  );
+}
+
 type LocationProblemProps = {
   view: LocationProblemView;
-  granted: boolean;
   actions: Pick<Props, "onLocate" | "onOpenSettings">;
 };
 
 /** "Don't ask again" cannot be asked in the app: settings come first, retrying after coming back. */
-function LocationProblem({ view, granted, actions }: LocationProblemProps) {
+function LocationProblem({ view, actions }: LocationProblemProps) {
   const { t } = useTranslation();
-  if (granted) {
-    return (
-      <MessageScreen
-        icon="map-marker-check-outline"
-        message={`${t("stations.location.granted")} ${t("stations.location.placeHint")}`}
-        actionLabel={t("stations.location.searchNearby")}
-        onAction={actions.onLocate}
-      />
-    );
-  }
   const needsSettings = view.problem === "denied" && !view.canAskAgain;
   const messageKey = needsSettings
     ? "stations.location.deniedSettings"

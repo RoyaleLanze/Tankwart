@@ -5,15 +5,18 @@ import type { LocationAccess } from "./locationAccess";
 import type { StationsView } from "./stationsView";
 
 /**
- * True when the screen still explains a denied permission although the user has granted it
- * since (e.g. in the system settings). The screen then offers a search on tap, never starts
- * one by itself. Other problems (location switched off, a failed permission query) are not
- * solved by the permission and stay as they are.
+ * Replaces the "denied" explanation by "permission granted" once the user has granted the
+ * permission since (e.g. in the system settings). That view offers the search on tap, the
+ * search never starts by itself. Other problems (location switched off, a failed permission
+ * query) are not solved by the permission, all other views are not affected.
  */
-export function isPermissionGrantedAfterDenial(
+export function withGrantedPermission(
   view: StationsView,
   access: LocationAccess | undefined,
-): boolean {
-  if (view.kind !== "locationProblem" || view.problem !== "denied") return false;
-  return access === "precise" || access === "approximate";
+): StationsView {
+  const granted = access === "precise" || access === "approximate";
+  if (granted && view.kind === "locationProblem" && view.problem === "denied") {
+    return { kind: "permissionGranted" };
+  }
+  return view;
 }
