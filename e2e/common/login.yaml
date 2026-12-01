@@ -1,17 +1,16 @@
-# Reusable sub-flow: fresh app start, sign in as the seed user, wait for Home.
+# Reusable sub-flow: fresh app start, sign in as the seed user nutzer-a, wait for Home.
+# It takes no parameters and always signs in as nutzer-a: a flow-level env header would silently
+# override the env of the calling runFlow.
 # Usage in a flow: - runFlow: common/login.yaml
 # Needs the local Supabase with supabase/seed.sql loaded.
 appId: de.dhbw.tankwart
-env:
-  EMAIL: nutzer-a@tankwart.local
-  PASSWORD: tankwart-lokal
 ---
 - clearState
 - launchApp
 - tapOn: "E-Mail"
-- inputText: ${EMAIL}
+- inputText: "nutzer-a@tankwart.local"
 - tapOn: "Passwort"
-- inputText: ${PASSWORD}
+- inputText: "tankwart-lokal"
 - hideKeyboard
 # The tab and the submit button are both labeled "Anmelden"; the button is the second one.
 - tapOn:
