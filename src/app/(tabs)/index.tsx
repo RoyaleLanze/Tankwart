@@ -9,7 +9,7 @@ import { MessageScreen } from "@/components/MessageScreen";
 import { RefreshFailedBanner } from "@/components/RefreshFailedBanner";
 import { RefuelingFab } from "@/components/RefuelingFab";
 import { RefuelingNoticeSnackbar } from "@/components/RefuelingNoticeSnackbar";
-import { useRefuelingNotice } from "@/features/refuelings/hooks/refuelingNotice";
+import { useRefuelingNotice } from "@/features/refuelings/hooks/useRefuelingNotice";
 import { LOAD_ERROR_TEXT } from "@/features/refuelings/messages";
 import { useHomeOverview } from "@/features/stats/hooks/useHomeOverview";
 import { useActiveVehicle } from "@/features/vehicles/hooks/useActiveVehicle";
@@ -25,11 +25,7 @@ export default function HomeScreen() {
     <View style={styles.screen}>
       {/* Only without a vehicle while signed out: the root layout shows the tabs only with one. */}
       {vehicle ? <Home vehicle={vehicle} /> : <LoadingScreen label={t("home.loading")} />}
-      <RefuelingNoticeSnackbar
-        message={notice.message}
-        onDismiss={notice.dismiss}
-        placement="aboveFab"
-      />
+      <RefuelingNoticeSnackbar {...notice} placement="aboveFab" />
     </View>
   );
 }

@@ -10,9 +10,9 @@ import { MessageScreen } from "@/components/MessageScreen";
 import { RefreshFailedBanner } from "@/components/RefreshFailedBanner";
 import { RefuelingDetail } from "@/components/RefuelingDetail";
 import { RefuelingNoticeSnackbar } from "@/components/RefuelingNoticeSnackbar";
-import { useRefuelingNotice } from "@/features/refuelings/hooks/refuelingNotice";
 import { useRefuelingDeletion } from "@/features/refuelings/hooks/useRefuelingDeletion";
 import { useRefuelingDetail } from "@/features/refuelings/hooks/useRefuelingDetail";
+import { useRefuelingNotice } from "@/features/refuelings/hooks/useRefuelingNotice";
 import { LOAD_ERROR_TEXT } from "@/features/refuelings/messages";
 import { useActiveVehicle } from "@/features/vehicles/hooks/useActiveVehicle";
 import type { Vehicle } from "@/features/vehicles/types";
@@ -84,11 +84,7 @@ function Detail({ vehicle, id }: { vehicle: Vehicle; id: string }) {
         )}
       </View>
       {entry ? <ConfirmDeleteDialog {...deletion.dialogProps(entry.refueling.id)} /> : null}
-      <RefuelingNoticeSnackbar
-        message={notice.message}
-        onDismiss={notice.dismiss}
-        placement="bottom"
-      />
+      <RefuelingNoticeSnackbar {...notice} placement="bottom" />
     </View>
   );
 }

@@ -11,7 +11,7 @@ import { RefuelingFab } from "@/components/RefuelingFab";
 import { RefuelingNoticeSnackbar } from "@/components/RefuelingNoticeSnackbar";
 import { RefuelingListItem } from "@/components/RefuelingListItem";
 import { useHistory } from "@/features/refuelings/hooks/useHistory";
-import { useRefuelingNotice } from "@/features/refuelings/hooks/refuelingNotice";
+import { useRefuelingNotice } from "@/features/refuelings/hooks/useRefuelingNotice";
 import { LOAD_ERROR_TEXT } from "@/features/refuelings/messages";
 import { useActiveVehicle } from "@/features/vehicles/hooks/useActiveVehicle";
 import type { Vehicle } from "@/features/vehicles/types";
@@ -27,11 +27,7 @@ export default function HistoryScreen() {
     <View style={styles.screen}>
       {/* Only without a vehicle while signed out: the root layout shows the tabs only with one. */}
       {vehicle ? <History vehicle={vehicle} /> : <LoadingScreen label={t("history.loading")} />}
-      <RefuelingNoticeSnackbar
-        message={notice.message}
-        onDismiss={notice.dismiss}
-        placement="aboveFab"
-      />
+      <RefuelingNoticeSnackbar {...notice} placement="aboveFab" />
     </View>
   );
 }
