@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { List, Text } from "react-native-paper";
 
+import { RowIcon } from "@/components/RowIcon";
 import { spacing } from "@/lib/theme";
 
 type Props = {
@@ -23,7 +24,7 @@ export function AboutSection({ version, onOpenPrivacy }: Props) {
       </View>
       <List.Item
         title={t("auth.privacyLink")}
-        right={(props) => <List.Icon {...props} icon="chevron-right" />}
+        right={(props) => <RowIcon {...props} icon="chevron-right" />}
         onPress={onOpenPrivacy}
         accessibilityRole="button"
       />

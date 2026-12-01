@@ -8,6 +8,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { AboutSection } from "@/components/AboutSection";
 import { AccountSection } from "@/components/AccountSection";
 import { LocationSection } from "@/components/LocationSection";
+import { RowIcon } from "@/components/RowIcon";
 import { useSignOut } from "@/features/auth/hooks/useSignOut";
 import { useUserEmail } from "@/features/auth/hooks/useUserEmail";
 import { useLocationAccess } from "@/features/stations/hooks/useLocationAccess";
@@ -43,8 +44,8 @@ export default function SettingsScreen() {
           <List.Item
             title={t("vehicles.manage")}
             description={vehicleText}
-            left={(props) => <List.Icon {...props} icon="car-outline" />}
-            right={(props) => <List.Icon {...props} icon="chevron-right" />}
+            left={(props) => <RowIcon {...props} icon="car-outline" />}
+            right={(props) => <RowIcon {...props} icon="chevron-right" />}
             onPress={() => router.push("/vehicles")}
             accessibilityRole="button"
           />
