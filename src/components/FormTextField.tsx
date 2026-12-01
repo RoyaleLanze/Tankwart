@@ -30,7 +30,7 @@ export type FormTextFieldProps<T extends FieldValues, TTransformed = T> = {
   helperLive?: boolean;
   /**
    * True for an error whose text is shown elsewhere, e.g. at a hint shared by several fields.
-   * The field keeps the error outline and reads the text as its accessibility hint.
+   * The field keeps the error outline; pass `accessibilityHint` to the field that should read it.
    */
   isErrorShownElsewhere?: (message: string) => boolean;
 } & Omit<
@@ -60,8 +60,8 @@ export function FormTextField<T extends FieldValues, TTransformed = T>({
       control={control}
       name={name}
       render={({ field, fieldState: { error } }) => {
-        const errorMessage = error && errorText(error.message ?? "");
-        const shownError = isErrorShownElsewhere?.(error?.message ?? "") ? undefined : errorMessage;
+        const isElsewhere = error && isErrorShownElsewhere?.(error.message ?? "");
+        const shownError = error && !isElsewhere ? errorText(error.message ?? "") : undefined;
         return (
           <View>
             <TextInput
@@ -73,7 +73,9 @@ export function FormTextField<T extends FieldValues, TTransformed = T>({
               // Paper's label is a separate text view; the native field needs its own name.
               accessibilityLabel={label}
               // An error replaces the hint, so TalkBack reads the error, not the stale hint.
-              accessibilityHint={errorMessage ?? (helperLive ? undefined : helperText)}
+              accessibilityHint={
+                shownError ?? inputProps.accessibilityHint ?? (helperLive ? undefined : helperText)
+              }
               left={
                 icon ? (
                   <TextInput.Icon icon={icon} importantForAccessibility="no" focusable={false} />
