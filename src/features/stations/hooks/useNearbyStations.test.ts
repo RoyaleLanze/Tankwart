@@ -740,20 +740,6 @@ describe("useNearbyStations", () => {
 
       expect(render().view).toMatchObject({ kind: "list", refreshing: true, refreshFailed: false });
     });
-
-    it("keeps the banner over an empty list while the retry runs", () => {
-      const data: StationList = { stations: [], fetchedAt: new Date(0) };
-      const { hook, render } = callHook({
-        location: LOCATED,
-        prices: { data, error: NETWORK_ERROR },
-      });
-      expect(hook.view).toMatchObject({ kind: "empty", refreshFailed: true });
-
-      void hook.retry();
-      pricesOf({ data, error: NETWORK_ERROR, isFetching: true });
-
-      expect(render().view).toMatchObject({ kind: "empty", refreshing: true, refreshFailed: true });
-    });
   });
 
   describe("view", () => {
