@@ -13,6 +13,7 @@ import { UserIdProvider } from "@/features/auth/hooks/sessionContext";
 import { useSession, type SessionState } from "@/features/auth/hooks/useSession";
 import { useSignOut } from "@/features/auth/hooks/useSignOut";
 import { registerCreateRefuelingDefaults } from "@/features/refuelings/hooks/createRefuelingMutation";
+import { RefuelingNoticeProvider } from "@/features/refuelings/hooks/refuelingNotice";
 import { clearAllRefuelingDrafts } from "@/features/refuelings/hooks/useClearDraft";
 import { clearAllStoredPrices } from "@/features/stations/hooks/useClearPriceCache";
 import { useActiveVehicleId } from "@/features/vehicles/hooks/useActiveVehicle";
@@ -100,9 +101,12 @@ function SessionGate({ status, userId, retry }: SessionState) {
   }
   // Always mounted, so signing in or out does not rebuild the navigator. Protected screens only
   // render while signed in, which is when userId is set.
+  // The key gives each user an empty notice mailbox (a notice never outlives a sign-out).
   return (
     <UserIdProvider userId={userId}>
-      <RootNavigator isSignedIn={status === "signedIn"} />
+      <RefuelingNoticeProvider key={userId ?? "signed-out"}>
+        <RootNavigator isSignedIn={status === "signedIn"} />
+      </RefuelingNoticeProvider>
     </UserIdProvider>
   );
 }

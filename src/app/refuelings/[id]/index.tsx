@@ -9,6 +9,8 @@ import { LoadingScreen } from "@/components/LoadingScreen";
 import { MessageScreen } from "@/components/MessageScreen";
 import { RefreshFailedBanner } from "@/components/RefreshFailedBanner";
 import { RefuelingDetail } from "@/components/RefuelingDetail";
+import { RefuelingNoticeSnackbar } from "@/components/RefuelingNoticeSnackbar";
+import { useRefuelingNotice } from "@/features/refuelings/hooks/refuelingNotice";
 import { useRefuelingDeletion } from "@/features/refuelings/hooks/useRefuelingDeletion";
 import { useRefuelingDetail } from "@/features/refuelings/hooks/useRefuelingDetail";
 import { LOAD_ERROR_TEXT } from "@/features/refuelings/messages";
@@ -45,6 +47,8 @@ function Detail({ vehicle, id }: { vehicle: Vehicle; id: string }) {
   const { t } = useTranslation();
   const { entry, receipt, isLoaded, isError, refetch } = useRefuelingDetail(vehicle, id);
   const deletion = useRefuelingDeletion(vehicle.id);
+  // Shows "saved" after editing: the edit screen closes onto this one.
+  const notice = useRefuelingNotice();
 
   return (
     <View style={styles.screen}>
@@ -80,6 +84,11 @@ function Detail({ vehicle, id }: { vehicle: Vehicle; id: string }) {
         )}
       </View>
       {entry ? <ConfirmDeleteDialog {...deletion.dialogProps(entry.refueling.id)} /> : null}
+      <RefuelingNoticeSnackbar
+        message={notice.message}
+        onDismiss={notice.dismiss}
+        placement="bottom"
+      />
     </View>
   );
 }
