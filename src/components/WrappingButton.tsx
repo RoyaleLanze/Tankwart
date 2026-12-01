@@ -49,7 +49,10 @@ export function WrappingButton({ mode, label, icon, selected, disabled, onPress,
     >
       <View style={[styles.content, mode === "text" && styles.contentText]}>
         {icon ? <Icon source={icon} size={ICON_SIZE} color={color} /> : null}
-        <Text variant="labelLarge" style={[styles.label, { color }]}>
+        <Text
+          variant="labelLarge"
+          style={[styles.label, icon ? styles.labelBesideIcon : styles.labelCentered, { color }]}
+        >
           {label}
         </Text>
       </View>
@@ -71,5 +74,8 @@ const styles = StyleSheet.create({
   },
   // Text buttons are as compact as Paper's `compact` ones, so place names are not cut earlier.
   contentText: { paddingHorizontal: spacing("space-2") },
-  label: { flexShrink: 1, textAlign: "center" },
+  label: { flexShrink: 1 },
+  // A wrapped label fills the row. Centered it would leave a gap between icon and text.
+  labelCentered: { textAlign: "center" },
+  labelBesideIcon: { textAlign: "auto" },
 });

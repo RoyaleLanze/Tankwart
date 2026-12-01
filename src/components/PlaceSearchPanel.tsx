@@ -4,7 +4,7 @@ import { HelperText, Text, TextInput } from "react-native-paper";
 
 import { MIN_PLACE_QUERY_LENGTH } from "@/features/stations/logic/placeQuery";
 import type { PlaceSearchModel } from "@/features/stations/types";
-import { useIsLargeFont } from "@/lib/fontScale";
+import { useIsStationsHeaderStacked } from "@/lib/fontScale";
 import { radius, sizes, spacing, useAppTheme } from "@/lib/theme";
 
 import { WrappingButton } from "./WrappingButton";
@@ -22,7 +22,7 @@ export function PlaceSearchPanel({ placeSearch }: Props) {
   const { colors } = useAppTheme();
   const { problem, originLabel, choices } = placeSearch;
   const label = t("stations.place.label");
-  const stacked = useIsLargeFont();
+  const stacked = useIsStationsHeaderStacked();
 
   return (
     <View style={[styles.panel, { backgroundColor: colors.background }]}>

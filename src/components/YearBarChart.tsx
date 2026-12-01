@@ -7,7 +7,7 @@ import { formatMetric } from "@/features/stats/formatMetric";
 import type { MonthKey } from "@/features/stats/logic/period";
 import type { ChartBar } from "@/features/stats/logic/yearChart";
 import type { YearMetric } from "@/features/stats/logic/yearStats";
-import { formatMonthKey, formatMonthNarrow } from "@/lib/format";
+import { formatMonthKey, formatMonthNarrow, toSpokenText } from "@/lib/format";
 import { radius, spacing, useAppTheme } from "@/lib/theme";
 
 const CHART_HEIGHT = 160;
@@ -37,13 +37,14 @@ export function YearBarChart({ bars, metric, selected, onSelect }: Props) {
   const slot = (width - 2 * spacing("space-4")) / bars.length;
 
   const data: barDataItem[] = bars.map((bar) => {
-    const spoken =
+    const spoken = toSpokenText(
       bar.value === null
         ? t("yearChart.barEmpty", { month: formatMonthKey(bar.month) })
         : t("yearChart.barLabel", {
             month: formatMonthKey(bar.month),
             value: formatMetric(metric, bar.value),
-          });
+          }),
+    );
     const { mark } = bar;
     const markIcon = mark
       ? () => <Icon source={MARK_ICON[mark]} size={MARK_ICON_SIZE} color={colors.onSurface} />

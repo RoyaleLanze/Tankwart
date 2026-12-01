@@ -36,14 +36,14 @@ describe("vehicleErrorText", () => {
       limit: 84000,
     });
     expect(vehicleErrorText(message)).toBe(
-      "Höchstens 84.000 km: Das ist der Kilometerstand deiner ersten Betankung.",
+      "Höchstens 84.000\u00A0km: Das ist der Kilometerstand deiner ersten Betankung.",
     );
   });
 
   it("names the tank limit of an edit error in liters", () => {
     const message = vehicleEditErrorMessage({ code: "tankCapacityBelowRefueling", limit: 50100 });
     expect(vehicleErrorText(message)).toBe(
-      "Mindestens 50,1 L, damit deine größte Betankung hineinpasst.",
+      "Mindestens 50,1\u00A0L, damit deine größte Betankung hineinpasst.",
     );
   });
 

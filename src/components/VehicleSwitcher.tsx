@@ -1,11 +1,11 @@
-import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet } from "react-native";
-import { Chip, Divider, Menu, Portal, Snackbar } from "react-native-paper";
+import { Divider, Menu, Portal, Snackbar } from "react-native-paper";
 
 import { MenuRow } from "@/components/MenuRow";
-import { CHIP_HIT_SLOP, sizes, useAppTheme } from "@/lib/theme";
+import { VehicleChip } from "@/components/VehicleChip";
+import { sizes } from "@/lib/theme";
 
 type Option = { id: string; name: string };
 
@@ -25,9 +25,6 @@ type Props = {
   onRetry: () => void;
 };
 
-// Paper draws chip icons at 18 dp; the dropdown arrow matches the car icon and the label color.
-const CHIP_ICON_SIZE = 18;
-
 /**
  * Chip with the active vehicle's name that opens a menu of all vehicles (M2,
  * design-system.md → TopAppBar). The active one is marked with a check mark, not only a color.
@@ -43,7 +40,6 @@ export function VehicleSwitcher({
   onRetry,
 }: Props) {
   const { t } = useTranslation();
-  const { colors } = useAppTheme();
   const [isOpen, setIsOpen] = useState(false);
 
   function select(id: string) {
@@ -66,26 +62,12 @@ export function VehicleSwitcher({
         // measured anchor position already contains it. Without this the menu opens too low.
         statusBarHeight={0}
         anchor={
-          <Chip
-            icon="car"
+          <VehicleChip
+            name={active.name}
             onPress={() => setIsOpen(true)}
-            hitSlop={CHIP_HIT_SLOP}
-            // The chip stays clear of the gear. A long name shrinks and is shortened in the middle,
-            // so the arrow at its end stays visible.
-            textStyle={styles.label}
-            style={styles.chip}
-            ellipsizeMode="middle"
+            expanded={isOpen}
             accessibilityLabel={t("vehicles.switcherLabel", { name: active.name })}
-          >
-            {/* The icon font renders inside the chip's label text, so the arrow follows the name.
-                TalkBack reads the label above instead. */}
-            {`${active.name} `}
-            <MaterialCommunityIcons
-              name="menu-down"
-              size={CHIP_ICON_SIZE}
-              color={colors.onSecondaryContainer}
-            />
-          </Chip>
+          />
         }
       >
         {vehicles.map((vehicle) => {
@@ -122,8 +104,6 @@ export function VehicleSwitcher({
 }
 
 const styles = StyleSheet.create({
-  chip: { maxWidth: "100%" },
-  label: { flexShrink: 1 },
   // Paper adds the bottom safe area itself.
   snackbar: { bottom: sizes("navigation-bar") },
 });

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { Text } from "react-native-paper";
 
+import { toSpokenText } from "@/lib/format";
 import { spacing, useAppTheme } from "@/lib/theme";
 
 type Props = {
@@ -21,7 +22,9 @@ export function DetailRow({ label, value, valueLabel }: Props) {
     <View
       style={styles.row}
       accessible
-      accessibilityLabel={spokenValue === undefined ? undefined : `${label}: ${spokenValue}`}
+      accessibilityLabel={
+        spokenValue === undefined ? undefined : toSpokenText(`${label}: ${spokenValue}`)
+      }
     >
       <Text variant="bodyMedium" style={[styles.label, { color: colors.onSurfaceVariant }]}>
         {label}

@@ -95,7 +95,7 @@ function accessText(t: ReturnType<typeof useTranslation>["t"], access: LocationA
 
 const styles = StyleSheet.create({
   content: { gap: spacing("space-3"), paddingHorizontal: spacing("space-4") },
-  row: { flexDirection: "row", alignItems: "center", gap: spacing("space-3") },
+  row: { flexDirection: "row", alignItems: "center", gap: spacing("space-4") },
   label: { flex: 1 },
   button: { alignSelf: "flex-start" },
 });

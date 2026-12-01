@@ -1,6 +1,7 @@
 import { type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import { Text } from "react-native-paper";
 
+import { toSpokenText } from "@/lib/format";
 import { radius, spacing, typeStyle, useAppTheme } from "@/lib/theme";
 
 type Props = {
@@ -32,7 +33,7 @@ export function KpiTile({
     <View
       style={[styles.tile, { backgroundColor: colors.surfaceVariant }, style]}
       accessible
-      accessibilityLabel={`${label}: ${spokenValue}`}
+      accessibilityLabel={toSpokenText(`${label}: ${spokenValue}`)}
     >
       <Text variant="labelSmall" style={color}>
         {label}

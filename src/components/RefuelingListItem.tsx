@@ -13,6 +13,7 @@ import {
   formatPricePerLiter,
   formatPricePerLiterText,
   joinDetails,
+  toSpokenText,
 } from "@/lib/format";
 import { ICON_SIZE, radius, spacing, useAppTheme } from "@/lib/theme";
 
@@ -42,7 +43,7 @@ export function RefuelingListItem({ refueling, consumption, isBargain, onPress }
   const badges = [consumptionBadge(consumption, t), bargain].filter((badge) => badge !== null);
 
   // One label for the row, so TalkBack does not read its parts one by one.
-  const label = joinDetails([
+  const spokenParts = [
     t("history.itemLabel", {
       station: refueling.stationName,
       date,
@@ -51,7 +52,8 @@ export function RefuelingListItem({ refueling, consumption, isBargain, onPress }
       total,
     }),
     ...badges.map((badge) => badge.label),
-  ]);
+  ];
+  const label = toSpokenText(joinDetails(spokenParts));
 
   return (
     <TouchableRipple
