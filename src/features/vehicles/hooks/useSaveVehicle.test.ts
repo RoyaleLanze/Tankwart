@@ -1,12 +1,32 @@
 import { MutationObserver, QueryClient } from "@tanstack/react-query";
 
+import { newId } from "@/lib/id";
+
 import { createVehicle, updateVehicle } from "../api/vehiclesApi";
 import type { Vehicle, VehicleInput } from "../types";
-import { saveVehicleOptions } from "./useSaveVehicle";
+import { saveVehicleOptions, useSaveVehicle } from "./useSaveVehicle";
 import { VEHICLES_KEY } from "./useVehicles";
 
 // Factory mock: automocking would load the Supabase client.
 jest.mock("../api/vehiclesApi", () => ({ createVehicle: jest.fn(), updateVehicle: jest.fn() }));
+jest.mock("@/lib/id", () => ({ newId: jest.fn() }));
+// Outside a component the hooks cannot run. useState keeps its value between calls like state
+// between renders (clearing the slot opens a new form); useMutation just runs the mutationFn.
+let mockSlot: { value: unknown } | undefined;
+jest.mock("react", () => ({
+  ...jest.requireActual("react"),
+  useState: (init: unknown) => {
+    mockSlot ??= { value: typeof init === "function" ? init() : init };
+    return [mockSlot.value, jest.fn()];
+  },
+}));
+jest.mock("@tanstack/react-query", () => ({
+  ...jest.requireActual("@tanstack/react-query"),
+  useQueryClient: jest.fn(),
+  useMutation: (options: { mutationFn: (variables: unknown) => unknown }) => ({
+    mutateAsync: options.mutationFn,
+  }),
+}));
 const createMock = jest.mocked(createVehicle);
 const updateMock = jest.mocked(updateVehicle);
 
@@ -42,6 +62,8 @@ beforeEach(() => {
   createMock.mockReset();
   updateMock.mockReset();
   queryClient = new QueryClient();
+  mockSlot = undefined;
+  jest.mocked(newId).mockReset();
 });
 
 afterEach(() => queryClient.clear());
@@ -91,5 +113,20 @@ describe("saveVehicleOptions", () => {
     createMock.mockResolvedValue(vehicle("v-1", "Golf"));
     await save();
     expect(queryClient.getQueryData(VEHICLES_KEY)).toBeUndefined();
+  });
+});
+
+describe("useSaveVehicle", () => {
+  // The hook is a plain function here (see the mocks).
+  const createSave = useSaveVehicle;
+
+  it("sends the same id on every attempt of one form, and a new one for a new form", async () => {
+    jest.mocked(newId).mockReturnValueOnce("id-1").mockReturnValue("id-other");
+    createMock.mockResolvedValue(vehicle("id-1", "Golf"));
+    await createSave()(input);
+    await createSave()(input);
+    mockSlot = undefined;
+    await createSave()(input);
+    expect(createMock.mock.calls.map(([id]) => id)).toEqual(["id-1", "id-1", "id-other"]);
   });
 });
