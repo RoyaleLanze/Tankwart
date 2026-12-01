@@ -1,4 +1,5 @@
 import { useRouter } from "expo-router";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
@@ -10,6 +11,7 @@ import { YearStatsContent } from "@/components/YearStatsContent";
 import { LOAD_ERROR_TEXT } from "@/features/refuelings/messages";
 import { useYearStats } from "@/features/stats/hooks/useYearStats";
 import { yearOf } from "@/features/stats/logic/yearChart";
+import { shiftYear } from "@/features/stats/logic/yearRange";
 import { useActiveVehicle } from "@/features/vehicles/hooks/useActiveVehicle";
 import type { Vehicle } from "@/features/vehicles/types";
 import { todayIsoDate } from "@/lib/today";
@@ -31,8 +33,13 @@ function Stats({ vehicle }: { vehicle: Vehicle }) {
   const { t } = useTranslation();
   const router = useRouter();
   const today = todayIsoDate();
-  const year = yearOf(today);
-  const { stats, isEmpty, isError, refetch } = useYearStats(vehicle, year);
+  const currentYear = yearOf(today);
+  const [requestedYear, setYear] = useState(currentYear);
+  const { stats, range, isEmpty, isError, refetch } = useYearStats(
+    vehicle,
+    requestedYear,
+    currentYear,
+  );
 
   if (stats === undefined) {
     return isError ? (
@@ -58,7 +65,13 @@ function Stats({ vehicle }: { vehicle: Vehicle }) {
       {isError && (
         <RefreshFailedBanner message={t("yearChart.refreshFailed")} onRetry={() => refetch()} />
       )}
-      <YearStatsContent stats={stats} today={today} />
+      <YearStatsContent
+        stats={stats}
+        today={today}
+        range={range}
+        onMoveYear={(offset) => setYear(shiftYear(stats.year, offset, range))}
+        onCompareMonths={() => router.push("/stats/compare")}
+      />
     </>
   );
 }

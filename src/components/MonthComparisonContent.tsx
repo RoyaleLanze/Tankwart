@@ -9,7 +9,7 @@ import { spacing } from "@/lib/theme";
 
 import { ComparisonSavings } from "./ComparisonSavings";
 import { MonthComparisonTable } from "./MonthComparisonTable";
-import { MonthStepper } from "./MonthStepper";
+import { Stepper } from "./Stepper";
 
 type Props = {
   comparison: MonthComparison;
@@ -26,18 +26,26 @@ export function MonthComparisonContent({ comparison, months, canMoveLater, onMov
   const { t } = useTranslation();
   const baseMonth = monthName(months.base);
   const currentMonth = monthName(months.current);
+  const roleLabel: Record<MonthRole, string> = {
+    base: t("comparison.baseMonth"),
+    current: t("comparison.currentMonth"),
+  };
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
-      <MonthStepper
-        label={t("comparison.baseMonth")}
-        month={baseMonth}
+      <Stepper
+        label={roleLabel.base}
+        value={baseMonth}
+        earlierLabel={t("comparison.earlierMonth", { label: roleLabel.base })}
+        laterLabel={t("comparison.laterMonth", { label: roleLabel.base })}
         canMoveLater={canMoveLater.base}
         onMove={(offset) => onMoveMonth("base", offset)}
       />
-      <MonthStepper
-        label={t("comparison.currentMonth")}
-        month={currentMonth}
+      <Stepper
+        label={roleLabel.current}
+        value={currentMonth}
+        earlierLabel={t("comparison.earlierMonth", { label: roleLabel.current })}
+        laterLabel={t("comparison.laterMonth", { label: roleLabel.current })}
         canMoveLater={canMoveLater.current}
         onMove={(offset) => onMoveMonth("current", offset)}
       />
