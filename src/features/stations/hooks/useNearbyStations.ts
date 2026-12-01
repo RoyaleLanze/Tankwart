@@ -8,7 +8,12 @@ import type { PlaceResult } from "../logic/placeSearch";
 import { sortStations, type RadiusKm, type StationSortOrder } from "../logic/sortStations";
 import { stationHighlight } from "../logic/stationHighlight";
 import { withStoredPrices } from "../logic/storedPricesView";
-import { toStationsView, DEFAULT_FUEL_TYPE, DEFAULT_SEARCH_OPTIONS } from "../logic/stationsView";
+import {
+  DEFAULT_FUEL_TYPE,
+  DEFAULT_SEARCH_OPTIONS,
+  showsRefreshFailure,
+  toStationsView,
+} from "../logic/stationsView";
 import type {
   FuelType,
   PlaceSearchModel,
@@ -56,6 +61,9 @@ export function useNearbyStations() {
   const selection: StationsSelection = { fuelType, radiusKm, sortOrder };
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [previousList, setPreviousList] = useState<StationList | null>(null);
+  // Whether the failure banner was up when the running request (retry, pull) started: it stays
+  // until that request succeeded (see StationsViewInput.failureShown).
+  const [failureShown, setFailureShown] = useState(false);
   // Refs: a refresh must see the latest radius after its awaits, and two pulls before the next
   // render must not both start (state would still say false).
   const radiusRef = useRef(radiusKm);
@@ -81,6 +89,7 @@ export function useNearbyStations() {
     location,
     highlight,
     fromPlace: place !== null,
+    failureShown,
     prices: {
       isFetching: prices.isFetching,
       errorCode: prices.error?.code ?? null,
@@ -124,6 +133,7 @@ export function useNearbyStations() {
     if (refreshRunning.current) return;
     refreshRunning.current = true;
     setIsRefreshing(true);
+    setFailureShown(showsRefreshFailure(view));
     setPreviousList(list);
     try {
       const outcome = place ? location : await locateAsync();
@@ -137,6 +147,17 @@ export function useNearbyStations() {
     } finally {
       refreshRunning.current = false;
       setIsRefreshing(false);
+      setFailureShown(false);
+    }
+  };
+  // Without a position (a refresh found none) there is no query to refetch: refresh instead.
+  const retry = async () => {
+    if (!search) return refresh();
+    setFailureShown(showsRefreshFailure(view));
+    try {
+      await prices.refetch();
+    } finally {
+      setFailureShown(false);
     }
   };
 
@@ -162,8 +183,7 @@ export function useNearbyStations() {
           queryClient.removeQueries({ queryKey: STATIONS_KEY });
           switchToDevice();
         },
-    // Without a position (a refresh found none) there is no query to refetch: refresh instead.
-    retry: () => (search ? void prices.refetch() : void refresh()),
+    retry,
     refresh,
   };
 }

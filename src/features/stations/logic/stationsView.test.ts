@@ -3,6 +3,7 @@ import type { LocationResult } from "./locationResult";
 import {
   DEFAULT_FUEL_TYPE,
   DEFAULT_SEARCH_OPTIONS,
+  showsRefreshFailure,
   toStationsView,
   type StationsView,
   type StationsViewInput,
@@ -29,6 +30,17 @@ function listOf(count: number): StationList {
   return { stations: Array.from({ length: count }, () => station), fetchedAt: new Date(0) };
 }
 
+/** The empty view for a list without stations (fetched at `new Date(0)`). */
+function emptyView(refresh: { refreshing?: boolean; refreshFailed?: boolean } = {}): StationsView {
+  return {
+    kind: "empty",
+    fetchedAt: new Date(0),
+    refreshing: false,
+    refreshFailed: false,
+    ...refresh,
+  };
+}
+
 function input(overrides: Partial<StationsViewInput> = {}): StationsViewInput {
   return {
     isLocating: false,
@@ -36,6 +48,7 @@ function input(overrides: Partial<StationsViewInput> = {}): StationsViewInput {
     location: LOCATED,
     highlight: null,
     fromPlace: false,
+    failureShown: false,
     prices: { isFetching: false, errorCode: null, list: null },
     ...overrides,
   };
@@ -105,7 +118,7 @@ describe("toStationsView", () => {
 
   it("is empty for a list without stations", () => {
     const prices = { isFetching: false, errorCode: null, list: listOf(0) };
-    expect(toStationsView(input({ prices }))).toEqual({ kind: "empty" });
+    expect(toStationsView(input({ prices }))).toEqual(emptyView());
   });
 
   it("keeps the list while it is fetched again or a refetch failed", () => {
@@ -155,23 +168,95 @@ describe("toStationsView", () => {
     });
   });
 
-  it("hides the failure while a retry runs, the list shows as refreshing", () => {
-    const prices = { isFetching: true, errorCode: "network" as const, list: listOf(3) };
-    expect(toStationsView(input({ prices }))).toMatchObject({
-      kind: "list",
-      refreshing: true,
-      refreshFailed: false,
-    });
-  });
-
   it("is empty for an empty list while it is fetched again", () => {
     const prices = { isFetching: true, errorCode: null, list: listOf(0) };
-    expect(toStationsView(input({ prices }))).toEqual({ kind: "empty" });
+    expect(toStationsView(input({ prices }))).toEqual(emptyView({ refreshing: true }));
   });
 
-  it("is empty for an empty list although a refetch failed", () => {
-    const prices = { isFetching: false, errorCode: "network" as const, list: listOf(0) };
-    expect(toStationsView(input({ prices }))).toEqual({ kind: "empty" });
+  describe("failure banner (M15)", () => {
+    const failed = { isFetching: false, errorCode: "network" as const };
+    // The retry of a query without data: TanStack has dropped the error, only `failureShown` knows.
+    const retryWithoutError = { isFetching: true, errorCode: null };
+
+    it.each([
+      ["list", 3, { kind: "list" }],
+      ["empty list", 0, { kind: "empty" }],
+    ])("shows the first failure of the %s", (_name, count, expected) => {
+      const prices = { ...failed, list: listOf(count) };
+      expect(toStationsView(input({ prices }))).toMatchObject({
+        ...expected,
+        refreshing: false,
+        refreshFailed: true,
+      });
+    });
+
+    it("carries the fetch time in the empty view", () => {
+      const prices = { ...failed, list: { ...listOf(0), fetchedAt: new Date(5) } };
+      expect(toStationsView(input({ prices }))).toMatchObject({ fetchedAt: new Date(5) });
+    });
+
+    it.each([
+      ["list", 3, { kind: "list" }],
+      ["empty list", 0, { kind: "empty" }],
+    ])("keeps the banner of the %s while the retry runs", (_name, count, expected) => {
+      const withError = { ...failed, isFetching: true, list: listOf(count) };
+      const withoutError = { ...retryWithoutError, list: listOf(count) };
+      for (const prices of [withError, withoutError]) {
+        expect(toStationsView(input({ failureShown: true, prices }))).toMatchObject({
+          ...expected,
+          refreshing: true,
+          refreshFailed: true,
+        });
+      }
+    });
+
+    it("removes the banner once the retry succeeded", () => {
+      const prices = { isFetching: false, errorCode: null, list: listOf(3) };
+      expect(toStationsView(input({ prices }))).toMatchObject({
+        refreshing: false,
+        refreshFailed: false,
+      });
+    });
+
+    it("shows the banner again if the retry failed", () => {
+      const prices = { ...failed, list: listOf(3) };
+      expect(toStationsView(input({ failureShown: false, prices }))).toMatchObject({
+        refreshing: false,
+        refreshFailed: true,
+      });
+    });
+
+    it("keeps the banner while a refresh locates, the list stays", () => {
+      const prices = { isFetching: false, errorCode: null, list: listOf(3) };
+      const view = toStationsView(
+        input({
+          isRefreshing: true,
+          isLocating: true,
+          location: undefined,
+          failureShown: true,
+          prices,
+        }),
+      );
+      expect(view).toMatchObject({ kind: "list", refreshing: true, refreshFailed: true });
+    });
+
+    it("shows no banner for a pull without an earlier failure", () => {
+      // The error of an older request for the same position must not leak into the pull.
+      const prices = { ...failed, isFetching: true, list: listOf(3) };
+      expect(toStationsView(input({ isRefreshing: true, prices }))).toMatchObject({
+        refreshing: true,
+        refreshFailed: false,
+      });
+    });
+
+    it("tells from the view whether the banner is up", () => {
+      const prices = { ...failed, list: listOf(0) };
+      expect(showsRefreshFailure(toStationsView(input({ prices })))).toBe(true);
+      expect(
+        showsRefreshFailure(toStationsView(input({ prices: { ...prices, errorCode: null } }))),
+      ).toBe(false);
+      expect(showsRefreshFailure({ kind: "loading" })).toBe(false);
+    });
   });
 
   it("shows locating over a denied permission that cannot be asked again", () => {
@@ -215,7 +300,7 @@ describe("toStationsView", () => {
       const view = toStationsView(
         input({ isRefreshing: true, isLocating: true, location: undefined, prices }),
       );
-      expect(view).toEqual({ kind: "empty" });
+      expect(view).toEqual(emptyView({ refreshing: true }));
     });
 
     it("keeps the list refreshing while the prices of the new position load", () => {
@@ -223,14 +308,6 @@ describe("toStationsView", () => {
       expect(toStationsView(input({ isRefreshing: true, prices }))).toMatchObject({
         kind: "list",
         refreshing: true,
-      });
-    });
-
-    it("hides an old failure while refreshing", () => {
-      const prices = { ...listPrices, errorCode: "network" as const };
-      expect(toStationsView(input({ isRefreshing: true, prices }))).toMatchObject({
-        refreshing: true,
-        refreshFailed: false,
       });
     });
 
@@ -252,6 +329,13 @@ describe("toStationsView", () => {
     ])("shows the explanation, not the list, if locating gave %s", (_name, location) => {
       const view = toStationsView(input({ location, prices: listPrices }));
       expect(view).toMatchObject({ kind: "locationProblem", problem: location.kind });
+    });
+
+    it("shows the banner over an empty list if locating gave no fix (unavailable)", () => {
+      const prices = { isFetching: false, errorCode: null, list: listOf(0) };
+      expect(toStationsView(input({ location: { kind: "unavailable" }, prices }))).toEqual(
+        emptyView({ refreshFailed: true }),
+      );
     });
 
     it("shows the problem screen for unavailable if there is no list to keep", () => {

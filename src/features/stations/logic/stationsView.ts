@@ -19,6 +19,14 @@ export const DEFAULT_SEARCH_OPTIONS = {
 /** The location outcomes that stop the search; `located` goes on to the prices. */
 export type LocationProblem = Exclude<LocationResult["kind"], "located">;
 
+/** What a list or an empty result says about the latest refresh. */
+type RefreshState = {
+  /** A request runs (pull, retry): the old state stays on screen meanwhile. */
+  refreshing: boolean;
+  /** The banner "refresh failed" is shown, also while its retry runs. */
+  refreshFailed: boolean;
+};
+
 export type StationsView =
   | { kind: "idle" }
   | { kind: "locating" }
@@ -27,19 +35,18 @@ export type StationsView =
   | { kind: "permissionGranted" }
   | { kind: "loading" }
   | { kind: "error"; code: StationsErrorCode }
-  | { kind: "empty" }
+  /** No station in the radius. A failed refresh shows as a banner above it, like over a list. */
+  | ({ kind: "empty"; fetchedAt: Date } & RefreshState)
   /** The search failed: the list stored on the device is shown instead (M15), see storedPricesView. */
   | { kind: "storedList"; list: StationList; origin: SearchOrigin }
-  | {
+  | ({
       kind: "list";
       list: StationList;
       /** The cheapest open station of the list (M10), null if no open station has a price. */
       highlight: StationHighlight | null;
       /** The list is for a searched place: its data source is credited under the prices. */
       fromPlace: boolean;
-      refreshing: boolean;
-      refreshFailed: boolean;
-    };
+    } & RefreshState);
 
 export type StationsViewInput = {
   isLocating: boolean;
@@ -51,6 +58,13 @@ export type StationsViewInput = {
   highlight: StationHighlight | null;
   /** The list is for a searched place, not for the device; passed through to the list view. */
   fromPlace: boolean;
+  /**
+   * The failure banner was on screen when the running request (retry, pull) started: it stays
+   * until the request has succeeded. The query alone cannot say: TanStack drops the `error` of
+   * a query without data when it is fetched again, and a refresh locates (and so changes the
+   * query) first.
+   */
+  failureShown: boolean;
   prices: {
     isFetching: boolean;
     errorCode: StationsErrorCode | null;
@@ -69,15 +83,25 @@ function listView(
   list: StationList,
   flags: Omit<Extract<StationsView, { kind: "list" }>, "kind" | "list">,
 ): StationsView {
-  if (list.stations.length === 0) return { kind: "empty" };
+  if (list.stations.length === 0) {
+    const { refreshing, refreshFailed } = flags;
+    return { kind: "empty", fetchedAt: list.fetchedAt, refreshing, refreshFailed };
+  }
   return { kind: "list", list, ...flags };
+}
+
+/** Whether the screen shows the "refresh failed" banner: the hook keeps it up during a retry. */
+export function showsRefreshFailure(view: StationsView): boolean {
+  return (view.kind === "list" || view.kind === "empty") && view.refreshFailed;
 }
 
 /**
  * A list wins over everything on the price side: with prices in the cache the user sees them,
  * also while they are fetched again (`refreshing`). Without a list, a running request is
  * "loading" and only a finished failed one is "error". A failed refetch while a list exists
- * keeps the old list and flags `refreshFailed`, so the screen can say the prices are old.
+ * keeps the old list and flags `refreshFailed`, so the screen can say the prices are old; the
+ * same for an empty list. While a request runs the flag stays as it was when it started
+ * (`failureShown`): a retry keeps the banner until it succeeds, a pull never adds one.
  * During a pull-to-refresh the list also survives the locating step (the position is unknown
  * for a moment), unlike "locate again" from the empty state, which starts from scratch. If
  * only locating fails with `unavailable` (no fix, a transient problem), the old list stays
@@ -89,6 +113,7 @@ export function toStationsView({
   location,
   highlight,
   fromPlace,
+  failureShown,
   prices,
 }: StationsViewInput): StationsView {
   const keepsList = isRefreshing && prices.list !== null;
@@ -108,8 +133,8 @@ export function toStationsView({
     return { kind: "locationProblem", problem: location.kind, canAskAgain: canAskAgain(location) };
   }
   if (prices.list) {
-    const failed = !prices.isFetching && !isRefreshing && prices.errorCode !== null;
     const refreshing = isRefreshing || prices.isFetching;
+    const failed = refreshing ? failureShown : prices.errorCode !== null;
     return listView(prices.list, { highlight, fromPlace, refreshing, refreshFailed: failed });
   }
   if (!prices.isFetching && prices.errorCode) return { kind: "error", code: prices.errorCode };

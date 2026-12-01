@@ -53,7 +53,7 @@ describe("withStoredPrices", () => {
     { kind: "locationProblem", problem: "denied", canAskAgain: false },
     { kind: "idle" },
     { kind: "loading" },
-    { kind: "empty" },
+    { kind: "empty", fetchedAt: new Date(0), refreshing: false, refreshFailed: false },
     {
       kind: "list",
       list: { stations: [station("now", 1749)], fetchedAt: new Date(1) },

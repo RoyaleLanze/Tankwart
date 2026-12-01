@@ -44,7 +44,7 @@ describe("withGrantedPermission", () => {
     { kind: "locating" },
     { kind: "loading" },
     { kind: "error", code: "network" },
-    { kind: "empty" },
+    { kind: "empty", fetchedAt: new Date(0), refreshing: false, refreshFailed: false },
     { kind: "storedList", list, origin: { placeLabel: null, radiusKm: 5 } },
     {
       kind: "list",
