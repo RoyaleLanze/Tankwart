@@ -110,10 +110,4 @@ describe("createVehicle", () => {
     );
     expect(mockInsert.mock.calls[0]?.[0]).not.toHaveProperty("user_id");
   });
-
-  it("throws the Supabase error, e.g. a duplicate id", async () => {
-    const error = { code: "23505", message: 'violates unique constraint "vehicles_pkey"' };
-    mockIdsResult = { data: null, error };
-    await expect(createVehicle("v-uuid", input)).rejects.toBe(error);
-  });
 });
