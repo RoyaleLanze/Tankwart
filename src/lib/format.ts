@@ -38,11 +38,14 @@ export const NO_VALUE = "–";
 /** Non-breaking space, so a value never wraps away from its unit. */
 const NBSP = "\u00A0";
 
+/** Word joiner: invisible, stops Android from breaking a line after the slash in "€/L" (issue #55). */
+const WJ = "\u2060";
+
 /** Units as shown in input fields (affixes) and after values. */
 export const UNIT_LITER = "L";
 export const UNIT_EURO = "€";
-export const UNIT_PRICE_PER_LITER = "€/L";
-export const UNIT_COST_PER_KM = "€/km";
+export const UNIT_PRICE_PER_LITER = `€/${WJ}L`;
+export const UNIT_COST_PER_KM = `€/${WJ}km`;
 export const UNIT_KM = "km";
 export const UNIT_METER = "m";
 
@@ -126,7 +129,7 @@ export function joinDetails(parts: readonly (string | null | undefined)[]): stri
 export function formatConsumptionParts(mlPer100Km: number): ValueWithUnit {
   return {
     value: oneDecimal().format(mlPer100Km / ML_PER_LITER),
-    unit: `L/100${NBSP}km`,
+    unit: `L/${WJ}100${NBSP}km`,
   };
 }
 

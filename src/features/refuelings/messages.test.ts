@@ -1,3 +1,4 @@
+import { readable } from "@/lib/readableText";
 import {
   refuelingErrorText,
   receiptErrorText,
@@ -7,9 +8,6 @@ import {
   saveErrorText,
   UNKNOWN_ERROR_TEXT,
 } from "./messages";
-
-// Units are joined with a non-breaking space; written as a normal space here for readability.
-const readable = (text: string) => text.replace(/ /g, " ");
 
 describe("refuelingErrorText", () => {
   it("names the price limits, formatted from the constants", () => {

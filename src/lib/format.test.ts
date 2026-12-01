@@ -19,9 +19,7 @@ import {
   formatPricePerLiterTextParts,
   joinDetails,
 } from "./format";
-
-// Units are joined with a non-breaking space; written as a normal space here for readability.
-const readable = (text: string) => text.replace(/\u00A0/g, " ");
+import { readable } from "./readableText";
 
 describe("number formats", () => {
   it.each([
@@ -101,16 +99,16 @@ describe("number formats", () => {
 
   it("keeps value and unit together with a non-breaking space", () => {
     expect(formatEuro(100)).toBe("1,00\u00A0€");
-    expect(formatConsumption(6_400)).toBe("6,4\u00A0L/100\u00A0km");
+    expect(formatConsumption(6_400)).toBe("6,4\u00A0L/\u2060100\u00A0km");
   });
 });
 
 describe("value and unit parts", () => {
   it("splits amount, consumption, distance and price for separate lines", () => {
     expect(formatEuroParts(18_240)).toEqual({ value: "182,40", unit: "€" });
-    expect(formatConsumptionParts(6_400)).toEqual({ value: "6,4", unit: "L/100\u00A0km" });
+    expect(formatConsumptionParts(6_400)).toEqual({ value: "6,4", unit: "L/\u2060100\u00A0km" });
     expect(formatKmParts(84_230)).toEqual({ value: "84.230", unit: "km" });
-    expect(formatPricePerLiterTextParts(1749)).toEqual({ value: "1,749", unit: "€/L" });
+    expect(formatPricePerLiterTextParts(1749)).toEqual({ value: "1,749", unit: "€/\u2060L" });
   });
 });
 

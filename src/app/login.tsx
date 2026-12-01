@@ -2,22 +2,16 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from "react-native";
-import { Button, HelperText, Icon, SegmentedButtons, Text } from "react-native-paper";
+import { Button, HelperText, Icon, Text } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { AuthModeSwitch, MODE_LABEL_KEYS } from "@/components/AuthModeSwitch";
 import { FormTextField } from "@/components/FormTextField";
 import { PasswordField } from "@/components/PasswordField";
 import { useAuthForm } from "@/features/auth/hooks/useAuthForm";
 import { authFieldErrorText } from "@/features/auth/messages";
 import type { AuthMode } from "@/features/auth/types";
 import { radius, sizes, spacing, useAppTheme } from "@/lib/theme";
-
-const MODE_LABEL_KEYS = { signIn: "auth.signIn", signUp: "auth.signUp" } as const;
-const MODES: AuthMode[] = ["signIn", "signUp"];
-
-// Paper's segments are 38 dp tappable (9 + 20 + 9); the label padding brings them to touch-min.
-const PAPER_SEGMENT_TAPPABLE_HEIGHT = 38;
-const SEGMENT_LABEL_PADDING = (sizes("touch-min") - PAPER_SEGMENT_TAPPABLE_HEIGHT) / 2;
 
 // App logo as in mockup 7.1.
 const LOGO_SIZE = 64;
@@ -47,18 +41,7 @@ export default function LoginScreen() {
             </Text>
           </View>
 
-          <SegmentedButtons
-            value={mode}
-            onValueChange={setMode}
-            buttons={MODES.map((value) => ({
-              value,
-              label: t(MODE_LABEL_KEYS[value]),
-              // The check mark shows the selected tab without relying on color alone.
-              showSelectedCheck: true,
-              disabled: isSubmitting,
-              labelStyle: styles.segmentLabel,
-            }))}
-          />
+          <AuthModeSwitch mode={mode} onChange={setMode} disabled={isSubmitting} />
 
           <View style={styles.form}>
             <FormTextField
@@ -143,9 +126,6 @@ const styles = StyleSheet.create({
     borderRadius: radius("radius-lg"),
     alignItems: "center",
     justifyContent: "center",
-  },
-  segmentLabel: {
-    paddingVertical: SEGMENT_LABEL_PADDING,
   },
   form: {
     gap: spacing("space-4"),

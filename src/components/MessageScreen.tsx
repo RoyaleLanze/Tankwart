@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
-import { Button, Icon, Text } from "react-native-paper";
+import { Icon, Text } from "react-native-paper";
 
-import { sizes, spacing, useAppTheme } from "@/lib/theme";
+import { spacing, useAppTheme } from "@/lib/theme";
+
+import { WrappingButton } from "./WrappingButton";
 
 type Props = {
   /** Material Community icon name. */
@@ -39,14 +41,14 @@ export function MessageScreen({
       </Text>
       {children}
       {actionLabel && onAction && (
-        <Button mode="contained" onPress={onAction} contentStyle={styles.buttonContent}>
-          {actionLabel}
-        </Button>
+        <WrappingButton mode="contained" label={actionLabel} onPress={onAction} />
       )}
       {secondaryAction && (
-        <Button mode="text" onPress={secondaryAction.onPress} contentStyle={styles.buttonContent}>
-          {secondaryAction.label}
-        </Button>
+        <WrappingButton
+          mode="text"
+          label={secondaryAction.label}
+          onPress={secondaryAction.onPress}
+        />
       )}
     </View>
   );
@@ -62,8 +64,5 @@ const styles = StyleSheet.create({
   },
   message: {
     textAlign: "center",
-  },
-  buttonContent: {
-    minHeight: sizes("touch-min"),
   },
 });

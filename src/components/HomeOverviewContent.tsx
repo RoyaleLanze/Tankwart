@@ -9,6 +9,7 @@ import {
   formatPricePerLiterTextParts,
   NO_VALUE,
 } from "@/lib/format";
+import { useIsLargeFont } from "@/lib/fontScale";
 import { LIST_BOTTOM_PADDING, spacing } from "@/lib/theme";
 
 import { HomeSummaryCard } from "./HomeSummaryCard";
@@ -22,6 +23,9 @@ export function HomeOverviewContent({ overview }: Props) {
   const { current, previous, averageConsumptionMlPer100Km: consumption } = overview;
   const price = current.avgPricePerLiterTenthCents;
   const noData = t("home.noData");
+  // Side by side the tiles break words at a large system font, so they stack then.
+  const stacked = useIsLargeFont();
+  const tileStyle = stacked ? undefined : styles.tile;
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
@@ -30,11 +34,17 @@ export function HomeOverviewContent({ overview }: Props) {
         costDifferenceCents={overview.costDifferenceCents}
         hasPreviousMonth={previous.refuelingCount > 0}
       />
-      <View style={styles.kpis}>
+      <View style={stacked ? styles.kpisStacked : styles.kpisRow}>
         {consumption === null ? (
-          <KpiTile label={t("home.consumption")} value={NO_VALUE} spokenValue={noData} />
+          <KpiTile
+            style={tileStyle}
+            label={t("home.consumption")}
+            value={NO_VALUE}
+            spokenValue={noData}
+          />
         ) : (
           <KpiTile
+            style={tileStyle}
             label={t("home.consumption")}
             {...formatConsumptionParts(consumption)}
             spokenValue={t("home.consumptionSpoken", {
@@ -42,11 +52,21 @@ export function HomeOverviewContent({ overview }: Props) {
             })}
           />
         )}
-        <KpiTile label={t("home.distance")} {...formatKmParts(current.distanceKm)} />
+        <KpiTile
+          style={tileStyle}
+          label={t("home.distance")}
+          {...formatKmParts(current.distanceKm)}
+        />
         {price === null ? (
-          <KpiTile label={t("home.price")} value={NO_VALUE} spokenValue={noData} />
+          <KpiTile
+            style={tileStyle}
+            label={t("home.price")}
+            value={NO_VALUE}
+            spokenValue={noData}
+          />
         ) : (
           <KpiTile
+            style={tileStyle}
             label={t("home.price")}
             {...formatPricePerLiterTextParts(price)}
             spokenValue={formatPricePerLiter(price).accessibilityLabel}
@@ -63,5 +83,7 @@ const styles = StyleSheet.create({
     padding: spacing("space-4"),
     paddingBottom: LIST_BOTTOM_PADDING,
   },
-  kpis: { flexDirection: "row", gap: spacing("space-3") },
+  kpisRow: { flexDirection: "row", gap: spacing("space-3") },
+  kpisStacked: { gap: spacing("space-3") },
+  tile: { flex: 1 },
 });

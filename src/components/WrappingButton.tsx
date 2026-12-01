@@ -1,0 +1,75 @@
+import type { ComponentProps } from "react";
+import { type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
+import { Icon, Text, TouchableRipple } from "react-native-paper";
+
+import { ICON_SIZE, radius, sizes, spacing, useAppTheme } from "@/lib/theme";
+
+type Mode = "contained" | "tonal" | "outlined" | "text";
+
+type Props = {
+  mode: Mode;
+  label: string;
+  icon?: ComponentProps<typeof Icon>["source"];
+  /** Part of a single-choice group: announced as a radio button with this state. */
+  selected?: boolean;
+  disabled?: boolean;
+  onPress: () => void;
+  style?: StyleProp<ViewStyle>;
+};
+
+/**
+ * Button whose label wraps. Paper's Button and SegmentedButtons fix the label to one line, so it
+ * is cut off at a large system font (issue #55). Same look, at least 48 dp high.
+ */
+export function WrappingButton({ mode, label, icon, selected, disabled, onPress, style }: Props) {
+  const { colors } = useAppTheme();
+  const palette = {
+    contained: { background: colors.primary, content: colors.onPrimary },
+    tonal: { background: colors.secondaryContainer, content: colors.onSecondaryContainer },
+    outlined: { background: undefined, content: colors.primary },
+    text: { background: undefined, content: colors.primary },
+  }[mode];
+  const color = disabled ? colors.onSurfaceDisabled : palette.content;
+  // Filled buttons get Paper's disabled surface; outline and text only dim their content.
+  const background = disabled && palette.background ? colors.surfaceDisabled : palette.background;
+
+  return (
+    <TouchableRipple
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole={selected === undefined ? "button" : "radio"}
+      accessibilityState={{ disabled, selected }}
+      borderless
+      style={[
+        styles.button,
+        style,
+        background && { backgroundColor: background },
+        mode === "outlined" && { borderWidth: 1, borderColor: colors.outline },
+      ]}
+    >
+      <View style={[styles.content, mode === "text" && styles.contentText]}>
+        {icon ? <Icon source={icon} size={ICON_SIZE} color={color} /> : null}
+        <Text variant="labelLarge" style={[styles.label, { color }]}>
+          {label}
+        </Text>
+      </View>
+    </TouchableRipple>
+  );
+}
+
+const styles = StyleSheet.create({
+  // maxWidth: with alignSelf "flex-start" a wrapping label would else widen the button past its parent.
+  button: { borderRadius: radius("radius-full"), maxWidth: "100%" },
+  content: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: spacing("space-2"),
+    minHeight: sizes("touch-min"),
+    paddingHorizontal: spacing("space-4"),
+    paddingVertical: spacing("space-2"),
+  },
+  // Text buttons are as compact as Paper's `compact` ones, so place names are not cut earlier.
+  contentText: { paddingHorizontal: spacing("space-2") },
+  label: { flexShrink: 1, textAlign: "center" },
+});

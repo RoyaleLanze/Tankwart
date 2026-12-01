@@ -1,4 +1,4 @@
-import { StyleSheet, View } from "react-native";
+import { type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import { Text } from "react-native-paper";
 
 import { radius, spacing, typeStyle, useAppTheme } from "@/lib/theme";
@@ -12,6 +12,8 @@ type Props = {
   unit?: string;
   /** Spoken instead of the value and unit, e.g. when there is none. */
   spokenValue?: string;
+  /** Placement in the parent, e.g. equal widths in a row. */
+  style?: StyleProp<ViewStyle>;
 };
 
 /** Key figure tile on surface-variant (design-system.md → KpiTile); label on top, value and unit at the bottom. */
@@ -20,6 +22,7 @@ export function KpiTile({
   value,
   unit,
   spokenValue = `${value} ${unit ?? ""}`.trim(),
+  style,
 }: Props) {
   const { colors } = useAppTheme();
   // on-surface, not on-surface-variant: the latter misses 4.5:1 on surface-variant.
@@ -27,7 +30,7 @@ export function KpiTile({
 
   return (
     <View
-      style={[styles.tile, { backgroundColor: colors.surfaceVariant }]}
+      style={[styles.tile, { backgroundColor: colors.surfaceVariant }, style]}
       accessible
       accessibilityLabel={`${label}: ${spokenValue}`}
     >
@@ -48,7 +51,6 @@ export function KpiTile({
 
 const styles = StyleSheet.create({
   tile: {
-    flex: 1,
     // Label on top, value block at the bottom: the values line up across the tiles.
     justifyContent: "space-between",
     gap: spacing("space-2"),
