@@ -7,6 +7,9 @@ import { PLACE_SOURCE_TEXT } from "@/features/stations/messages";
 import type { PlaceResult } from "@/features/stations/logic/placeSearch";
 import { sizes, spacing, useAppTheme } from "@/lib/theme";
 
+// React Native: 0 lines means no limit. A place name is shown in full, however large the font.
+const UNLIMITED_LINES = 0;
+
 type Props = {
   places: readonly PlaceResult[];
   onChoose: (place: PlaceResult) => void;
@@ -32,7 +35,7 @@ export function PlaceChoices({ places, onChoose, onCancel }: Props) {
         <List.Item
           key={`${place.label}-${place.lat}-${place.lng}`}
           title={place.label}
-          titleNumberOfLines={2}
+          titleNumberOfLines={UNLIMITED_LINES}
           left={(props) => <RowIcon {...props} icon="map-marker-outline" />}
           onPress={() => onChoose(place)}
           accessibilityRole="button"
