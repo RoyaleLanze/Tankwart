@@ -1,8 +1,9 @@
 # Flow 6: a half-filled refueling form comes back after the app was killed (M15).
 # A new account per run (common/register.yaml); the draft is stored per user and vehicle.
 # The draft is written 500 ms after the last keystroke or at once when the app goes to the
-# background (useRefuelingDraft). Pressing Home triggers the second case, so the flow needs no
-# fixed wait. Killing the app within 500 ms without leaving it first is not covered here.
+# background (useRefuelingDraft). The flow proves the restart (the form comes back after
+# stopApp and launchApp), not the background flush: hideKeyboard and the Home press leave
+# enough time for the 500 ms debounce. Killing the app within 500 ms is not covered here.
 appId: de.dhbw.tankwart
 ---
 - runFlow: common/register.yaml
@@ -19,7 +20,7 @@ appId: de.dhbw.tankwart
 - inputText: "E2E Tankstelle"
 - hideKeyboard
 
-# Background flushes the draft, then the process is killed. No clearState: the account stays.
+# Home moves the app to the background, then the process is killed. No clearState: the account stays.
 - pressKey: home
 - stopApp
 - launchApp
