@@ -73,6 +73,9 @@ export const LIST_BOTTOM_PADDING = 88;
 /** Material 3 standard icon size in dp. */
 export const ICON_SIZE = 24;
 
+/** Icon of the full-screen states (loading failed, nothing there). */
+export const ICON_SIZE_LARGE = 48;
+
 // Paper's M3 chips are 32 dp high; the hit slop brings the touch area to touch-min.
 const PAPER_CHIP_HEIGHT = 32;
 const CHIP_VERTICAL_SLOP = (sizes("touch-min") - PAPER_CHIP_HEIGHT) / 2;

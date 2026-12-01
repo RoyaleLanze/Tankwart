@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { Icon, Text } from "react-native-paper";
 
-import { spacing, useAppTheme } from "@/lib/theme";
+import { ICON_SIZE_LARGE, spacing, useAppTheme } from "@/lib/theme";
 
 import { WrappingButton } from "./WrappingButton";
 
@@ -19,8 +19,6 @@ type Props = {
   /** Extra content between message and buttons, e.g. a hint. */
   children?: ReactNode;
 };
-
-const ICON_SIZE_LARGE = 48;
 
 /** Full-screen state for something that is not there (empty or not found), with one main and an optional second button (M15). */
 export function MessageScreen({
