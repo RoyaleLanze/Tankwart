@@ -91,6 +91,11 @@ const emptyToNull = (text: string | null) => text?.trim() || null;
 const COMPUTED_AMOUNT_INVALID: RefuelingErrorCode = "computedAmountInvalid";
 const AMOUNTS_MISSING: RefuelingErrorCode = "amountsMissing";
 
+/** True for the code of too few amounts; the form shows its text once, at the shared hint. */
+export function isAmountsMissing(message: string | undefined): boolean {
+  return message === AMOUNTS_MISSING;
+}
+
 /** Volume, price per liter and total; two of them are enough (M3). */
 const AMOUNT_COUNT = 3;
 const MIN_AMOUNTS = 2;

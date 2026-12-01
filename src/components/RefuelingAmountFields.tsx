@@ -1,10 +1,11 @@
 import { useState } from "react";
-import type { Control, UseFormSetFocus } from "react-hook-form";
+import { useFormState, type Control, type UseFormSetFocus } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View, type LayoutChangeEvent } from "react-native";
 import { Text, TextInput } from "react-native-paper";
 
 import type { ComputedAmount } from "@/features/refuelings/logic/computeMissing";
+import { isAmountsMissing } from "@/features/refuelings/logic/formSchema";
 import type { RefuelingFormValues } from "@/features/refuelings/logic/formValues";
 import { refuelingErrorText } from "@/features/refuelings/messages";
 import type { RefuelingInput } from "@/features/refuelings/types";
@@ -18,6 +19,7 @@ import {
 } from "@/lib/format";
 import { spacing, useAppTheme } from "@/lib/theme";
 
+import { AmountsHint } from "./AmountsHint";
 import { FormTextField } from "./FormTextField";
 
 type FormProps = {
@@ -70,6 +72,8 @@ const AMOUNT_FIELDS: AmountFieldConfig[] = [
   },
 ];
 
+const AMOUNT_NAMES = AMOUNT_FIELDS.map(({ name }) => name);
+
 /** The computed value as text, e.g. "52,4 L" or "1,749 €/L". */
 function formatComputed({ field, value }: ComputedAmount): string {
   if (field === "volumeMl") return formatLiters(value);
@@ -111,6 +115,7 @@ function AmountField({
         // Keeps long values from running under the "computed" label.
         contentStyle={isComputed ? { paddingRight: affixWidth + 2 * AFFIX_MARGIN } : undefined}
         errorText={refuelingErrorText}
+        isErrorShownElsewhere={isAmountsMissing}
         keyboardType="decimal-pad"
         returnKeyType="next"
         onSubmitEditing={() => setFocus(next)}
@@ -133,12 +138,14 @@ function AmountField({
 
 /** Volume, price per liter and total: two of the three are enough (M3). */
 export function RefuelingAmountFields({ control, setFocus, computed, hint }: Props) {
-  const { colors } = useAppTheme();
+  const { errors } = useFormState({ control, name: AMOUNT_NAMES });
+  const hasTooFewAmounts = AMOUNT_NAMES.some((name) => isAmountsMissing(errors[name]?.message));
   return (
     <View style={styles.fields}>
-      <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>
-        {hint}
-      </Text>
+      <AmountsHint
+        hint={hint}
+        error={hasTooFewAmounts ? refuelingErrorText("amountsMissing") : undefined}
+      />
       {AMOUNT_FIELDS.map((config) => (
         <AmountField
           key={config.name}
