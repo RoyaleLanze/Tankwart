@@ -1,7 +1,8 @@
+import { useRef } from "react";
 import { Linking, StyleSheet, View } from "react-native";
 
 import { PlaceChoices } from "@/components/PlaceChoices";
-import { PlaceSearchPanel } from "@/components/PlaceSearchPanel";
+import { PlaceSearchPanel, type PlaceFieldRef } from "@/components/PlaceSearchPanel";
 import { StationsContent } from "@/components/StationsContent";
 import { useLocationAccess } from "@/features/stations/hooks/useLocationAccess";
 import { useNearbyStations } from "@/features/stations/hooks/useNearbyStations";
@@ -17,10 +18,18 @@ export default function StationsScreen() {
   const search = useNearbyStations();
   const { access } = useLocationAccess();
   const { placeSearch } = search;
+  const placeField: PlaceFieldRef = useRef(null);
+
+  // After the keyboard was dismissed the field is still focused and focus() alone does nothing:
+  // blur first, so RN forgets the focus and the following focus() reaches the field again.
+  const focusPlaceField = () => {
+    placeField.current?.blur();
+    placeField.current?.focus();
+  };
 
   return (
     <View style={styles.screen}>
-      <PlaceSearchPanel placeSearch={placeSearch} />
+      <PlaceSearchPanel placeSearch={placeSearch} fieldRef={placeField} />
       {placeSearch.choices ? (
         <PlaceChoices
           places={placeSearch.choices}
@@ -40,6 +49,7 @@ export default function StationsScreen() {
           onRetry={search.retry}
           onRefresh={() => void search.refresh()}
           onOpenSettings={() => void Linking.openSettings()}
+          onFocusPlace={focusPlaceField}
         />
       )}
     </View>

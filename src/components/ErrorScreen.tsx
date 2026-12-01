@@ -2,17 +2,15 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { Button, Icon, Text } from "react-native-paper";
 
-import { sizes, spacing, useAppTheme } from "@/lib/theme";
+import { ICON_SIZE_LARGE, sizes, spacing, useAppTheme } from "@/lib/theme";
 
 type Props = {
   /** Says what failed and what the user can do, e.g. "Prüfe deine Internetverbindung …". */
   message: string;
   onRetry: () => void;
-  /** A way out besides retrying, e.g. signing out, shown as a text button. */
-  secondaryAction?: { label: string; onPress: () => void };
+  /** A way out besides retrying, e.g. signing out, shown as a text button. `loading`: it is running, a second tap does nothing. */
+  secondaryAction?: { label: string; onPress: () => void; loading?: boolean };
 };
-
-const ICON_SIZE_LARGE = 48;
 
 /** Full-screen error state with a retry button (M15). */
 export function ErrorScreen({ message, onRetry, secondaryAction }: Props) {
@@ -29,7 +27,13 @@ export function ErrorScreen({ message, onRetry, secondaryAction }: Props) {
         {t("common.retry")}
       </Button>
       {secondaryAction && (
-        <Button mode="text" onPress={secondaryAction.onPress} contentStyle={styles.buttonContent}>
+        <Button
+          mode="text"
+          onPress={secondaryAction.onPress}
+          loading={secondaryAction.loading}
+          disabled={secondaryAction.loading}
+          contentStyle={styles.buttonContent}
+        >
           {secondaryAction.label}
         </Button>
       )}

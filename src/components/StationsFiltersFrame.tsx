@@ -24,17 +24,22 @@ export function StationsFiltersFrame({ children, ...filters }: Props) {
   const { colors } = useAppTheme();
   return (
     <View style={[styles.frame, { backgroundColor: colors.background }]}>
-      <ScrollView style={styles.chips} contentContainerStyle={styles.chipsContent}>
-        <StationsFilters {...filters} />
+      {/* One scroll area for chips and message: at a large font the buttons stay reachable. */}
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <View style={styles.chips}>
+          <StationsFilters {...filters} />
+        </View>
+        {/* A row, so the screen's flex: 1 fills the width and stretches over the height of its
+            content. In a column it would collapse in the scroll area and not centre the message. */}
+        <View style={styles.body}>{children}</View>
       </ScrollView>
-      {children}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   frame: { flex: 1 },
-  // Three chip rows may not fit above the message on a small screen or with large text.
-  chips: { flexGrow: 0 },
-  chipsContent: { padding: spacing("space-4") },
+  content: { flexGrow: 1 },
+  chips: { padding: spacing("space-4") },
+  body: { flexGrow: 1, flexDirection: "row" },
 });

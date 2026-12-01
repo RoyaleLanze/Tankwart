@@ -1,15 +1,14 @@
 import { useTranslation } from "react-i18next";
 
-import { ErrorScreen } from "@/components/ErrorScreen";
 import { FilteredStationsList } from "@/components/FilteredStationsList";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { MessageScreen } from "@/components/MessageScreen";
 import { NoStations } from "@/components/NoStations";
 import { StoredStationsList } from "@/components/StoredStationsList";
+import { StationsErrorScreen } from "@/components/StationsErrorScreen";
 import { StationsFiltersFrame } from "@/components/StationsFiltersFrame";
 import type { RadiusKm, StationSortOrder } from "@/features/stations/logic/sortStations";
 import type { StationsView } from "@/features/stations/logic/stationsView";
-import { stationsErrorText } from "@/features/stations/messages";
 import type { FuelType, StationsSelection } from "@/features/stations/types";
 
 type LocationProblemView = Extract<StationsView, { kind: "locationProblem" }>;
@@ -27,6 +26,8 @@ type Props = {
   onRetry: () => void;
   onRefresh: () => void;
   onOpenSettings: () => void;
+  /** Puts the cursor into the place field above (error "outside Germany"). */
+  onFocusPlace: () => void;
 };
 
 /** One full screen per state of the station search (M15); the state itself is chosen in the logic. */
@@ -89,7 +90,10 @@ export function StationsContent({ view, selection, approximate, ...actions }: Pr
 type PricesPendingProps = {
   view: Extract<StationsView, { kind: "loading" | "error" }>;
   selection: StationsSelection;
-  actions: Pick<Props, "onFuelChange" | "onRadiusChange" | "onSortChange" | "onRetry">;
+  actions: Pick<
+    Props,
+    "onFuelChange" | "onRadiusChange" | "onSortChange" | "onRetry" | "onFocusPlace"
+  >;
 };
 
 /** No list yet: the chips stay, so a slow or failed search never locks the radius in. */
@@ -105,7 +109,11 @@ function PricesPending({ view, selection, actions }: PricesPendingProps) {
       {view.kind === "loading" ? (
         <LoadingScreen label={t("stations.loading")} />
       ) : (
-        <ErrorScreen message={stationsErrorText(view.code)} onRetry={actions.onRetry} />
+        <StationsErrorScreen
+          code={view.code}
+          onRetry={actions.onRetry}
+          onFocusPlace={actions.onFocusPlace}
+        />
       )}
     </StationsFiltersFrame>
   );

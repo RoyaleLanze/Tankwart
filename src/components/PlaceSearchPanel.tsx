@@ -1,5 +1,6 @@
+import type { ComponentRef, RefObject } from "react";
 import { useTranslation } from "react-i18next";
-import { Keyboard, StyleSheet, View } from "react-native";
+import { Keyboard, StyleSheet, View, type TextInput as NativeTextInput } from "react-native";
 import { HelperText, Text, TextInput } from "react-native-paper";
 
 import { MIN_PLACE_QUERY_LENGTH } from "@/features/stations/logic/placeQuery";
@@ -9,7 +10,10 @@ import { radius, sizes, spacing, useAppTheme } from "@/lib/theme";
 
 import { WrappingButton } from "./WrappingButton";
 
-type Props = { placeSearch: PlaceSearchModel };
+/** Handle of the place field, so the screen can put the cursor there (error "outside Germany"). */
+export type PlaceFieldRef = RefObject<ComponentRef<typeof NativeTextInput> | null>;
+
+type Props = { placeSearch: PlaceSearchModel; fieldRef: PlaceFieldRef };
 
 /**
  * "Ort oder PLZ" above every state of the stations screen, so a search without the device
@@ -17,7 +21,7 @@ type Props = { placeSearch: PlaceSearchModel };
  * place the list is for with the way back to the device (the place data credit is shown
  * next to the places it is used for, see PlaceChoices and StationsList).
  */
-export function PlaceSearchPanel({ placeSearch }: Props) {
+export function PlaceSearchPanel({ placeSearch, fieldRef }: Props) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   const { problem, originLabel, choices } = placeSearch;
@@ -27,6 +31,7 @@ export function PlaceSearchPanel({ placeSearch }: Props) {
   return (
     <View style={[styles.panel, { backgroundColor: colors.background }]}>
       <TextInput
+        ref={fieldRef}
         mode="outlined"
         label={label}
         accessibilityLabel={label}
@@ -36,6 +41,7 @@ export function PlaceSearchPanel({ placeSearch }: Props) {
         returnKeyType="search"
         autoCapitalize="words"
         autoCorrect={false}
+        selectTextOnFocus
         error={problem !== null}
         right={
           <TextInput.Icon
