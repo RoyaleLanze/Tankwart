@@ -33,6 +33,7 @@ const ERROR_KEYS: Record<RefuelingErrorCode, TextKey> = {
   odometerNotBelowNext: "refuelings.errors.odometerNotBelowNext",
   odometerDuplicateSameDay: "refuelings.errors.odometerDuplicateSameDay",
   computedAmountInvalid: "refuelings.errors.computedAmountInvalid",
+  amountsMissing: "refuelings.errors.amountsMissing",
 };
 
 const WARNING_KEYS: Record<RefuelingWarningCode, TextKey> = {

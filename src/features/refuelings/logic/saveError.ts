@@ -1,9 +1,9 @@
 // A failed save as a field error, where the database checks a rule the form also checks.
+import { hasUniqueViolation } from "@/lib/uniqueViolation";
+
 import type { RefuelingErrorCode } from "./rules";
 import type { RefuelingFields } from "./schema";
 
-/** Postgres error code for a violated unique constraint. */
-const UNIQUE_VIOLATION = "23505";
 /** Same vehicle, day and odometer (migration 20261125120000, ADR 0012). */
 const DAY_ODOMETER_CONSTRAINT = "refuelings_vehicle_day_odometer_key";
 
@@ -20,13 +20,6 @@ export function saveFieldError(error: unknown): SaveFieldError | null {
   return hasUniqueViolation(error, DAY_ODOMETER_CONSTRAINT)
     ? { field: "odometerKm", code: "odometerDuplicateSameDay" }
     : null;
-}
-
-function hasUniqueViolation(error: unknown, constraint: string): boolean {
-  if (typeof error !== "object" || error === null) return false;
-  if (!("code" in error) || error.code !== UNIQUE_VIOLATION) return false;
-  if (!("message" in error) || typeof error.message !== "string") return false;
-  return error.message.includes(constraint);
 }
 
 /**
