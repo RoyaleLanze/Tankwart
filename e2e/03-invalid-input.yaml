@@ -1,0 +1,44 @@
+# Flow 3: an invalid value is rejected at its field, nothing is saved (M4).
+# A new account per run (common/register.yaml); the flow saves nothing, so the history stays empty.
+# Amounts and units are joined by a no-break space in the app, so the patterns use "." there.
+appId: de.dhbw.tankwart
+---
+- runFlow: common/register.yaml
+
+- tapOn: "Betankung erfassen"
+- assertVisible: "Datum"
+
+# 0,49 €/L is just below the lower limit of 0,50 €/L.
+- tapOn: "Liter"
+- inputText: "40"
+- hideKeyboard
+- tapOn: "Literpreis"
+- inputText: "0,49"
+- hideKeyboard
+- tapOn: "Kilometerstand"
+- inputText: "50500"
+- hideKeyboard
+- tapOn: "Tankstelle"
+- inputText: "E2E Tankstelle"
+- hideKeyboard
+- tapOn: "Speichern"
+
+# The error is at the price field and the form stays open (the fields only exist in the form;
+# the date field may have scrolled out of view, so the odometer field proves it).
+- assertVisible: "Literpreis muss zwischen 0,50.€ und 4,00.€ liegen."
+- assertVisible: "Kilometerstand"
+- assertVisible: "Speichern"
+
+# Correcting the value removes the error at once.
+- tapOn: "Literpreis"
+- eraseText: 10
+- inputText: "1,729"
+- hideKeyboard
+- assertNotVisible: "Literpreis muss zwischen.*"
+
+# Leave without saving: the history has no entry.
+- back
+- tapOn: "Verlauf"
+- extendedWaitUntil:
+    visible: "Du hast noch keine Betankung erfasst.*"
+    timeout: 20000
