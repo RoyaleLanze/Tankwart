@@ -3,6 +3,8 @@
 # odometer and date rules never meet an entry of an earlier run.
 # Needs the local Supabase with the prices Edge Function in mock mode (PRICES_MOCK=true).
 # Amounts and units are joined by a no-break space in the app, so the patterns use "." there.
+# "€/L" carries an invisible word joiner (U+2060) after the slash (src/lib/format.ts), so the
+# unit pattern is "€/.L".
 # launchApp grants the location permission (Maestro's default), so no system dialog appears.
 appId: de.dhbw.tankwart
 ---
@@ -43,5 +45,5 @@ appId: de.dhbw.tankwart
     visible: "Mock Tankstelle Nord.*"
     timeout: 20000
 - assertVisible: "69,16.€"
-- assertVisible: ".*40,0.L.*1,729.€/L.*"
-- assertNotVisible: "Du hast noch keine Betankung erfasst.*"
+- assertVisible: ".*40,0.L.*1,729.€/.L.*"
+- assertNotVisible: "Du hast noch keine Betankung erfasst.*dein Verlauf.*"

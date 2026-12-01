@@ -44,5 +44,5 @@ appId: de.dhbw.tankwart
 - back
 - tapOn: "Verlauf"
 - extendedWaitUntil:
-    visible: "Du hast noch keine Betankung erfasst.*"
+    visible: "Du hast noch keine Betankung erfasst.*dein Verlauf.*"
     timeout: 20000
