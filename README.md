@@ -89,6 +89,18 @@ npx supabase test db      # führt supabase/tests/*.sql aus, jede Datei in einer
 
 Die E2E-Tests (Maestro) folgen mit den jeweiligen Features.
 
+### E2E-Build (Release gegen lokales Supabase)
+
+Ein Release-Build blockiert unverschlüsseltes HTTP, das lokale Supabase (`http://10.0.2.2:54321`) hat aber kein TLS. Mit `E2E=1` setzt `app.config.ts` deshalb `usesCleartextTraffic` im Manifest. Voraussetzung: `.env` zeigt auf `10.0.2.2:54321`, Supabase läuft, Metro nicht.
+
+```bash
+E2E=1 npx expo prebuild -p android --clean --no-install
+cd android && ./gradlew assembleRelease   # APK: android/app/build/outputs/apk/release/app-release.apk
+adb -s <serial> install -r app/build/outputs/apk/release/app-release.apk
+```
+
+Danach **immer** `npx expo prebuild -p android --clean` ohne `E2E=1` ausführen, sonst behält das generierte Manifest das Flag. Der Abgabe-Build darf es nie enthalten.
+
 ### Edge Function `prices`
 
 Deno muss nicht installiert sein, es läuft über `npx deno@2`. Die Befehle im Funktionsordner ausführen, damit Deno dessen `deno.json` nutzt:
