@@ -707,7 +707,7 @@ describe("useNearbyStations", () => {
 
     it("keeps the banner when a retry ends while a refresh still runs", async () => {
       const retryRequest = pending();
-      const { hook, render } = callHook({
+      const { render } = callHook({
         location: LOCATED,
         located: MOVED,
         prices: { data: LIST, error: NETWORK_ERROR },

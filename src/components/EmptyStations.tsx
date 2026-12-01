@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 
 import { NoStations } from "@/components/NoStations";
 import { RefreshFailedBanner } from "@/components/RefreshFailedBanner";
@@ -17,23 +17,35 @@ type Props = {
   onRetry: () => void;
 };
 
-/** No station in the radius; if the refresh failed, a banner above says so (M15), the actions stay usable. */
+/**
+ * No station in the radius; if the refresh failed, a banner stays on top (M15). Below it one
+ * scroll area, so at a large font the buttons stay reachable (same pattern as
+ * StationsFiltersFrame, not shared: there the chips scroll with the message).
+ */
 export function EmptyStations({ view, onRetry, ...noStations }: Props) {
   const { t } = useTranslation();
   return (
     <View style={styles.screen}>
       {view.refreshFailed && (
         <RefreshFailedBanner
-          message={t("stations.refreshFailed", { time: formatTimeOfDay(view.fetchedAt) })}
+          message={t("stations.refreshFailedEmpty", { time: formatTimeOfDay(view.fetchedAt) })}
           onRetry={onRetry}
           retrying={view.refreshing}
         />
       )}
-      <NoStations {...noStations} />
+      <ScrollView contentContainerStyle={styles.content}>
+        {/* A row, so the screen's flex: 1 fills the width and stretches over the height of its
+            content. In a column it would collapse in the scroll area and not centre the message. */}
+        <View style={styles.body}>
+          <NoStations {...noStations} />
+        </View>
+      </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
+  content: { flexGrow: 1 },
+  body: { flexGrow: 1, flexDirection: "row" },
 });
