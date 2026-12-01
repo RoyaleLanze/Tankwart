@@ -89,11 +89,31 @@ const emptyToNull = (text: string | null) => text?.trim() || null;
 
 /** Typed shorthand, so a misspelled code is a type error. */
 const COMPUTED_AMOUNT_INVALID: RefuelingErrorCode = "computedAmountInvalid";
+const AMOUNTS_MISSING: RefuelingErrorCode = "amountsMissing";
+
+/** Volume, price per liter and total; two of them are enough (M3). */
+const AMOUNT_COUNT = 3;
+const MIN_AMOUNTS = 2;
+const AMOUNT_MISSING_CODES: ReadonlySet<string> = new Set<RefuelingErrorCode>([
+  "volumeMissing",
+  "priceMissing",
+  "totalMissing",
+]);
+
+/**
+ * True if so many amounts are missing (empty or unreadable) that fewer than two are left. The
+ * form then shows one message at the shared hint instead of one at each empty field.
+ */
+function tooFewAmounts(issues: readonly { message: string }[]): boolean {
+  const missing = issues.filter((issue) => AMOUNT_MISSING_CODES.has(issue.message)).length;
+  return missing > AMOUNT_COUNT - MIN_AMOUNTS;
+}
 
 /**
  * Reports the rule violations at the form fields, one per field (the first: "too large" comes
  * before "above the tank"). A computed value was not typed by the user, so a rule code like
- * "out of range" would confuse; it gets its own code.
+ * "out of range" would confuse; it gets its own code. Two or more missing amounts share one
+ * code (tooFewAmounts).
  */
 function addFieldIssues(
   issues: readonly { path: PropertyKey[]; message: string }[],
@@ -102,6 +122,7 @@ function addFieldIssues(
 ) {
   const computed = computedAmount(values);
   const computedFormField = computed && FORM_FIELD_OF[computed.field];
+  const sharedAmountsError = tooFewAmounts(issues);
   const reported = new Set<string>();
   for (const issue of issues) {
     const key = issue.path[0];
@@ -109,7 +130,10 @@ function addFieldIssues(
     if (field && reported.has(field)) continue;
     if (field) reported.add(field);
     const message = field && field === computedFormField ? COMPUTED_AMOUNT_INVALID : issue.message;
-    ctx.addIssue({ code: "custom", message, path: field ? [field] : [] });
+    // The code stays at each empty field (red outline, focus), the form shows the text once.
+    const reportedMessage =
+      sharedAmountsError && AMOUNT_MISSING_CODES.has(message) ? AMOUNTS_MISSING : message;
+    ctx.addIssue({ code: "custom", message: reportedMessage, path: field ? [field] : [] });
   }
 }
 

@@ -174,6 +174,7 @@ export const de = {
         "Am selben Tag gibt es schon eine Betankung mit diesem Kilometerstand.",
       computedAmountInvalid:
         "Der berechnete Wert ist nicht plausibel. Prüfe die beiden eingegebenen Werte.",
+      amountsMissing: "Gib mindestens zwei der drei Werte ein.",
       unknown: "Bitte die Eingabe prüfen.",
     },
     loadError:
