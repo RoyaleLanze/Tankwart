@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet } from "react-native";
 import { Chip, Divider, Menu, Portal, Snackbar } from "react-native-paper";
 
+import { MenuRow } from "@/components/MenuRow";
 import { CHIP_HIT_SLOP, sizes, useAppTheme } from "@/lib/theme";
 
 type Option = { id: string; name: string };
@@ -90,7 +91,7 @@ export function VehicleSwitcher({
         {vehicles.map((vehicle) => {
           const isActive = vehicle.id === active.id;
           return (
-            <Menu.Item
+            <MenuRow
               key={vehicle.id}
               title={vehicle.name}
               // At the end, so the names stay aligned whether they have a check mark or not.
@@ -101,16 +102,8 @@ export function VehicleSwitcher({
           );
         })}
         <Divider />
-        <Menu.Item
-          leadingIcon="car-cog"
-          title={t("vehicles.manage")}
-          onPress={() => go(onManage)}
-        />
-        <Menu.Item
-          leadingIcon="plus"
-          title={t("vehicles.add")}
-          onPress={() => go(onAdd)}
-        />
+        <MenuRow icon="car-cog" title={t("vehicles.manage")} onPress={() => go(onManage)} />
+        <MenuRow icon="plus" title={t("vehicles.add")} onPress={() => go(onAdd)} />
       </Menu>
       {/* The portal shows the message at the bottom instead of inside the app bar. The switcher
           is only on the main screens, so it is lifted above their navigation bar. */}

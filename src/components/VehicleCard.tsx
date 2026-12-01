@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet } from "react-native";
-import { Avatar, Card, Icon, IconButton, Menu } from "react-native-paper";
+import { Avatar, Card, IconButton, Menu } from "react-native-paper";
 
+import { MenuRow } from "@/components/MenuRow";
 import { FUEL_TYPE_LABELS } from "@/features/vehicles/messages";
 import type { VehicleFiguresState } from "@/features/vehicles/logic/vehicleFigures";
 import type { Vehicle } from "@/features/vehicles/types";
@@ -70,17 +71,16 @@ export function VehicleCard({ vehicle, figures, onRetryFigures, onEdit, onDelete
               />
             }
           >
-            <Menu.Item
-              leadingIcon="pencil-outline"
+            <MenuRow
+              icon="pencil-outline"
               title={t("common.edit")}
               onPress={() => select(onEdit)}
             />
             {/* Only the icon is red: the menu is tinted (ADR 0013), so red text would stay
                 below 4.5:1 in dark mode, while icons need only 3:1. */}
-            <Menu.Item
-              leadingIcon={({ size }) => (
-                <Icon source="delete-outline" size={size} color={colors.error} />
-              )}
+            <MenuRow
+              icon="delete-outline"
+              iconColor={colors.error}
               title={t("common.delete")}
               onPress={() => select(onDelete)}
             />
