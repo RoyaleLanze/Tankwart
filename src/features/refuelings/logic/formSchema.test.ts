@@ -3,6 +3,7 @@ import {
   createRefuelingFormSchema,
   defaultFormValues,
   formFieldOf,
+  isAmountsMissing,
   odometerWarning,
 } from "./formSchema";
 import type { RefuelingFormValues } from "./formValues";
@@ -65,24 +66,10 @@ describe("createRefuelingFormSchema", () => {
     expect(parse(overrides).data).toMatchObject(expected);
   });
 
-  it("reports missing values at the form field when two of three are missing", () => {
-    expect(errors({ volumeLiters: "", totalEuros: "" })).toEqual({
-      volumeLiters: "volumeMissing",
-      totalEuros: "totalMissing",
-    });
-  });
-
   it("reports a rule at the form field, not at the database unit", () => {
     expect(errors({ pricePerLiter: "4,5" })).toEqual({ pricePerLiter: "priceOutOfRange" });
     expect(errors({ volumeLiters: "60" })).toEqual({ volumeLiters: "volumeAboveTank" });
     expect(errors({ refueledOn: "2026-11-26" })).toEqual({ refueledOn: "dateInFuture" });
-  });
-
-  it("does not overwrite a typed zero with a computed value", () => {
-    expect(errors({ volumeLiters: "0", totalEuros: "" })).toEqual({
-      volumeLiters: "volumeNotPositive",
-      totalEuros: "totalMissing",
-    });
   });
 
   it("reports unreadable numbers as missing", () => {
@@ -138,6 +125,101 @@ describe("createRefuelingFormSchema", () => {
     const result = parse({ volumeLiters: "40", pricePerLiter: "1,749", totalEuros: "5,00" });
     expect(result.success).toBe(true);
     expect(result.data).toMatchObject({ volumeMl: 40_000, totalCents: 500 });
+  });
+});
+
+describe("too few amounts", () => {
+  const empty = { volumeLiters: "", pricePerLiter: "", totalEuros: "" };
+
+  it.each([
+    ["no value", {}, ["volumeLiters", "pricePerLiter", "totalEuros"]],
+    ["only the volume", { volumeLiters: "40" }, ["pricePerLiter", "totalEuros"]],
+    ["only the price", { pricePerLiter: "1,749" }, ["volumeLiters", "totalEuros"]],
+    ["only the total", { totalEuros: "69,96" }, ["volumeLiters", "pricePerLiter"]],
+  ])("reports %s with one code at each empty field", (_name, given, emptyFields) => {
+    const issues = errors({ ...empty, ...given });
+    expect(Object.keys(issues).sort()).toEqual([...emptyFields].sort());
+    expect(new Set(Object.values(issues))).toEqual(new Set(["amountsMissing"]));
+  });
+
+  // Only empty fields share the message; unreadable text keeps the error of its own field.
+  it("keeps the own error of an unreadable value next to two empty fields", () => {
+    expect(errors({ ...empty, volumeLiters: "x" })).toEqual({
+      volumeLiters: "volumeMissing",
+      pricePerLiter: "amountsMissing",
+      totalEuros: "amountsMissing",
+    });
+  });
+
+  it("does not use the shared code for one empty field and one unreadable value", () => {
+    expect(errors({ ...empty, volumeLiters: "x", totalEuros: "69,96" })).toEqual({
+      volumeLiters: "volumeMissing",
+      pricePerLiter: "priceMissing",
+    });
+  });
+
+  it("does not use the shared code for three unreadable values", () => {
+    expect(errors({ volumeLiters: "x", pricePerLiter: "y", totalEuros: "z" })).toEqual({
+      volumeLiters: "volumeMissing",
+      pricePerLiter: "priceMissing",
+      totalEuros: "totalMissing",
+    });
+  });
+
+  it("counts spaces as empty", () => {
+    expect(errors({ ...empty, volumeLiters: "40", pricePerLiter: "  " })).toEqual({
+      pricePerLiter: "amountsMissing",
+      totalEuros: "amountsMissing",
+    });
+  });
+
+  it("keeps the rule error of the one typed value", () => {
+    expect(errors({ ...empty, volumeLiters: "0" })).toEqual({
+      volumeLiters: "volumeNotPositive",
+      pricePerLiter: "amountsMissing",
+      totalEuros: "amountsMissing",
+    });
+    expect(errors({ ...empty, pricePerLiter: "4,5" })).toEqual({
+      volumeLiters: "amountsMissing",
+      pricePerLiter: "priceOutOfRange",
+      totalEuros: "amountsMissing",
+    });
+  });
+
+  it("keeps the per-field text when only one value is missing", () => {
+    // Two typed values, one of them invalid: nothing to compute, the empty one stays "missing".
+    expect(errors({ ...empty, volumeLiters: "0", pricePerLiter: "1,749" })).toEqual({
+      volumeLiters: "volumeNotPositive",
+      totalEuros: "totalMissing",
+    });
+    expect(errors({ volumeLiters: "x" })).toEqual({ volumeLiters: "volumeMissing" });
+  });
+
+  it("does not report the amounts when two are given", () => {
+    expect(parse({ ...empty, volumeLiters: "40", pricePerLiter: "1,749" }).success).toBe(true);
+  });
+
+  it("reports every code of a completely empty form", () => {
+    const result = createRefuelingFormSchema(context).safeParse(defaultFormValues("2026-11-20"));
+    if (result.success) throw new Error("expected the empty form to be rejected");
+    expect(
+      Object.fromEntries(result.error.issues.map((issue) => [issue.path[0], issue.message])),
+    ).toEqual({
+      volumeLiters: "amountsMissing",
+      pricePerLiter: "amountsMissing",
+      totalEuros: "amountsMissing",
+      odometerKm: "odometerMissing",
+      stationName: "stationMissing",
+    });
+  });
+});
+
+describe("isAmountsMissing", () => {
+  it("is true only for the shared code", () => {
+    expect(isAmountsMissing("amountsMissing")).toBe(true);
+    expect(isAmountsMissing("volumeMissing")).toBe(false);
+    expect(isAmountsMissing("")).toBe(false);
+    expect(isAmountsMissing(undefined)).toBe(false);
   });
 });
 

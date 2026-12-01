@@ -30,7 +30,9 @@ export type RefuelingErrorCode =
   | "odometerNotBelowNext"
   | "odometerDuplicateSameDay"
   // Form only: the field was computed from the other two and breaks a rule (formSchema.ts).
-  | "computedAmountInvalid";
+  | "computedAmountInvalid"
+  // Form only: two or three of volume, price and total are missing (formSchema.ts).
+  | "amountsMissing";
 
 export type RefuelingWarningCode = "distanceUnusuallyLarge";
 
