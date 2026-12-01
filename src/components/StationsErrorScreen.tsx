@@ -2,30 +2,23 @@ import { useTranslation } from "react-i18next";
 
 import { ErrorScreen } from "@/components/ErrorScreen";
 import { MessageScreen } from "@/components/MessageScreen";
+import { useSignOut } from "@/features/auth/hooks/useSignOut";
 import { stationsErrorAction } from "@/features/stations/logic/errorAction";
 import type { StationsErrorCode } from "@/features/stations/logic/pricesErrors";
 import { stationsErrorText } from "@/features/stations/messages";
 
 type Props = {
   code: StationsErrorCode;
-  /** Why signing out failed; replaces the message so it is not lost (M15). */
-  signOutError: string | null;
   onRetry: () => void;
+  /** Puts the cursor into the place field above. */
   onFocusPlace: () => void;
-  onSignOut: () => void;
 };
 
 /**
- * Error state of the station list. Retrying only fits where a later try can work; for
- * "outside Germany" the way out is the place field, for an expired session it is signing out.
+ * Error state of the station list. Where retrying cannot help ("outside Germany") the way out is
+ * the place field; for "unauthorized" signing out comes in addition to retrying.
  */
-export function StationsErrorScreen({
-  code,
-  signOutError,
-  onRetry,
-  onFocusPlace,
-  onSignOut,
-}: Props) {
+export function StationsErrorScreen({ code, onRetry, onFocusPlace }: Props) {
   const { t } = useTranslation();
   const message = stationsErrorText(code);
 
@@ -39,16 +32,24 @@ export function StationsErrorScreen({
           onAction={onFocusPlace}
         />
       );
-    case "signOut":
-      return (
-        <MessageScreen
-          icon="account-off-outline"
-          message={signOutError ?? message}
-          actionLabel={t("auth.signOut")}
-          onAction={onSignOut}
-        />
-      );
+    case "retryWithSignOut":
+      return <ErrorWithSignOut message={message} onRetry={onRetry} />;
     case "retry":
       return <ErrorScreen message={message} onRetry={onRetry} />;
   }
+}
+
+/** Own component so the sign-out state (progress, error) is gone with the error state. */
+function ErrorWithSignOut({ message, onRetry }: { message: string; onRetry: () => void }) {
+  const { t } = useTranslation();
+  const { signOut, isSigningOut, error } = useSignOut();
+
+  return (
+    <ErrorScreen
+      // A failed sign-out replaces the message so it is not lost (M15).
+      message={error ?? message}
+      onRetry={onRetry}
+      secondaryAction={{ label: t("auth.signOut"), onPress: signOut, loading: isSigningOut }}
+    />
+  );
 }

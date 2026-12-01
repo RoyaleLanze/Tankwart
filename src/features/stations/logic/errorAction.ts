@@ -1,16 +1,22 @@
 // Which way out the error state of the station list offers per code. Pure.
 import type { StationsErrorCode } from "./pricesErrors";
 
-/** `retry` asks again; the others replace it where asking again changes nothing. */
-export type StationsErrorAction = "retry" | "focusPlace" | "signOut";
+/**
+ * `retry` asks again. `focusPlace` replaces it where asking again changes nothing.
+ * `retryWithSignOut` keeps retry as the main button and adds signing out below it.
+ */
+export type StationsErrorAction = "retry" | "focusPlace" | "retryWithSignOut";
 
-/** Retrying cannot help: the search was outside Germany, or the session is gone (#148). */
+/**
+ * Outside Germany only another place helps (#148). Unauthorized may be a short auth outage, so
+ * retry stays the main button: signing out would delete drafts and stored prices needlessly.
+ */
 export function stationsErrorAction(code: StationsErrorCode): StationsErrorAction {
   switch (code) {
     case "outsideGermany":
       return "focusPlace";
     case "unauthorized":
-      return "signOut";
+      return "retryWithSignOut";
     default:
       return "retry";
   }

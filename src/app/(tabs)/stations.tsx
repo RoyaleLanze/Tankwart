@@ -4,7 +4,6 @@ import { Linking, StyleSheet, View } from "react-native";
 import { PlaceChoices } from "@/components/PlaceChoices";
 import { PlaceSearchPanel, type PlaceFieldRef } from "@/components/PlaceSearchPanel";
 import { StationsContent } from "@/components/StationsContent";
-import { useSignOut } from "@/features/auth/hooks/useSignOut";
 import { useLocationAccess } from "@/features/stations/hooks/useLocationAccess";
 import { useNearbyStations } from "@/features/stations/hooks/useNearbyStations";
 import { withGrantedPermission } from "@/features/stations/logic/permissionGranted";
@@ -19,8 +18,14 @@ export default function StationsScreen() {
   const search = useNearbyStations();
   const { access } = useLocationAccess();
   const { placeSearch } = search;
-  const { signOut, error: signOutError } = useSignOut();
   const placeField: PlaceFieldRef = useRef(null);
+
+  // After the keyboard was dismissed the field is still focused and focus() alone does nothing:
+  // blur first, so RN forgets the focus and the following focus() reaches the field again.
+  const focusPlaceField = () => {
+    placeField.current?.blur();
+    placeField.current?.focus();
+  };
 
   return (
     <View style={styles.screen}>
@@ -44,9 +49,7 @@ export default function StationsScreen() {
           onRetry={search.retry}
           onRefresh={() => void search.refresh()}
           onOpenSettings={() => void Linking.openSettings()}
-          onFocusPlace={() => placeField.current?.focus()}
-          onSignOut={() => void signOut()}
-          signOutError={signOutError}
+          onFocusPlace={focusPlaceField}
         />
       )}
     </View>

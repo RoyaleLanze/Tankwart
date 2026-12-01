@@ -8,8 +8,8 @@ type Props = {
   /** Says what failed and what the user can do, e.g. "Prüfe deine Internetverbindung …". */
   message: string;
   onRetry: () => void;
-  /** A way out besides retrying, e.g. signing out, shown as a text button. */
-  secondaryAction?: { label: string; onPress: () => void };
+  /** A way out besides retrying, e.g. signing out, shown as a text button. `loading`: it is running, a second tap does nothing. */
+  secondaryAction?: { label: string; onPress: () => void; loading?: boolean };
 };
 
 /** Full-screen error state with a retry button (M15). */
@@ -27,7 +27,13 @@ export function ErrorScreen({ message, onRetry, secondaryAction }: Props) {
         {t("common.retry")}
       </Button>
       {secondaryAction && (
-        <Button mode="text" onPress={secondaryAction.onPress} contentStyle={styles.buttonContent}>
+        <Button
+          mode="text"
+          onPress={secondaryAction.onPress}
+          loading={secondaryAction.loading}
+          disabled={secondaryAction.loading}
+          contentStyle={styles.buttonContent}
+        >
           {secondaryAction.label}
         </Button>
       )}

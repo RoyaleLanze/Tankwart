@@ -8,8 +8,8 @@ describe("stationsErrorAction", () => {
     expect(stationsErrorAction("outsideGermany")).toBe("focusPlace");
   });
 
-  it("offers signing out for unauthorized", () => {
-    expect(stationsErrorAction("unauthorized")).toBe("signOut");
+  it("keeps retry as the main button for unauthorized and adds signing out", () => {
+    expect(stationsErrorAction("unauthorized")).toBe("retryWithSignOut");
   });
 
   it("keeps retry for every other code, including the app's own", () => {

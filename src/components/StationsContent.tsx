@@ -28,8 +28,6 @@ type Props = {
   onOpenSettings: () => void;
   /** Puts the cursor into the place field above (error "outside Germany"). */
   onFocusPlace: () => void;
-  onSignOut: () => void;
-  signOutError: string | null;
 };
 
 /** One full screen per state of the station search (M15); the state itself is chosen in the logic. */
@@ -94,13 +92,7 @@ type PricesPendingProps = {
   selection: StationsSelection;
   actions: Pick<
     Props,
-    | "onFuelChange"
-    | "onRadiusChange"
-    | "onSortChange"
-    | "onRetry"
-    | "onFocusPlace"
-    | "onSignOut"
-    | "signOutError"
+    "onFuelChange" | "onRadiusChange" | "onSortChange" | "onRetry" | "onFocusPlace"
   >;
 };
 
@@ -119,10 +111,8 @@ function PricesPending({ view, selection, actions }: PricesPendingProps) {
       ) : (
         <StationsErrorScreen
           code={view.code}
-          signOutError={actions.signOutError}
           onRetry={actions.onRetry}
           onFocusPlace={actions.onFocusPlace}
-          onSignOut={actions.onSignOut}
         />
       )}
     </StationsFiltersFrame>
