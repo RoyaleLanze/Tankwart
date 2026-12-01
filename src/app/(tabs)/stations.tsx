@@ -1,8 +1,10 @@
+import { useRef } from "react";
 import { Linking, StyleSheet, View } from "react-native";
 
 import { PlaceChoices } from "@/components/PlaceChoices";
-import { PlaceSearchPanel } from "@/components/PlaceSearchPanel";
+import { PlaceSearchPanel, type PlaceFieldRef } from "@/components/PlaceSearchPanel";
 import { StationsContent } from "@/components/StationsContent";
+import { useSignOut } from "@/features/auth/hooks/useSignOut";
 import { useLocationAccess } from "@/features/stations/hooks/useLocationAccess";
 import { useNearbyStations } from "@/features/stations/hooks/useNearbyStations";
 import { withGrantedPermission } from "@/features/stations/logic/permissionGranted";
@@ -17,10 +19,12 @@ export default function StationsScreen() {
   const search = useNearbyStations();
   const { access } = useLocationAccess();
   const { placeSearch } = search;
+  const { signOut, error: signOutError } = useSignOut();
+  const placeField: PlaceFieldRef = useRef(null);
 
   return (
     <View style={styles.screen}>
-      <PlaceSearchPanel placeSearch={placeSearch} />
+      <PlaceSearchPanel placeSearch={placeSearch} fieldRef={placeField} />
       {placeSearch.choices ? (
         <PlaceChoices
           places={placeSearch.choices}
@@ -40,6 +44,9 @@ export default function StationsScreen() {
           onRetry={search.retry}
           onRefresh={() => void search.refresh()}
           onOpenSettings={() => void Linking.openSettings()}
+          onFocusPlace={() => placeField.current?.focus()}
+          onSignOut={() => void signOut()}
+          signOutError={signOutError}
         />
       )}
     </View>
