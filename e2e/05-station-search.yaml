@@ -1,0 +1,68 @@
+# Flow 5: search stations nearby, see the cheapest open one, open its detail and refuel there
+# (M9, M10, M11).
+# A new account per run (common/register.yaml); the flow saves nothing. Needs the local Supabase
+# with the prices Edge Function in mock mode (PRICES_MOCK=true). The mock returns three stations:
+#   Mock Tankstelle Nord  0,8 km  Super E10 1,729 EUR/L, open
+#   Mock Tankstelle Süd   1,9 km  Super E10 1,689 EUR/L, open
+#   Mock Autohof          4,2 km  Super E10 1,639 EUR/L, closed (cheapest, but must not be highlighted)
+# The vehicle has a 50 L tank, so the savings are 80 % of it = 40 L: (1,729 - 1,689) * 40 = 1,60 EUR.
+# Amounts and units are joined by a no-break space in the app, so the patterns use "." there.
+# launchApp grants the location permission (Maestro's default), so no system dialog appears.
+appId: de.dhbw.tankwart
+---
+- runFlow: common/register.yaml
+# Karlsruhe: the Edge Function rejects positions outside Germany.
+- setLocation:
+    latitude: 49.0069
+    longitude: 8.4037
+
+# Nothing is requested before the user asks for it.
+- tapOn: "Tankstellen"
+- assertVisible: "Meinen Standort verwenden"
+- tapOn: "Meinen Standort verwenden"
+
+# The list with the three mock stations; the radius is the default 5 km.
+- extendedWaitUntil:
+    visible: "Mock Tankstelle Süd"
+    timeout: 20000
+- assertVisible: "Mock Tankstelle Nord"
+- assertVisible: "Mock Autohof"
+- assertNotVisible: "Meinen Standort verwenden"
+- assertVisible: "abgerufen um.*"
+
+# The cheapest open station is first and highlighted, with the savings against the nearest one.
+# The card is one element, so name, price, open state and savings are bound together.
+- assertVisible: "günstigste Tankstelle, Mock Tankstelle Süd, .*1 Euro 68,9 Cent pro Liter, Geöffnet, spart 1,60.€ gegenüber Mock Tankstelle Nord, 800.m entfernt"
+- assertVisible:
+    text: "Mock Tankstelle Nord"
+    below: "Mock Tankstelle Süd"
+- assertVisible: "Mock Tankstelle Nord, .*1 Euro 72,9 Cent pro Liter, Geöffnet"
+# The closed station is the cheapest by price, but neither highlighted nor first.
+- assertVisible: "Mock Autohof, .*1 Euro 63,9 Cent pro Liter, Geschlossen"
+- assertVisible:
+    text: "Mock Autohof"
+    below: "Mock Tankstelle Nord"
+
+# The detail of the highlighted station.
+- tapOn: "Mock Tankstelle Süd"
+- extendedWaitUntil:
+    visible: "Hier tanken"
+    timeout: 20000
+# All three fuels with their price, the opening hours and the source (M11).
+- assertVisible: "Super E5: 1 Euro 74,9 Cent pro Liter"
+- assertVisible: "Super E10: 1 Euro 68,9 Cent pro Liter"
+- assertVisible: "Diesel: 1 Euro 61,9 Cent pro Liter"
+- assertVisible: "Mo-Fr: von 06:00 bis 22:00 Uhr"
+- assertVisible: "Sa, So: von 08:00 bis 20:00 Uhr"
+- assertVisible: "Preisdaten: Tankerkönig.*"
+
+# "Hier tanken" opens a new refueling with the station and the price of the vehicle's fuel (E10).
+- tapOn: "Hier tanken"
+- assertVisible: "Datum"
+- assertVisible:
+    text: "1,689"
+    below: "Datum"
+    above: "Gesamtbetrag"
+- assertVisible:
+    text: "Mock Tankstelle Süd"
+    below: "Kilometerstand"

@@ -1,0 +1,88 @@
+# Flow 7: the location permission is denied; the app explains it, still finds stations by place,
+# points to the system settings and lets the user type the station by hand (M15, M9, M5).
+# A new account per run (common/register.yaml); the one refueling it saves stays in that account. Needs the local Supabase
+# with the prices Edge Function in mock mode (PRICES_MOCK=true).
+# The system dialog is English on the e2e emulator; the pattern also accepts the German label.
+# Android asks twice at most: after the second denial the app can no longer ask and sends the
+# user to the settings. The state of the first denial does not matter for the later steps.
+appId: de.dhbw.tankwart
+---
+- runFlow: common/register.yaml
+# Restart without the location permission (register.yaml grants it, Maestro's default).
+- stopApp
+- launchApp:
+    permissions:
+      location: deny
+- extendedWaitUntil:
+    visible: "Statistik"
+    timeout: 20000
+
+# First denial: the app explains what is missing and offers a retry and the place search.
+- tapOn: "Tankstellen"
+- tapOn: "Meinen Standort verwenden"
+- tapOn: "Don.t allow|Nicht zulassen"
+- extendedWaitUntil:
+    visible: "Ohne deinen Standort können wir keine Tankstellen in deiner Nähe suchen. Du kannst oben auch einen Ort oder eine PLZ eingeben."
+    timeout: 20000
+- assertVisible: "Erneut versuchen"
+- assertVisible: "Ort oder PLZ"
+- assertNotVisible: "Mock Tankstelle.*"
+
+# Second denial: the app cannot ask again, so the way to the settings comes first.
+- tapOn: "Erneut versuchen"
+- tapOn: "Don.t allow|Nicht zulassen"
+- extendedWaitUntil:
+    visible: "Du hast den Standortzugriff blockiert.*"
+    timeout: 20000
+- assertVisible: "Einstellungen öffnen"
+- assertVisible: "Erneut versuchen"
+
+# "Einstellungen öffnen" leads to the settings of this app.
+- tapOn: "Einstellungen öffnen"
+- extendedWaitUntil:
+    visible: "App info|App-Info"
+    timeout: 20000
+- back
+- extendedWaitUntil:
+    visible: "Ort oder PLZ"
+    timeout: 20000
+
+# The place search works without the location (offline place list, prices from the mock).
+# 76131 is Karlsruhe and one place only, so no choice has to be made.
+- tapOn: "Ort oder PLZ"
+- inputText: "76131"
+- tapOn: "Ort suchen"
+- extendedWaitUntil:
+    visible: "Mock Tankstelle Süd"
+    timeout: 20000
+- assertVisible: "Tankstellen bei .*"
+- assertVisible: "Mock Tankstelle Nord"
+- assertNotVisible: "Du hast den Standortzugriff blockiert.*"
+
+# In the refueling form the suggestion fails the same way, the station is typed by hand (M5).
+- tapOn: "Home"
+- tapOn: "Betankung erfassen"
+- assertVisible: "Datum"
+- tapOn: "Nächste Tankstelle"
+- assertVisible: "Du hast den Standortzugriff blockiert.*Du kannst die Tankstelle auch von Hand eintragen."
+- tapOn: "Liter"
+- inputText: "40"
+- hideKeyboard
+- tapOn: "Literpreis"
+- inputText: "1,80"
+- hideKeyboard
+- tapOn: "Kilometerstand"
+- inputText: "50500"
+- hideKeyboard
+- tapOn: "Tankstelle"
+- inputText: "Freie Tankstelle"
+- hideKeyboard
+- tapOn: "Speichern"
+- extendedWaitUntil:
+    notVisible: "Datum"
+    timeout: 20000
+- tapOn: "Verlauf"
+- extendedWaitUntil:
+    visible: "Freie Tankstelle.*"
+    timeout: 20000
+- assertVisible: "72,00.€"
