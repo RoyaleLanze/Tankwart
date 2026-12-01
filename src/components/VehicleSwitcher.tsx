@@ -65,6 +65,7 @@ export function VehicleSwitcher({
           <VehicleChip
             name={active.name}
             onPress={() => setIsOpen(true)}
+            expanded={isOpen}
             accessibilityLabel={t("vehicles.switcherLabel", { name: active.name })}
           />
         }
