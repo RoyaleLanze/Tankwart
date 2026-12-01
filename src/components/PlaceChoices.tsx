@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet } from "react-native";
 import { Button, List, Text } from "react-native-paper";
 
+import { RowIcon } from "@/components/RowIcon";
 import { PLACE_SOURCE_TEXT } from "@/features/stations/messages";
 import type { PlaceResult } from "@/features/stations/logic/placeSearch";
 import { sizes, spacing, useAppTheme } from "@/lib/theme";
@@ -32,7 +33,7 @@ export function PlaceChoices({ places, onChoose, onCancel }: Props) {
           key={`${place.label}-${place.lat}-${place.lng}`}
           title={place.label}
           titleNumberOfLines={2}
-          left={(props) => <List.Icon {...props} icon="map-marker-outline" />}
+          left={(props) => <RowIcon {...props} icon="map-marker-outline" />}
           onPress={() => onChoose(place)}
           accessibilityRole="button"
           style={styles.item}

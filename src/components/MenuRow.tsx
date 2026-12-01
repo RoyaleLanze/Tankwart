@@ -17,7 +17,8 @@ type Props = {
   accessibilityState?: { selected?: boolean };
 };
 
-// Paper's Menu.Item bounds, so the menu keeps its width.
+// Paper's Menu.Item bounds (MIN_WIDTH/MAX_WIDTH in react-native-paper/src/components/Menu/utils.ts),
+// so the menu keeps its width.
 const MENU_MIN_WIDTH = 112;
 const MENU_MAX_WIDTH = 280;
 // Short titles keep the menu as wide as Paper's: the title area is at least this wide.

@@ -39,15 +39,13 @@ export function AppBar({ title, start, onBack, onSettings, actions = [] }: Props
   const insets = useSafeAreaInsets();
   return (
     <View
-      style={[
-        {
-          backgroundColor: colors.surface,
-          // On the outer view: minHeight of the row would else include the inset.
-          paddingTop: insets.top,
-          paddingLeft: insets.left + BAR_PADDING,
-          paddingRight: insets.right + BAR_PADDING,
-        },
-      ]}
+      style={{
+        backgroundColor: colors.surface,
+        // On the outer view: minHeight of the row would else include the inset.
+        paddingTop: insets.top,
+        paddingLeft: insets.left + BAR_PADDING,
+        paddingRight: insets.right + BAR_PADDING,
+      }}
     >
       <View style={styles.row}>
         {onBack && (
@@ -60,14 +58,17 @@ export function AppBar({ title, start, onBack, onSettings, actions = [] }: Props
         )}
         {start ? (
           <View style={styles.start}>{start}</View>
-        ) : (
+        ) : title ? (
           <Text
             variant="titleLarge"
             accessibilityRole="header"
             style={[styles.title, { color: colors.onSurface }]}
           >
-            {title ?? ""}
+            {title}
           </Text>
+        ) : (
+          // No title: the spacer keeps the actions and the gear at the end.
+          <View style={styles.spacer} />
         )}
         {actions.map((action) => (
           <Appbar.Action
@@ -107,6 +108,7 @@ const styles = StyleSheet.create({
     height: sizes("touch-min"),
     borderRadius: radius("radius-full"),
   },
+  spacer: { flex: 1 },
   // Takes the free width like the title, so the gear stays at the end.
   start: {
     flex: 1,
