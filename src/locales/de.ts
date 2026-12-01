@@ -183,6 +183,8 @@ export const de = {
       "Die Betankung konnte nicht gespeichert werden. Prüfe deine Internetverbindung und versuche es erneut.",
     saveRejected:
       "Die Betankung konnte nicht gespeichert werden. Prüfe deine Eingaben oder versuche es später noch einmal.",
+    savedNotice: "Betankung gespeichert",
+    deletedNotice: "Betankung gelöscht",
   },
   refuelingForm: {
     title: "Betankung erfassen",

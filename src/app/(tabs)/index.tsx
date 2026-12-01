@@ -8,6 +8,8 @@ import { LoadingScreen } from "@/components/LoadingScreen";
 import { MessageScreen } from "@/components/MessageScreen";
 import { RefreshFailedBanner } from "@/components/RefreshFailedBanner";
 import { RefuelingFab } from "@/components/RefuelingFab";
+import { RefuelingNoticeSnackbar } from "@/components/RefuelingNoticeSnackbar";
+import { useRefuelingNotice } from "@/features/refuelings/hooks/useRefuelingNotice";
 import { LOAD_ERROR_TEXT } from "@/features/refuelings/messages";
 import { useHomeOverview } from "@/features/stats/hooks/useHomeOverview";
 import { useActiveVehicle } from "@/features/vehicles/hooks/useActiveVehicle";
@@ -17,11 +19,13 @@ import type { Vehicle } from "@/features/vehicles/types";
 export default function HomeScreen() {
   const { t } = useTranslation();
   const vehicle = useActiveVehicle();
+  const notice = useRefuelingNotice();
 
   return (
     <View style={styles.screen}>
       {/* Only without a vehicle while signed out: the root layout shows the tabs only with one. */}
       {vehicle ? <Home vehicle={vehicle} /> : <LoadingScreen label={t("home.loading")} />}
+      <RefuelingNoticeSnackbar {...notice} placement="aboveFab" />
     </View>
   );
 }

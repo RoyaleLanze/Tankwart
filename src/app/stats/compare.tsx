@@ -7,6 +7,8 @@ import { LoadingScreen } from "@/components/LoadingScreen";
 import { MessageScreen } from "@/components/MessageScreen";
 import { MonthComparisonContent } from "@/components/MonthComparisonContent";
 import { RefreshFailedBanner } from "@/components/RefreshFailedBanner";
+import { RefuelingNoticeSnackbar } from "@/components/RefuelingNoticeSnackbar";
+import { useRefuelingNotice } from "@/features/refuelings/hooks/useRefuelingNotice";
 import { LOAD_ERROR_TEXT } from "@/features/refuelings/messages";
 import { useMonthComparison } from "@/features/stats/hooks/useMonthComparison";
 import { useActiveVehicle } from "@/features/vehicles/hooks/useActiveVehicle";
@@ -16,11 +18,13 @@ import type { Vehicle } from "@/features/vehicles/types";
 export default function CompareScreen() {
   const { t } = useTranslation();
   const vehicle = useActiveVehicle();
+  const notice = useRefuelingNotice();
 
   return (
     <View style={styles.screen}>
       {/* Only without a vehicle while signed out: the root layout shows this screen only with one. */}
       {vehicle ? <Compare vehicle={vehicle} /> : <LoadingScreen label={t("comparison.loading")} />}
+      <RefuelingNoticeSnackbar {...notice} placement="bottom" />
     </View>
   );
 }

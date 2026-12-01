@@ -7,7 +7,9 @@ import { ErrorScreen } from "@/components/ErrorScreen";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { MessageScreen } from "@/components/MessageScreen";
 import { RefreshFailedBanner } from "@/components/RefreshFailedBanner";
+import { RefuelingNoticeSnackbar } from "@/components/RefuelingNoticeSnackbar";
 import { YearStatsContent } from "@/components/YearStatsContent";
+import { useRefuelingNotice } from "@/features/refuelings/hooks/useRefuelingNotice";
 import { LOAD_ERROR_TEXT } from "@/features/refuelings/messages";
 import { useYearStats } from "@/features/stats/hooks/useYearStats";
 import { yearOf } from "@/features/stats/logic/yearChart";
@@ -20,11 +22,13 @@ import { todayIsoDate } from "@/lib/today";
 export default function StatsScreen() {
   const { t } = useTranslation();
   const vehicle = useActiveVehicle();
+  const notice = useRefuelingNotice();
 
   return (
     <View style={styles.screen}>
       {/* Only without a vehicle while signed out: the root layout shows the tabs only with one. */}
       {vehicle ? <Stats vehicle={vehicle} /> : <LoadingScreen label={t("yearChart.loading")} />}
+      <RefuelingNoticeSnackbar {...notice} placement="aboveNavigationBar" />
     </View>
   );
 }

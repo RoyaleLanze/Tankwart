@@ -2,6 +2,9 @@ import type { Href } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { useUserId } from "@/features/auth/hooks/sessionContext";
+
+import { postNotice } from "./noticeSlot";
 import { useDeleteRefueling } from "./useDeleteRefueling";
 import { useLeaveScreen } from "./useLeaveScreen";
 
@@ -9,12 +12,14 @@ import { useLeaveScreen } from "./useLeaveScreen";
  * The delete flow of a refueling screen (edit and detail): confirmation dialog, request and
  * leaving afterwards. `dialogProps(id)` fits ConfirmDeleteDialog as it is. The screen that owns
  * this hook stays mounted while the list drops the refueling, so the `onSuccess` of the request
- * still runs. `target` is where to go then (default: one step back).
+ * still runs. `target` is where to go then (default: one step back); the screen it lands on shows
+ * "deleted", if this screen really closes. The user id is read at render, not after the request.
  */
 export function useRefuelingDeletion(vehicleId: string, target?: Href) {
   const { t } = useTranslation();
   const deletion = useDeleteRefueling(vehicleId);
   const leave = useLeaveScreen(deletion.isDeleting, target);
+  const userId = useUserId();
   const [isConfirming, setIsConfirming] = useState(false);
 
   function close() {
@@ -26,7 +31,8 @@ export function useRefuelingDeletion(vehicleId: string, target?: Href) {
     isDeleting: deletion.isDeleting,
     isDeleted: deletion.isDeleted,
     isConfirming,
-    leave,
+    // A wrapper: the app bar passes its press event, which must not become `beforeLeaving`.
+    leave: () => leave(),
     open: () => setIsConfirming(true),
     dialogProps: (id: string) => ({
       visible: isConfirming,
@@ -34,7 +40,12 @@ export function useRefuelingDeletion(vehicleId: string, target?: Href) {
       message: t("refuelingForm.deleteMessage"),
       error: deletion.errorText ?? undefined,
       isDeleting: deletion.isDeleting,
-      onConfirm: () => deletion.remove(id, { onSuccess: leave }),
+      onConfirm: () =>
+        deletion.remove(id, {
+          onSuccess: () => {
+            leave(() => postNotice(userId, "deleted"));
+          },
+        }),
       onDismiss: close,
     }),
   };
