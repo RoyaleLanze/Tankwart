@@ -1,9 +1,9 @@
 import { useTranslation } from "react-i18next";
 
+import { EmptyStations } from "@/components/EmptyStations";
 import { FilteredStationsList } from "@/components/FilteredStationsList";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { MessageScreen } from "@/components/MessageScreen";
-import { NoStations } from "@/components/NoStations";
 import { StoredStationsList } from "@/components/StoredStationsList";
 import { StationsErrorScreen } from "@/components/StationsErrorScreen";
 import { StationsFiltersFrame } from "@/components/StationsFiltersFrame";
@@ -48,11 +48,13 @@ export function StationsContent({ view, selection, approximate, ...actions }: Pr
       return <PricesPending view={view} selection={selection} actions={actions} />;
     case "empty":
       return (
-        <NoStations
+        <EmptyStations
+          view={view}
           radiusKm={selection.radiusKm}
           approximate={approximate}
           onRadiusChange={actions.onRadiusChange}
           onRelocate={actions.onRelocate}
+          onRetry={actions.onRetry}
         />
       );
     case "list":

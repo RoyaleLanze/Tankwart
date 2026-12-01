@@ -1,5 +1,6 @@
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet } from "react-native";
+import { AccessibilityInfo, StyleSheet } from "react-native";
 import { Banner } from "react-native-paper";
 
 import { sizes } from "@/lib/theme";
@@ -15,6 +16,13 @@ type Props = {
 /** Non-blocking notice above a list that stays visible: reloading failed, the old data is shown (M15). */
 export function RefreshFailedBanner({ message, onRetry, retrying = false }: Props) {
   const { t } = useTranslation();
+  const wasRetrying = useRef(retrying);
+  useEffect(() => {
+    // A retry that ended with the banner still up: the message does not change, so a screen
+    // reader would not say that it failed again. Nothing is said on mount or when it unmounts.
+    if (wasRetrying.current && !retrying) AccessibilityInfo.announceForAccessibility(message);
+    wasRetrying.current = retrying;
+  }, [retrying, message]);
   return (
     <Banner
       visible

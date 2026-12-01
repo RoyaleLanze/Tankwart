@@ -8,7 +8,12 @@ import type { PlaceResult } from "../logic/placeSearch";
 import { sortStations, type RadiusKm, type StationSortOrder } from "../logic/sortStations";
 import { stationHighlight } from "../logic/stationHighlight";
 import { withStoredPrices } from "../logic/storedPricesView";
-import { toStationsView, DEFAULT_FUEL_TYPE, DEFAULT_SEARCH_OPTIONS } from "../logic/stationsView";
+import {
+  DEFAULT_FUEL_TYPE,
+  DEFAULT_SEARCH_OPTIONS,
+  showsRefreshFailure,
+  toStationsView,
+} from "../logic/stationsView";
 import type {
   FuelType,
   PlaceSearchModel,
@@ -56,6 +61,9 @@ export function useNearbyStations() {
   const selection: StationsSelection = { fuelType, radiusKm, sortOrder };
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [previousList, setPreviousList] = useState<StationList | null>(null);
+  // Whether the failure banner was up when the running request (retry, pull) started: it stays
+  // until that request succeeded (see StationsViewInput.failureShown).
+  const [failureShown, setFailureShown] = useState(false);
   // Refs: a refresh must see the latest radius after its awaits, and two pulls before the next
   // render must not both start (state would still say false).
   const radiusRef = useRef(radiusKm);
@@ -81,6 +89,7 @@ export function useNearbyStations() {
     location,
     highlight,
     fromPlace: place !== null,
+    failureShown,
     prices: {
       isFetching: prices.isFetching,
       errorCode: prices.error?.code ?? null,
@@ -96,7 +105,11 @@ export function useNearbyStations() {
   );
   const view = withStoredPrices(listView, stored, selection);
 
-  const forgetList = () => setPreviousList(null);
+  // Every new search starts without the old list and without a carried-over failure banner.
+  const forgetList = () => {
+    setPreviousList(null);
+    setFailureShown(false);
+  };
   const placeField = usePlaceSearch((chosen) => {
     forgetList();
     setPlace(chosen);
@@ -124,13 +137,15 @@ export function useNearbyStations() {
     if (refreshRunning.current) return;
     refreshRunning.current = true;
     setIsRefreshing(true);
+    setFailureShown(showsRefreshFailure(view));
     setPreviousList(list);
     try {
       const outcome = place ? location : await locateAsync();
       if (outcome?.kind === "located") {
         const { position } = outcome;
         await refetchStations(queryClient, { position, radiusKm: radiusRef.current });
-        forgetList();
+        // Not forgetList: it would also clear the flag of a retry running in parallel.
+        setPreviousList(null);
       }
     } catch {
       // Not swallowed: the failed request sits in the query, the view shows it (refreshFailed).
@@ -138,6 +153,12 @@ export function useNearbyStations() {
       refreshRunning.current = false;
       setIsRefreshing(false);
     }
+  };
+  // Without a position (a refresh found none) there is no query to refetch: refresh instead.
+  const retry = () => {
+    if (!search) return void refresh();
+    setFailureShown(showsRefreshFailure(view));
+    void prices.refetch();
   };
 
   return {
@@ -162,8 +183,7 @@ export function useNearbyStations() {
           queryClient.removeQueries({ queryKey: STATIONS_KEY });
           switchToDevice();
         },
-    // Without a position (a refresh found none) there is no query to refetch: refresh instead.
-    retry: () => (search ? void prices.refetch() : void refresh()),
+    retry,
     refresh,
   };
 }

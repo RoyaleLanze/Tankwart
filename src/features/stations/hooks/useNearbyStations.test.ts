@@ -609,6 +609,139 @@ describe("useNearbyStations", () => {
     });
   });
 
+  describe("failure banner during a retry (M15)", () => {
+    const MOVED: LocationResult = {
+      kind: "located",
+      position: { lat: 52.5, lng: 13.4 },
+      approximate: false,
+    };
+    const NETWORK_ERROR = { code: "network" } as StationsError;
+    const pricesOf = (overrides: object) =>
+      useStationsMock.mockReturnValue({
+        isFetching: false,
+        error: null,
+        data: undefined,
+        refetch: jest.fn(),
+        ...overrides,
+      } as never);
+    /** A request that stays open until the test settles it. */
+    function pending() {
+      let settle: () => void = () => undefined;
+      const promise = new Promise<void>((resolve) => (settle = resolve));
+      return { promise, settle: () => settle() };
+    }
+
+    beforeEach(() => {
+      refetchStationsMock.mockResolvedValue(LIST);
+    });
+
+    it("keeps the banner of a refetch without data until it succeeded", async () => {
+      // A failed refresh left the old list on screen; the new position's query has no data.
+      refetchStationsMock.mockRejectedValue(new Error("network"));
+      const { hook, render } = callHook({
+        location: LOCATED,
+        located: MOVED,
+        prices: { data: LIST },
+      });
+      await hook.refresh();
+      const refetch = pending();
+      pricesOf({ error: NETWORK_ERROR, refetch: jest.fn(() => refetch.promise) });
+      const failed = render();
+      expect(failed.view).toMatchObject({ kind: "list", refreshFailed: true });
+
+      failed.retry();
+      // TanStack resets the error of a query without data when it is fetched again.
+      pricesOf({ isFetching: true, error: null });
+      expect(render().view).toMatchObject({ kind: "list", refreshing: true, refreshFailed: true });
+
+      refetch.settle();
+      await refetch.promise;
+      pricesOf({ data: LIST });
+      expect(render().view).toMatchObject({
+        kind: "list",
+        refreshing: false,
+        refreshFailed: false,
+      });
+    });
+
+    it("keeps the banner of a refresh (locating first) until it succeeded", async () => {
+      const locating = pending();
+      const { hook, render, locateAsync } = callHook({
+        location: { kind: "unavailable" },
+        prices: { data: LIST },
+      });
+      locateAsync.mockImplementation(async () => {
+        await locating.promise;
+        return MOVED;
+      });
+      expect(hook.view).toMatchObject({ kind: "list", refreshFailed: true });
+
+      hook.retry();
+      // While the device is located again, its last result is gone.
+      useCurrentPositionMock.mockReturnValue({
+        locate: jest.fn(),
+        locateAsync,
+        isLocating: true,
+        result: undefined,
+      } as never);
+      expect(render().view).toMatchObject({ kind: "list", refreshing: true, refreshFailed: true });
+    });
+
+    it.each<[string, (h: ReturnType<typeof callHook>) => void]>([
+      ["a new radius", (h) => h.render().setRadiusKm(10)],
+      ["another place", (h) => h.choosePlace({ label: "Ulm", lat: 48.4, lng: 9.99 })],
+    ])("drops the banner if the user starts %s while a refresh with the banner runs", (_n, act) => {
+      const h = callHook({
+        location: LOCATED,
+        located: MOVED,
+        prices: { data: LIST, error: NETWORK_ERROR },
+      });
+      refetchStationsMock.mockReturnValue(new Promise(() => undefined));
+      void h.hook.refresh();
+      expect(h.render().view).toMatchObject({ refreshing: true, refreshFailed: true });
+
+      act(h);
+      pricesOf({ data: LIST }); // the other search is cached and has no error
+      expect(h.render().view).toMatchObject({ refreshing: true, refreshFailed: false });
+    });
+
+    it("keeps the banner when a retry ends while a refresh still runs", async () => {
+      const retryRequest = pending();
+      const { render } = callHook({
+        location: LOCATED,
+        located: MOVED,
+        prices: { data: LIST, error: NETWORK_ERROR },
+      });
+      pricesOf({
+        data: LIST,
+        error: NETWORK_ERROR,
+        refetch: jest.fn(() => retryRequest.promise),
+      });
+      render().retry();
+      refetchStationsMock.mockReturnValue(new Promise(() => undefined));
+      void render().refresh();
+
+      retryRequest.settle();
+      await retryRequest.promise;
+      await Promise.resolve();
+
+      expect(render().view).toMatchObject({ refreshing: true, refreshFailed: true });
+    });
+
+    it("shows no banner while a pull without an earlier failure runs", () => {
+      const { hook, render } = callHook({
+        location: LOCATED,
+        located: MOVED,
+        prices: { data: LIST },
+      });
+      refetchStationsMock.mockReturnValue(new Promise(() => undefined));
+
+      void hook.refresh();
+
+      expect(render().view).toMatchObject({ kind: "list", refreshing: true, refreshFailed: false });
+    });
+  });
+
   describe("view", () => {
     it("is idle before the first tap", () => {
       expect(callHook().hook.view).toEqual({ kind: "idle" });
@@ -626,7 +759,12 @@ describe("useNearbyStations", () => {
       const data: StationList = { stations: [], fetchedAt: new Date(0) };
       const { hook } = callHook({ location: LOCATED, prices: { data } });
 
-      expect(hook.view).toEqual({ kind: "empty" });
+      expect(hook.view).toEqual({
+        kind: "empty",
+        fetchedAt: data.fetchedAt,
+        refreshing: false,
+        refreshFailed: false,
+      });
     });
 
     it("carries the list of the prices", () => {
