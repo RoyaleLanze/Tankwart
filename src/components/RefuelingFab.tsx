@@ -16,7 +16,7 @@ export function RefuelingFab() {
 
   return (
     <FAB
-      icon="plus"
+      icon="gas-station"
       label={t("refuelingForm.fabLabel")}
       // navigate, not push: a second tap while the form opens must not stack another form.
       onPress={() => router.navigate("/refuelings/new")}
