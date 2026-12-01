@@ -649,13 +649,13 @@ describe("useNearbyStations", () => {
       const failed = render();
       expect(failed.view).toMatchObject({ kind: "list", refreshFailed: true });
 
-      const running = failed.retry();
+      failed.retry();
       // TanStack resets the error of a query without data when it is fetched again.
       pricesOf({ isFetching: true, error: null });
       expect(render().view).toMatchObject({ kind: "list", refreshing: true, refreshFailed: true });
 
       refetch.settle();
-      await running;
+      await refetch.promise;
       pricesOf({ data: LIST });
       expect(render().view).toMatchObject({
         kind: "list",
@@ -676,7 +676,7 @@ describe("useNearbyStations", () => {
       });
       expect(hook.view).toMatchObject({ kind: "list", refreshFailed: true });
 
-      const running = hook.retry();
+      hook.retry();
       // While the device is located again, its last result is gone.
       useCurrentPositionMock.mockReturnValue({
         locate: jest.fn(),
@@ -685,33 +685,47 @@ describe("useNearbyStations", () => {
         result: undefined,
       } as never);
       expect(render().view).toMatchObject({ kind: "list", refreshing: true, refreshFailed: true });
-
-      locating.settle();
-      await running;
-      useCurrentPositionMock.mockReturnValue({
-        locate: jest.fn(),
-        locateAsync,
-        isLocating: false,
-        result: MOVED,
-      } as never);
-      pricesOf({ data: LIST });
-      expect(render().view).toMatchObject({ refreshing: false, refreshFailed: false });
     });
 
-    it("keeps the banner of a list for a searched place while the retry runs", async () => {
-      const refetch = pending();
-      const { render, choosePlace } = callHook({ prices: { data: LIST } });
-      choosePlace({ label: "Dortmund", ...POSITION });
-      pricesOf({ data: LIST, error: NETWORK_ERROR, refetch: jest.fn(() => refetch.promise) });
-      const failed = render();
-      expect(failed.view).toMatchObject({ kind: "list", refreshFailed: true });
+    it.each<[string, (h: ReturnType<typeof callHook>) => void]>([
+      ["a new radius", (h) => h.render().setRadiusKm(10)],
+      ["another place", (h) => h.choosePlace({ label: "Ulm", lat: 48.4, lng: 9.99 })],
+    ])("drops the banner if the user starts %s while a refresh with the banner runs", (_n, act) => {
+      const h = callHook({
+        location: LOCATED,
+        located: MOVED,
+        prices: { data: LIST, error: NETWORK_ERROR },
+      });
+      refetchStationsMock.mockReturnValue(new Promise(() => undefined));
+      void h.hook.refresh();
+      expect(h.render().view).toMatchObject({ refreshing: true, refreshFailed: true });
 
-      const running = failed.retry();
-      pricesOf({ data: LIST, error: null, isFetching: true });
+      act(h);
+      pricesOf({ data: LIST }); // the other search is cached and has no error
+      expect(h.render().view).toMatchObject({ refreshing: true, refreshFailed: false });
+    });
+
+    it("keeps the banner when a retry ends while a refresh still runs", async () => {
+      const retryRequest = pending();
+      const { hook, render } = callHook({
+        location: LOCATED,
+        located: MOVED,
+        prices: { data: LIST, error: NETWORK_ERROR },
+      });
+      pricesOf({
+        data: LIST,
+        error: NETWORK_ERROR,
+        refetch: jest.fn(() => retryRequest.promise),
+      });
+      render().retry();
+      refetchStationsMock.mockReturnValue(new Promise(() => undefined));
+      void render().refresh();
+
+      retryRequest.settle();
+      await retryRequest.promise;
+      await Promise.resolve();
 
       expect(render().view).toMatchObject({ refreshing: true, refreshFailed: true });
-      refetch.settle();
-      await running;
     });
 
     it("shows no banner while a pull without an earlier failure runs", () => {

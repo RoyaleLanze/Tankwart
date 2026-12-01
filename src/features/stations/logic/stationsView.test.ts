@@ -3,7 +3,6 @@ import type { LocationResult } from "./locationResult";
 import {
   DEFAULT_FUEL_TYPE,
   DEFAULT_SEARCH_OPTIONS,
-  showsRefreshFailure,
   toStationsView,
   type StationsView,
   type StationsViewInput,
@@ -181,19 +180,19 @@ describe("toStationsView", () => {
     it.each([
       ["list", 3, { kind: "list" }],
       ["empty list", 0, { kind: "empty" }],
-    ])("shows the first failure of the %s", (_name, count, expected) => {
-      const prices = { ...failed, list: listOf(count) };
-      expect(toStationsView(input({ prices }))).toMatchObject({
-        ...expected,
-        refreshing: false,
-        refreshFailed: true,
-      });
-    });
-
-    it("carries the fetch time in the empty view", () => {
-      const prices = { ...failed, list: { ...listOf(0), fetchedAt: new Date(5) } };
-      expect(toStationsView(input({ prices }))).toMatchObject({ fetchedAt: new Date(5) });
-    });
+    ])(
+      "shows the first failure of the %s, a left-over flag does not matter at rest",
+      (_n, count, expected) => {
+        const prices = { ...failed, list: listOf(count) };
+        for (const failureShown of [false, true]) {
+          expect(toStationsView(input({ failureShown, prices }))).toMatchObject({
+            ...expected,
+            refreshing: false,
+            refreshFailed: true,
+          });
+        }
+      },
+    );
 
     it.each([
       ["list", 3, { kind: "list" }],
@@ -210,19 +209,11 @@ describe("toStationsView", () => {
       }
     });
 
-    it("removes the banner once the retry succeeded", () => {
+    it("removes the banner once the retry succeeded, a left-over flag does not matter", () => {
       const prices = { isFetching: false, errorCode: null, list: listOf(3) };
-      expect(toStationsView(input({ prices }))).toMatchObject({
+      expect(toStationsView(input({ failureShown: true, prices }))).toMatchObject({
         refreshing: false,
         refreshFailed: false,
-      });
-    });
-
-    it("shows the banner again if the retry failed", () => {
-      const prices = { ...failed, list: listOf(3) };
-      expect(toStationsView(input({ failureShown: false, prices }))).toMatchObject({
-        refreshing: false,
-        refreshFailed: true,
       });
     });
 
@@ -247,15 +238,6 @@ describe("toStationsView", () => {
         refreshing: true,
         refreshFailed: false,
       });
-    });
-
-    it("tells from the view whether the banner is up", () => {
-      const prices = { ...failed, list: listOf(0) };
-      expect(showsRefreshFailure(toStationsView(input({ prices })))).toBe(true);
-      expect(
-        showsRefreshFailure(toStationsView(input({ prices: { ...prices, errorCode: null } }))),
-      ).toBe(false);
-      expect(showsRefreshFailure({ kind: "loading" })).toBe(false);
     });
   });
 

@@ -105,7 +105,11 @@ export function useNearbyStations() {
   );
   const view = withStoredPrices(listView, stored, selection);
 
-  const forgetList = () => setPreviousList(null);
+  // Every new search starts without the old list and without a carried-over failure banner.
+  const forgetList = () => {
+    setPreviousList(null);
+    setFailureShown(false);
+  };
   const placeField = usePlaceSearch((chosen) => {
     forgetList();
     setPlace(chosen);
@@ -140,25 +144,21 @@ export function useNearbyStations() {
       if (outcome?.kind === "located") {
         const { position } = outcome;
         await refetchStations(queryClient, { position, radiusKm: radiusRef.current });
-        forgetList();
+        // Not forgetList: it would also clear the flag of a retry running in parallel.
+        setPreviousList(null);
       }
     } catch {
       // Not swallowed: the failed request sits in the query, the view shows it (refreshFailed).
     } finally {
       refreshRunning.current = false;
       setIsRefreshing(false);
-      setFailureShown(false);
     }
   };
   // Without a position (a refresh found none) there is no query to refetch: refresh instead.
-  const retry = async () => {
-    if (!search) return refresh();
+  const retry = () => {
+    if (!search) return void refresh();
     setFailureShown(showsRefreshFailure(view));
-    try {
-      await prices.refetch();
-    } finally {
-      setFailureShown(false);
-    }
+    void prices.refetch();
   };
 
   return {
