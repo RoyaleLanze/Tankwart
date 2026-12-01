@@ -6,7 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { VehicleRequiredFields } from "@/components/VehicleRequiredFields";
 import { useSignOut } from "@/features/auth/hooks/useSignOut";
 import { useVehicleForm } from "@/features/vehicles/hooks/useVehicleForm";
-import { useCreateVehicle } from "@/features/vehicles/hooks/useVehicles";
+import { useSaveVehicle } from "@/features/vehicles/hooks/useSaveVehicle";
 import { sizes, spacing, useAppTheme } from "@/lib/theme";
 
 /**
@@ -16,8 +16,8 @@ import { sizes, spacing, useAppTheme } from "@/lib/theme";
 export default function OnboardingScreen() {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
-  const { mutateAsync: createVehicle } = useCreateVehicle();
-  const { control, setFocus, submit, isSubmitting, submitError } = useVehicleForm(createVehicle);
+  const saveVehicle = useSaveVehicle();
+  const { control, setFocus, submit, isSubmitting, submitError } = useVehicleForm(saveVehicle);
   const { signOut, isSigningOut, error: signOutError } = useSignOut();
 
   return (
