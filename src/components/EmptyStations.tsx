@@ -33,7 +33,7 @@ export function EmptyStations({ view, onRetry, ...noStations }: Props) {
           retrying={view.refreshing}
         />
       )}
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {/* A row, so the screen's flex: 1 fills the width and stretches over the height of its
             content. In a column it would collapse in the scroll area and not centre the message. */}
         <View style={styles.body}>
