@@ -1,0 +1,45 @@
+# Reusable sub-flow: fresh app start, register a new account and finish the onboarding with the
+# vehicle "E2E Golf" (Super E10, 50000 km, 50 L tank). Ends on Home.
+# Every call creates a new account (e-mail in output.email), so the seed data stays untouched.
+# It takes no parameters: a flow-level env header would silently override the env of the caller.
+# Usage in a flow: - runFlow: common/register.yaml
+appId: de.dhbw.tankwart
+---
+- evalScript: ${output.email = 'e2e-' + Date.now() + '@tankwart.local'}
+- clearState
+- launchApp
+
+# Registration
+- tapOn: "Registrieren"
+- tapOn: "E-Mail"
+- inputText: ${output.email}
+- tapOn: "Passwort"
+- inputText: "tankwart-lokal"
+- hideKeyboard
+# The tab and the submit button are both labeled "Registrieren"; the button is the second one.
+- tapOn:
+    text: "Registrieren"
+    index: 1
+
+# A new account has no vehicle, so the onboarding must follow.
+- extendedWaitUntil:
+    visible: "Dein erstes Fahrzeug"
+    timeout: 20000
+
+# Onboarding
+- tapOn: "Name"
+- inputText: "E2E Golf"
+- hideKeyboard
+- tapOn: "Super E10"
+- tapOn: "Aktueller Kilometerstand"
+- inputText: "50000"
+- hideKeyboard
+- tapOn: "Tankvolumen"
+- inputText: "50"
+- hideKeyboard
+- tapOn: "Fahrzeug anlegen"
+
+# Home: the FAB only exists on the main screens.
+- extendedWaitUntil:
+    visible: "Betankung erfassen"
+    timeout: 20000
