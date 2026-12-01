@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { createVehicle, listVehicles, updateVehicle } from "../api/vehiclesApi";
+import { listVehicles, updateVehicle } from "../api/vehiclesApi";
 import type { Vehicle, VehicleInput } from "../types";
 
 /** Cache key of the vehicle list (ADR 0008). Every change to a vehicle updates this entry. */
@@ -12,21 +12,6 @@ export const VEHICLES_KEY = ["vehicles"] as const;
  */
 export function useVehicles({ enabled = true } = {}) {
   return useQuery({ queryKey: VEHICLES_KEY, queryFn: listVehicles, enabled });
-}
-
-export function useCreateVehicle() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: createVehicle,
-    // The API returns the stored vehicle, so it is added to the cache without a new request.
-    // Only if the list is still cached: after a sign-out during saving the cache is cleared,
-    // and the vehicle must not be shown to the next user.
-    onSuccess: (vehicle) =>
-      queryClient.setQueryData<Vehicle[]>(
-        VEHICLES_KEY,
-        (vehicles) => vehicles && [...vehicles, vehicle],
-      ),
-  });
 }
 
 /** Saves the edited values of one vehicle; the list keeps its order. */

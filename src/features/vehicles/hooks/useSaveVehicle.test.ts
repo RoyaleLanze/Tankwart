@@ -1,31 +1,14 @@
-import { newId } from "@/lib/id";
+import { MutationObserver, QueryClient } from "@tanstack/react-query";
 
-import type { VehicleInput } from "../types";
-import { useSaveVehicle } from "./useSaveVehicle";
+import { createVehicle, updateVehicle } from "../api/vehiclesApi";
+import type { Vehicle, VehicleInput } from "../types";
+import { saveVehicleOptions } from "./useSaveVehicle";
+import { VEHICLES_KEY } from "./useVehicles";
 
-// Factory mocks: the hook is called without a renderer, so every hook it uses is replaced.
-jest.mock("@/lib/id", () => ({ newId: jest.fn() }));
-const mockCreate = jest.fn();
-const mockUpdate = jest.fn();
-const mockUpdateFor = jest.fn();
-jest.mock("./useVehicles", () => ({
-  useCreateVehicle: () => ({ mutateAsync: mockCreate }),
-  useUpdateVehicle: (id: string) => {
-    mockUpdateFor(id);
-    return { mutateAsync: mockUpdate };
-  },
-}));
-// Outside a component useState cannot run: a slot that survives between calls acts like state
-// between renders; clearing it stands for opening a new form.
-let mockSlot: { value: unknown } | undefined;
-jest.mock("react", () => ({
-  ...jest.requireActual("react"),
-  useState: (init: () => unknown) => {
-    mockSlot ??= { value: init() };
-    return [mockSlot.value, jest.fn()];
-  },
-}));
-const newIdMock = jest.mocked(newId);
+// Factory mock: automocking would load the Supabase client.
+jest.mock("../api/vehiclesApi", () => ({ createVehicle: jest.fn(), updateVehicle: jest.fn() }));
+const createMock = jest.mocked(createVehicle);
+const updateMock = jest.mocked(updateVehicle);
 
 const input: VehicleInput = {
   name: "Golf",
@@ -36,61 +19,77 @@ const input: VehicleInput = {
   licensePlate: null,
   manufacturerConsumptionMlPer100Km: null,
 };
+const vehicle = (id: string, name: string): Vehicle => ({
+  ...input,
+  id,
+  name,
+  createdAt: "2026-12-01T10:00:00Z",
+});
 const duplicateId = {
   code: "23505",
   message: 'duplicate key value violates unique constraint "vehicles_pkey"',
 };
 
-// The hook is a plain factory here (see the mocks); the same slot means the same form.
-const createSave = useSaveVehicle;
+let queryClient: QueryClient;
+
+/** Runs the mutation the way useMutation does, on a real QueryClient. */
+function save(changes: Partial<VehicleInput> = {}) {
+  const observer = new MutationObserver(queryClient, saveVehicleOptions(queryClient));
+  return observer.mutate({ id: "v-1", input: { ...input, ...changes } });
+}
 
 beforeEach(() => {
-  mockSlot = undefined;
-  mockCreate.mockReset().mockResolvedValue(undefined);
-  mockUpdate.mockReset().mockResolvedValue(undefined);
-  mockUpdateFor.mockReset();
-  newIdMock.mockReset().mockReturnValueOnce("id-1").mockReturnValueOnce("id-2");
+  createMock.mockReset();
+  updateMock.mockReset();
+  queryClient = new QueryClient();
 });
 
-describe("useSaveVehicle", () => {
-  it("only inserts on the first try", async () => {
-    await createSave()(input);
-    expect(mockCreate).toHaveBeenCalledWith({ id: "id-1", input });
-    expect(mockUpdate).not.toHaveBeenCalled();
+afterEach(() => queryClient.clear());
+
+describe("saveVehicleOptions", () => {
+  it("adds a vehicle the first try stored to the cached list, without updating", async () => {
+    queryClient.setQueryData(VEHICLES_KEY, [vehicle("other", "Polo")]);
+    createMock.mockResolvedValue(vehicle("v-1", "Golf"));
+    await save();
+    expect(createMock).toHaveBeenCalledWith("v-1", input);
+    expect(updateMock).not.toHaveBeenCalled();
+    expect(queryClient.getQueryData<Vehicle[]>(VEHICLES_KEY)?.map((v) => v.id)).toEqual([
+      "other",
+      "v-1",
+    ]);
   });
 
-  it("updates the vehicle with the same id and the current values after a duplicate id", async () => {
-    mockCreate.mockRejectedValueOnce({ code: "", message: "timeout" });
-    await expect(createSave()(input)).rejects.toMatchObject({ message: "timeout" });
-    mockCreate.mockRejectedValueOnce(duplicateId);
-    const changed = { ...input, name: "Polo" };
-    await createSave()(changed);
-    expect(mockCreate.mock.calls.map(([variables]) => variables.id)).toEqual(["id-1", "id-1"]);
-    expect(mockUpdateFor).toHaveBeenLastCalledWith("id-1");
-    expect(mockUpdate).toHaveBeenCalledTimes(1);
-    expect(mockUpdate).toHaveBeenCalledWith(changed);
+  it("updates with the same id and the new values after a duplicate id: one entry, new values", async () => {
+    queryClient.setQueryData(VEHICLES_KEY, [vehicle("v-1", "Golf")]);
+    createMock.mockRejectedValue(duplicateId);
+    updateMock.mockResolvedValue(vehicle("v-1", "Passat"));
+    await save({ name: "Passat" });
+    expect(updateMock).toHaveBeenCalledTimes(1);
+    expect(updateMock).toHaveBeenCalledWith("v-1", { ...input, name: "Passat" });
+    expect(queryClient.getQueryData(VEHICLES_KEY)).toEqual([vehicle("v-1", "Passat")]);
   });
 
-  it("throws the update error, e.g. a vehicle of someone else, and a retry updates again", async () => {
+  it("throws the update error and leaves the cached list as it was, not even invalidated", async () => {
+    const list = [vehicle("other", "Polo")];
+    queryClient.setQueryData(VEHICLES_KEY, list);
     const hidden = { code: "PGRST116", message: "no rows" };
-    mockCreate.mockRejectedValue(duplicateId);
-    mockUpdate.mockRejectedValueOnce(hidden);
-    await expect(createSave()(input)).rejects.toBe(hidden);
-    await createSave()(input);
-    expect(mockUpdate).toHaveBeenCalledTimes(2);
+    createMock.mockRejectedValue(duplicateId);
+    updateMock.mockRejectedValue(hidden);
+    await expect(save()).rejects.toBe(hidden);
+    expect(queryClient.getQueryData(VEHICLES_KEY)).toBe(list);
+    expect(queryClient.getQueryState(VEHICLES_KEY)?.isInvalidated).toBe(false);
   });
 
   it("throws any other insert error without updating", async () => {
     const error = { code: "42501", message: "permission denied" };
-    mockCreate.mockRejectedValue(error);
-    await expect(createSave()(input)).rejects.toBe(error);
-    expect(mockUpdate).not.toHaveBeenCalled();
+    createMock.mockRejectedValue(error);
+    await expect(save()).rejects.toBe(error);
+    expect(updateMock).not.toHaveBeenCalled();
   });
 
-  it("makes a new id for a new form", async () => {
-    await createSave()(input);
-    mockSlot = undefined;
-    await createSave()(input);
-    expect(mockCreate.mock.calls.map(([variables]) => variables.id)).toEqual(["id-1", "id-2"]);
+  it("writes nothing if the list is no longer cached, e.g. after a sign-out", async () => {
+    createMock.mockResolvedValue(vehicle("v-1", "Golf"));
+    await save();
+    expect(queryClient.getQueryData(VEHICLES_KEY)).toBeUndefined();
   });
 });
