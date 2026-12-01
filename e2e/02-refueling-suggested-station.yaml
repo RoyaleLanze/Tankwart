@@ -1,0 +1,47 @@
+# Flow 2: record a refueling with the suggested station (M3, M4, M5, M6).
+# A new account per run (common/register.yaml), so the seed data stays untouched and the
+# odometer and date rules never meet an entry of an earlier run.
+# Needs the local Supabase with the prices Edge Function in mock mode (PRICES_MOCK=true).
+# Amounts and units are joined by a no-break space in the app, so the patterns use "." there.
+# launchApp grants the location permission (Maestro's default), so no system dialog appears.
+appId: de.dhbw.tankwart
+---
+- runFlow: common/register.yaml
+# Karlsruhe: the Edge Function rejects positions outside Germany.
+- setLocation:
+    latitude: 49.0069
+    longitude: 8.4037
+
+- tapOn: "Betankung erfassen"
+- assertVisible: "Datum"
+
+# Suggested station: the nearest mock station comes with its Super E10 price.
+- tapOn: "Nächste Tankstelle"
+- extendedWaitUntil:
+    visible: "Vorgeschlagen: Mock Tankstelle Nord.*"
+    timeout: 20000
+- assertVisible:
+    text: "Mock Tankstelle Nord"
+    below: "Gesamtbetrag"
+
+# Two of three amounts are enough: volume and the suggested price, the total is computed.
+- tapOn: "Liter"
+- inputText: "40"
+- hideKeyboard
+- assertVisible: "Wird berechnet: 69,16.€"
+- tapOn: "Kilometerstand"
+- inputText: "50500"
+- hideKeyboard
+- tapOn: "Speichern"
+
+# The form closes and the new entry is in the history, with station and total.
+- extendedWaitUntil:
+    notVisible: "Datum"
+    timeout: 20000
+- tapOn: "Verlauf"
+- extendedWaitUntil:
+    visible: "Mock Tankstelle Nord.*"
+    timeout: 20000
+- assertVisible: "69,16.€"
+- assertVisible: ".*40,0.L.*1,729.€/L.*"
+- assertNotVisible: "Du hast noch keine Betankung erfasst.*"
