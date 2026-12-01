@@ -118,7 +118,13 @@ export function formatDistance(meters: number): string {
   return `${oneDecimal().format(rounded / METERS_PER_KM)}${NBSP}${UNIT_KM}`;
 }
 
-const DETAILS_SEPARATOR = " · ";
+// No-break space after the dot: a line may end before the separator, never right after it.
+const DETAILS_SEPARATOR = ` ·${NBSP}`;
+
+/** Text for screen readers: drops the invisible word joiners, which only steer line breaks. */
+export function toSpokenText(text: string): string {
+  return text.replaceAll(WJ, "");
+}
 
 /** Joins the given parts for a card subtitle and skips missing ones: ["WES-GT 740", "Diesel"] → "WES-GT 740 · Diesel". */
 export function joinDetails(parts: readonly (string | null | undefined)[]): string {

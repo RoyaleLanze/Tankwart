@@ -18,6 +18,7 @@ import {
   formatPricePerLiterText,
   formatPricePerLiterTextParts,
   joinDetails,
+  toSpokenText,
 } from "./format";
 import { readable } from "./readableText";
 
@@ -62,12 +63,17 @@ describe("number formats", () => {
   );
 
   it.each([
-    [["WES-GT 740", "Diesel"], "WES-GT 740 · Diesel"],
+    [["WES-GT 740", "Diesel"], "WES-GT 740 ·\u00A0Diesel"],
     [[null, "Diesel"], "Diesel"],
-    [["Hauptstr. 1", undefined, "850 m"], "Hauptstr. 1 · 850 m"],
+    [["Hauptstr. 1", undefined, "850 m"], "Hauptstr. 1 ·\u00A0850 m"],
     [["", null], ""],
   ])("joinDetails(%j) = %s", (parts, expected) => {
     expect(joinDetails(parts)).toBe(expected);
+  });
+
+  it("toSpokenText drops word joiners and keeps the rest", () => {
+    expect(toSpokenText(formatConsumption(6400))).toBe("6,4\u00A0L/100\u00A0km");
+    expect(toSpokenText("1,800 €/L")).toBe("1,800 €/L");
   });
 
   it.each([
