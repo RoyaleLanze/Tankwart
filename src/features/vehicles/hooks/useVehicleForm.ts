@@ -4,7 +4,8 @@ import { useForm, type DefaultValues, type UseFormSetError } from "react-hook-fo
 
 import type { VehicleEditErrors } from "../logic/vehicleEditRules";
 import { vehicleSchema, vehicleToFormValues, type VehicleFormValues } from "../logic/vehicleSchema";
-import { SAVE_ERROR_TEXT, vehicleEditErrorMessage } from "../messages";
+import { SavedButDiffersError } from "../logic/saveRetry";
+import { SAVE_ERROR_TEXT, SAVED_BUT_DIFFERS_TEXT, vehicleEditErrorMessage } from "../messages";
 import type { VehicleInput } from "../types";
 
 /** A new vehicle: every text field empty, no fuel type chosen. */
@@ -67,9 +68,11 @@ export function useVehicleForm(
     if (validate && showFieldErrors(validate(input), setError)) return;
     try {
       await save(input);
-    } catch {
+    } catch (error) {
       // The form keeps every value, so the user can try again without typing anything (M15).
-      setError("root", { message: SAVE_ERROR_TEXT });
+      const message =
+        error instanceof SavedButDiffersError ? SAVED_BUT_DIFFERS_TEXT : SAVE_ERROR_TEXT;
+      setError("root", { message });
     }
   });
 

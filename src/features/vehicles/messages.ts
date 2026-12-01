@@ -50,6 +50,7 @@ export function vehicleEditErrorMessage({ code, limit }: VehicleEditError): stri
 // Built once at load in the start language; a language change needs a restart (ADR 0016).
 export const LOAD_ERROR_TEXT = i18n.t("vehicles.loadError");
 export const SAVE_ERROR_TEXT = i18n.t("vehicles.saveError");
+export const SAVED_BUT_DIFFERS_TEXT = i18n.t("vehicles.savedButDiffers");
 export const SWITCH_ERROR_TEXT = i18n.t("vehicles.switchError");
 export const DELETE_ERROR_TEXT = i18n.t("vehicles.deleteError");
 

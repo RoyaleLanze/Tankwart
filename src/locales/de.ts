@@ -134,6 +134,8 @@ export const de = {
       "Deine Fahrzeuge konnten nicht geladen werden. Prüfe deine Internetverbindung und versuche es erneut.",
     saveError:
       "Das Fahrzeug konnte nicht gespeichert werden. Prüfe deine Internetverbindung und versuche es erneut.",
+    savedButDiffers:
+      "Das Fahrzeug wurde schon gespeichert, deine letzten Änderungen nicht. Bearbeite es in den Einstellungen.",
     switchError:
       "Das Fahrzeug konnte nicht gewechselt werden. Prüfe deine Internetverbindung und versuche es erneut.",
     deleteError:

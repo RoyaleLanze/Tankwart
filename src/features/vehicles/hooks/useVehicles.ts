@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { createVehicle, listVehicles, updateVehicle } from "../api/vehiclesApi";
+import { upsertVehicle } from "../logic/upsertVehicle";
 import type { Vehicle, VehicleInput } from "../types";
 
 /** Cache key of the vehicle list (ADR 0008). Every change to a vehicle updates this entry. */
@@ -14,18 +15,30 @@ export function useVehicles({ enabled = true } = {}) {
   return useQuery({ queryKey: VEHICLES_KEY, queryFn: listVehicles, enabled });
 }
 
-export function useCreateVehicle() {
+/**
+ * Puts a stored vehicle into the cached list without a new request: added, or replaced if its
+ * id is there already, so a repeated save never shows it twice. Only if the list is still
+ * cached: after a sign-out during saving the cache is cleared, and the vehicle must not be
+ * shown to the next user.
+ */
+export function useCacheVehicle() {
   const queryClient = useQueryClient();
+  return (vehicle: Vehicle) =>
+    queryClient.setQueryData<Vehicle[]>(
+      VEHICLES_KEY,
+      (vehicles) => vehicles && upsertVehicle(vehicles, vehicle),
+    );
+}
+
+/**
+ * Saves a new vehicle: `mutateAsync({ id, input })`. The id is a UUID the form made before the
+ * first attempt (ADR 0017); useSaveVehicle handles repeated attempts.
+ */
+export function useCreateVehicle() {
+  const cacheVehicle = useCacheVehicle();
   return useMutation({
-    mutationFn: createVehicle,
-    // The API returns the stored vehicle, so it is added to the cache without a new request.
-    // Only if the list is still cached: after a sign-out during saving the cache is cleared,
-    // and the vehicle must not be shown to the next user.
-    onSuccess: (vehicle) =>
-      queryClient.setQueryData<Vehicle[]>(
-        VEHICLES_KEY,
-        (vehicles) => vehicles && [...vehicles, vehicle],
-      ),
+    mutationFn: ({ id, input }: { id: string; input: VehicleInput }) => createVehicle(id, input),
+    onSuccess: cacheVehicle,
   });
 }
 
