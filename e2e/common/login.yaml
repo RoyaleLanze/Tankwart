@@ -1,0 +1,23 @@
+# Reusable sub-flow: fresh app start, sign in as the seed user, wait for Home.
+# Usage in a flow: - runFlow: common/login.yaml
+# Needs the local Supabase with supabase/seed.sql loaded.
+appId: de.dhbw.tankwart
+env:
+  EMAIL: nutzer-a@tankwart.local
+  PASSWORD: tankwart-lokal
+---
+- clearState
+- launchApp
+- tapOn: "E-Mail"
+- inputText: ${EMAIL}
+- tapOn: "Passwort"
+- inputText: ${PASSWORD}
+- hideKeyboard
+# The tab and the submit button are both labeled "Anmelden"; the button is the second one.
+- tapOn:
+    text: "Anmelden"
+    index: 1
+# The bottom tab bar only exists on the main screens, so it proves the login worked.
+- extendedWaitUntil:
+    visible: "Statistik"
+    timeout: 20000
