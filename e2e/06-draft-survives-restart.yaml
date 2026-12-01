@@ -32,6 +32,16 @@ appId: de.dhbw.tankwart
 - extendedWaitUntil:
     visible: "Entwurf wiederhergestellt"
     timeout: 20000
-- assertVisible: "40"
-- assertVisible: "50500"
-- assertVisible: "E2E Tankstelle"
+# Each value sits in its own field: the neighbours pin it down, so it cannot match elsewhere.
+- assertVisible:
+    text: "40"
+    below: "Datum"
+    above: "Kilometerstand"
+- assertVisible:
+    text: "50500"
+    below: "Gesamtbetrag"
+    above: "Tankstelle"
+- assertVisible:
+    text: "E2E Tankstelle"
+    below: "Kilometerstand"
+    above: "Vollgetankt"

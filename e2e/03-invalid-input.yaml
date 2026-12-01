@@ -23,9 +23,13 @@ appId: de.dhbw.tankwart
 - hideKeyboard
 - tapOn: "Speichern"
 
-# The error is at the price field and the form stays open (the fields only exist in the form;
-# the date field may have scrolled out of view, so the odometer field proves it).
-- assertVisible: "Literpreis muss zwischen 0,50.€ und 4,00.€ liegen."
+# The error sits right under the price field (between it and the total field), and the form
+# stays open (the fields only exist in the form; the date field may have scrolled out of view,
+# so the odometer field proves it).
+- assertVisible:
+    text: "Literpreis muss zwischen 0,50.€ und 4,00.€ liegen."
+    below: "Literpreis"
+    above: "Gesamtbetrag"
 - assertVisible: "Kilometerstand"
 - assertVisible: "Speichern"
 
