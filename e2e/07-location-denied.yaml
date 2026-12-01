@@ -1,6 +1,6 @@
 # Flow 7: the location permission is denied; the app explains it, still finds stations by place,
 # points to the system settings and lets the user type the station by hand (M15, M9, M5).
-# A new account per run (common/register.yaml); the flow saves nothing. Needs the local Supabase
+# A new account per run (common/register.yaml); the one refueling it saves stays in that account. Needs the local Supabase
 # with the prices Edge Function in mock mode (PRICES_MOCK=true).
 # The system dialog is English on the e2e emulator; the pattern also accepts the German label.
 # Android asks twice at most: after the second denial the app can no longer ask and sends the
