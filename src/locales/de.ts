@@ -430,7 +430,8 @@ export const de = {
     priceSource: "Preisdaten: Tankerkönig.de / MTS-K (CC BY 4.0)",
     errors: {
       generic: "Die Preise konnten nicht geladen werden. Versuche es später erneut.",
-      unauthorized: "Deine Anmeldung ist abgelaufen. Melde dich erneut an.",
+      unauthorized:
+        "Deine Anmeldung konnte nicht geprüft werden. Versuche es erneut oder melde dich ab und wieder an.",
       outsideGermany:
         "Preise gibt es nur für Tankstellen in Deutschland. Wähle einen Ort in Deutschland.",
       stationNotFound: "Diese Tankstelle wurde nicht gefunden.",
@@ -489,6 +490,7 @@ export const de = {
     place: {
       label: "Ort oder PLZ",
       search: "Ort suchen",
+      enter: "Ort eingeben",
       credit: "Ortsdaten: GeoNames (CC BY 4.0)",
       origin: "Tankstellen bei {{place}}",
       choose: "Welchen Ort meinst du?",

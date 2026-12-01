@@ -28,7 +28,7 @@ export function StationsErrorScreen({ code, onRetry, onFocusPlace }: Props) {
         <MessageScreen
           icon="map-marker-off-outline"
           message={message}
-          actionLabel={t("stations.place.search")}
+          actionLabel={t("stations.place.enter")}
           onAction={onFocusPlace}
         />
       );
