@@ -1,10 +1,12 @@
-import { deleteVehicle } from "./vehiclesApi";
+import type { VehicleInput } from "../types";
+import { createVehicle, deleteVehicle, getVehicle } from "./vehiclesApi";
 
 type Result = { data: unknown; error: unknown };
 
 const mockLog: string[] = [];
 const mockRemove = jest.fn();
 const mockEq = jest.fn();
+const mockInsert = jest.fn();
 let mockIdsResult: Result = { data: [], error: null };
 let mockDeleteResult: Result = { data: null, error: null };
 
@@ -16,11 +18,12 @@ jest.mock("@/lib/supabase", () => {
     then: (resolve: (value: unknown) => unknown) =>
       resolve(isDelete ? mockDeleteResult : mockIdsResult),
   };
-  for (const method of ["from", "select", "delete", "eq"]) {
+  for (const method of ["from", "select", "delete", "eq", "insert", "single", "maybeSingle"]) {
     builder[method] = (...args: unknown[]) => {
       if (method === "from") isDelete = false;
       if (method === "delete") isDelete = true;
       if (method === "eq") mockEq(...args);
+      if (method === "insert") mockInsert(...args);
       mockLog.push(`db.${method}`);
       return builder;
     };
@@ -42,6 +45,7 @@ jest.mock("@/lib/supabase", () => {
 beforeEach(() => {
   mockLog.length = 0;
   mockEq.mockReset();
+  mockInsert.mockReset();
   mockRemove.mockReset().mockResolvedValue({ data: [], error: null });
   mockIdsResult = { data: [], error: null };
   mockDeleteResult = { data: null, error: null };
@@ -84,5 +88,64 @@ describe("deleteVehicle", () => {
     const error = new Error("boom");
     mockDeleteResult = { data: null, error };
     await expect(deleteVehicle("v1")).rejects.toBe(error);
+  });
+});
+
+const dbRow = {
+  id: "v-uuid",
+  name: "Golf",
+  fuel_type: "diesel",
+  initial_odometer_km: 1000,
+  tank_capacity_ml: 50_000,
+  make_model: null,
+  license_plate: null,
+  manufacturer_consumption_ml_per_100km: null,
+  created_at: "2026-12-01T10:00:00Z",
+  user_id: "u1",
+};
+const input: VehicleInput = {
+  name: "Golf",
+  fuelType: "diesel",
+  initialOdometerKm: 1000,
+  tankCapacityMl: 50_000,
+  makeModel: null,
+  licensePlate: null,
+  manufacturerConsumptionMlPer100Km: null,
+};
+
+describe("createVehicle", () => {
+  it("inserts the id of the caller together with the user's values and returns the stored row", async () => {
+    mockIdsResult = { data: dbRow, error: null };
+    const vehicle = await createVehicle("v-uuid", input);
+    expect(mockInsert).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "v-uuid", name: "Golf", fuel_type: "diesel" }),
+    );
+    expect(mockInsert.mock.calls[0]?.[0]).not.toHaveProperty("user_id");
+    expect(vehicle).toMatchObject({ id: "v-uuid", createdAt: "2026-12-01T10:00:00Z" });
+  });
+
+  it("throws the Supabase error, e.g. a duplicate id", async () => {
+    const error = { code: "23505", message: 'violates unique constraint "vehicles_pkey"' };
+    mockIdsResult = { data: null, error };
+    await expect(createVehicle("v-uuid", input)).rejects.toBe(error);
+  });
+});
+
+describe("getVehicle", () => {
+  it("returns the vehicle with this id", async () => {
+    mockIdsResult = { data: dbRow, error: null };
+    await expect(getVehicle("v-uuid")).resolves.toMatchObject({ id: "v-uuid", name: "Golf" });
+    expect(mockEq).toHaveBeenCalledWith("id", "v-uuid");
+  });
+
+  it("returns null if there is none or RLS hides it", async () => {
+    mockIdsResult = { data: null, error: null };
+    await expect(getVehicle("v-uuid")).resolves.toBeNull();
+  });
+
+  it("throws the Supabase error", async () => {
+    const error = new Error("offline");
+    mockIdsResult = { data: null, error };
+    await expect(getVehicle("v-uuid")).rejects.toBe(error);
   });
 });

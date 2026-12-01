@@ -23,7 +23,7 @@ function toVehicle(row: Tables<"vehicles">): Vehicle {
   };
 }
 
-/** Only the columns the user sets, so id, user_id and created_at can never be sent. */
+/** Only the columns the user sets: user_id and created_at are never sent, the id only on create. */
 type VehicleRow = Omit<TablesInsert<"vehicles">, "id" | "user_id" | "created_at">;
 
 /** The columns the user sets. user_id is filled in by the database (default auth.uid()). */
@@ -50,9 +50,26 @@ export async function listVehicles(): Promise<Vehicle[]> {
   return data.map(toVehicle);
 }
 
-/** Saves a new vehicle and returns it as stored, with id and creation time. */
-export async function createVehicle(input: VehicleInput): Promise<Vehicle> {
-  const { data, error } = await supabase.from("vehicles").insert(toRow(input)).select().single();
+/**
+ * One vehicle by id, or null if there is none or RLS hides it (it belongs to someone else).
+ * Used to find out whether an earlier save attempt went through (ADR 0017).
+ */
+export async function getVehicle(id: string): Promise<Vehicle | null> {
+  const { data, error } = await supabase.from("vehicles").select().eq("id", id).maybeSingle();
+  if (error) throw error;
+  return data ? toVehicle(data) : null;
+}
+
+/**
+ * Saves a new vehicle and returns it as stored, with the creation time. The caller creates the
+ * id (a UUID) before the first attempt, so a repeated attempt is the same vehicle (ADR 0017).
+ */
+export async function createVehicle(id: string, input: VehicleInput): Promise<Vehicle> {
+  const { data, error } = await supabase
+    .from("vehicles")
+    .insert({ ...toRow(input), id })
+    .select()
+    .single();
   if (error) throw error;
   return toVehicle(data);
 }
