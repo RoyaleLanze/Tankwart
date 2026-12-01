@@ -41,6 +41,7 @@ export function PlaceSearchPanel({ placeSearch, fieldRef }: Props) {
         returnKeyType="search"
         autoCapitalize="words"
         autoCorrect={false}
+        selectTextOnFocus
         error={problem !== null}
         right={
           <TextInput.Icon
