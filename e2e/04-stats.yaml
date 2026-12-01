@@ -44,7 +44,9 @@ appId: de.dhbw.tankwart
     notVisible: "Datum"
     timeout: 20000
 
-# Second refueling, 600 km later; the first one is the start point of the interval.
+# Second refueling, 600 km later; the first one is the start point of the interval. The form
+# closes on the statistics tab, which has no button for it once there is data, so go via Home.
+- tapOn: "Home"
 - tapOn: "Betankung erfassen"
 - assertVisible: "Datum"
 - tapOn: "Liter"
@@ -77,16 +79,18 @@ appId: de.dhbw.tankwart
 - assertVisible: "Ø-Verbrauch 20..: 5,0 Liter pro 100 Kilometer"
 
 # The chart shows the spending of the current month as a bar; the other months are empty.
-# A bar reads "<month> <year>: 123,16 €." (the trailing dot separates it from the tiles).
+# A bar reads "<month> <year>: 123,16 €." (the trailing dot separates it from the tiles). Bar labels
+# are spoken text without the word joiner, so "L/100 km" has no character after the slash there.
 - assertVisible: ".*: 123,16.€."
 - tapOn: "Verbrauch"
 - assertNotVisible: ".*: 123,16.€."
-- assertVisible: ".*: 5,0.L/.100.km."
+- assertVisible: ".*: 5,0.L/100.km."
 
-# A tap on the bar shows the values of that month, each bound to its label.
-- tapOn: ".*: 5,0.L/.100.km."
-- assertVisible: ".* 20.. · 2 Betankungen"
-- assertVisible: "km: 1.100 km"
+# A tap on the bar shows the values of that month, each bound to its label. The row label is
+# spoken text (no word joiner), so "/.?" accepts both.
+- tapOn: ".*: 5,0.L/100.km."
+- assertVisible: ".* 20.. ·.2 Betankungen"
+- assertVisible: "km: 1.100.km"
 - assertVisible: "Ausgaben: 123,16.€"
-- assertVisible: "Ø-Preis: 1,759.€/.L"
-- assertVisible: "Verbrauch: 5,0.L/.100.km"
+- assertVisible: "Ø-Preis: 1,759.€/.?L"
+- assertVisible: "Verbrauch: 5,0.L/.?100.km"
