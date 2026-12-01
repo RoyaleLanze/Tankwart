@@ -1,8 +1,6 @@
 # Flow 1: register a new account and finish the onboarding (M14, M1).
 # Every run creates a new account, so the flow can be repeated against the same database.
 appId: de.dhbw.tankwart
-env:
-  PASSWORD: tankwart-lokal
 ---
 - evalScript: ${output.email = 'e2e-' + Date.now() + '@tankwart.local'}
 - clearState
@@ -13,7 +11,7 @@ env:
 - tapOn: "E-Mail"
 - inputText: ${output.email}
 - tapOn: "Passwort"
-- inputText: ${PASSWORD}
+- inputText: "tankwart-lokal"
 - hideKeyboard
 # The tab and the submit button are both labeled "Registrieren"; the button is the second one.
 - tapOn:
@@ -44,5 +42,5 @@ env:
     timeout: 20000
 - assertVisible: "Statistik"
 # The vehicle switcher is labeled "Aktives Fahrzeug: <name>. Fahrzeug wechseln".
-- assertVisible: ".*E2E Golf.*"
+- assertVisible: "Aktives Fahrzeug: E2E Golf.*"
 - assertNotVisible: "Dein erstes Fahrzeug"
