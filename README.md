@@ -91,15 +91,29 @@ Die E2E-Tests (Maestro) folgen mit den jeweiligen Features.
 
 ### E2E-Build (Release gegen lokales Supabase)
 
-Ein Release-Build blockiert unverschlüsseltes HTTP, das lokale Supabase (`http://10.0.2.2:54321`) hat aber kein TLS. Mit `E2E=1` setzt `app.config.ts` deshalb `usesCleartextTraffic` im Manifest. Voraussetzung: `.env` zeigt auf `10.0.2.2:54321`, Supabase läuft, Metro nicht.
+Ein Release-Build blockiert unverschlüsseltes HTTP, das lokale Supabase (`http://10.0.2.2:54321`) hat aber kein TLS. Nur bei exakt `E2E=1` setzt `app.config.ts` deshalb `usesCleartextTraffic` im Manifest, bei jedem anderen Wert entfernt es das Flag. Voraussetzung: `.env` zeigt auf `10.0.2.2:54321`, Supabase läuft, Metro nicht. `E2E` nie in `.env` oder per `export` setzen, nur vor dem jeweiligen Befehl. Alle Befehle laufen im Repo-Root:
 
 ```bash
 E2E=1 npx expo prebuild -p android --clean --no-install
-cd android && ./gradlew assembleRelease   # APK: android/app/build/outputs/apk/release/app-release.apk
-adb -s <serial> install -r app/build/outputs/apk/release/app-release.apk
+(cd android && ./gradlew assembleRelease)
+adb -s <serial> install -r android/app/build/outputs/apk/release/app-release.apk
 ```
 
-Danach **immer** `npx expo prebuild -p android --clean` ohne `E2E=1` ausführen, sonst behält das generierte Manifest das Flag. Der Abgabe-Build darf es nie enthalten.
+### Abgabe-Build und Prüfung
+
+Danach aufräumen und den Abgabe-Build ohne Flag bauen. Vorher `.env` auf die https-Cloud-URL setzen, denn die Werte werden beim Bundle-Bau eingebrannt:
+
+```bash
+E2E=0 npx expo prebuild -p android --clean --no-install
+(cd android && ./gradlew assembleRelease)
+```
+
+Die fertige APK prüfen, die Ausgabe muss leer sein (ein Treffer bedeutet: Flag enthalten):
+
+```bash
+AAPT2=$(ls -d ~/Android/Sdk/build-tools/*/ | sort -V | tail -1)aapt2
+"$AAPT2" dump xmltree --file AndroidManifest.xml android/app/build/outputs/apk/release/app-release.apk | grep -i cleartext
+```
 
 ### Edge Function `prices`
 
