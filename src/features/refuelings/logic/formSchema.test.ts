@@ -3,6 +3,7 @@ import {
   createRefuelingFormSchema,
   defaultFormValues,
   formFieldOf,
+  isAmountsMissing,
   odometerWarning,
 } from "./formSchema";
 import type { RefuelingFormValues } from "./formValues";
@@ -141,8 +142,32 @@ describe("too few amounts", () => {
     expect(new Set(Object.values(issues))).toEqual(new Set(["amountsMissing"]));
   });
 
-  it("counts unreadable text as missing", () => {
-    expect(errors({ ...empty, volumeLiters: "40", pricePerLiter: "1," })).toEqual({
+  // Only empty fields share the message; unreadable text keeps the error of its own field.
+  it("keeps the own error of an unreadable value next to two empty fields", () => {
+    expect(errors({ ...empty, volumeLiters: "x" })).toEqual({
+      volumeLiters: "volumeMissing",
+      pricePerLiter: "amountsMissing",
+      totalEuros: "amountsMissing",
+    });
+  });
+
+  it("does not use the shared code for one empty field and one unreadable value", () => {
+    expect(errors({ ...empty, volumeLiters: "x", totalEuros: "69,96" })).toEqual({
+      volumeLiters: "volumeMissing",
+      pricePerLiter: "priceMissing",
+    });
+  });
+
+  it("does not use the shared code for three unreadable values", () => {
+    expect(errors({ volumeLiters: "x", pricePerLiter: "y", totalEuros: "z" })).toEqual({
+      volumeLiters: "volumeMissing",
+      pricePerLiter: "priceMissing",
+      totalEuros: "totalMissing",
+    });
+  });
+
+  it("counts spaces as empty", () => {
+    expect(errors({ ...empty, volumeLiters: "40", pricePerLiter: "  " })).toEqual({
       pricePerLiter: "amountsMissing",
       totalEuros: "amountsMissing",
     });
@@ -174,8 +199,27 @@ describe("too few amounts", () => {
     expect(parse({ ...empty, volumeLiters: "40", pricePerLiter: "1,749" }).success).toBe(true);
   });
 
-  it("does not report them at all when the other fields are wrong", () => {
-    expect(errors({ odometerKm: "" })).toEqual({ odometerKm: "odometerMissing" });
+  it("reports every code of a completely empty form", () => {
+    const result = createRefuelingFormSchema(context).safeParse(defaultFormValues("2026-11-20"));
+    if (result.success) throw new Error("expected the empty form to be rejected");
+    expect(
+      Object.fromEntries(result.error.issues.map((issue) => [issue.path[0], issue.message])),
+    ).toEqual({
+      volumeLiters: "amountsMissing",
+      pricePerLiter: "amountsMissing",
+      totalEuros: "amountsMissing",
+      odometerKm: "odometerMissing",
+      stationName: "stationMissing",
+    });
+  });
+});
+
+describe("isAmountsMissing", () => {
+  it("is true only for the shared code", () => {
+    expect(isAmountsMissing("amountsMissing")).toBe(true);
+    expect(isAmountsMissing("volumeMissing")).toBe(false);
+    expect(isAmountsMissing("")).toBe(false);
+    expect(isAmountsMissing(undefined)).toBe(false);
   });
 });
 
