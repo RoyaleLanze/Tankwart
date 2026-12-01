@@ -1,10 +1,12 @@
-import { deleteVehicle } from "./vehiclesApi";
+import type { VehicleInput } from "../types";
+import { createVehicle, deleteVehicle } from "./vehiclesApi";
 
 type Result = { data: unknown; error: unknown };
 
 const mockLog: string[] = [];
 const mockRemove = jest.fn();
 const mockEq = jest.fn();
+const mockInsert = jest.fn();
 let mockIdsResult: Result = { data: [], error: null };
 let mockDeleteResult: Result = { data: null, error: null };
 
@@ -16,11 +18,12 @@ jest.mock("@/lib/supabase", () => {
     then: (resolve: (value: unknown) => unknown) =>
       resolve(isDelete ? mockDeleteResult : mockIdsResult),
   };
-  for (const method of ["from", "select", "delete", "eq"]) {
+  for (const method of ["from", "select", "delete", "eq", "insert", "single"]) {
     builder[method] = (...args: unknown[]) => {
       if (method === "from") isDelete = false;
       if (method === "delete") isDelete = true;
       if (method === "eq") mockEq(...args);
+      if (method === "insert") mockInsert(...args);
       mockLog.push(`db.${method}`);
       return builder;
     };
@@ -42,6 +45,7 @@ jest.mock("@/lib/supabase", () => {
 beforeEach(() => {
   mockLog.length = 0;
   mockEq.mockReset();
+  mockInsert.mockReset();
   mockRemove.mockReset().mockResolvedValue({ data: [], error: null });
   mockIdsResult = { data: [], error: null };
   mockDeleteResult = { data: null, error: null };
@@ -84,5 +88,26 @@ describe("deleteVehicle", () => {
     const error = new Error("boom");
     mockDeleteResult = { data: null, error };
     await expect(deleteVehicle("v1")).rejects.toBe(error);
+  });
+});
+
+describe("createVehicle", () => {
+  const input: VehicleInput = {
+    name: "Golf",
+    fuelType: "diesel",
+    initialOdometerKm: 1000,
+    tankCapacityMl: 50_000,
+    makeModel: null,
+    licensePlate: null,
+    manufacturerConsumptionMlPer100Km: null,
+  };
+
+  it("inserts the id of the caller with the user's values, but no user_id", async () => {
+    mockIdsResult = { data: { id: "v-uuid", fuel_type: "diesel" }, error: null };
+    await expect(createVehicle("v-uuid", input)).resolves.toMatchObject({ id: "v-uuid" });
+    expect(mockInsert).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "v-uuid", name: "Golf" }),
+    );
+    expect(mockInsert.mock.calls[0]?.[0]).not.toHaveProperty("user_id");
   });
 });

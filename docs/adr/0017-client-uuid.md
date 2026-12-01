@@ -26,3 +26,7 @@ Wir nehmen Option 1, `expo-crypto`, weil es die ID-Erzeugung mit echtem Zufall l
 - Nach dem Merge muss jeder einmal `npm run android` neu bauen.
 - #107 muss einen `23505` auf `refuelings_pkey` als „bereits gespeichert“ behandeln, nicht als Fehler.
 - Im Gespräch erklären: Idempotenz durch Client-ID, und warum `Math.random` dafür nicht reicht.
+
+## Nachtrag 01.12.2026: auch für Fahrzeuge
+
+Die Client-ID gilt auch für Fahrzeuge (#156): `createVehicle` bekommt die ID vom Aufrufer, einmal pro Formular. Anders als bei Betankungen führt ein `23505` auf `vehicles_pkey` zum Update mit den aktuellen Formularwerten, weil im Onboarding sonst die Änderung still verloren ginge (der Screen verschwindet, sobald ein Fahrzeug im Cache ist). Gehört die ID jemand anderem, findet das Update wegen RLS keine Zeile und schlägt fehl. Zurücklesen und vergleichen wie bei Betankungen haben wir verworfen, weil es mehr Code braucht und im Onboarding den Hinweis nicht anzeigen kann. Keine Migration nötig. Entschieden von @SealJonny, 01.12.2026.
