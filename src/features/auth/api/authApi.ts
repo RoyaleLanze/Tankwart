@@ -58,3 +58,9 @@ export async function loadUserEmail(): Promise<string | null> {
   const session = await loadSession();
   return session?.user.email ?? null;
 }
+
+/** Id of the signed-in user, read from the stored session like `loadUserEmail`; null if signed out. */
+export async function loadUserId(): Promise<string | null> {
+  const session = await loadSession();
+  return session?.user.id ?? null;
+}
