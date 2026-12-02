@@ -1,4 +1,5 @@
 import {
+  HOME_KPI_STACK_SCALE,
   isFontScaleFrom,
   isLargeFont,
   isStationsHeaderStacked,
@@ -44,5 +45,13 @@ describe("METRIC_SWITCH_STACK_SCALE", () => {
     expect(isFontScaleFrom(METRIC_SWITCH_STACK_SCALE, METRIC_SWITCH_STACK_SCALE)).toBe(true);
     expect(isFontScaleFrom(1.149999976, METRIC_SWITCH_STACK_SCALE)).toBe(true);
     expect(isFontScaleFrom(1, METRIC_SWITCH_STACK_SCALE)).toBe(false);
+  });
+});
+
+describe("HOME_KPI_STACK_SCALE", () => {
+  it("stacks before the general threshold and from Android's 1.15, but not at the default", () => {
+    expect(HOME_KPI_STACK_SCALE).toBeLessThan(LARGE_FONT_SCALE);
+    expect(isFontScaleFrom(1.149999976, HOME_KPI_STACK_SCALE)).toBe(true);
+    expect(isFontScaleFrom(1.0999, HOME_KPI_STACK_SCALE)).toBe(false);
   });
 });

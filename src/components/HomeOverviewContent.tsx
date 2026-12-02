@@ -9,7 +9,7 @@ import {
   formatPricePerLiterTextParts,
   NO_VALUE,
 } from "@/lib/format";
-import { useIsLargeFont } from "@/lib/fontScale";
+import { HOME_KPI_STACK_SCALE, useIsFontScaleFrom } from "@/lib/fontScale";
 import { LIST_BOTTOM_PADDING, spacing } from "@/lib/theme";
 
 import { HomeSummaryCard } from "./HomeSummaryCard";
@@ -23,8 +23,8 @@ export function HomeOverviewContent({ overview }: Props) {
   const { current, previous, averageConsumptionMlPer100Km: consumption } = overview;
   const price = current.avgPricePerLiterTenthCents;
   const noData = t("home.noData");
-  // Side by side the tiles break words at a large system font, so they stack then.
-  const stacked = useIsLargeFont();
+  // Side by side the tiles break numbers and words at a large system font, so they stack then.
+  const stacked = useIsFontScaleFrom(HOME_KPI_STACK_SCALE);
   const tileStyle = stacked ? undefined : styles.tile;
 
   return (
