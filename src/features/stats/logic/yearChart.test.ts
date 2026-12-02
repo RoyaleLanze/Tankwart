@@ -1,5 +1,5 @@
 import { refueling } from "../__fixtures__/statsFixture";
-import { chartBars, yearOf } from "./yearChart";
+import { axisLabelHeight, chartBars, DEFAULT_AXIS_LABEL_HEIGHT, yearOf } from "./yearChart";
 import { summarizeMetric, yearStats, type YearMetric } from "./yearStats";
 
 const TODAY = "2026-12-01";
@@ -56,4 +56,29 @@ describe("yearOf", () => {
       expect(() => yearOf(value)).toThrow("Expected YYYY-MM-DD");
     },
   );
+});
+
+describe("axisLabelHeight", () => {
+  it("keeps the library default at the default font size", () => {
+    expect(axisLabelHeight(16, 1)).toBe(DEFAULT_AXIS_LABEL_HEIGHT);
+  });
+
+  it("grows with the font scale and rounds up", () => {
+    expect(axisLabelHeight(16, 1.3)).toBe(21);
+    expect(axisLabelHeight(16, 2)).toBe(32);
+  });
+
+  it("never goes below the default, even for a font smaller than the default", () => {
+    // 16 * 0.85 = 13.6, rounds up to 14, the default 18 is larger
+    expect(axisLabelHeight(16, 0.85)).toBe(18);
+    // a line height of 0 gives 0, the default 18 is larger
+    expect(axisLabelHeight(0, 2)).toBe(18);
+  });
+
+  it("rounds up only past the default", () => {
+    // 16 * 1.125 = 18 exactly, so no rounding up
+    expect(axisLabelHeight(16, 1.125)).toBe(18);
+    // 16 * 1.126 = 18.016, rounds up to 19
+    expect(axisLabelHeight(16, 1.126)).toBe(19);
+  });
 });

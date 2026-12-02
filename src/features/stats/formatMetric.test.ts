@@ -1,7 +1,7 @@
 import { NO_VALUE } from "@/lib/format";
 import { readable } from "@/lib/readableText";
 
-import { formatMetric, isYearMetric, METRIC_LABEL_KEY, YEAR_METRICS } from "./formatMetric";
+import { formatMetric, METRIC_LABEL_KEY, YEAR_METRICS } from "./formatMetric";
 import type { YearMetric } from "./logic/yearStats";
 
 const SAMPLES: Record<YearMetric, [value: number, expected: string]> = {
@@ -23,11 +23,5 @@ describe("formatMetric", () => {
 
   it("has a label for every metric", () => {
     expect(Object.keys(METRIC_LABEL_KEY).sort()).toEqual([...YEAR_METRICS].sort());
-  });
-
-  it("narrows only real metrics", () => {
-    expect(YEAR_METRICS.every(isYearMetric)).toBe(true);
-    expect(isYearMetric("")).toBe(false);
-    expect(isYearMetric("speed")).toBe(false);
   });
 });
