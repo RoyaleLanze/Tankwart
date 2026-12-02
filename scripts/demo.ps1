@@ -393,6 +393,21 @@ function Test-OurFunctionsProcess([int]$ProcessId) {
     return [bool]$proc -and "$($proc.CommandLine)" -match 'supabase'
 }
 
+# Killing the CLI hard (taskkill /F) skips its cleanup, so the edge runtime container of
+# `functions serve` stays behind. Remove it; the next start recreates it.
+function Remove-EdgeRuntimeContainer {
+    $projectId = ""
+    foreach ($line in Get-Content $ConfigToml) {
+        if ($line -match '^project_id\s*=\s*"([^"]+)"') { $projectId = $Matches[1]; break }
+    }
+    if (-not $projectId) { return }
+    $name = "supabase_edge_runtime_$projectId"
+    if (@(Invoke-Native "docker" @("ps", "-a", "--format", "{{.Names}}")) -contains $name) {
+        $null = Invoke-Native "docker" @("rm", "-f", $name)
+        Write-Host "Edge-Runtime-Container $name entfernt."
+    }
+}
+
 function Stop-FunctionsServe {
     $procId = ""
     if (Test-Path $FunctionsPidFile) { $procId = (Get-Content $FunctionsPidFile -ErrorAction SilentlyContinue | Select-Object -First 1) }
@@ -401,6 +416,7 @@ function Stop-FunctionsServe {
     } elseif (Test-OurFunctionsProcess ([int]$procId)) {
         $null = Invoke-Native "taskkill" @("/PID", $procId, "/T", "/F")
         Write-Host "functions serve gestoppt (PID $procId)."
+        Remove-EdgeRuntimeContainer
     } else {
         Write-Host "PID-Datei veraltet (Prozess $procId nicht mehr unser functions serve), nur Datei entfernt."
     }
