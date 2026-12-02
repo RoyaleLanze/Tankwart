@@ -19,12 +19,16 @@ $WaitTimeoutS = 180
 $WaitStepS = 10
 $PortWaitTimeoutS = 15
 $PortWaitStepS = 5
+$PollIntervalS = 2
+$HttpTimeoutS = 5
 $ConfigToml = "supabase/config.toml"
 # config.toml sections whose host port must be free before `supabase start`
 $PortSections = @("api", "db", "studio")
-# Not needed for the demo: mailpit (e-mail confirmation is off), logflare and vector (analytics)
-$SupabaseExcluded = "mailpit,logflare,vector"
+# Not needed for the demo: logflare and vector (analytics). mailpit is added if e-mail confirmation is off.
+$SupabaseExcluded = "logflare,vector"
 $LogTailLines = 8
+# Lines that may carry keys, tokens or connection strings; hidden in the error output
+$SecretLinePattern = 'sb_secret|sb_publishable|eyJ|service_role|postgresql://'
 # Stuttgart, as "lon lat" (the order `emu geo fix` expects)
 $GeoLon = "9.1829"
 $GeoLat = "48.7758"
@@ -62,6 +66,15 @@ function Invoke-Native([string]$Exe, [string[]]$Arguments) {
     try { $out = & $Exe @Arguments 2>$null } finally { $ErrorActionPreference = $old }
     $script:NativeExit = $LASTEXITCODE
     return @($out | ForEach-Object { "$_" })
+}
+
+# Runs a native program with its output (stdout and stderr) shown, returns the exit code.
+# Used where bash relies on `set -e`: the caller decides what a non-zero exit means.
+function Invoke-NativeShown([string]$Exe, [string[]]$Arguments) {
+    $old = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try { & $Exe @Arguments 2>&1 | ForEach-Object { Write-Host "$_" } } finally { $ErrorActionPreference = $old }
+    return $LASTEXITCODE
 }
 
 function Test-Native([string]$Exe, [string[]]$Arguments) {
@@ -106,21 +119,42 @@ function Test-MockMode {
     $envFile = "supabase/functions/.env"
     $lines = @()
     if (Test-Path $envFile) { $lines = @(Get-Content $envFile) }
-    # Tolerates trailing spaces and quotes around the value
-    if (-not ($lines -match "^PRICES_MOCK=[`"']?true[`"']?\s*$")) {
+    # Case-sensitive like the Edge Function (=== "true"); tolerates trailing spaces and quotes
+    if (-not ($lines -cmatch "^PRICES_MOCK=[`"']?true[`"']?\s*$")) {
         Die "In supabase/functions/.env fehlt 'PRICES_MOCK=true'. Datei aus .env.example kopieren bzw. den Wert setzen."
     }
     Write-Host "PRICES_MOCK=true ist gesetzt."
 }
 
-# Returns the host port of a config.toml section, e.g. Get-ConfigPort api -> 54321.
-function Get-ConfigPort([string]$Section) {
+# Returns a value of a config.toml section, e.g. Get-ConfigValue api port -> 54321.
+function Get-ConfigValue([string]$Section, [string]$Key) {
     $current = ""
     foreach ($line in Get-Content $ConfigToml) {
         if ($line -match '^\[') { $current = $line.TrimEnd() }
-        elseif ($current -eq "[$Section]" -and $line -match '^\s*port\s*=\s*(\d+)') { return $Matches[1] }
+        elseif ($current -eq "[$Section]" -and $line -match "^\s*$Key\s*=\s*(\S+)") { return $Matches[1] }
     }
     return ""
+}
+
+# Returns the project_id from config.toml (top-level key, determines the container names).
+function Get-ProjectId {
+    foreach ($line in Get-Content $ConfigToml) {
+        if ($line -match '^project_id\s*=\s*"([^"]+)"') { return $Matches[1] }
+    }
+    return ""
+}
+
+# True if one of our own containers (supabase_*_<project_id>) publishes the host port.
+function Test-OwnContainerHoldsPort([string]$Port) {
+    $own = "^supabase_.*_$(Get-ProjectId) "
+    $lines = @(Invoke-Native "docker" @("ps", "--format", "{{.Names}} {{.Ports}}"))
+    return [bool](@($lines -like "*:$Port->*") -match $own)
+}
+
+# mailpit is only skipped while e-mail confirmation is off (the demo needs no mails then).
+function Get-SupabaseExcluded {
+    if ((Get-ConfigValue "auth.email" "enable_confirmations") -eq "true") { return $SupabaseExcluded }
+    return "mailpit,$SupabaseExcluded"
 }
 
 function Test-PortBusy([string]$Port) {
@@ -156,18 +190,25 @@ function Wait-PortFree([string]$Port) {
     }
 }
 
+# A port held by our own container means a half-running stack: `supabase start` completes it.
 function Test-SupabasePorts {
+    $partial = $false
     foreach ($section in $PortSections) {
-        $port = Get-ConfigPort $section
+        $port = Get-ConfigValue $section "port"
         if (-not $port) { Die "Port für [$section] nicht in $ConfigToml gefunden." }
+        if ((Test-PortBusy $port) -and (Test-OwnContainerHoldsPort $port)) {
+            $partial = $true
+            continue
+        }
         Wait-PortFree $port
     }
+    if ($partial) { Write-Host "Supabase läuft teilweise, wird fortgesetzt." }
 }
 
-# Last log lines for the error message, without lines that could contain keys or secrets.
+# Last log lines for the error message; only lines that may carry secrets are removed.
 function Write-LogTail([string]$Log) {
     [Console]::Error.WriteLine("Letzte Zeilen der Ausgabe:")
-    Get-Content $Log | Where-Object { $_ -notmatch 'key|secret' } | Select-Object -Last $LogTailLines |
+    Get-Content $Log | Select-Object -Last $LogTailLines | Where-Object { $_ -notmatch $SecretLinePattern } |
         ForEach-Object { [Console]::Error.WriteLine($_) }
 }
 
@@ -194,7 +235,7 @@ function Start-Supabase {
     $log = New-LogPath "supabase-start"
     $errLog = "$log.err"
     Write-Host "Supabase wird gestartet (Ausgabe in $log) ..."
-    $process = Start-SupabaseProcess @("start", "-x", $SupabaseExcluded) $log $errLog
+    $process = Start-SupabaseProcess @("start", "-x", (Get-SupabaseExcluded)) $log $errLog
     $process.WaitForExit()
     Get-Content $errLog | Add-Content $log
     Remove-Item $errLog -ErrorAction SilentlyContinue
@@ -209,8 +250,7 @@ function Reset-DatabaseIfWanted {
     $answer = ""
     try { $answer = Read-Host "Datenbank zurücksetzen (alle lokalen Daten außer Seed)? [j/N]" } catch { $answer = "" }
     if ($answer -ceq "j" -or $answer -ceq "J") {
-        & $script:Npx supabase db reset
-        if ($LASTEXITCODE -ne 0) { Die "supabase db reset ist fehlgeschlagen." }
+        if ((Invoke-NativeShown $script:Npx @("supabase", "db", "reset")) -ne 0) { Die "supabase db reset ist fehlgeschlagen." }
     } else {
         Write-Host "Datenbank bleibt unverändert."
     }
@@ -228,7 +268,7 @@ function Read-AnonKey {
 # True only if the prices handler itself answers. With the anon key (valid JWT, no user)
 # it replies 401 {"error":"unauthorized"}; gateway errors and "Function not found" differ.
 function Test-FunctionsServed {
-    $body = Invoke-Native "curl.exe" @("-s", "--max-time", "5", "-X", "POST", "-H", "Content-Type: application/json",
+    $body = Invoke-Native "curl.exe" @("-s", "--max-time", "$HttpTimeoutS", "-X", "POST", "-H", "Content-Type: application/json",
         "-H", "apikey: $($script:AnonKey)", "-H", "Authorization: Bearer $($script:AnonKey)", "-d", "{}",
         $FunctionsProbeUrl)
     return ($body -join "") -like '*"error":"unauthorized"*'
@@ -248,8 +288,8 @@ function Start-FunctionsServe {
             Stop-FunctionsServe
             Die "Edge Functions antworten nicht nach $FunctionsWaitTimeoutS s. Siehe $log"
         }
-        Start-Sleep -Seconds 2
-        $waited += 2
+        Start-Sleep -Seconds $PollIntervalS
+        $waited += $PollIntervalS
         if (($waited % $WaitStepS) -eq 0) { Write-Host "warte auf Edge Functions ... ($waited s)" }
     }
     $script:FunctionsNote = "vom Skript gestartet (PID $($process.Id), Log $log)"
@@ -309,8 +349,8 @@ function Wait-Until([scriptblock]$Check) {
             if ($script:EmuLog) { $hint = " Emulator-Log: $($script:EmuLog)" }
             Die "Emulator nicht bereit nach $WaitTimeoutS s.$hint"
         }
-        Start-Sleep -Seconds 2
-        $waited += 2
+        Start-Sleep -Seconds $PollIntervalS
+        $waited += $PollIntervalS
         if (($waited % $WaitStepS) -eq 0) { Write-Host "warte auf Emulator ... ($waited s)" }
     }
 }
@@ -352,8 +392,9 @@ function Select-Apk([string]$Requested) {
 # Always reinstalls: a cold boot may restore an old snapshot build.
 function Install-AndLaunch {
     Step "App installieren und starten"
-    Invoke-Adb @("install", "-r", $script:Apk) | ForEach-Object { Write-Host $_ }
-    if ($script:NativeExit -ne 0) { Die "adb install ist fehlgeschlagen." }
+    if ((Invoke-NativeShown $script:Adb @("-s", $script:Serial, "install", "-r", $script:Apk)) -ne 0) {
+        Die "adb install ist fehlgeschlagen (Grund siehe oben)."
+    }
     # Always start logged out: a stored session may be invalid (e.g. after a DB reset).
     # pm clear also revokes permissions, so the grants below must come after it.
     $null = Invoke-Adb @("shell", "pm", "clear", $AppId)
@@ -407,10 +448,7 @@ function Test-OurFunctionsProcess([int]$ProcessId) {
 # Killing the CLI hard (taskkill /F) skips its cleanup, so the edge runtime container of
 # `functions serve` stays behind. Remove it; the next start recreates it.
 function Remove-EdgeRuntimeContainer {
-    $projectId = ""
-    foreach ($line in Get-Content $ConfigToml) {
-        if ($line -match '^project_id\s*=\s*"([^"]+)"') { $projectId = $Matches[1]; break }
-    }
+    $projectId = Get-ProjectId
     if (-not $projectId) { return }
     $name = "supabase_edge_runtime_$projectId"
     if (@(Invoke-Native "docker" @("ps", "-a", "--format", "{{.Names}}")) -contains $name) {
