@@ -43,6 +43,10 @@ maestro --device <serial> test e2e/
 
 Nach jedem Kaltstart des Emulators stellt ein Snapshot einen alten Build her, dann die APK neu installieren. Der Build bringt die Supabase-URL beim Bundle-Bau mit, ein geänderter Flow braucht dagegen keinen neuen Build.
 
+## Demo vorbereiten
+
+`scripts/demo.sh [apk]` richtet alles für eine Vorführung ein: prüft Docker, adb und `PRICES_MOCK=true`, startet Supabase und den Emulator `tankwart-e2e` (Serial per AVD-Name), fragt vor einem `db reset` nach (Standard: nein), installiert die APK (Standard: neueste `app-release-*.apk` in `~/tankwart-demo/`), setzt den Standort auf Stuttgart und startet die App. Zugangsdaten des Seed-Nutzers stehen in `supabase/seed.sql`.
+
 ## Stolpersteine
 
 - Eine `android layout`-Sitzung belegt UiAutomation, danach startet der Maestro-Treiber nicht mehr („driver did not start up in time“). Vor dem Flow `adb -s <serial> shell am force-stop com.android.cli.interact.instrumentation`.

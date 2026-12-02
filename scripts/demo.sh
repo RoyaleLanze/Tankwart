@@ -1,0 +1,138 @@
+#!/usr/bin/env bash
+# Prepares the course demo: local Supabase, emulator "tankwart-e2e", demo APK, location, app start.
+# Usage: scripts/demo.sh [path/to/app-release-<hash>.apk]
+set -euo pipefail
+
+AVD_NAME="tankwart-e2e"
+APP_ID="de.dhbw.tankwart"
+APK_DIR="$HOME/tankwart-demo"
+DEFAULT_APK="$APK_DIR/app-release-1818525.apk"
+STUDIO_URL="http://127.0.0.1:54323"
+# Stuttgart, as "lon lat" (the order `emu geo fix` expects)
+GEO_LON="9.1829"
+GEO_LAT="48.7758"
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+die() { echo "FEHLER: $*" >&2; exit 1; }
+step() { echo; echo "==> $*"; }
+
+check_prerequisites() {
+  step "Voraussetzungen prüfen"
+  docker info >/dev/null 2>&1 || die "Docker läuft nicht. Bitte Docker starten und das Skript erneut ausführen."
+  command -v adb >/dev/null || die "adb nicht gefunden (Android SDK platform-tools im PATH?)."
+  command -v npx >/dev/null || die "npx nicht gefunden (Node.js installieren)."
+  command -v android >/dev/null || [ -x "$HOME/Android/Sdk/emulator/emulator" ] \
+    || die "Weder 'android' noch ~/Android/Sdk/emulator/emulator gefunden."
+  echo "Docker, adb, npx und Emulator-Werkzeug sind vorhanden."
+}
+
+check_mock_mode() {
+  step "Mock-Preise prüfen"
+  grep -qx 'PRICES_MOCK=true' supabase/functions/.env 2>/dev/null \
+    || die "In supabase/functions/.env fehlt 'PRICES_MOCK=true'. Datei aus .env.example kopieren bzw. den Wert setzen."
+  echo "PRICES_MOCK=true ist gesetzt."
+}
+
+start_supabase() {
+  step "Supabase prüfen"
+  if npx supabase status >/dev/null 2>&1; then
+    echo "Supabase läuft bereits."
+  else
+    echo "Supabase wird gestartet ..."
+    npx supabase start
+  fi
+}
+
+maybe_reset_db() {
+  step "Datenbank"
+  local answer=""
+  read -r -p "Datenbank zurücksetzen (alle lokalen Daten außer Seed)? [j/N] " answer || true
+  if [[ "$answer" == "j" || "$answer" == "J" ]]; then
+    npx supabase db reset
+  else
+    echo "Datenbank bleibt unverändert."
+  fi
+}
+
+# Prints the serial of the running emulator with the given AVD name, or nothing.
+find_serial() {
+  local serial
+  for serial in $(adb devices | awk '/^emulator-[0-9]+[[:space:]]+device/ {print $1}'); do
+    if [ "$(adb -s "$serial" emu avd name 2>/dev/null | head -n1 | tr -d '\r')" = "$AVD_NAME" ]; then
+      echo "$serial"
+      return
+    fi
+  done
+}
+
+start_emulator() {
+  if command -v android >/dev/null; then
+    android emulator start "$AVD_NAME"
+  else
+    nohup "$HOME/Android/Sdk/emulator/emulator" -avd "$AVD_NAME" >/dev/null 2>&1 &
+  fi
+}
+
+wait_for_boot() {
+  until [ "$(adb -s "$SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; do
+    sleep 2
+  done
+}
+
+ensure_emulator() {
+  step "Emulator $AVD_NAME"
+  SERIAL="$(find_serial)"
+  if [ -z "$SERIAL" ]; then
+    echo "Emulator wird gestartet ..."
+    start_emulator
+    until SERIAL="$(find_serial)"; [ -n "$SERIAL" ]; do sleep 2; done
+  fi
+  wait_for_boot
+  echo "Emulator bereit: $SERIAL"
+}
+
+pick_apk() {
+  APK="${1:-$DEFAULT_APK}"
+  if [ ! -f "$APK" ] && [ $# -eq 0 ]; then
+    # shellcheck disable=SC2012 # file names are our own, newest-first ordering needs ls -t
+    APK="$(ls -t "$APK_DIR"/app-release-*.apk 2>/dev/null | head -n1 || true)"
+  fi
+  [ -n "$APK" ] && [ -f "$APK" ] \
+    || die "Keine APK gefunden. Pfad als Argument übergeben oder app-release-*.apk nach $APK_DIR legen."
+}
+
+# Always reinstalls: a cold boot may restore an old snapshot build.
+install_and_launch() {
+  step "App installieren und starten"
+  adb -s "$SERIAL" install -r "$APK"
+  adb -s "$SERIAL" shell cmd connectivity airplane-mode disable
+  adb -s "$SERIAL" shell svc wifi enable
+  adb -s "$SERIAL" shell svc data enable
+  adb -s "$SERIAL" emu geo fix "$GEO_LON" "$GEO_LAT" >/dev/null
+  # A leftover UiAutomation session of the android CLI blocks other drivers (harmless to stop)
+  adb -s "$SERIAL" shell am force-stop com.android.cli.interact.instrumentation
+  adb -s "$SERIAL" shell monkey -p "$APP_ID" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+}
+
+print_summary() {
+  step "Fertig"
+  echo "Emulator:        $SERIAL ($AVD_NAME)"
+  echo "APK:             $APK"
+  echo "Standort:        Stuttgart"
+  echo "Supabase Studio: $STUDIO_URL"
+  echo "Login: Seed-Nutzer A (Zugangsdaten in supabase/seed.sql)"
+}
+
+main() {
+  check_prerequisites
+  check_mock_mode
+  start_supabase
+  maybe_reset_db
+  ensure_emulator
+  pick_apk "$@"
+  install_and_launch
+  print_summary
+}
+
+main "$@"
