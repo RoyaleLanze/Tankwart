@@ -44,6 +44,11 @@ const navigationThemes = {
   dark: navigationTheme(darkTheme, DarkTheme),
 };
 
+// Anchor route: a deep link to a deeper screen (tankwart://refuelings/<id>/edit) starts with the
+// tabs below it, so back leads there instead of leaving the app. Signed out or without a vehicle
+// the tabs are guarded, so the link still ends on login or onboarding (M14).
+export const unstable_settings = { anchor: "(tabs)" };
+
 const queryClient = createQueryClient();
 registerCreateRefuelingDefaults(queryClient);
 
