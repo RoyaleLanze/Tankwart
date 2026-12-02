@@ -14,6 +14,13 @@ export const LARGE_FONT_SCALE = 1.2;
  */
 export const STATIONS_HEADER_STACK_SCALE = 1.1;
 
+/**
+ * The home key figures stack from here, too: at 1.15 a six-digit distance such as "200.000" no
+ * longer fits a third of the width and would break inside the number. Below 1.15 for the same
+ * float-rounding reason as above.
+ */
+export const HOME_KPI_STACK_SCALE = 1.1;
+
 /** In the metric switch "Verbrauch" plus check is cut at 1.15, flush at 1.1 (Pixel 8). */
 export const METRIC_SWITCH_STACK_SCALE = 1.1;
 
@@ -22,11 +29,11 @@ export function isFontScaleFrom(fontScale: number, threshold: number): boolean {
 }
 
 export function isLargeFont(fontScale: number): boolean {
-  return fontScale >= LARGE_FONT_SCALE;
+  return isFontScaleFrom(fontScale, LARGE_FONT_SCALE);
 }
 
 export function isStationsHeaderStacked(fontScale: number): boolean {
-  return fontScale >= STATIONS_HEADER_STACK_SCALE;
+  return isFontScaleFrom(fontScale, STATIONS_HEADER_STACK_SCALE);
 }
 
 /** True while the system font scale has reached `threshold`. */
