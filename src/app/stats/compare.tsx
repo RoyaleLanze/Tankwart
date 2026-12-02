@@ -32,7 +32,7 @@ export default function CompareScreen() {
 function Compare({ vehicle }: { vehicle: Vehicle }) {
   const { t } = useTranslation();
   const router = useRouter();
-  const { comparison, months, canMoveLater, moveMonth, isEmpty, isError, refetch } =
+  const { comparison, months, canMoveLater, moveMonth, isEmpty, isError, isFetching, refetch } =
     useMonthComparison(vehicle);
 
   if (comparison === undefined) {
@@ -44,7 +44,11 @@ function Compare({ vehicle }: { vehicle: Vehicle }) {
   }
   // Reloading failed, but there is data to show: tell the user instead of hiding the failure.
   const banner = isError && (
-    <RefreshFailedBanner message={t("comparison.refreshFailed")} onRetry={() => refetch()} />
+    <RefreshFailedBanner
+      message={t("comparison.refreshFailed")}
+      onRetry={() => refetch()}
+      retrying={isFetching}
+    />
   );
 
   if (isEmpty) {
