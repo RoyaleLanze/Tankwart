@@ -45,7 +45,10 @@ export default function RefuelingDetailScreen() {
  */
 function Detail({ vehicle, id }: { vehicle: Vehicle; id: string }) {
   const { t } = useTranslation();
-  const { entry, receipt, isLoaded, isError, refetch } = useRefuelingDetail(vehicle, id);
+  const { entry, receipt, isLoaded, isError, isFetching, refetch } = useRefuelingDetail(
+    vehicle,
+    id,
+  );
   const deletion = useRefuelingDeletion(vehicle.id);
   // Shows "saved" after editing: the edit screen closes onto this one.
   const notice = useRefuelingNotice();
@@ -66,7 +69,11 @@ function Detail({ vehicle, id }: { vehicle: Vehicle; id: string }) {
         {entry ? (
           <>
             {isError ? (
-              <RefreshFailedBanner message={t("history.refreshFailed")} onRetry={() => refetch()} />
+              <RefreshFailedBanner
+                message={t("history.refreshFailed")}
+                onRetry={() => refetch()}
+                retrying={isFetching}
+              />
             ) : null}
             <RefuelingDetail
               refueling={entry.refueling}
