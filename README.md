@@ -81,6 +81,8 @@ npm run typecheck
 npm test
 ```
 
+`npm test` führt die Jest-Tests für `logic/` und einzelne Komponenten aus (`*.test.tsx`, React Native Testing Library mit `renderWithProviders` aus `src/test/`). Sie prüfen Barrierefreiheit und bedingte Inhalte, keine Snapshots.
+
 Datenbank-Tests (pgTAP, RLS mit zwei Testnutzern) gegen die laufende lokale Instanz:
 
 ```bash
