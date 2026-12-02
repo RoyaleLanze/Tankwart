@@ -104,7 +104,9 @@ describe("createRefuelingFormSchema", () => {
   });
 
   it("checks the odometer against the neighbours", () => {
-    expect(errors({ odometerKm: "83000" })).toEqual({ odometerKm: "odometerNotAbovePrevious" });
+    expect(errors({ odometerKm: "83000" })).toEqual({
+      odometerKm: "odometerNotAbovePrevious:84000:",
+    });
     expect(errors({ odometerKm: "79000", refueledOn: "2026-11-05" })).toEqual({
       odometerKm: "odometerBelowInitial",
     });

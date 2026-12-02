@@ -2,6 +2,7 @@
 // each issue's `message` is a RefuelingErrorCode that messages.ts turns into German text.
 import { z } from "zod";
 
+import { encodeOdometerError } from "./odometerMessage";
 import {
   distanceWarning,
   MAX_DB_INTEGER,
@@ -59,7 +60,10 @@ export function createRefuelingSchema(context: RefuelingContext) {
       .superRefine(
         ({ odometerKm, refueledOn }, ctx) => {
           const error = odometerError(odometerKm, refueledOn, context);
-          if (error) ctx.addIssue({ code: "custom", message: error, path: ["odometerKm"] });
+          if (error) {
+            const message = encodeOdometerError(error);
+            ctx.addIssue({ code: "custom", message, path: ["odometerKm"] });
+          }
         },
         { when: (payload) => !payload.issues.some(blocksOdometerCheck) },
       )

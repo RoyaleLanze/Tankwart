@@ -4,6 +4,7 @@ import { formatEuro, formatKm } from "@/lib/format";
 import { i18n, translate, type TextKey } from "@/lib/i18n";
 import { TENTH_CENTS_PER_CENT } from "@/lib/units";
 
+import { decodeOdometerMessage } from "./logic/odometerMessage";
 import type { ReceiptErrorCode } from "./logic/receiptError";
 import type { SaveErrorKind } from "./logic/saveError";
 import {
@@ -54,12 +55,31 @@ function isErrorCode(message: string): message is RefuelingErrorCode {
   return Object.hasOwn(ERROR_KEYS, message);
 }
 
-/** Text for a schema issue; takes the issue's `message`, which is a code. */
+const NEIGHBOUR_CODES = new Set<string>(["odometerNotAbovePrevious", "odometerNotBelowNext"]);
+
+/** Neighbour error text: both bounds give one text, one bound the matching side. */
+function neighbourText(minKm: number | undefined, maxKm: number | undefined): string {
+  const key =
+    minKm !== undefined && maxKm !== undefined
+      ? "refuelings.errors.odometerBetween"
+      : minKm !== undefined
+        ? "refuelings.errors.odometerAbovePrevious"
+        : "refuelings.errors.odometerBelowNext";
+  return translate(key, {
+    ...(minKm !== undefined && { min: formatKm(minKm) }),
+    ...(maxKm !== undefined && { max: formatKm(maxKm) }),
+  });
+}
+
+/** Text for a schema issue; takes the issue's `message`: a code, a neighbour error with bounds. */
 export function refuelingErrorText(message: string): string {
-  if (!isErrorCode(message)) return UNKNOWN_ERROR_TEXT;
+  const { code, minKm, maxKm } = decodeOdometerMessage(message);
+  if (!isErrorCode(code)) return UNKNOWN_ERROR_TEXT;
+  const hasBounds = minKm !== undefined || maxKm !== undefined;
+  if (NEIGHBOUR_CODES.has(code) && hasBounds) return neighbourText(minKm, maxKm);
   // Limits are formatted per call. Module constants in this file are built at load in the start
   // language; a language change needs a restart (ADR 0016).
-  return translate(ERROR_KEYS[message], {
+  return translate(ERROR_KEYS[code], {
     min: formatEuro(MIN_PRICE_PER_LITER_TENTH_CENTS / TENTH_CENTS_PER_CENT),
     max: formatEuro(MAX_PRICE_PER_LITER_TENTH_CENTS / TENTH_CENTS_PER_CENT),
   });

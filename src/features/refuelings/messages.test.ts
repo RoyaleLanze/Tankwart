@@ -22,6 +22,41 @@ describe("refuelingErrorText", () => {
     );
   });
 
+  it.each([
+    ["odometerNotAbovePrevious:12345:", "Muss über 12.345 km liegen (letzte Betankung)."],
+    ["odometerNotBelowNext::12345", "Muss unter 12.345 km liegen (nächste Betankung)."],
+    [
+      "odometerNotAbovePrevious:12345:12400",
+      "Muss zwischen 12.345 km und 12.400 km liegen (benachbarte Betankungen).",
+    ],
+    [
+      "odometerNotBelowNext:12345:12400",
+      "Muss zwischen 12.345 km und 12.400 km liegen (benachbarte Betankungen).",
+    ],
+  ])("names the neighbour bounds of %s", (message, text) => {
+    expect(readable(refuelingErrorText(message))).toBe(text);
+  });
+
+  it.each([
+    [
+      "odometerNotAbovePrevious",
+      "Kilometerstand muss höher sein als bei der vorherigen Betankung.",
+    ],
+    ["odometerNotBelowNext", "Kilometerstand muss niedriger sein als bei der nächsten Betankung."],
+    [
+      "odometerNotAbovePrevious:abc:",
+      "Kilometerstand muss höher sein als bei der vorherigen Betankung.",
+    ],
+  ])("falls back to the text without numbers for %s", (message, text) => {
+    expect(refuelingErrorText(message)).toBe(text);
+  });
+
+  it("ignores bounds on a code that is not a neighbour error", () => {
+    expect(refuelingErrorText("odometerBelowInitial:84000:85000")).toBe(
+      refuelingErrorText("odometerBelowInitial"),
+    );
+  });
+
   it("has a text for a computed amount that breaks a rule", () => {
     expect(refuelingErrorText("computedAmountInvalid")).toBe(
       "Der berechnete Wert ist nicht plausibel. Prüfe die beiden eingegebenen Werte.",

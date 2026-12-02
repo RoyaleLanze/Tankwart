@@ -216,13 +216,13 @@ describe("limits when a stored refueling is saved again", () => {
       "km equal to the earlier refueling",
       { odometerKm: 84_000 },
       withNeighbours,
-      { odometerKm: "odometerNotAbovePrevious" },
+      { odometerKm: "odometerNotAbovePrevious:84000:85000" },
     ],
     [
       "km equal to the later refueling",
       { odometerKm: 85_000 },
       withNeighbours,
-      { odometerKm: "odometerNotBelowNext" },
+      { odometerKm: "odometerNotBelowNext:84000:85000" },
     ],
     [
       "same day, same km as another",
