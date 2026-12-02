@@ -36,9 +36,8 @@ export function yearOf(isoDate: string): number {
 }
 
 /**
- * Height (dp) of the axis label row the chart library uses without `xAxisLabelsHeight`: one line
- * of 18 (`xAxisTextNumberOfLines` 1 x 18; RenderBars.tsx in react-native-gifted-charts 1.4.83,
- * default from gifted-charts-core 0.1.85).
+ * Axis label row height (dp) the chart library uses without `xAxisLabelsHeight`: 1 line x 18
+ * (RenderBars.tsx, react-native-gifted-charts 1.4.83; default lines from gifted-charts-core 0.1.85).
  */
 export const DEFAULT_AXIS_LABEL_HEIGHT = 18;
 

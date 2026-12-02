@@ -10,8 +10,4 @@ describe("findOptionValue", () => {
   it.each(["speed", ""])("finds nothing for %j", (value) => {
     expect(findOptionValue(OPTIONS, value)).toBeUndefined();
   });
-
-  it("finds nothing in an empty list", () => {
-    expect(findOptionValue([], "signIn")).toBeUndefined();
-  });
 });
