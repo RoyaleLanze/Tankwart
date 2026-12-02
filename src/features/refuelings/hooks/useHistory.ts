@@ -16,5 +16,11 @@ export function useHistory(vehicle: Vehicle) {
   );
   // Ids of the refuelings cheaper per liter than their month's average (M13).
   const bargains = useMemo(() => (list ? bargainIds(list) : undefined), [list]);
-  return { sections, bargains, isError: refuelings.isError, refetch: refuelings.refetch };
+  return {
+    sections,
+    bargains,
+    isError: refuelings.isError,
+    isFetching: refuelings.isFetching,
+    refetch: refuelings.refetch,
+  };
 }

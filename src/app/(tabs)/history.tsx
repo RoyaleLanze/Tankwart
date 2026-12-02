@@ -35,7 +35,7 @@ export default function HistoryScreen() {
 function History({ vehicle }: { vehicle: Vehicle }) {
   const { t } = useTranslation();
   const router = useRouter();
-  const { sections, bargains, isError, refetch } = useHistory(vehicle);
+  const { sections, bargains, isError, isFetching, refetch } = useHistory(vehicle);
 
   if (sections === undefined) {
     return (
@@ -51,7 +51,11 @@ function History({ vehicle }: { vehicle: Vehicle }) {
   }
   // Reloading failed, but there is data to show: tell the user instead of hiding the failure.
   const banner = isError && (
-    <RefreshFailedBanner message={t("history.refreshFailed")} onRetry={() => refetch()} />
+    <RefreshFailedBanner
+      message={t("history.refreshFailed")}
+      onRetry={() => refetch()}
+      retrying={isFetching}
+    />
   );
 
   if (sections.length === 0) {
