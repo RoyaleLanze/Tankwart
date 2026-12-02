@@ -42,6 +42,7 @@ export function RefreshFailedBanner({ message, onRetry, retrying = false }: Prop
         loading={retrying}
         disabled={retrying}
         onPress={onRetry}
+        style={styles.button}
         contentStyle={styles.action}
       >
         {t("common.retry")}
@@ -61,6 +62,8 @@ const styles = StyleSheet.create({
     paddingVertical: spacing("space-1"),
   },
   message: { flex: 1, minWidth: MESSAGE_MIN_WIDTH },
+  // Wrapped below the message at a large font, the button stays at the right edge.
+  button: { marginLeft: "auto" },
   // Paper's text button is 40 dp high; the touch target must be at least touch-min.
   action: { minHeight: sizes("touch-min") },
 });
