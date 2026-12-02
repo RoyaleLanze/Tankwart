@@ -18,9 +18,11 @@ PORT_WAIT_STEP_S=5
 CONFIG_TOML="supabase/config.toml"
 # config.toml sections whose host port must be free before `supabase start`
 PORT_SECTIONS=(api db studio)
-# Not needed for the demo: mailpit (e-mail confirmation is off), logflare and vector (analytics)
-SUPABASE_EXCLUDED="mailpit,logflare,vector"
+# Not needed for the demo: logflare and vector (analytics). mailpit is added if e-mail confirmation is off.
+SUPABASE_EXCLUDED="logflare,vector"
 LOG_TAIL_LINES=8
+# Lines that may carry keys, tokens or connection strings; hidden in the error output
+SECRET_LINE_PATTERN='sb_secret|sb_publishable|eyJ|service_role|postgresql://'
 # Stuttgart, as "lon lat" (the order `emu geo fix` expects)
 GEO_LON="9.1829"
 GEO_LAT="48.7758"
@@ -57,9 +59,29 @@ check_mock_mode() {
   echo "PRICES_MOCK=true ist gesetzt."
 }
 
-# Prints the host port of a config.toml section, e.g. config_port api -> 54321.
-config_port() {
-  awk -v sec="[$1]" '/^\[/ { cur = $0 } cur == sec && $1 == "port" { print $3; exit }' "$CONFIG_TOML"
+# Prints a value of a config.toml section, e.g. config_value api port -> 54321.
+config_value() {
+  awk -v sec="[$1]" -v key="$2" '/^\[/ { cur = $0 } cur == sec && $1 == key { print $3; exit }' "$CONFIG_TOML"
+}
+
+# Prints the project_id from config.toml (top-level key, determines the container names).
+project_id() {
+  sed -n 's/^project_id[[:space:]]*=[[:space:]]*"\(.*\)"/\1/p' "$CONFIG_TOML" | head -n1
+}
+
+# Succeeds if one of our own containers (supabase_*_<project_id>) publishes the host port.
+own_container_holds_port() {
+  docker ps --format '{{.Names}} {{.Ports}}' | grep -F ":$1->" \
+    | grep -Eq "^supabase_.*_$(project_id) "
+}
+
+# mailpit is only skipped while e-mail confirmation is off (the demo needs no mails then).
+supabase_excluded() {
+  if [ "$(config_value auth.email enable_confirmations)" = "true" ]; then
+    echo "$SUPABASE_EXCLUDED"
+  else
+    echo "mailpit,$SUPABASE_EXCLUDED"
+  fi
 }
 
 port_busy() { [ -n "$(ss -H -ltn "sport = :$1")" ]; }
@@ -89,19 +111,25 @@ wait_port_free() {
   done
 }
 
+# A port held by our own container means a half-running stack: `supabase start` completes it.
 check_supabase_ports() {
-  local section port
+  local section port partial=""
   for section in "${PORT_SECTIONS[@]}"; do
-    port="$(config_port "$section")"
+    port="$(config_value "$section" port)"
     [ -n "$port" ] || die "Port für [$section] nicht in $CONFIG_TOML gefunden."
+    if port_busy "$port" && own_container_holds_port "$port"; then
+      partial="yes"
+      continue
+    fi
     wait_port_free "$port"
   done
+  [ -z "$partial" ] || echo "Supabase läuft teilweise, wird fortgesetzt."
 }
 
-# Last log lines for the error message, without lines that could contain keys or secrets.
+# Last log lines for the error message; only lines that may carry secrets are removed.
 print_log_tail() {
   echo "Letzte Zeilen der Ausgabe:" >&2
-  grep -viE 'key|secret' "$1" | tail -n "$LOG_TAIL_LINES" >&2 || true
+  tail -n "$LOG_TAIL_LINES" "$1" | grep -viE "$SECRET_LINE_PATTERN" >&2 || true
 }
 
 start_supabase() {
@@ -115,7 +143,7 @@ start_supabase() {
   local log
   log="$(mktemp /tmp/tankwart-supabase-start.XXXXXX.log)"
   echo "Supabase wird gestartet (Ausgabe in $log) ..."
-  if ! npx supabase start -x "$SUPABASE_EXCLUDED" >"$log" 2>&1; then
+  if ! npx supabase start -x "$(supabase_excluded)" >"$log" 2>&1; then
     print_log_tail "$log"
     die "supabase start ist fehlgeschlagen. Siehe $log"
   fi
