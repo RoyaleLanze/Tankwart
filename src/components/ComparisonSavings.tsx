@@ -29,9 +29,9 @@ export function ComparisonSavings({ savingsCents, baseMonth, currentMonth }: Pro
       <Text variant="labelLarge" style={color}>
         {t(view.titleKey)}
       </Text>
-      {savingsCents !== null && view.showAmount && (
+      {view.amountCents !== null && (
         <Text variant="displaySmall" style={[styles.amount, color]}>
-          {formatEuro(Math.abs(savingsCents))}
+          {formatEuro(view.amountCents)}
         </Text>
       )}
       <View style={styles.explanation}>

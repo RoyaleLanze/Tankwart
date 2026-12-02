@@ -6,16 +6,16 @@ describe("savingsView", () => {
       titleKey: "comparison.savings",
       textKey: "comparison.savingsGained",
       icon: "arrow-down",
-      showAmount: true,
+      amountCents: 1,
     });
   });
 
-  it("shows extra cost with an up arrow and the amount when more expensive", () => {
-    expect(savingsView(-1)).toEqual({
+  it("shows extra cost with an up arrow and the absolute amount when more expensive", () => {
+    expect(savingsView(-250)).toEqual({
       titleKey: "comparison.extraCost",
       textKey: "comparison.savingsLost",
       icon: "arrow-up",
-      showAmount: true,
+      amountCents: 250,
     });
   });
 
@@ -24,12 +24,12 @@ describe("savingsView", () => {
       titleKey: "comparison.savings",
       textKey: "comparison.savingsSame",
       icon: null,
-      showAmount: false,
+      amountCents: null,
     });
   });
 
   it("treats a negative zero like zero", () => {
-    expect(savingsView(-0).showAmount).toBe(false);
+    expect(savingsView(-0).amountCents).toBeNull();
   });
 
   it("hides amount and arrow and names the missing data when unknown", () => {
@@ -37,7 +37,7 @@ describe("savingsView", () => {
       titleKey: "comparison.savings",
       textKey: "comparison.savingsUnknown",
       icon: null,
-      showAmount: false,
+      amountCents: null,
     });
   });
 });
