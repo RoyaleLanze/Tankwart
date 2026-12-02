@@ -9,7 +9,7 @@ import {
   formatPricePerLiterTextParts,
   NO_VALUE,
 } from "@/lib/format";
-import { useIsHomeKpisStacked } from "@/lib/fontScale";
+import { HOME_KPI_STACK_SCALE, useIsFontScaleFrom } from "@/lib/fontScale";
 import { LIST_BOTTOM_PADDING, spacing } from "@/lib/theme";
 
 import { HomeSummaryCard } from "./HomeSummaryCard";
@@ -24,7 +24,7 @@ export function HomeOverviewContent({ overview }: Props) {
   const price = current.avgPricePerLiterTenthCents;
   const noData = t("home.noData");
   // Side by side the tiles break numbers and words at a large system font, so they stack then.
-  const stacked = useIsHomeKpisStacked();
+  const stacked = useIsFontScaleFrom(HOME_KPI_STACK_SCALE);
   const tileStyle = stacked ? undefined : styles.tile;
 
   return (

@@ -1,10 +1,6 @@
 import {
-<<<<<<< HEAD
   HOME_KPI_STACK_SCALE,
-  isHomeKpisStacked,
-=======
   isFontScaleFrom,
->>>>>>> origin/main
   isLargeFont,
   isStationsHeaderStacked,
   LARGE_FONT_SCALE,
@@ -43,25 +39,19 @@ describe("isStationsHeaderStacked", () => {
   });
 });
 
-<<<<<<< HEAD
-describe("isHomeKpisStacked", () => {
-  it("stacks earlier than the general threshold, but not at the default", () => {
-    expect(HOME_KPI_STACK_SCALE).toBeLessThan(LARGE_FONT_SCALE);
-    expect(isHomeKpisStacked(1)).toBe(false);
-    expect(isHomeKpisStacked(1.0999)).toBe(false);
-  });
-
-  it("is true for Android's float value of 1.15 and above", () => {
-    expect(isHomeKpisStacked(HOME_KPI_STACK_SCALE)).toBe(true);
-    expect(isHomeKpisStacked(1.149999976)).toBe(true);
-    expect(isHomeKpisStacked(2)).toBe(true);
-=======
 describe("METRIC_SWITCH_STACK_SCALE", () => {
   it("stacks before the general threshold and from Android's 1.15, but not at the default", () => {
     expect(METRIC_SWITCH_STACK_SCALE).toBeLessThan(LARGE_FONT_SCALE);
     expect(isFontScaleFrom(METRIC_SWITCH_STACK_SCALE, METRIC_SWITCH_STACK_SCALE)).toBe(true);
     expect(isFontScaleFrom(1.149999976, METRIC_SWITCH_STACK_SCALE)).toBe(true);
     expect(isFontScaleFrom(1, METRIC_SWITCH_STACK_SCALE)).toBe(false);
->>>>>>> origin/main
+  });
+});
+
+describe("HOME_KPI_STACK_SCALE", () => {
+  it("stacks before the general threshold and from Android's 1.15, but not at the default", () => {
+    expect(HOME_KPI_STACK_SCALE).toBeLessThan(LARGE_FONT_SCALE);
+    expect(isFontScaleFrom(1.149999976, HOME_KPI_STACK_SCALE)).toBe(true);
+    expect(isFontScaleFrom(1.0999, HOME_KPI_STACK_SCALE)).toBe(false);
   });
 });
