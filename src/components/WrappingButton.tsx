@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react";
-import { type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
+import { type StyleProp, StyleSheet, type TextStyle, View, type ViewStyle } from "react-native";
 import { Icon, Text, TouchableRipple } from "react-native-paper";
 
 import { ICON_SIZE, radius, sizes, spacing, useAppTheme } from "@/lib/theme";
@@ -15,13 +15,24 @@ type Props = {
   disabled?: boolean;
   onPress: () => void;
   style?: StyleProp<ViewStyle>;
+  /** Overrides the label text style, e.g. the weight. */
+  labelStyle?: StyleProp<TextStyle>;
 };
 
 /**
  * Button whose label wraps. Paper's Button and SegmentedButtons fix the label to one line, so it
  * is cut off at a large system font (issue #55). Same look, at least 48 dp high.
  */
-export function WrappingButton({ mode, label, icon, selected, disabled, onPress, style }: Props) {
+export function WrappingButton({
+  mode,
+  label,
+  icon,
+  selected,
+  disabled,
+  onPress,
+  style,
+  labelStyle,
+}: Props) {
   const { colors } = useAppTheme();
   const palette = {
     contained: { background: colors.primary, content: colors.onPrimary },
@@ -55,7 +66,12 @@ export function WrappingButton({ mode, label, icon, selected, disabled, onPress,
         {icon ? <Icon source={icon} size={ICON_SIZE} color={color} /> : null}
         <Text
           variant="labelLarge"
-          style={[styles.label, icon ? styles.labelBesideIcon : styles.labelCentered, { color }]}
+          style={[
+            styles.label,
+            icon ? styles.labelBesideIcon : styles.labelCentered,
+            { color },
+            labelStyle,
+          ]}
         >
           {label}
         </Text>
