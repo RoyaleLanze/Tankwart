@@ -6,7 +6,7 @@ import { Button, Icon, Surface, Text } from "react-native-paper";
 import { ICON_SIZE, sizes, spacing, useAppTheme } from "@/lib/theme";
 
 /** Narrower than this, the message would be squeezed, so the button wraps below it. */
-const MESSAGE_MIN_WIDTH = 220;
+const MESSAGE_MIN_WIDTH = 160;
 
 type Props = {
   /** What went wrong and what the user sees instead, already translated. */
