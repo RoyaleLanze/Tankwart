@@ -13,6 +13,14 @@ FUNCTIONS_PID_FILE="$APK_DIR/functions-serve.pid"
 FUNCTIONS_WAIT_TIMEOUT_S=60
 WAIT_TIMEOUT_S=180
 WAIT_STEP_S=10
+PORT_WAIT_TIMEOUT_S=15
+PORT_WAIT_STEP_S=5
+CONFIG_TOML="supabase/config.toml"
+# config.toml sections whose host port must be free before `supabase start`
+PORT_SECTIONS=(api db studio)
+# Not needed for the demo: mailpit (e-mail confirmation is off), logflare and vector (analytics)
+SUPABASE_EXCLUDED="mailpit,logflare,vector"
+LOG_TAIL_LINES=8
 # Stuttgart, as "lon lat" (the order `emu geo fix` expects)
 GEO_LON="9.1829"
 GEO_LAT="48.7758"
@@ -33,10 +41,11 @@ check_prerequisites() {
   command -v adb >/dev/null || die "adb nicht gefunden (Android SDK platform-tools im PATH?)."
   command -v npx >/dev/null || die "npx nicht gefunden (Node.js installieren)."
   command -v curl >/dev/null || die "curl nicht gefunden (curl installieren)."
+  command -v ss >/dev/null || die "ss nicht gefunden (Paket iproute2 installieren)."
   command -v setsid >/dev/null || die "setsid nicht gefunden (Paket util-linux installieren)."
   command -v android >/dev/null || [ -x "$HOME/Android/Sdk/emulator/emulator" ] \
     || die "Weder 'android' noch ~/Android/Sdk/emulator/emulator gefunden."
-  echo "Docker, adb, npx, curl, setsid und Emulator-Werkzeug sind vorhanden."
+  echo "Docker, adb, npx, curl, ss, setsid und Emulator-Werkzeug sind vorhanden."
 }
 
 check_mock_mode() {
@@ -48,17 +57,68 @@ check_mock_mode() {
   echo "PRICES_MOCK=true ist gesetzt."
 }
 
+# Prints the host port of a config.toml section, e.g. config_port api -> 54321.
+config_port() {
+  awk -v sec="[$1]" '/^\[/ { cur = $0 } cur == sec && $1 == "port" { print $3; exit }' "$CONFIG_TOML"
+}
+
+port_busy() { [ -n "$(ss -H -ltn "sport = :$1")" ]; }
+
+# Names whatever holds the port: a host process (ss) and/or a Docker container publishing it.
+port_holder() {
+  local port="$1" proc container holder=()
+  proc="$(ss -H -ltnp "sport = :$port" | sed -n 's/.*users:(("\([^"]*\)",pid=\([0-9]*\).*/\1 (PID \2)/p' | head -n1 || true)"
+  container="$(docker ps --format '{{.Names}} {{.Ports}}' | grep -F ":$port->" | cut -d' ' -f1 | head -n1 || true)"
+  [ -z "$proc" ] || holder+=("Prozess $proc")
+  [ -z "$container" ] || holder+=("Docker-Container $container")
+  [ "${#holder[@]}" -gt 0 ] || holder+=("unbekannt (ggf. Prozess eines anderen Benutzers)")
+  echo "${holder[*]}"
+}
+
+# Waits until the port is free (Docker may still be releasing it after a stop), else dies.
+wait_port_free() {
+  local port="$1" waited=0
+  while port_busy "$port"; do
+    if [ "$waited" -ge "$PORT_WAIT_TIMEOUT_S" ]; then
+      die "Port $port ist belegt: $(port_holder "$port"). Bitte beenden und erneut starten."
+    fi
+    [ "$waited" -gt 0 ] && [ $((waited % PORT_WAIT_STEP_S)) -eq 0 ] \
+      && echo "Port $port ist belegt, warte ... (${waited} s)"
+    sleep 1
+    waited=$((waited + 1))
+  done
+}
+
+check_supabase_ports() {
+  local section port
+  for section in "${PORT_SECTIONS[@]}"; do
+    port="$(config_port "$section")"
+    [ -n "$port" ] || die "Port für [$section] nicht in $CONFIG_TOML gefunden."
+    wait_port_free "$port"
+  done
+}
+
+# Last log lines for the error message, without lines that could contain keys or secrets.
+print_log_tail() {
+  echo "Letzte Zeilen der Ausgabe:" >&2
+  grep -viE 'key|secret' "$1" | tail -n "$LOG_TAIL_LINES" >&2 || true
+}
+
 start_supabase() {
   step "Supabase prüfen"
   if npx supabase status >/dev/null 2>&1; then
     echo "Supabase läuft bereits."
     return
   fi
+  check_supabase_ports
   # Output goes to a file: it contains local keys that should not appear on a shared screen
   local log
   log="$(mktemp /tmp/tankwart-supabase-start.XXXXXX.log)"
   echo "Supabase wird gestartet (Ausgabe in $log) ..."
-  npx supabase start >"$log" 2>&1 || die "supabase start ist fehlgeschlagen. Siehe $log"
+  if ! npx supabase start -x "$SUPABASE_EXCLUDED" >"$log" 2>&1; then
+    print_log_tail "$log"
+    die "supabase start ist fehlgeschlagen. Siehe $log"
+  fi
 }
 
 maybe_reset_db() {
