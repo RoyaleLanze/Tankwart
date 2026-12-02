@@ -278,10 +278,21 @@ function Find-Serial {
     return ""
 }
 
+# Runs `android emulator <action> <avd>` and returns true on exit code 0. The output goes to files, not
+# a pipe: the emulator it spawns would inherit a pipe and keep PowerShell waiting until the emulator exits.
+function Invoke-AndroidEmulator([string]$Action) {
+    $log = New-LogPath "android-$Action"
+    $process = Start-Process -FilePath "android" -ArgumentList @("emulator", $Action, $AvdName) -PassThru `
+        -WindowStyle Hidden -RedirectStandardOutput $log -RedirectStandardError "$log.err"
+    $null = $process.Handle
+    $process.WaitForExit()  # not Start-Process -Wait: that also waits for the emulator it spawned
+    return $process.ExitCode -eq 0
+}
+
 # Tries the android CLI first (may be blocked by Windows app control), then emulator.exe.
 function Start-Emulator {
     try {
-        if (Test-Native "android" @("emulator", "start", $AvdName)) { return }
+        if (Invoke-AndroidEmulator "start") { return }
     } catch { Write-Host "android emulator start nicht verfügbar, nutze emulator.exe." }
     if (-not (Test-Path $EmulatorExe)) { Die "android emulator start ist fehlgeschlagen und $EmulatorExe fehlt." }
     $script:EmuLog = New-LogPath "emulator"
@@ -430,7 +441,7 @@ function Stop-Emulator {
         return
     }
     $stopped = $false
-    try { $stopped = Test-Native "android" @("emulator", "stop", $AvdName) } catch { $stopped = $false }
+    try { $stopped = Invoke-AndroidEmulator "stop" } catch { $stopped = $false }
     if (-not $stopped) { $stopped = Test-Native $script:Adb @("-s", $serial, "emu", "kill") }
     if ($stopped) {
         $script:StoppedSerial = $serial
