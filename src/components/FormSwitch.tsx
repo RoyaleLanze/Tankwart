@@ -45,10 +45,10 @@ export function FormSwitch<T extends FieldValues, TTransformed = T>({
                 </Text>
               )}
             </View>
-            {/* The row handles the touch; the switch only shows the state. */}
+            {/* A touch on the switch itself and on the row both set the form value. */}
             <Switch
               value={field.value === true}
-              style={styles.switch}
+              onValueChange={field.onChange}
               importantForAccessibility="no"
               // Paper's grey off track has no 3:1 contrast on the surface; use theme colors.
               trackColor={{ true: colors.primary, false: colors.outline }}
@@ -73,8 +73,5 @@ const styles = StyleSheet.create({
   },
   texts: {
     flex: 1,
-  },
-  switch: {
-    pointerEvents: "none",
   },
 });
