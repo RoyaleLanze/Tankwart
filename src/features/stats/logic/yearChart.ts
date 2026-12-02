@@ -34,3 +34,11 @@ function markOf(month: MonthKey, summary: MetricSummary): BarMark {
 export function yearOf(isoDate: string): number {
   return Number(monthOf(isoDate).slice(0, "YYYY".length));
 }
+
+/** The chart library clips an axis label to this height (dp), enough for one line at the default font size. */
+export const DEFAULT_AXIS_LABEL_HEIGHT = 18;
+
+/** Height of the axis label row: grows with the system font, never below the library default. */
+export function axisLabelHeight(lineHeight: number, fontScale: number): number {
+  return Math.max(DEFAULT_AXIS_LABEL_HEIGHT, Math.ceil(lineHeight * fontScale));
+}

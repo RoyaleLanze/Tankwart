@@ -1,5 +1,5 @@
 import { refueling } from "../__fixtures__/statsFixture";
-import { chartBars, yearOf } from "./yearChart";
+import { axisLabelHeight, chartBars, DEFAULT_AXIS_LABEL_HEIGHT, yearOf } from "./yearChart";
 import { summarizeMetric, yearStats, type YearMetric } from "./yearStats";
 
 const TODAY = "2026-12-01";
@@ -56,4 +56,15 @@ describe("yearOf", () => {
       expect(() => yearOf(value)).toThrow("Expected YYYY-MM-DD");
     },
   );
+});
+
+describe("axisLabelHeight", () => {
+  it("keeps the library default at the default font size", () => {
+    expect(axisLabelHeight(16, 1)).toBe(DEFAULT_AXIS_LABEL_HEIGHT);
+  });
+
+  it("grows with the font scale and rounds up", () => {
+    expect(axisLabelHeight(16, 1.3)).toBe(21);
+    expect(axisLabelHeight(16, 2)).toBe(32);
+  });
 });

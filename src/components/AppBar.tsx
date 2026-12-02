@@ -62,6 +62,8 @@ export function AppBar({ title, start, onBack, onSettings, actions = [] }: Props
           <Text
             variant="titleLarge"
             accessibilityRole="header"
+            // A word wider than the line breaks with a hyphen, not in the middle (issue #55).
+            android_hyphenationFrequency="normal"
             style={[styles.title, { color: colors.onSurface }]}
           >
             {title}

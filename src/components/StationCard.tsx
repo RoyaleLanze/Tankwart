@@ -58,9 +58,7 @@ export function StationCard({ station, fuelType, cheapest, onPress }: Props) {
     <Card.Content style={styles.content}>
       <View style={styles.row}>
         <View style={styles.texts}>
-          {cheapest && (
-            <StatusBadge icon="star" label={t("stationCard.cheapest")} tone="accent" />
-          )}
+          {cheapest && <StatusBadge icon="star" label={t("stationCard.cheapest")} tone="accent" />}
           <Text variant="titleMedium">{station.name}</Text>
           <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
             {details}
