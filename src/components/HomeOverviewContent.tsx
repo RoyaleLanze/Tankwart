@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, View } from "react-native";
 
+import type { Refueling } from "@/features/refuelings/types";
 import type { HomeOverview } from "@/features/stats/logic/overview";
 import {
   formatConsumptionParts,
@@ -12,13 +13,19 @@ import {
 import { HOME_KPI_STACK_SCALE, useIsFontScaleFrom } from "@/lib/fontScale";
 import { LIST_BOTTOM_PADDING, spacing } from "@/lib/theme";
 
+import { HomeLastRefuelingCard } from "./HomeLastRefuelingCard";
 import { HomeSummaryCard } from "./HomeSummaryCard";
 import { KpiTile } from "./KpiTile";
 
-type Props = { overview: HomeOverview };
+type Props = {
+  overview: HomeOverview;
+  /** The latest refueling; its card is left out without one. */
+  latest: Refueling | undefined;
+  onOpenRefueling: (id: string) => void;
+};
 
-/** Hero card and the three key figures of the home screen (M8). */
-export function HomeOverviewContent({ overview }: Props) {
+/** Hero card, the three key figures and the last refueling of the home screen (M8). */
+export function HomeOverviewContent({ overview, latest, onOpenRefueling }: Props) {
   const { t } = useTranslation();
   const { current, previous, averageConsumptionMlPer100Km: consumption } = overview;
   const price = current.avgPricePerLiterTenthCents;
@@ -73,6 +80,9 @@ export function HomeOverviewContent({ overview }: Props) {
           />
         )}
       </View>
+      {latest && (
+        <HomeLastRefuelingCard refueling={latest} onPress={() => onOpenRefueling(latest.id)} />
+      )}
     </ScrollView>
   );
 }
