@@ -26,6 +26,7 @@ export function useYearStats(vehicle: Vehicle, requestedYear: number, currentYea
     range,
     isEmpty: list?.length === 0,
     isError: refuelings.isError,
+    isFetching: refuelings.isFetching,
     refetch: refuelings.refetch,
   };
 }

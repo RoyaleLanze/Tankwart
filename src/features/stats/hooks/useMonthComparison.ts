@@ -35,6 +35,7 @@ export function useMonthComparison(vehicle: Vehicle) {
       setMonths((chosen) => ({ ...chosen, [role]: shiftMonth(chosen[role], offset, today) })),
     isEmpty: list?.length === 0,
     isError: refuelings.isError,
+    isFetching: refuelings.isFetching,
     refetch: refuelings.refetch,
   };
 }

@@ -39,7 +39,7 @@ function Stats({ vehicle }: { vehicle: Vehicle }) {
   const today = todayIsoDate();
   const currentYear = yearOf(today);
   const [requestedYear, setYear] = useState(currentYear);
-  const { stats, range, isEmpty, isError, refetch } = useYearStats(
+  const { stats, range, isEmpty, isError, isFetching, refetch } = useYearStats(
     vehicle,
     requestedYear,
     currentYear,
@@ -67,7 +67,11 @@ function Stats({ vehicle }: { vehicle: Vehicle }) {
   return (
     <>
       {isError && (
-        <RefreshFailedBanner message={t("yearChart.refreshFailed")} onRetry={() => refetch()} />
+        <RefreshFailedBanner
+          message={t("yearChart.refreshFailed")}
+          onRetry={() => refetch()}
+          retrying={isFetching}
+        />
       )}
       <YearStatsContent
         stats={stats}
