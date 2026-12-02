@@ -216,6 +216,13 @@ function New-LogPath([string]$Name) {
     return Join-Path $env:TEMP ("tankwart-{0}-{1}.log" -f $Name, [guid]::NewGuid().ToString("N").Substring(0, 6))
 }
 
+# Appends the stderr file of a finished process to its log file (PowerShell cannot share one file).
+function Merge-ErrLog([string]$Log) {
+    if (-not (Test-Path "$Log.err")) { return }
+    Get-Content "$Log.err" | Add-Content $Log
+    Remove-Item "$Log.err" -ErrorAction SilentlyContinue
+}
+
 # Starts `npx supabase <args>` hidden with stdout and stderr in two files (PowerShell cannot share one).
 function Start-SupabaseProcess([string[]]$Arguments, [string]$OutLog, [string]$ErrLog) {
     $process = Start-Process -FilePath $script:Npx -ArgumentList (@("supabase") + $Arguments) -PassThru `
@@ -233,12 +240,10 @@ function Start-Supabase {
     Test-SupabasePorts
     # Output goes to a file: it contains local keys that should not appear on a shared screen
     $log = New-LogPath "supabase-start"
-    $errLog = "$log.err"
     Write-Host "Supabase wird gestartet (Ausgabe in $log) ..."
-    $process = Start-SupabaseProcess @("start", "-x", (Get-SupabaseExcluded)) $log $errLog
+    $process = Start-SupabaseProcess @("start", "-x", (Get-SupabaseExcluded)) $log "$log.err"
     $process.WaitForExit()
-    Get-Content $errLog | Add-Content $log
-    Remove-Item $errLog -ErrorAction SilentlyContinue
+    Merge-ErrLog $log
     if ($process.ExitCode -ne 0) {
         Write-LogTail $log
         Die "supabase start ist fehlgeschlagen. Siehe $log"
@@ -277,22 +282,22 @@ function Test-FunctionsServed {
 # Starts `functions serve` hidden in the background; stop kills its whole process tree.
 function Start-FunctionsServe {
     $log = New-LogPath "functions"
-    Write-Host "Edge Functions werden gestartet (Ausgabe in $log) ..."
+    Write-Host "Edge Functions werden gestartet (Ausgabe in $log, Fehlerausgabe in $log.err) ..."
     Stop-FunctionsServe
     New-Item -ItemType Directory -Force -Path $ApkDir | Out-Null
     $process = Start-SupabaseProcess @("functions", "serve") $log "$log.err"
-    Set-Content -Path $FunctionsPidFile -Value $process.Id
+    Set-Content -Path $FunctionsPidFile -Value (Get-ProcessStamp $process)
     $waited = 0
     while (-not (Test-FunctionsServed)) {
         if ($waited -ge $FunctionsWaitTimeoutS) {
             Stop-FunctionsServe
-            Die "Edge Functions antworten nicht nach $FunctionsWaitTimeoutS s. Siehe $log"
+            Die "Edge Functions antworten nicht nach $FunctionsWaitTimeoutS s. Siehe $log und $log.err"
         }
         Start-Sleep -Seconds $PollIntervalS
         $waited += $PollIntervalS
         if (($waited % $WaitStepS) -eq 0) { Write-Host "warte auf Edge Functions ... ($waited s)" }
     }
-    $script:FunctionsNote = "vom Skript gestartet (PID $($process.Id), Log $log)"
+    $script:FunctionsNote = "vom Skript gestartet (PID $($process.Id), Log $log, Fehlerausgabe $log.err)"
 }
 
 function Test-Functions {
@@ -326,6 +331,8 @@ function Invoke-AndroidEmulator([string]$Action) {
         -WindowStyle Hidden -RedirectStandardOutput $log -RedirectStandardError "$log.err"
     $null = $process.Handle
     $process.WaitForExit()  # not Start-Process -Wait: that also waits for the emulator it spawned
+    Merge-ErrLog $log
+    if ($process.ExitCode -ne 0) { Write-Host "android emulator $Action ist fehlgeschlagen, siehe $log" }
     return $process.ExitCode -eq 0
 }
 
@@ -346,7 +353,7 @@ function Wait-Until([scriptblock]$Check) {
     while (-not (& $Check)) {
         if ($waited -ge $WaitTimeoutS) {
             $hint = ""
-            if ($script:EmuLog) { $hint = " Emulator-Log: $($script:EmuLog)" }
+            if ($script:EmuLog) { $hint = " Emulator-Log: $($script:EmuLog), Fehlerausgabe: $($script:EmuLog).err" }
             Die "Emulator nicht bereit nach $WaitTimeoutS s.$hint"
         }
         Start-Sleep -Seconds $PollIntervalS
@@ -439,17 +446,28 @@ function Write-Summary {
     Write-Host "Zum Beenden:     .\scripts\demo.ps1 stop"
 }
 
-# True if the PID belongs to a process whose command line mentions supabase (i.e. our own start).
-function Test-OurFunctionsProcess([int]$ProcessId) {
-    $proc = Get-CimInstance Win32_Process -Filter "ProcessId = $ProcessId" -ErrorAction SilentlyContinue
-    return [bool]$proc -and "$($proc.CommandLine)" -match 'supabase'
+# PID file content: "<pid> <start time as FILETIME>". The start time guards against PID reuse.
+function Get-ProcessStamp($Process) {
+    try { return "$($Process.Id) $($Process.StartTime.ToFileTimeUtc())" } catch { return "" }
+}
+
+# True only for our own `functions serve`: well-formed stamp, same PID and start time, matching command line.
+# Anything else (garbage, reused PID, foreign process) counts as stale and is never killed.
+function Test-OurFunctionsProcess([string]$Stamp) {
+    if ($Stamp -notmatch '^\d+ \d+$') { return $false }
+    $processId = 0
+    if (-not [int]::TryParse(($Stamp -split ' ')[0], [ref]$processId)) { return $false }
+    $process = Get-Process -Id $processId -ErrorAction SilentlyContinue
+    if (-not $process -or (Get-ProcessStamp $process) -ne $Stamp) { return $false }
+    $info = Get-CimInstance Win32_Process -Filter "ProcessId = $processId" -ErrorAction SilentlyContinue
+    return [bool]$info -and "$($info.CommandLine)" -match 'supabase' -and "$($info.CommandLine)" -match 'functions\s+serve'
 }
 
 # Killing the CLI hard (taskkill /F) skips its cleanup, so the edge runtime container of
 # `functions serve` stays behind. Remove it; the next start recreates it.
 function Remove-EdgeRuntimeContainer {
     $projectId = Get-ProjectId
-    if (-not $projectId) { return }
+    if (-not $projectId -or -not (Get-Command docker -ErrorAction SilentlyContinue)) { return }
     $name = "supabase_edge_runtime_$projectId"
     if (@(Invoke-Native "docker" @("ps", "-a", "--format", "{{.Names}}")) -contains $name) {
         $null = Invoke-Native "docker" @("rm", "-f", $name)
@@ -458,16 +476,18 @@ function Remove-EdgeRuntimeContainer {
 }
 
 function Stop-FunctionsServe {
-    $procId = ""
-    if (Test-Path $FunctionsPidFile) { $procId = (Get-Content $FunctionsPidFile -ErrorAction SilentlyContinue | Select-Object -First 1) }
-    if (-not $procId) {
+    if (-not (Test-Path $FunctionsPidFile)) {
         Write-Host "Kein vom Skript gestartetes functions serve aktiv."
-    } elseif (Test-OurFunctionsProcess ([int]$procId)) {
+        return
+    }
+    $stamp = ((Get-Content $FunctionsPidFile -ErrorAction SilentlyContinue | Select-Object -First 1) | Out-String).Trim()
+    if (Test-OurFunctionsProcess $stamp) {
+        $procId = ($stamp -split ' ')[0]
         $null = Invoke-Native "taskkill" @("/PID", $procId, "/T", "/F")
         Write-Host "functions serve gestoppt (PID $procId)."
         Remove-EdgeRuntimeContainer
     } else {
-        Write-Host "PID-Datei veraltet (Prozess $procId nicht mehr unser functions serve), nur Datei entfernt."
+        Write-Host "PID-Datei veraltet (Eintrag ungültig oder Prozess nicht mehr unser functions serve), nur Datei entfernt."
     }
     Remove-Item $FunctionsPidFile -ErrorAction SilentlyContinue
 }
@@ -501,16 +521,29 @@ function Stop-AdbServer {
     }
 }
 
+function Stop-Supabase {
+    if (-not $script:Npx) {
+        Write-Host "npx nicht gefunden, Supabase wird nicht gestoppt."
+        return
+    }
+    $null = Invoke-NativeShown $script:Npx @("supabase", "stop")
+    Write-Host "Supabase gestoppt (Daten bleiben erhalten)."
+}
+
+# Stops everything it can; a missing tool only skips its own steps.
 function Stop-All {
     Step "Alles stoppen"
     $script:Adb = Find-Adb
-    if (-not $script:Adb) { Die "adb nicht gefunden (Android SDK platform-tools im PATH?)." }
-    $script:Npx = (Get-Command npx.cmd).Source
+    $npx = Get-Command npx.cmd -ErrorAction SilentlyContinue
+    if ($npx) { $script:Npx = $npx.Source }
     Stop-FunctionsServe
-    Stop-Emulator
-    & $script:Npx supabase stop
-    Write-Host "Supabase gestoppt (Daten bleiben erhalten)."
-    Stop-AdbServer
+    if ($script:Adb) {
+        Stop-Emulator
+    } else {
+        Write-Host "adb nicht gefunden, Emulator und adb-Server werden übersprungen."
+    }
+    Stop-Supabase
+    if ($script:Adb) { Stop-AdbServer }
     Write-Host "Alles gestoppt."
 }
 
