@@ -19,6 +19,7 @@ export function AuthModeSwitch({ mode, onChange, disabled }: Props) {
       options={MODES.map((value) => ({ value, label: t(MODE_LABEL_KEYS[value]) }))}
       onChange={onChange}
       disabled={disabled}
+      groupLabel={t("auth.modeGroup")}
     />
   );
 }

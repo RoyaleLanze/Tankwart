@@ -3,6 +3,7 @@ import { StyleSheet } from "react-native";
 
 import { METRIC_LABEL_KEY, YEAR_METRICS } from "@/features/stats/formatMetric";
 import type { YearMetric } from "@/features/stats/logic/yearStats";
+import { METRIC_SWITCH_STACK_SCALE } from "@/lib/fontScale";
 import { translate } from "@/lib/i18n";
 import { spacing, typeStyle } from "@/lib/theme";
 
@@ -23,6 +24,7 @@ export function MetricSwitch({ value, onChange }: Props) {
       }))}
       onChange={onChange}
       groupLabel={t("yearChart.metricGroup")}
+      stackFromScale={METRIC_SWITCH_STACK_SCALE}
       segmentLabelStyle={styles.label}
     />
   );

@@ -38,7 +38,11 @@ export function WrappingButton({ mode, label, icon, selected, disabled, onPress,
       onPress={onPress}
       disabled={disabled}
       accessibilityRole={selected === undefined ? "button" : "radio"}
-      accessibilityState={{ disabled, selected }}
+      accessibilityState={{
+        disabled,
+        selected,
+        ...(selected === undefined ? {} : { checked: selected }),
+      }}
       borderless
       style={[
         styles.button,

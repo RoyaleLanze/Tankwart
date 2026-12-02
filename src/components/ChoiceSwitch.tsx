@@ -1,7 +1,8 @@
 import { type StyleProp, StyleSheet, type TextStyle, View } from "react-native";
 import { SegmentedButtons } from "react-native-paper";
 
-import { useIsLargeFont } from "@/lib/fontScale";
+import { findOptionValue } from "@/lib/choice";
+import { LARGE_FONT_SCALE, useIsFontScaleFrom } from "@/lib/fontScale";
 import { sizes, spacing } from "@/lib/theme";
 
 import { WrappingButton } from "./WrappingButton";
@@ -14,7 +15,9 @@ type Props<T extends string> = {
   onChange: (value: T) => void;
   disabled?: boolean;
   /** Names the group for TalkBack. */
-  groupLabel?: string;
+  groupLabel: string;
+  /** System font scale from which the options stack (default: the general large-font threshold). */
+  stackFromScale?: number;
   /** Label style of the segments, for long labels in a narrow row. */
   segmentLabelStyle?: StyleProp<TextStyle>;
 };
@@ -29,9 +32,10 @@ export function ChoiceSwitch<T extends string>({
   onChange,
   disabled,
   groupLabel,
+  stackFromScale = LARGE_FONT_SCALE,
   segmentLabelStyle,
 }: Props<T>) {
-  const large = useIsLargeFont();
+  const large = useIsFontScaleFrom(stackFromScale);
 
   if (large) {
     return (
@@ -53,24 +57,26 @@ export function ChoiceSwitch<T extends string>({
     );
   }
 
+  // Paper's SegmentedButtons passes no accessibility props on, so the group is named by a wrapper.
   return (
-    <SegmentedButtons
-      value={value}
-      onValueChange={(next) => {
-        // Paper reports a plain string; only our own option values count.
-        const option = options.find((candidate) => candidate.value === next);
-        if (option) onChange(option.value);
-      }}
-      buttons={options.map((option) => ({
-        value: option.value,
-        label: option.label,
-        showSelectedCheck: true,
-        disabled,
-        style: styles.segment,
-        labelStyle: segmentLabelStyle,
-      }))}
-      aria-label={groupLabel}
-    />
+    <View accessibilityRole="radiogroup" accessibilityLabel={groupLabel}>
+      <SegmentedButtons
+        value={value}
+        onValueChange={(next) => {
+          // Paper reports a plain string; only our own option values count.
+          const known = findOptionValue(options, next);
+          if (known !== undefined) onChange(known);
+        }}
+        buttons={options.map((option) => ({
+          value: option.value,
+          label: option.label,
+          showSelectedCheck: true,
+          disabled,
+          style: styles.segment,
+          labelStyle: segmentLabelStyle,
+        }))}
+      />
+    </View>
   );
 }
 

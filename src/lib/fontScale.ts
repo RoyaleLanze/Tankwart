@@ -14,17 +14,33 @@ export const LARGE_FONT_SCALE = 1.2;
  */
 export const STATIONS_HEADER_STACK_SCALE = 1.1;
 
+/**
+ * The metric switch of the year chart keeps its check mark, so "Verbrauch" is cut off at 1.15
+ * (measured on a Pixel 8). At 1.1 it still fits, flush with the segment edges, so it stacks
+ * from there.
+ */
+export const METRIC_SWITCH_STACK_SCALE = 1.1;
+
+export function isFontScaleFrom(fontScale: number, threshold: number): boolean {
+  return fontScale >= threshold;
+}
+
 export function isLargeFont(fontScale: number): boolean {
-  return fontScale >= LARGE_FONT_SCALE;
+  return isFontScaleFrom(fontScale, LARGE_FONT_SCALE);
 }
 
 export function isStationsHeaderStacked(fontScale: number): boolean {
-  return fontScale >= STATIONS_HEADER_STACK_SCALE;
+  return isFontScaleFrom(fontScale, STATIONS_HEADER_STACK_SCALE);
+}
+
+/** True while the system font scale has reached `threshold`. */
+export function useIsFontScaleFrom(threshold: number): boolean {
+  return isFontScaleFrom(useWindowDimensions().fontScale, threshold);
 }
 
 /** True while the user's system font size is large enough that rows must stack. */
 export function useIsLargeFont(): boolean {
-  return isLargeFont(useWindowDimensions().fontScale);
+  return useIsFontScaleFrom(LARGE_FONT_SCALE);
 }
 
 /** True while the place text and the location button of the stations header must stack. */
