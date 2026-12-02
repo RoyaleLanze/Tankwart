@@ -6,7 +6,7 @@ import { Button, Icon, Surface, Text } from "react-native-paper";
 import { ICON_SIZE, sizes, spacing, useAppTheme } from "@/lib/theme";
 
 /** Narrower than this, the message would be squeezed, so the button wraps below it. */
-const MESSAGE_MIN_WIDTH = 160;
+const MESSAGE_MIN_WIDTH = 220;
 
 type Props = {
   /** What went wrong and what the user sees instead, already translated. */
@@ -57,6 +57,7 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     alignItems: "center",
     columnGap: spacing("space-3"),
+    rowGap: spacing("space-1"),
     paddingLeft: spacing("space-4"),
     paddingRight: spacing("space-2"),
     paddingVertical: spacing("space-1"),
