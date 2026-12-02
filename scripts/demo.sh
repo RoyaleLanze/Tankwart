@@ -18,7 +18,8 @@ GEO_LON="9.1829"
 GEO_LAT="48.7758"
 
 EMU_LOG=""
-DB_RESET=false
+ANON_KEY=""
+STOPPED_SERIAL=""
 FUNCTIONS_NOTE=""
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -32,9 +33,10 @@ check_prerequisites() {
   command -v adb >/dev/null || die "adb nicht gefunden (Android SDK platform-tools im PATH?)."
   command -v npx >/dev/null || die "npx nicht gefunden (Node.js installieren)."
   command -v curl >/dev/null || die "curl nicht gefunden (curl installieren)."
+  command -v setsid >/dev/null || die "setsid nicht gefunden (Paket util-linux installieren)."
   command -v android >/dev/null || [ -x "$HOME/Android/Sdk/emulator/emulator" ] \
     || die "Weder 'android' noch ~/Android/Sdk/emulator/emulator gefunden."
-  echo "Docker, adb, npx, curl und Emulator-Werkzeug sind vorhanden."
+  echo "Docker, adb, npx, curl, setsid und Emulator-Werkzeug sind vorhanden."
 }
 
 check_mock_mode() {
@@ -65,19 +67,25 @@ maybe_reset_db() {
   read -r -p "Datenbank zurücksetzen (alle lokalen Daten außer Seed)? [j/N] " answer || true
   if [[ "$answer" == "j" || "$answer" == "J" ]]; then
     npx supabase db reset
-    DB_RESET=true
   else
     echo "Datenbank bleibt unverändert."
   fi
 }
 
-# Succeeds if the prices function answers with any HTTP status below 500.
-# 000 (no connection) and gateway errors (502/503/504) mean "not served".
+# Local anon key from the running stack; never printed.
+load_anon_key() {
+  ANON_KEY="$(npx supabase status -o env 2>/dev/null | sed -n 's/^ANON_KEY="\(.*\)"$/\1/p')"
+  [ -n "$ANON_KEY" ] || die "Anon-Key nicht lesbar (npx supabase status -o env)."
+}
+
+# Succeeds only if the prices handler itself answers. With the anon key (valid JWT, no user)
+# it replies 401 {"error":"unauthorized"}; gateway errors and "Function not found" differ.
 functions_served() {
-  local code
-  code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 -X POST \
-    -H 'Content-Type: application/json' -d '{}' "$FUNCTIONS_PROBE_URL" || true)"
-  [[ "$code" =~ ^[1-4][0-9][0-9]$ ]]
+  local body
+  body="$(curl -s --max-time 5 -X POST -H 'Content-Type: application/json' \
+    -H "apikey: $ANON_KEY" -H "Authorization: Bearer $ANON_KEY" -d '{}' \
+    "$FUNCTIONS_PROBE_URL" || true)"
+  [[ "$body" == *'"error":"unauthorized"'* ]]
 }
 
 # Starts `functions serve` in its own process group (so stop can kill all children).
@@ -85,12 +93,15 @@ start_functions_serve() {
   local log waited=0
   log="$(mktemp /tmp/tankwart-functions.XXXXXX.log)"
   echo "Edge Functions werden gestartet (Ausgabe in $log) ..."
-  setsid nohup npx supabase functions serve >"$log" 2>&1 &
+  stop_functions_serve
   mkdir -p "$APK_DIR"
+  setsid npx supabase functions serve >"$log" 2>&1 </dev/null &
   echo "$!" >"$FUNCTIONS_PID_FILE"
   until functions_served; do
-    [ "$waited" -lt "$FUNCTIONS_WAIT_TIMEOUT_S" ] \
-      || die "Edge Functions antworten nicht nach ${FUNCTIONS_WAIT_TIMEOUT_S} s. Siehe $log"
+    if [ "$waited" -ge "$FUNCTIONS_WAIT_TIMEOUT_S" ]; then
+      stop_functions_serve
+      die "Edge Functions antworten nicht nach ${FUNCTIONS_WAIT_TIMEOUT_S} s. Siehe $log"
+    fi
     sleep 2
     waited=$((waited + 2))
     if [ $((waited % WAIT_STEP_S)) -eq 0 ]; then echo "warte auf Edge Functions ... (${waited} s)"; fi
@@ -100,6 +111,7 @@ start_functions_serve() {
 
 check_functions() {
   step "Edge Functions prüfen"
+  load_anon_key
   if functions_served; then
     FUNCTIONS_NOTE="liefen bereits"
     echo "Edge Functions laufen bereits."
@@ -172,11 +184,10 @@ pick_apk() {
 install_and_launch() {
   step "App installieren und starten"
   adb -s "$SERIAL" install -r "$APK"
-  # After a DB reset the stored session is invalid: start logged out. pm clear also revokes permissions.
-  if [ "$DB_RESET" = true ]; then
-    adb -s "$SERIAL" shell pm clear "$APP_ID" >/dev/null
-    echo "App-Daten gelöscht, bitte neu anmelden."
-  fi
+  # Always start logged out: a stored session may be invalid (e.g. after a DB reset).
+  # pm clear also revokes permissions, so the grants below must come after it.
+  adb -s "$SERIAL" shell pm clear "$APP_ID" >/dev/null
+  echo "App-Daten gelöscht, bitte neu anmelden."
   # Comfort steps: a failure here must not abort the demo preparation
   adb -s "$SERIAL" shell cmd connectivity airplane-mode disable || true
   adb -s "$SERIAL" shell svc wifi enable || true
@@ -214,14 +225,24 @@ print_summary() {
   echo "Zum Beenden:     ./scripts/demo.sh stop"
 }
 
+# True if the PID is a group leader whose command line mentions supabase (i.e. our own start).
+is_our_functions_process() {
+  local pid="$1"
+  [ -r "/proc/$pid/cmdline" ] || return 1
+  tr '\0' ' ' <"/proc/$pid/cmdline" | grep -q supabase || return 1
+  [ "$(ps -o pgid= -p "$pid" | tr -d ' ')" = "$pid" ]
+}
+
 stop_functions_serve() {
   local pid=""
   [ -f "$FUNCTIONS_PID_FILE" ] && pid="$(cat "$FUNCTIONS_PID_FILE")"
-  if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
-    kill -- "-$pid" 2>/dev/null || kill "$pid" || true
+  if [ -z "$pid" ]; then
+    echo "Kein vom Skript gestartetes functions serve aktiv."
+  elif is_our_functions_process "$pid"; then
+    kill -- "-$pid" || true
     echo "functions serve gestoppt (PID $pid)."
   else
-    echo "Kein vom Skript gestartetes functions serve aktiv."
+    echo "PID-Datei veraltet (Prozess $pid nicht mehr unser functions serve), nur Datei entfernt."
   fi
   rm -f "$FUNCTIONS_PID_FILE"
 }
@@ -233,9 +254,25 @@ stop_emulator() {
     echo "Emulator $AVD_NAME läuft nicht."
     return
   fi
-  { command -v android >/dev/null && android emulator stop "$AVD_NAME"; } \
-    || adb -s "$serial" emu kill || true
-  echo "Emulator $AVD_NAME gestoppt."
+  if { command -v android >/dev/null && android emulator stop "$AVD_NAME"; } \
+    || adb -s "$serial" emu kill; then
+    STOPPED_SERIAL="$serial"
+    echo "Emulator $AVD_NAME gestoppt."
+  else
+    echo "Emulator $AVD_NAME konnte nicht gestoppt werden."
+  fi
+}
+
+# Stops the adb server only if no device other than the stopped emulator is listed.
+stop_adb_server() {
+  local others
+  others="$(adb devices | awk -v own="$STOPPED_SERIAL" 'NR > 1 && NF > 0 && $1 != own')"
+  if [ -n "$others" ]; then
+    echo "adb-Server läuft weiter (weitere Geräte angeschlossen)."
+  else
+    adb kill-server || true
+    echo "adb-Server gestoppt."
+  fi
 }
 
 stop_all() {
@@ -244,8 +281,7 @@ stop_all() {
   stop_emulator
   npx supabase stop || true
   echo "Supabase gestoppt (Daten bleiben erhalten)."
-  adb kill-server || true
-  echo "adb-Server gestoppt."
+  stop_adb_server
   echo "Alles gestoppt."
 }
 
