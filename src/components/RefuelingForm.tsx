@@ -6,6 +6,7 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 
 import type { ComputedAmount } from "@/features/refuelings/logic/computeMissing";
 import type { RefuelingFormValues } from "@/features/refuelings/logic/formValues";
+import type { LastOdometer } from "@/features/refuelings/logic/lastOdometer";
 import type { RefuelingWarningCode } from "@/features/refuelings/logic/rules";
 import { refuelingErrorText } from "@/features/refuelings/messages";
 import type {
@@ -32,8 +33,8 @@ type Props = {
   computed: ComputedAmount | null;
   /** Warning for the odometer; does not block saving. */
   odometerWarning?: RefuelingWarningCode;
-  /** The reading before the entered date, shown as a hint at the odometer field. */
-  lastOdometerKm: number;
+  /** The reading before the entered date and its source, shown as a hint at the odometer field. */
+  lastOdometer: LastOdometer;
   /** Hint above the three amount fields; differs between adding and editing. */
   amountsHint: string;
   /** The receipt photo field (M3). */
@@ -58,7 +59,7 @@ export function RefuelingForm({
   submitError,
   computed,
   odometerWarning,
-  lastOdometerKm,
+  lastOdometer,
   amountsHint,
   receipt,
   stationSuggestion,
@@ -100,7 +101,7 @@ export function RefuelingForm({
             control={control}
             setFocus={setFocus}
             warning={odometerWarning}
-            lastOdometerKm={lastOdometerKm}
+            lastOdometer={lastOdometer}
           />
           <RefuelingDetailFields
             control={control}

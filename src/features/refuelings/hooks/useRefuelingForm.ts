@@ -19,7 +19,7 @@ import {
   odometerWarning,
 } from "../logic/formSchema";
 import type { RefuelingFormValues } from "../logic/formValues";
-import { lastOdometerKm } from "../logic/lastOdometer";
+import { lastOdometer } from "../logic/lastOdometer";
 import { withoutRefueling, type RefuelingContext } from "../logic/rules";
 import { formStateOf, type SaveOutcome } from "../logic/saveOutcome";
 import type { Refueling, RefuelingInput } from "../types";
@@ -150,7 +150,7 @@ export function useRefuelingForm(
     computed,
     /** Warning for the odometer; does not block saving. */
     odometerWarning: odometerWarning({ odometerKm }, context),
-    /** The reading before the entered date, shown as a hint at the odometer field. */
-    lastOdometerKm: lastOdometerKm(refueledOn, context),
+    /** The reading before the entered date and its source, shown as a hint at the odometer field. */
+    lastOdometer: lastOdometer(refueledOn, context),
   };
 }
