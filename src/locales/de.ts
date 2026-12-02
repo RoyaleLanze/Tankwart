@@ -52,8 +52,8 @@ export const de = {
   settings: {
     account: "Konto",
     about: "Über",
-    activeVehicle_one: "{{count}} Fahrzeug · aktiv: {{name}}",
-    activeVehicle_other: "{{count}} Fahrzeuge · aktiv: {{name}}",
+    activeVehicle_one: "{{count}}\u00A0Fahrzeug · aktiv: {{name}}",
+    activeVehicle_other: "{{count}}\u00A0Fahrzeuge · aktiv: {{name}}",
     version: "Version {{version}}",
     priceSource: "Preisdaten Tankerkönig.de / MTS-K · CC BY 4.0",
     location: {
@@ -150,8 +150,8 @@ export const de = {
       tooFewFullRefuelings: "Zu wenige Vollbetankungen",
       noCountedInterval: "Noch kein Intervall gewertet",
     },
-    count_one: "{{count}} Fahrzeug",
-    count_other: "{{count}} Fahrzeuge",
+    count_one: "{{count}}\u00A0Fahrzeug",
+    count_other: "{{count}}\u00A0Fahrzeuge",
   },
   refuelings: {
     errors: {
@@ -291,8 +291,8 @@ export const de = {
     refreshFailed: "Aktualisieren fehlgeschlagen. Du siehst den zuletzt geladenen Stand.",
     spending: "Ausgaben {{month}}",
     // "3 Betankungen · 112,5 L"
-    summary_one: "{{count}} Betankung · {{liters}}",
-    summary_other: "{{count}} Betankungen · {{liters}}",
+    summary_one: "{{count}}\u00A0Betankung · {{liters}}",
+    summary_other: "{{count}}\u00A0Betankungen · {{liters}}",
     moreThanPreviousMonth: "{{amount}} mehr als im Vormonat",
     lessThanPreviousMonth: "{{amount}} weniger als im Vormonat",
     sameAsPreviousMonth: "Genauso viel wie im Vormonat",
@@ -339,9 +339,6 @@ export const de = {
     loading: "Verlauf wird geladen …",
     empty:
       "Du hast noch keine Betankung erfasst. Lege die erste an, dann erscheint hier dein Verlauf.",
-    // "November 2026 · 3 Betankungen · 112,5 L · 182,40 €"
-    monthSummary_one: "{{month}} · {{count}} Betankung · {{liters}} · {{total}}",
-    monthSummary_other: "{{month}} · {{count}} Betankungen · {{liters}} · {{total}}",
     partial: "½ Teilbetankung",
     notCounted: "nicht gewertet",
     bargain: "Schnäppchen",
@@ -375,8 +372,8 @@ export const de = {
     tilePrice: "Ø-Literpreis {{year}}",
     tileConsumption: "Ø-Verbrauch {{year}}",
     compareMonths: "Monate vergleichen",
-    refuelings_one: "{{count}} Betankung",
-    refuelings_other: "{{count}} Betankungen",
+    refuelings_one: "{{count}}\u00A0Betankung",
+    refuelings_other: "{{count}}\u00A0Betankungen",
   },
   stationCard: {
     open: "Geöffnet",

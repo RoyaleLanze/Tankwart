@@ -1,4 +1,6 @@
 import {
+  HOME_KPI_STACK_SCALE,
+  isHomeKpisStacked,
   isLargeFont,
   isStationsHeaderStacked,
   LARGE_FONT_SCALE,
@@ -33,5 +35,19 @@ describe("isStationsHeaderStacked", () => {
   it("is true for Android's float value of 1.15 and for 2", () => {
     expect(isStationsHeaderStacked(1.149999976)).toBe(true);
     expect(isStationsHeaderStacked(2)).toBe(true);
+  });
+});
+
+describe("isHomeKpisStacked", () => {
+  it("stacks earlier than the general threshold, but not at the default", () => {
+    expect(HOME_KPI_STACK_SCALE).toBeLessThan(LARGE_FONT_SCALE);
+    expect(isHomeKpisStacked(1)).toBe(false);
+    expect(isHomeKpisStacked(1.0999)).toBe(false);
+  });
+
+  it("is true for Android's float value of 1.15 and above", () => {
+    expect(isHomeKpisStacked(HOME_KPI_STACK_SCALE)).toBe(true);
+    expect(isHomeKpisStacked(1.149999976)).toBe(true);
+    expect(isHomeKpisStacked(2)).toBe(true);
   });
 });

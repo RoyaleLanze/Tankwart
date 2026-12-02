@@ -3,7 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { Text } from "react-native-paper";
 
 import type { MonthKey } from "@/features/stats/logic/period";
-import { formatEuro, formatLiters, formatMonthKey } from "@/lib/format";
+import { formatEuro, formatLiters, formatMonthKey, joinDetails } from "@/lib/format";
 import { spacing, useAppTheme } from "@/lib/theme";
 
 type Props = {
@@ -25,12 +25,12 @@ export function HistoryMonthHeader({ month, refuelingCount, volumeMl, totalCents
         style={{ color: colors.onPrimaryContainer }}
         accessibilityRole="header"
       >
-        {t("history.monthSummary", {
-          count: refuelingCount,
-          month: formatMonthKey(month),
-          liters: formatLiters(volumeMl),
-          total: formatEuro(totalCents),
-        })}
+        {joinDetails([
+          formatMonthKey(month),
+          t("yearChart.refuelings", { count: refuelingCount }),
+          formatLiters(volumeMl),
+          formatEuro(totalCents),
+        ])}
       </Text>
     </View>
   );

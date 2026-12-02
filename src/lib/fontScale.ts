@@ -14,12 +14,23 @@ export const LARGE_FONT_SCALE = 1.2;
  */
 export const STATIONS_HEADER_STACK_SCALE = 1.1;
 
+/**
+ * The home key figures stack from here, too: at 1.15 a six-digit distance such as "200.000" no
+ * longer fits a third of the width and would break inside the number. Below 1.15 for the same
+ * float-rounding reason as above.
+ */
+export const HOME_KPI_STACK_SCALE = 1.1;
+
 export function isLargeFont(fontScale: number): boolean {
   return fontScale >= LARGE_FONT_SCALE;
 }
 
 export function isStationsHeaderStacked(fontScale: number): boolean {
   return fontScale >= STATIONS_HEADER_STACK_SCALE;
+}
+
+export function isHomeKpisStacked(fontScale: number): boolean {
+  return fontScale >= HOME_KPI_STACK_SCALE;
 }
 
 /** True while the user's system font size is large enough that rows must stack. */
@@ -30,4 +41,9 @@ export function useIsLargeFont(): boolean {
 /** True while the place text and the location button of the stations header must stack. */
 export function useIsStationsHeaderStacked(): boolean {
   return isStationsHeaderStacked(useWindowDimensions().fontScale);
+}
+
+/** True while the three key figures of the home screen must stack. */
+export function useIsHomeKpisStacked(): boolean {
+  return isHomeKpisStacked(useWindowDimensions().fontScale);
 }
