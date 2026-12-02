@@ -307,6 +307,9 @@ export const de = {
     distance: "km (Monat)",
     price: "Ø-Preis (Monat)",
     noData: "keine Daten",
+    lastRefueling: "Letzte Betankung",
+    lastRefuelingLabel: "Letzte Betankung: {{station}}, {{date}}, {{liters}}, {{total}}",
+    lastRefuelingHint: "Öffnet die Betankung",
     // Spoken form of "6,4 L/100 km"
     consumptionSpoken: "{{value}} Liter pro 100 Kilometer",
   },
