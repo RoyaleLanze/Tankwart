@@ -24,7 +24,7 @@ type Props = {
 
 type Figure = ValueWithUnit & { spokenValue?: string };
 
-/** The four key figures of the year as a 2 × 2 grid, at a large system font one below the other, independent of the metric switch (M12). */
+/** The four key figures of the year (M12): 2 x 2, one per row at a large font. */
 export function YearKpiTiles({ year, total }: Props) {
   const { t } = useTranslation();
   // Side by side the tiles run past the screen edge at a large system font (issue #55).
@@ -67,9 +67,11 @@ export function YearKpiTiles({ year, total }: Props) {
     },
   ];
 
+  const rows = stacked ? tiles.map((tile) => [tile]) : [tiles.slice(0, 2), tiles.slice(2)];
+
   return (
     <View style={styles.grid}>
-      {(stacked ? tiles.map((tile) => [tile]) : [tiles.slice(0, 2), tiles.slice(2)]).map((row) => (
+      {rows.map((row) => (
         <View key={row[0].label} style={stacked ? undefined : styles.row}>
           {row.map(({ label, figure }) =>
             figure === null ? (

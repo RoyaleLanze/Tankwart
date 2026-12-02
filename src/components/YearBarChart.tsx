@@ -39,7 +39,8 @@ export function YearBarChart({ bars, metric, selected, onSelect }: Props) {
   const { colors } = useAppTheme();
   const { width, fontScale } = useWindowDimensions();
   // The axis letters are label-sm text, so their row grows with the system font.
-  const labelHeight = axisLabelHeight(typeStyle("label-sm").lineHeight ?? 0, fontScale);
+  const { lineHeight = DEFAULT_AXIS_LABEL_HEIGHT } = typeStyle("label-sm");
+  const labelHeight = axisLabelHeight(lineHeight, fontScale);
   const slot = (width - 2 * spacing("space-4")) / bars.length;
 
   const data: barDataItem[] = bars.map((bar) => {
@@ -91,7 +92,7 @@ export function YearBarChart({ bars, metric, selected, onSelect }: Props) {
       height={CHART_HEIGHT}
       overflowTop={MARK_ICON_SIZE}
       xAxisLabelsHeight={labelHeight}
-      labelsExtraHeight={labelHeight - DEFAULT_AXIS_LABEL_HEIGHT}
+      labelsDistanceFromXaxis={labelHeight - DEFAULT_AXIS_LABEL_HEIGHT}
       barWidth={slot * BAR_SHARE_OF_SLOT}
       spacing={slot * (1 - BAR_SHARE_OF_SLOT)}
       initialSpacing={0}

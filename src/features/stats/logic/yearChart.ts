@@ -35,7 +35,11 @@ export function yearOf(isoDate: string): number {
   return Number(monthOf(isoDate).slice(0, "YYYY".length));
 }
 
-/** The chart library clips an axis label to this height (dp), enough for one line at the default font size. */
+/**
+ * Height (dp) of the axis label row the chart library uses without `xAxisLabelsHeight`: one line
+ * of 18 (`xAxisTextNumberOfLines` 1 x 18; RenderBars.tsx in react-native-gifted-charts 1.4.83,
+ * default from gifted-charts-core 0.1.85).
+ */
 export const DEFAULT_AXIS_LABEL_HEIGHT = 18;
 
 /** Height of the axis label row: grows with the system font, never below the library default. */
