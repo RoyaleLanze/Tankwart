@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { Icon, Text } from "react-native-paper";
 
+import { savingsView } from "@/features/stats/logic/savingsView";
 import { formatEuro } from "@/lib/format";
 import { radius, spacing, useAppTheme } from "@/lib/theme";
 
@@ -21,38 +22,28 @@ export function ComparisonSavings({ savingsCents, baseMonth, currentMonth }: Pro
   const { colors } = useAppTheme();
   const color = { color: colors.onPrimaryContainer };
   const months = { base: baseMonth, current: currentMonth };
-  const icon = savingsCents === null || savingsCents === 0 ? null : savingsDirection(savingsCents);
+  const view = savingsView(savingsCents);
 
   return (
     <View style={[styles.card, { backgroundColor: colors.primaryContainer }]} accessible>
       <Text variant="labelLarge" style={color}>
-        {t(titleKey(savingsCents))}
+        {t(view.titleKey)}
       </Text>
-      {savingsCents !== null && (
+      {view.amountCents !== null && (
         <Text variant="displaySmall" style={[styles.amount, color]}>
-          {formatEuro(Math.abs(savingsCents))}
+          {formatEuro(view.amountCents)}
         </Text>
       )}
       <View style={styles.explanation}>
-        {icon && <Icon source={icon} size={ARROW_SIZE} color={colors.onPrimaryContainer} />}
+        {view.icon && (
+          <Icon source={view.icon} size={ARROW_SIZE} color={colors.onPrimaryContainer} />
+        )}
         <Text variant="bodyMedium" style={[styles.text, color]}>
-          {savingsCents === null
-            ? t("comparison.savingsUnknown")
-            : t(savingsKey(savingsCents), months)}
+          {t(view.textKey, months)}
         </Text>
       </View>
     </View>
   );
-}
-
-const titleKey = (cents: number | null) =>
-  cents !== null && cents < 0 ? "comparison.extraCost" : "comparison.savings";
-
-const savingsDirection = (cents: number) => (cents > 0 ? "arrow-down" : "arrow-up");
-
-function savingsKey(cents: number) {
-  if (cents === 0) return "comparison.savingsSame";
-  return cents > 0 ? "comparison.savingsGained" : "comparison.savingsLost";
 }
 
 const styles = StyleSheet.create({
