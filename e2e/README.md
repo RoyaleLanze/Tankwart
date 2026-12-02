@@ -47,6 +47,8 @@ Nach jedem Kaltstart des Emulators stellt ein Snapshot einen alten Build her, da
 
 `scripts/demo.sh [apk]` richtet alles für eine Vorführung ein: prüft Docker, adb und `PRICES_MOCK=true`, startet Supabase und den Emulator `tankwart-e2e` (Serial per AVD-Name), fragt vor einem `db reset` nach (Standard: nein), installiert die APK (Standard: neueste `app-release-*.apk` in `~/tankwart-demo/`), setzt den Standort auf Stuttgart und startet die App. Zugangsdaten des Seed-Nutzers stehen in `supabase/seed.sql`.
 
+Unter Windows macht `scripts\demo.ps1 [apk]` dasselbe (Windows PowerShell 5.1 genügt, APK-Ordner `$HOME	ankwart-demo`), Aufruf aus dem Repo-Ordner mit `.\scripts\demo.ps1`, Beenden mit `.\scripts\demo.ps1 stop`. Blockiert die Ausführungsrichtlinie das Skript, hilft `powershell -ExecutionPolicy Bypass -File scripts\demo.ps1`. Bei Änderungen an einem der beiden Skripte das andere mitziehen.
+
 ## Stolpersteine
 
 - Eine `android layout`-Sitzung belegt UiAutomation, danach startet der Maestro-Treiber nicht mehr („driver did not start up in time“). Vor dem Flow `adb -s <serial> shell am force-stop com.android.cli.interact.instrumentation`.

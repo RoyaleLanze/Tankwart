@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Windows counterpart: scripts/demo.ps1. If this script changes, update demo.ps1 as well.
 # Prepares the course demo: local Supabase, emulator "tankwart-e2e", demo APK, location, app start.
 # Usage: scripts/demo.sh [path/to/app.apk]   (default: newest app-release-*.apk in ~/tankwart-demo)
 #        scripts/demo.sh stop                (stops functions serve, emulator, Supabase and the adb server)
