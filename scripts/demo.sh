@@ -139,13 +139,27 @@ install_and_launch() {
   adb -s "$SERIAL" shell monkey -p "$APP_ID" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 }
 
+# Reads seed user A's login from the comment in supabase/seed.sql (single source of truth).
+print_seed_login() {
+  local email="" password=""
+  read -r email password < <(sed -n -E \
+    's|^--[[:space:]]+(nutzer-a@[^[:space:]]+)[[:space:]]+/[[:space:]]+([^[:space:]]+).*|\1 \2|p' \
+    supabase/seed.sql | head -n 1) || true
+  if [ -n "$email" ] && [ -n "$password" ]; then
+    echo "E-Mail:          $email"
+    echo "Passwort:        $password"
+  else
+    echo "Login: Seed-Nutzer A (Zugangsdaten in supabase/seed.sql)"
+  fi
+}
+
 print_summary() {
   step "Fertig"
   echo "Emulator:        $SERIAL ($AVD_NAME)"
   echo "APK:             $APK"
   echo "Standort:        Stuttgart"
   echo "Supabase Studio: $STUDIO_URL"
-  echo "Login: Seed-Nutzer A (Zugangsdaten in supabase/seed.sql)"
+  print_seed_login
   echo "Falls die Tankstellensuche nicht antwortet: npx supabase functions serve"
 }
 
