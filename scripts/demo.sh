@@ -1,16 +1,19 @@
 #!/usr/bin/env bash
 # Prepares the course demo: local Supabase, emulator "tankwart-e2e", demo APK, location, app start.
-# Usage: scripts/demo.sh [path/to/app-release-<hash>.apk]
+# Usage: scripts/demo.sh [path/to/app.apk]   (default: newest app-release-*.apk in ~/tankwart-demo)
 set -euo pipefail
 
 AVD_NAME="tankwart-e2e"
 APP_ID="de.dhbw.tankwart"
 APK_DIR="$HOME/tankwart-demo"
-DEFAULT_APK="$APK_DIR/app-release-1818525.apk"
 STUDIO_URL="http://127.0.0.1:54323"
+WAIT_TIMEOUT_S=180
+WAIT_STEP_S=10
 # Stuttgart, as "lon lat" (the order `emu geo fix` expects)
 GEO_LON="9.1829"
 GEO_LAT="48.7758"
+
+EMU_LOG=""
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
@@ -29,7 +32,9 @@ check_prerequisites() {
 
 check_mock_mode() {
   step "Mock-Preise prüfen"
-  grep -qx 'PRICES_MOCK=true' supabase/functions/.env 2>/dev/null \
+  # Tolerates CRLF line endings, trailing spaces and quotes around the value
+  tr -d '\r' < supabase/functions/.env 2>/dev/null \
+    | grep -Eq "^PRICES_MOCK=[\"']?true[\"']?[[:space:]]*$" \
     || die "In supabase/functions/.env fehlt 'PRICES_MOCK=true'. Datei aus .env.example kopieren bzw. den Wert setzen."
   echo "PRICES_MOCK=true ist gesetzt."
 }
@@ -38,10 +43,13 @@ start_supabase() {
   step "Supabase prüfen"
   if npx supabase status >/dev/null 2>&1; then
     echo "Supabase läuft bereits."
-  else
-    echo "Supabase wird gestartet ..."
-    npx supabase start
+    return
   fi
+  # Output goes to a file: it contains local keys that should not appear on a shared screen
+  local log
+  log="$(mktemp /tmp/tankwart-supabase-start.XXXXXX.log)"
+  echo "Supabase wird gestartet (Ausgabe in $log) ..."
+  npx supabase start >"$log" 2>&1 || die "supabase start ist fehlgeschlagen. Siehe $log"
 }
 
 maybe_reset_db() {
@@ -70,31 +78,44 @@ start_emulator() {
   if command -v android >/dev/null; then
     android emulator start "$AVD_NAME"
   else
-    nohup "$HOME/Android/Sdk/emulator/emulator" -avd "$AVD_NAME" >/dev/null 2>&1 &
+    EMU_LOG="$(mktemp /tmp/tankwart-emulator.XXXXXX.log)"
+    nohup "$HOME/Android/Sdk/emulator/emulator" -avd "$AVD_NAME" >"$EMU_LOG" 2>&1 &
   fi
 }
 
-wait_for_boot() {
-  until [ "$(adb -s "$SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; do
+# Runs "$@" until it succeeds. Dies after WAIT_TIMEOUT_S, prints progress every WAIT_STEP_S.
+wait_until() {
+  local waited=0
+  until "$@"; do
+    [ "$waited" -lt "$WAIT_TIMEOUT_S" ] \
+      || die "Emulator nicht bereit nach ${WAIT_TIMEOUT_S} s.${EMU_LOG:+ Emulator-Log: $EMU_LOG}"
     sleep 2
+    waited=$((waited + 2))
+    if [ $((waited % WAIT_STEP_S)) -eq 0 ]; then echo "warte auf Emulator ... (${waited} s)"; fi
   done
+}
+
+serial_found() { SERIAL="$(find_serial)"; [ -n "$SERIAL" ]; }
+
+boot_completed() {
+  [ "$(adb -s "$SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]
 }
 
 ensure_emulator() {
   step "Emulator $AVD_NAME"
-  SERIAL="$(find_serial)"
-  if [ -z "$SERIAL" ]; then
+  if ! serial_found; then
     echo "Emulator wird gestartet ..."
     start_emulator
-    until SERIAL="$(find_serial)"; [ -n "$SERIAL" ]; do sleep 2; done
+    wait_until serial_found
   fi
-  wait_for_boot
+  wait_until boot_completed
   echo "Emulator bereit: $SERIAL"
 }
 
 pick_apk() {
-  APK="${1:-$DEFAULT_APK}"
-  if [ ! -f "$APK" ] && [ $# -eq 0 ]; then
+  if [ $# -gt 0 ]; then
+    APK="$1"
+  else
     # shellcheck disable=SC2012 # file names are our own, newest-first ordering needs ls -t
     APK="$(ls -t "$APK_DIR"/app-release-*.apk 2>/dev/null | head -n1 || true)"
   fi
@@ -106,12 +127,15 @@ pick_apk() {
 install_and_launch() {
   step "App installieren und starten"
   adb -s "$SERIAL" install -r "$APK"
-  adb -s "$SERIAL" shell cmd connectivity airplane-mode disable
-  adb -s "$SERIAL" shell svc wifi enable
-  adb -s "$SERIAL" shell svc data enable
-  adb -s "$SERIAL" emu geo fix "$GEO_LON" "$GEO_LAT" >/dev/null
+  # Comfort steps: a failure here must not abort the demo preparation
+  adb -s "$SERIAL" shell cmd connectivity airplane-mode disable || true
+  adb -s "$SERIAL" shell svc wifi enable || true
+  adb -s "$SERIAL" shell svc data enable || true
+  adb -s "$SERIAL" shell pm grant "$APP_ID" android.permission.ACCESS_FINE_LOCATION || true
+  adb -s "$SERIAL" shell pm grant "$APP_ID" android.permission.ACCESS_COARSE_LOCATION || true
+  adb -s "$SERIAL" emu geo fix "$GEO_LON" "$GEO_LAT" >/dev/null || true
   # A leftover UiAutomation session of the android CLI blocks other drivers (harmless to stop)
-  adb -s "$SERIAL" shell am force-stop com.android.cli.interact.instrumentation
+  adb -s "$SERIAL" shell am force-stop com.android.cli.interact.instrumentation || true
   adb -s "$SERIAL" shell monkey -p "$APP_ID" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 }
 
@@ -122,6 +146,7 @@ print_summary() {
   echo "Standort:        Stuttgart"
   echo "Supabase Studio: $STUDIO_URL"
   echo "Login: Seed-Nutzer A (Zugangsdaten in supabase/seed.sql)"
+  echo "Falls die Tankstellensuche nicht antwortet: npx supabase functions serve"
 }
 
 main() {
