@@ -17,11 +17,6 @@ export const YEAR_METRICS: readonly YearMetric[] = [
   "consumptionMlPer100Km",
 ];
 
-/** Narrows a string from a UI control (e.g. the segmented buttons) to a metric. */
-export function isYearMetric(value: string): value is YearMetric {
-  return YEAR_METRICS.some((metric) => metric === value);
-}
-
 export const METRIC_LABEL_KEY: Record<YearMetric, TextKey> = {
   distanceKm: "yearChart.distance",
   totalCents: "yearChart.spending",

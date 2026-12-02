@@ -34,3 +34,14 @@ function markOf(month: MonthKey, summary: MetricSummary): BarMark {
 export function yearOf(isoDate: string): number {
   return Number(monthOf(isoDate).slice(0, "YYYY".length));
 }
+
+/**
+ * Axis label row height (dp) the chart library uses without `xAxisLabelsHeight`: 1 line x 18
+ * (RenderBars.tsx, react-native-gifted-charts 1.4.83; default lines from gifted-charts-core 0.1.85).
+ */
+export const DEFAULT_AXIS_LABEL_HEIGHT = 18;
+
+/** Height of the axis label row: grows with the system font, never below the library default. */
+export function axisLabelHeight(lineHeight: number, fontScale: number): number {
+  return Math.max(DEFAULT_AXIS_LABEL_HEIGHT, Math.ceil(lineHeight * fontScale));
+}

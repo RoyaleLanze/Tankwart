@@ -107,9 +107,9 @@ describe("FUEL_TYPE_LABELS", () => {
 
 describe("vehicleCountText", () => {
   it.each([
-    [1, "1 Fahrzeug"],
-    [2, "2 Fahrzeuge"],
-    [0, "0 Fahrzeuge"],
+    [1, "1\u00A0Fahrzeug"],
+    [2, "2\u00A0Fahrzeuge"],
+    [0, "0\u00A0Fahrzeuge"],
   ])("%i → %s", (count, text) => {
     expect(vehicleCountText(count)).toBe(text);
   });

@@ -26,6 +26,7 @@ export const de = {
     signOut: "Abmelden",
     signIn: "Anmelden",
     signUp: "Registrieren",
+    modeGroup: "Anmelden oder registrieren",
     tagline: "Verbrauch tracken, günstig tanken",
     email: "E-Mail",
     password: "Passwort",
