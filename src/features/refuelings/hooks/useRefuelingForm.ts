@@ -19,6 +19,7 @@ import {
   odometerWarning,
 } from "../logic/formSchema";
 import type { RefuelingFormValues } from "../logic/formValues";
+import { lastOdometer } from "../logic/lastOdometer";
 import { withoutRefueling, type RefuelingContext } from "../logic/rules";
 import { formStateOf, type SaveOutcome } from "../logic/saveOutcome";
 import type { Refueling, RefuelingInput } from "../types";
@@ -74,16 +75,16 @@ function useSubmit(
 }
 
 /**
- * Watches the amount fields and the odometer; re-renders on every change, so the computed amount
- * and the odometer warning follow the typing.
+ * Watches the amount fields, the date and the odometer; re-renders on every change, so the
+ * computed amount, the odometer warning and the last-odometer hint follow the typing.
  */
 function useComputedAmount(
   control: Control<RefuelingFormValues, unknown, RefuelingInput>,
   clearErrors: UseFormClearErrors<RefuelingFormValues>,
 ) {
-  const [volumeLiters, pricePerLiter, totalEuros, odometerKm] = useWatch({
+  const [volumeLiters, pricePerLiter, totalEuros, odometerKm, refueledOn] = useWatch({
     control,
-    name: ["volumeLiters", "pricePerLiter", "totalEuros", "odometerKm"],
+    name: ["volumeLiters", "pricePerLiter", "totalEuros", "odometerKm", "refueledOn"],
   });
   const computed = computedAmount({ volumeLiters, pricePerLiter, totalEuros });
   // The field shows its computed value instead of a "missing" error from an earlier save attempt.
@@ -91,7 +92,7 @@ function useComputedAmount(
   useEffect(() => {
     if (computedField) clearErrors(formFieldOf(computedField));
   }, [computedField, clearErrors]);
-  return { computed, odometerKm };
+  return { computed, odometerKm, refueledOn };
 }
 
 /** What distinguishes adding from editing: which row, what the fields start with, how to save. */
@@ -129,7 +130,7 @@ export function useRefuelingForm(
     setValue,
     formState,
   } = useForm<RefuelingFormValues, unknown, RefuelingInput>({ resolver, defaultValues });
-  const { computed, odometerKm } = useComputedAmount(control, clearErrors);
+  const { computed, odometerKm, refueledOn } = useComputedAmount(control, clearErrors);
 
   const submit = useSubmit({ handleSubmit, setError }, save);
 
@@ -149,5 +150,7 @@ export function useRefuelingForm(
     computed,
     /** Warning for the odometer; does not block saving. */
     odometerWarning: odometerWarning({ odometerKm }, context),
+    /** The reading before the entered date and its source, shown as a hint at the odometer field. */
+    lastOdometer: lastOdometer(refueledOn, context),
   };
 }
