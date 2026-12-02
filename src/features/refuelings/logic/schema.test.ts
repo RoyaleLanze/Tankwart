@@ -154,8 +154,12 @@ describe("createRefuelingSchema", () => {
 
     it.each([
       ["below the initial reading", { odometerKm: 79_999 }, "odometerBelowInitial"],
-      ["not above the previous refueling", { odometerKm: 84_000 }, "odometerNotAbovePrevious"],
-      ["not below the next refueling", { odometerKm: 85_000 }, "odometerNotBelowNext"],
+      [
+        "not above the previous refueling",
+        { odometerKm: 84_000 },
+        "odometerNotAbovePrevious:84000:85000",
+      ],
+      ["not below the next refueling", { odometerKm: 85_000 }, "odometerNotBelowNext:84000:85000"],
       [
         "same reading on the same day",
         { refueledOn: "2026-11-10", odometerKm: 84_000 },

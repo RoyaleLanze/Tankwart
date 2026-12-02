@@ -72,30 +72,54 @@ export function minTankCapacityMl(volumeMl: number): number {
   return Math.ceil((volumeMl * PERCENT) / MAX_FILL_PERCENT_OF_TANK);
 }
 
+/** An odometer rule violation; neighbour errors carry the readings the user has to stay between. */
+export type OdometerError = {
+  code: RefuelingErrorCode;
+  /** The odometer must be above this (previous refueling); absent if there is none. */
+  minKm?: number;
+  /** The odometer must be below this (next refueling); absent if there is none. */
+  maxKm?: number;
+};
+
 /**
- * Error code if the odometer does not fit the history, else null. Earlier dates need a
- * lower odometer, later dates a higher one. On the same day the order is free (ADR 0012
- * orders same-day refuelings by odometer), only an identical reading is rejected.
- * ISO dates compare correctly as strings.
+ * The tightest readings around a date: the highest of the earlier refuelings and the lowest
+ * of the later ones. Same-day refuelings set no bound (ADR 0012 orders them by odometer).
+ */
+function neighbourBounds(
+  refueledOn: string,
+  others: readonly OtherRefueling[],
+): Pick<OdometerError, "minKm" | "maxKm"> {
+  const earlier = others.filter((other) => other.refueledOn < refueledOn);
+  const later = others.filter((other) => other.refueledOn > refueledOn);
+  return {
+    ...(earlier.length > 0 && { minKm: Math.max(...earlier.map((other) => other.odometerKm)) }),
+    ...(later.length > 0 && { maxKm: Math.min(...later.map((other) => other.odometerKm)) }),
+  };
+}
+
+/**
+ * Error if the odometer does not fit the history, else null. Earlier dates need a lower
+ * odometer, later dates a higher one; a neighbour error carries the bounds so the message can
+ * name them. On the same day the order is free (ADR 0012), only an identical reading is
+ * rejected. ISO dates compare correctly as strings.
  */
 export function odometerError(
   odometerKm: number,
   refueledOn: string,
   context: RefuelingContext,
-): RefuelingErrorCode | null {
-  if (odometerKm < context.initialOdometerKm) return "odometerBelowInitial";
-  for (const other of context.otherRefuelings) {
-    if (other.refueledOn < refueledOn && odometerKm <= other.odometerKm) {
-      return "odometerNotAbovePrevious";
-    }
-    if (other.refueledOn > refueledOn && odometerKm >= other.odometerKm) {
-      return "odometerNotBelowNext";
-    }
-    if (other.refueledOn === refueledOn && odometerKm === other.odometerKm) {
-      return "odometerDuplicateSameDay";
-    }
+): OdometerError | null {
+  if (odometerKm < context.initialOdometerKm) return { code: "odometerBelowInitial" };
+  const bounds = neighbourBounds(refueledOn, context.otherRefuelings);
+  if (bounds.minKm !== undefined && odometerKm <= bounds.minKm) {
+    return { code: "odometerNotAbovePrevious", ...bounds };
   }
-  return null;
+  if (bounds.maxKm !== undefined && odometerKm >= bounds.maxKm) {
+    return { code: "odometerNotBelowNext", ...bounds };
+  }
+  const sameDayClash = context.otherRefuelings.some(
+    (other) => other.refueledOn === refueledOn && other.odometerKm === odometerKm,
+  );
+  return sameDayClash ? { code: "odometerDuplicateSameDay" } : null;
 }
 
 /** Warning (not an error) when the distance since the previous refueling is unusually large. */
@@ -107,7 +131,5 @@ export function distanceWarning(
     .map((other) => other.odometerKm)
     .filter((km) => km < odometerKm);
   if (lower.length === 0) return null;
-  return odometerKm - Math.max(...lower) > DISTANCE_WARNING_KM
-    ? "distanceUnusuallyLarge"
-    : null;
+  return odometerKm - Math.max(...lower) > DISTANCE_WARNING_KM ? "distanceUnusuallyLarge" : null;
 }

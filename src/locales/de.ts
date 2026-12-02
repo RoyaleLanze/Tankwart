@@ -171,6 +171,9 @@ export const de = {
       odometerBelowInitial: "Kilometerstand liegt unter dem Anfangsstand des Fahrzeugs.",
       odometerNotAbovePrevious: "Kilometerstand muss höher sein als bei der vorherigen Betankung.",
       odometerNotBelowNext: "Kilometerstand muss niedriger sein als bei der nächsten Betankung.",
+      odometerAbovePrevious: "Muss über {{min}} liegen (letzte Betankung).",
+      odometerBelowNext: "Muss unter {{max}} liegen (nächste Betankung).",
+      odometerBetween: "Muss zwischen {{min}} und {{max}} liegen (benachbarte Betankungen).",
       odometerDuplicateSameDay:
         "Am selben Tag gibt es schon eine Betankung mit diesem Kilometerstand.",
       computedAmountInvalid:

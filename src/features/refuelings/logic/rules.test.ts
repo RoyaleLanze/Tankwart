@@ -77,9 +77,9 @@ describe("retry after a lost save response", () => {
   it("still rejects the same reading from a different row on the same day", () => {
     const clash = { ...other, refueledOn: saved.refueledOn, odometerKm: saved.odometerKm };
     const context = contextWith([clash]);
-    expect(odometerError(saved.odometerKm, saved.refueledOn, context)).toBe(
-      "odometerDuplicateSameDay",
-    );
+    expect(odometerError(saved.odometerKm, saved.refueledOn, context)).toEqual({
+      code: "odometerDuplicateSameDay",
+    });
   });
 
   it("does not report the saved row as neighbour (new date earlier, same odometer)", () => {
@@ -89,9 +89,9 @@ describe("retry after a lost save response", () => {
 
   it("would report the saved row as duplicate if it were not removed from the context", () => {
     const context: RefuelingContext = { ...contextWith([]), otherRefuelings: [saved, other] };
-    expect(odometerError(saved.odometerKm, saved.refueledOn, context)).toBe(
-      "odometerDuplicateSameDay",
-    );
+    expect(odometerError(saved.odometerKm, saved.refueledOn, context)).toEqual({
+      code: "odometerDuplicateSameDay",
+    });
   });
 
   it("keeps the error when a different row clashes next to the saved row", () => {
@@ -101,9 +101,61 @@ describe("retry after a lost save response", () => {
       odometerKm: saved.odometerKm,
     };
     const context = contextWith([saved, clash, other]);
-    expect(odometerError(saved.odometerKm, saved.refueledOn, context)).toBe(
-      "odometerDuplicateSameDay",
-    );
+    expect(odometerError(saved.odometerKm, saved.refueledOn, context)).toEqual({
+      code: "odometerDuplicateSameDay",
+    });
+  });
+});
+
+describe("odometer bounds of a neighbour error", () => {
+  const earlier = { id: "e", refueledOn: "2026-10-01", odometerKm: 81_000 };
+  const later = { id: "l", refueledOn: "2026-10-20", odometerKm: 82_000 };
+  const check = (km: number, rows: readonly Row[]) =>
+    odometerError(km, "2026-10-10", contextWith(rows));
+
+  it("names only the lower bound if there is no later refueling", () => {
+    expect(check(81_000, [earlier])).toStrictEqual({
+      code: "odometerNotAbovePrevious",
+      minKm: 81_000,
+    });
+  });
+
+  it("names only the upper bound if there is no earlier refueling", () => {
+    expect(check(82_000, [later])).toStrictEqual({ code: "odometerNotBelowNext", maxKm: 82_000 });
+  });
+
+  it("names both bounds if the odometer has neighbours on both sides", () => {
+    const both = { minKm: 81_000, maxKm: 82_000 };
+    expect(check(81_000, [earlier, later])).toStrictEqual({
+      code: "odometerNotAbovePrevious",
+      ...both,
+    });
+    expect(check(82_000, [earlier, later])).toStrictEqual({
+      code: "odometerNotBelowNext",
+      ...both,
+    });
+  });
+
+  it("accepts the readings one km inside the bounds", () => {
+    expect(check(81_001, [earlier, later])).toBeNull();
+    expect(check(81_999, [earlier, later])).toBeNull();
+  });
+
+  it("uses the tightest neighbours, not the first or the farthest", () => {
+    const older = { id: "o", refueledOn: "2026-09-01", odometerKm: 79_000 };
+    const newer = { id: "n", refueledOn: "2026-11-01", odometerKm: 83_000 };
+    expect(check(80_500, [older, earlier, later, newer])).toMatchObject({
+      minKm: 81_000,
+      maxKm: 82_000,
+    });
+  });
+
+  it("sets no bound from a refueling on the same day", () => {
+    const sameDay = { id: "s", refueledOn: "2026-10-10", odometerKm: 81_500 };
+    expect(check(81_000, [earlier, sameDay])).toStrictEqual({
+      code: "odometerNotAbovePrevious",
+      minKm: 81_000,
+    });
   });
 });
 
@@ -126,24 +178,31 @@ describe("editing a refueling in the history", () => {
   });
 
   it("rejects a date after the next row if the odometer stays", () => {
-    expect(odometerError(b.odometerKm, "2026-10-21", editing("b"))).toBe(
-      "odometerNotAbovePrevious",
-    );
+    expect(odometerError(b.odometerKm, "2026-10-21", editing("b"))).toEqual({
+      code: "odometerNotAbovePrevious",
+      minKm: c.odometerKm,
+    });
   });
 
   it("rejects an odometer that is not above the previous row", () => {
-    expect(odometerError(a.odometerKm, b.refueledOn, editing("b"))).toBe(
-      "odometerNotAbovePrevious",
-    );
+    expect(odometerError(a.odometerKm, b.refueledOn, editing("b"))).toEqual({
+      code: "odometerNotAbovePrevious",
+      minKm: a.odometerKm,
+      maxKm: c.odometerKm,
+    });
   });
 
   it("rejects an odometer that is not below the next row", () => {
-    expect(odometerError(c.odometerKm, b.refueledOn, editing("b"))).toBe("odometerNotBelowNext");
+    expect(odometerError(c.odometerKm, b.refueledOn, editing("b"))).toEqual({
+      code: "odometerNotBelowNext",
+      minKm: a.odometerKm,
+      maxKm: c.odometerKm,
+    });
   });
 
   it("checks the oldest row against the initial odometer, not against a previous row", () => {
     const context = editing("a");
-    expect(odometerError(79_999, a.refueledOn, context)).toBe("odometerBelowInitial");
+    expect(odometerError(79_999, a.refueledOn, context)).toEqual({ code: "odometerBelowInitial" });
     expect(odometerError(80_000, a.refueledOn, context)).toBeNull();
   });
 
