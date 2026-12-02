@@ -37,6 +37,26 @@ describe("refuelingErrorText", () => {
     expect(readable(refuelingErrorText(message))).toBe(text);
   });
 
+  it.each([
+    [
+      "odometerNotAbovePrevious",
+      "Kilometerstand muss höher sein als bei der vorherigen Betankung.",
+    ],
+    ["odometerNotBelowNext", "Kilometerstand muss niedriger sein als bei der nächsten Betankung."],
+    [
+      "odometerNotAbovePrevious:abc:",
+      "Kilometerstand muss höher sein als bei der vorherigen Betankung.",
+    ],
+  ])("falls back to the text without numbers for %s", (message, text) => {
+    expect(refuelingErrorText(message)).toBe(text);
+  });
+
+  it("ignores bounds on a code that is not a neighbour error", () => {
+    expect(refuelingErrorText("odometerBelowInitial:84000:85000")).toBe(
+      refuelingErrorText("odometerBelowInitial"),
+    );
+  });
+
   it("has a text for a computed amount that breaks a rule", () => {
     expect(refuelingErrorText("computedAmountInvalid")).toBe(
       "Der berechnete Wert ist nicht plausibel. Prüfe die beiden eingegebenen Werte.",

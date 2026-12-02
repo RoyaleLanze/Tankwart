@@ -55,6 +55,8 @@ function isErrorCode(message: string): message is RefuelingErrorCode {
   return Object.hasOwn(ERROR_KEYS, message);
 }
 
+const NEIGHBOUR_CODES = new Set<string>(["odometerNotAbovePrevious", "odometerNotBelowNext"]);
+
 /** Neighbour error text: both bounds give one text, one bound the matching side. */
 function neighbourText(minKm: number | undefined, maxKm: number | undefined): string {
   const key =
@@ -73,7 +75,8 @@ function neighbourText(minKm: number | undefined, maxKm: number | undefined): st
 export function refuelingErrorText(message: string): string {
   const { code, minKm, maxKm } = decodeOdometerMessage(message);
   if (!isErrorCode(code)) return UNKNOWN_ERROR_TEXT;
-  if (minKm !== undefined || maxKm !== undefined) return neighbourText(minKm, maxKm);
+  const hasBounds = minKm !== undefined || maxKm !== undefined;
+  if (NEIGHBOUR_CODES.has(code) && hasBounds) return neighbourText(minKm, maxKm);
   // Limits are formatted per call. Module constants in this file are built at load in the start
   // language; a language change needs a restart (ADR 0016).
   return translate(ERROR_KEYS[code], {

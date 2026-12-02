@@ -98,6 +98,15 @@ function neighbourBounds(
 }
 
 /**
+ * The bounds are only worth naming if a whole km fits between them. An inconsistent history
+ * (e.g. the later refueling has the lower reading) has none, so the error stays generic.
+ */
+function nameableBounds(bounds: Pick<OdometerError, "minKm" | "maxKm">) {
+  const { minKm, maxKm } = bounds;
+  return minKm !== undefined && maxKm !== undefined && minKm + 1 >= maxKm ? {} : bounds;
+}
+
+/**
  * Error if the odometer does not fit the history, else null. Earlier dates need a lower
  * odometer, later dates a higher one; a neighbour error carries the bounds so the message can
  * name them. On the same day the order is free (ADR 0012), only an identical reading is
@@ -111,10 +120,10 @@ export function odometerError(
   if (odometerKm < context.initialOdometerKm) return { code: "odometerBelowInitial" };
   const bounds = neighbourBounds(refueledOn, context.otherRefuelings);
   if (bounds.minKm !== undefined && odometerKm <= bounds.minKm) {
-    return { code: "odometerNotAbovePrevious", ...bounds };
+    return { code: "odometerNotAbovePrevious", ...nameableBounds(bounds) };
   }
   if (bounds.maxKm !== undefined && odometerKm >= bounds.maxKm) {
-    return { code: "odometerNotBelowNext", ...bounds };
+    return { code: "odometerNotBelowNext", ...nameableBounds(bounds) };
   }
   const sameDayClash = context.otherRefuelings.some(
     (other) => other.refueledOn === refueledOn && other.odometerKm === odometerKm,
@@ -131,5 +140,7 @@ export function distanceWarning(
     .map((other) => other.odometerKm)
     .filter((km) => km < odometerKm);
   if (lower.length === 0) return null;
-  return odometerKm - Math.max(...lower) > DISTANCE_WARNING_KM ? "distanceUnusuallyLarge" : null;
+  return odometerKm - Math.max(...lower) > DISTANCE_WARNING_KM
+    ? "distanceUnusuallyLarge"
+    : null;
 }

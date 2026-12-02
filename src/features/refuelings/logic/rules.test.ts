@@ -69,9 +69,17 @@ describe("retry after a lost save response", () => {
     expect(odometerError(saved.odometerKm, saved.refueledOn, context)).toBeNull();
   });
 
-  it("does not report the saved row as neighbour (earlier date, same odometer)", () => {
+  it("does not report the saved row as neighbour (later date, same odometer)", () => {
     const context = contextWith([saved, other]);
     expect(odometerError(saved.odometerKm, "2026-11-21", context)).toBeNull();
+  });
+
+  it("would take the saved row as previous neighbour if it were not removed from the context", () => {
+    const context: RefuelingContext = { ...contextWith([]), otherRefuelings: [saved, other] };
+    expect(odometerError(saved.odometerKm, "2026-11-21", context)).toMatchObject({
+      code: "odometerNotAbovePrevious",
+      minKm: saved.odometerKm,
+    });
   });
 
   it("still rejects the same reading from a different row on the same day", () => {
@@ -141,12 +149,49 @@ describe("odometer bounds of a neighbour error", () => {
     expect(check(81_999, [earlier, later])).toBeNull();
   });
 
-  it("uses the tightest neighbours, not the first or the farthest", () => {
+  it("uses the tightest neighbours, whatever the order of the input", () => {
     const older = { id: "o", refueledOn: "2026-09-01", odometerKm: 79_000 };
     const newer = { id: "n", refueledOn: "2026-11-01", odometerKm: 83_000 };
-    expect(check(80_500, [older, earlier, later, newer])).toMatchObject({
+    expect(check(80_500, [newer, earlier, older, later])).toMatchObject({
       minKm: 81_000,
       maxKm: 82_000,
+    });
+  });
+
+  it("takes the highest reading before and the lowest after, not the nearest date", () => {
+    const nearestEarlier = { id: "a", refueledOn: "2026-10-09", odometerKm: 80_900 };
+    const nearestLater = { id: "b", refueledOn: "2026-10-11", odometerKm: 82_100 };
+    const rows = [nearestLater, earlier, nearestEarlier, later];
+    expect(check(80_001, rows)).toMatchObject({ minKm: 81_000, maxKm: 82_000 });
+  });
+
+  it("names a bound of 0 km", () => {
+    const start = { id: "z", refueledOn: "2026-10-01", odometerKm: 0 };
+    const context = { ...contextWith([start]), initialOdometerKm: 0 };
+    expect(odometerError(0, "2026-10-10", context)).toStrictEqual({
+      code: "odometerNotAbovePrevious",
+      minKm: 0,
+    });
+  });
+
+  it.each([
+    ["the later reading is lower", 82_000, 81_000],
+    ["the readings are equal", 81_000, 81_000],
+    ["no whole km fits between them", 81_000, 81_001],
+  ])("names no bounds if %s", (_name, before, after) => {
+    const rows = [
+      { ...earlier, odometerKm: before },
+      { ...later, odometerKm: after },
+    ];
+    expect(check(before, rows)).toStrictEqual({ code: "odometerNotAbovePrevious" });
+  });
+
+  it("still names the bounds if exactly one whole km fits between them", () => {
+    const rows = [earlier, { ...later, odometerKm: 81_002 }];
+    expect(check(81_000, rows)).toStrictEqual({
+      code: "odometerNotAbovePrevious",
+      minKm: 81_000,
+      maxKm: 81_002,
     });
   });
 

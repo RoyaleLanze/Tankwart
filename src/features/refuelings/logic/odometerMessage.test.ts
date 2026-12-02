@@ -22,6 +22,21 @@ describe("odometer error message", () => {
     });
   });
 
+  it.each([
+    "odometerNotAbovePrevious:abc:",
+    "odometerNotAbovePrevious: :",
+    "odometerNotAbovePrevious:12:x",
+    "odometerNotAbovePrevious:-5:",
+    "odometerNotAbovePrevious:1.5:",
+    "odometerNotAbovePrevious:1e3:",
+    `odometerNotAbovePrevious:${"9".repeat(400)}:`,
+    "odometerNotAbovePrevious:1:2:3",
+    "odometerNotAbovePrevious:1",
+    "odometerNotAbovePrevious::",
+  ])("decodes malformed %j to the bare code", (message) => {
+    expect(decodeOdometerMessage(message)).toStrictEqual({ code: "odometerNotAbovePrevious" });
+  });
+
   it("returns an empty code for an empty message", () => {
     expect(decodeOdometerMessage("")).toStrictEqual({ code: "" });
   });
