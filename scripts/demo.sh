@@ -1,12 +1,16 @@
 #!/usr/bin/env bash
 # Prepares the course demo: local Supabase, emulator "tankwart-e2e", demo APK, location, app start.
 # Usage: scripts/demo.sh [path/to/app.apk]   (default: newest app-release-*.apk in ~/tankwart-demo)
+#        scripts/demo.sh stop                (stops functions serve, emulator, Supabase and the adb server)
 set -euo pipefail
 
 AVD_NAME="tankwart-e2e"
 APP_ID="de.dhbw.tankwart"
 APK_DIR="$HOME/tankwart-demo"
 STUDIO_URL="http://127.0.0.1:54323"
+FUNCTIONS_PROBE_URL="http://127.0.0.1:54321/functions/v1/prices"
+FUNCTIONS_PID_FILE="$APK_DIR/functions-serve.pid"
+FUNCTIONS_WAIT_TIMEOUT_S=60
 WAIT_TIMEOUT_S=180
 WAIT_STEP_S=10
 # Stuttgart, as "lon lat" (the order `emu geo fix` expects)
@@ -14,6 +18,8 @@ GEO_LON="9.1829"
 GEO_LAT="48.7758"
 
 EMU_LOG=""
+DB_RESET=false
+FUNCTIONS_NOTE=""
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
@@ -25,9 +31,10 @@ check_prerequisites() {
   docker info >/dev/null 2>&1 || die "Docker läuft nicht. Bitte Docker starten und das Skript erneut ausführen."
   command -v adb >/dev/null || die "adb nicht gefunden (Android SDK platform-tools im PATH?)."
   command -v npx >/dev/null || die "npx nicht gefunden (Node.js installieren)."
+  command -v curl >/dev/null || die "curl nicht gefunden (curl installieren)."
   command -v android >/dev/null || [ -x "$HOME/Android/Sdk/emulator/emulator" ] \
     || die "Weder 'android' noch ~/Android/Sdk/emulator/emulator gefunden."
-  echo "Docker, adb, npx und Emulator-Werkzeug sind vorhanden."
+  echo "Docker, adb, npx, curl und Emulator-Werkzeug sind vorhanden."
 }
 
 check_mock_mode() {
@@ -58,8 +65,46 @@ maybe_reset_db() {
   read -r -p "Datenbank zurücksetzen (alle lokalen Daten außer Seed)? [j/N] " answer || true
   if [[ "$answer" == "j" || "$answer" == "J" ]]; then
     npx supabase db reset
+    DB_RESET=true
   else
     echo "Datenbank bleibt unverändert."
+  fi
+}
+
+# Succeeds if the prices function answers with any HTTP status below 500.
+# 000 (no connection) and gateway errors (502/503/504) mean "not served".
+functions_served() {
+  local code
+  code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 -X POST \
+    -H 'Content-Type: application/json' -d '{}' "$FUNCTIONS_PROBE_URL" || true)"
+  [[ "$code" =~ ^[1-4][0-9][0-9]$ ]]
+}
+
+# Starts `functions serve` in its own process group (so stop can kill all children).
+start_functions_serve() {
+  local log waited=0
+  log="$(mktemp /tmp/tankwart-functions.XXXXXX.log)"
+  echo "Edge Functions werden gestartet (Ausgabe in $log) ..."
+  setsid nohup npx supabase functions serve >"$log" 2>&1 &
+  mkdir -p "$APK_DIR"
+  echo "$!" >"$FUNCTIONS_PID_FILE"
+  until functions_served; do
+    [ "$waited" -lt "$FUNCTIONS_WAIT_TIMEOUT_S" ] \
+      || die "Edge Functions antworten nicht nach ${FUNCTIONS_WAIT_TIMEOUT_S} s. Siehe $log"
+    sleep 2
+    waited=$((waited + 2))
+    if [ $((waited % WAIT_STEP_S)) -eq 0 ]; then echo "warte auf Edge Functions ... (${waited} s)"; fi
+  done
+  FUNCTIONS_NOTE="vom Skript gestartet (PID $(cat "$FUNCTIONS_PID_FILE"), Log $log)"
+}
+
+check_functions() {
+  step "Edge Functions prüfen"
+  if functions_served; then
+    FUNCTIONS_NOTE="liefen bereits"
+    echo "Edge Functions laufen bereits."
+  else
+    start_functions_serve
   fi
 }
 
@@ -127,6 +172,11 @@ pick_apk() {
 install_and_launch() {
   step "App installieren und starten"
   adb -s "$SERIAL" install -r "$APK"
+  # After a DB reset the stored session is invalid: start logged out. pm clear also revokes permissions.
+  if [ "$DB_RESET" = true ]; then
+    adb -s "$SERIAL" shell pm clear "$APP_ID" >/dev/null
+    echo "App-Daten gelöscht, bitte neu anmelden."
+  fi
   # Comfort steps: a failure here must not abort the demo preparation
   adb -s "$SERIAL" shell cmd connectivity airplane-mode disable || true
   adb -s "$SERIAL" shell svc wifi enable || true
@@ -160,7 +210,43 @@ print_summary() {
   echo "Standort:        Stuttgart"
   echo "Supabase Studio: $STUDIO_URL"
   print_seed_login
-  echo "Falls die Tankstellensuche nicht antwortet: npx supabase functions serve"
+  echo "Edge Functions:  $FUNCTIONS_NOTE"
+  echo "Zum Beenden:     ./scripts/demo.sh stop"
+}
+
+stop_functions_serve() {
+  local pid=""
+  [ -f "$FUNCTIONS_PID_FILE" ] && pid="$(cat "$FUNCTIONS_PID_FILE")"
+  if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+    kill -- "-$pid" 2>/dev/null || kill "$pid" || true
+    echo "functions serve gestoppt (PID $pid)."
+  else
+    echo "Kein vom Skript gestartetes functions serve aktiv."
+  fi
+  rm -f "$FUNCTIONS_PID_FILE"
+}
+
+stop_emulator() {
+  local serial
+  serial="$(find_serial || true)"
+  if [ -z "$serial" ]; then
+    echo "Emulator $AVD_NAME läuft nicht."
+    return
+  fi
+  { command -v android >/dev/null && android emulator stop "$AVD_NAME"; } \
+    || adb -s "$serial" emu kill || true
+  echo "Emulator $AVD_NAME gestoppt."
+}
+
+stop_all() {
+  step "Alles stoppen"
+  stop_functions_serve
+  stop_emulator
+  npx supabase stop || true
+  echo "Supabase gestoppt (Daten bleiben erhalten)."
+  adb kill-server || true
+  echo "adb-Server gestoppt."
+  echo "Alles gestoppt."
 }
 
 main() {
@@ -168,10 +254,14 @@ main() {
   check_mock_mode
   start_supabase
   maybe_reset_db
+  check_functions
   ensure_emulator
   pick_apk "$@"
   install_and_launch
   print_summary
 }
 
-main "$@"
+case "${1:-}" in
+  stop) stop_all ;;
+  *) main "$@" ;;
+esac
