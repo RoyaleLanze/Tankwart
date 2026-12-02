@@ -29,20 +29,20 @@ async function insertOrUpdate({ id, input }: SaveVehicleVariables): Promise<Vehi
   }
 }
 
-/** False if someone else signed in while saving, or if that cannot be told. */
+/**
+ * False if someone else signed in while saving, or nobody is signed in. If the session cannot be
+ * read (offline), the error is thrown: the save then fails visibly, and the retry of the same
+ * form sends the same id, so it updates the stored vehicle instead of adding it twice.
+ */
 async function isStillSignedIn(userId: string): Promise<boolean> {
-  try {
-    return (await loadUserId()) === userId;
-  } catch {
-    return false;
-  }
+  return (await loadUserId()) === userId;
 }
 
 /**
  * Puts the stored vehicle into the cached list (added, or replaced so it never shows twice).
  * Only for the user who saved it: the answer can arrive after a sign-out, when the next user's
- * list is cached already (#218). If that user cannot be confirmed, the list is loaded again
- * instead, which shows the vehicle to its owner only (RLS). A list still loading is cancelled
+ * list is cached already (#218). For another user the list is loaded again instead, which
+ * shows the vehicle to its owner only (RLS). A list still loading is cancelled
  * first: it may have started before the insert and would overwrite the list without it.
  */
 async function showSavedVehicle(queryClient: QueryClient, vehicle: Vehicle, userId: string) {
@@ -79,7 +79,10 @@ export function saveVehicleOptions(queryClient: QueryClient) {
 export function addVehicleOptions(queryClient: QueryClient) {
   return {
     ...saveVehicleOptions(queryClient),
-    onError: () => queryClient.invalidateQueries({ queryKey: VEHICLES_KEY }),
+    // Not returned: the mutation would wait for the reload, so offline the error shows late.
+    onError: () => {
+      void queryClient.invalidateQueries({ queryKey: VEHICLES_KEY });
+    },
   };
 }
 
