@@ -1,4 +1,4 @@
-import { MutationObserver, QueryClient } from "@tanstack/react-query";
+import { MutationObserver, QueryClient, QueryObserver } from "@tanstack/react-query";
 
 import { loadUserId } from "@/features/auth/api/authApi";
 import { newId } from "@/lib/id";
@@ -19,10 +19,11 @@ jest.mock("@/lib/id", () => ({ newId: jest.fn() }));
 jest.mock("@/features/auth/api/authApi", () => ({ loadUserId: jest.fn() }));
 jest.mock("@/features/auth/hooks/sessionContext", () => ({ useUserId: () => "user-a" }));
 // Outside a component the hooks cannot run. useState keeps its value between calls like state
-// between renders (clearing the slot opens a new form); useMutation keeps its options and just
-// runs the mutationFn.
+// between renders (clearing the slot opens a new form); useMutation keeps its options and runs
+// the mutation on the test's QueryClient.
 let mockSlot: { value: unknown } | undefined;
 let mockMutationOptions: Record<string, unknown> | undefined;
+let mockQueryClient: QueryClient;
 jest.mock("react", () => ({
   ...jest.requireActual("react"),
   useState: (init: unknown) => {
@@ -30,14 +31,18 @@ jest.mock("react", () => ({
     return [mockSlot.value, jest.fn()];
   },
 }));
-jest.mock("@tanstack/react-query", () => ({
-  ...jest.requireActual("@tanstack/react-query"),
-  useQueryClient: jest.fn(),
-  useMutation: (options: { mutationFn: (variables: unknown) => unknown }) => {
-    mockMutationOptions = options;
-    return { mutateAsync: options.mutationFn };
-  },
-}));
+jest.mock("@tanstack/react-query", () => {
+  const actual = jest.requireActual("@tanstack/react-query");
+  return {
+    ...actual,
+    useQueryClient: () => mockQueryClient,
+    useMutation: (options: Record<string, unknown>) => {
+      mockMutationOptions = options;
+      const observer = new actual.MutationObserver(mockQueryClient, options);
+      return { mutateAsync: (variables: unknown) => observer.mutate(variables) };
+    },
+  };
+});
 const createMock = jest.mocked(createVehicle);
 const updateMock = jest.mocked(updateVehicle);
 const userIdMock = jest.mocked(loadUserId);
@@ -77,6 +82,7 @@ beforeEach(() => {
   createMock.mockReset();
   updateMock.mockReset();
   queryClient = new QueryClient();
+  mockQueryClient = queryClient;
   mockSlot = undefined;
   jest.mocked(newId).mockReset();
   userIdMock.mockReset().mockResolvedValue("user-a");
@@ -141,13 +147,26 @@ describe("saveVehicleOptions after a user switch (#218)", () => {
     expect(cachedIds()).toEqual(["b-1"]);
   });
 
-  it("reloads the list instead of writing it if the user cannot be told", async () => {
+  it("reloads the list instead of writing it after a sign-out", async () => {
     queryClient.setQueryData(VEHICLES_KEY, [vehicle("other", "Polo")]);
-    userIdMock.mockRejectedValue(new Error("offline"));
+    userIdMock.mockResolvedValue(null);
     createMock.mockResolvedValue(vehicle("v-1", "Golf"));
     await save();
     expect(cachedIds()).toEqual(["other"]);
     expect(isInvalidated()).toBe(true);
+  });
+
+  it("fails if the user cannot be told, and the retry updates the same vehicle", async () => {
+    queryClient.setQueryData(VEHICLES_KEY, [vehicle("other", "Polo")]);
+    const offline = new Error("offline");
+    userIdMock.mockRejectedValueOnce(offline);
+    createMock.mockResolvedValueOnce(vehicle("v-1", "Golf")).mockRejectedValue(duplicateId);
+    updateMock.mockResolvedValue(vehicle("v-1", "Golf"));
+    await expect(save()).rejects.toBe(offline);
+    expect(cachedIds()).toEqual(["other"]);
+    await save();
+    expect(updateMock).toHaveBeenCalledWith("v-1", input);
+    expect(cachedIds()).toEqual(["other", "v-1"]);
   });
 
   it("cancels a list load that started before the save, so it cannot drop the vehicle", async () => {
@@ -174,6 +193,20 @@ describe("addVehicleOptions", () => {
     expect(isInvalidated()).toBe(true);
   });
 
+  it("fails without waiting for the reload, which offline takes seconds", async () => {
+    queryClient.setQueryData(VEHICLES_KEY, [vehicle("other", "Polo")]);
+    const list = new QueryObserver(queryClient, {
+      queryKey: VEHICLES_KEY,
+      queryFn: () => new Promise<Vehicle[]>(() => undefined),
+    });
+    const unsubscribe = list.subscribe(() => undefined);
+    const timeout = new Error("timeout");
+    createMock.mockRejectedValue(timeout);
+    await expect(save({}, addVehicleOptions)).rejects.toBe(timeout);
+    expect(queryClient.getQueryState(VEHICLES_KEY)?.fetchStatus).toBe("fetching");
+    unsubscribe();
+  });
+
   it("adds the stored vehicle like the onboarding", async () => {
     queryClient.setQueryData(VEHICLES_KEY, [vehicle("other", "Polo")]);
     createMock.mockResolvedValue(vehicle("v-1", "Golf"));
@@ -191,6 +224,15 @@ describe("useSaveFirstVehicle and useAddVehicle", () => {
     expect(mockMutationOptions?.onError).toBeUndefined();
     useAddVehicle();
     expect(mockMutationOptions?.onError).toEqual(expect.any(Function));
+  });
+
+  it("saves for the signed-in user, so the vehicle goes into that user's cached list", async () => {
+    jest.mocked(newId).mockReturnValue("v-1");
+    queryClient.setQueryData(VEHICLES_KEY, [vehicle("other", "Polo")]);
+    createMock.mockResolvedValue(vehicle("v-1", "Golf"));
+    await useAddVehicle()(input);
+    expect(cachedIds()).toEqual(["other", "v-1"]);
+    expect(isInvalidated()).toBe(false);
   });
 
   it("sends the same id on every attempt of one form, and a new one for a new form", async () => {
