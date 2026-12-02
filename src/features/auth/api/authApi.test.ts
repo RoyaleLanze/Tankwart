@@ -1,6 +1,12 @@
 import { AuthApiError, AuthRetryableFetchError, type AuthChangeEvent } from "@supabase/supabase-js";
 
-import { loadSession, loadUserEmail, signOut, subscribeToSessionChanges } from "./authApi";
+import {
+  loadSession,
+  loadUserEmail,
+  loadUserId,
+  signOut,
+  subscribeToSessionChanges,
+} from "./authApi";
 
 let mockGetSession: Promise<{ data: unknown; error: unknown }> = Promise.resolve({
   data: { session: null },
@@ -78,6 +84,18 @@ describe("loadUserEmail", () => {
   it("returns null for a user without an e-mail", async () => {
     mockGetSession = Promise.resolve({ data: { session: { user: {} } }, error: null });
     await expect(loadUserEmail()).resolves.toBeNull();
+  });
+});
+
+describe("loadUserId", () => {
+  it("returns the user id of the stored session", async () => {
+    mockGetSession = Promise.resolve({ data: { session: { user: { id: "u-1" } } }, error: null });
+    await expect(loadUserId()).resolves.toBe("u-1");
+  });
+
+  it("returns null when nobody is signed in", async () => {
+    mockGetSession = Promise.resolve({ data: { session: null }, error: null });
+    await expect(loadUserId()).resolves.toBeNull();
   });
 });
 
