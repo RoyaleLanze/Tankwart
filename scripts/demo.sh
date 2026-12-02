@@ -14,6 +14,8 @@ FUNCTIONS_PID_FILE="$APK_DIR/functions-serve.pid"
 FUNCTIONS_WAIT_TIMEOUT_S=60
 WAIT_TIMEOUT_S=180
 WAIT_STEP_S=10
+POLL_INTERVAL_S=2
+HTTP_TIMEOUT_S=5
 PORT_WAIT_TIMEOUT_S=15
 PORT_WAIT_STEP_S=5
 CONFIG_TOML="supabase/config.toml"
@@ -171,7 +173,7 @@ load_anon_key() {
 # it replies 401 {"error":"unauthorized"}; gateway errors and "Function not found" differ.
 functions_served() {
   local body
-  body="$(curl -s --max-time 5 -X POST -H 'Content-Type: application/json' \
+  body="$(curl -s --max-time "$HTTP_TIMEOUT_S" -X POST -H 'Content-Type: application/json' \
     -H "apikey: $ANON_KEY" -H "Authorization: Bearer $ANON_KEY" -d '{}' \
     "$FUNCTIONS_PROBE_URL" || true)"
   [[ "$body" == *'"error":"unauthorized"'* ]]
@@ -191,8 +193,8 @@ start_functions_serve() {
       stop_functions_serve
       die "Edge Functions antworten nicht nach ${FUNCTIONS_WAIT_TIMEOUT_S} s. Siehe $log"
     fi
-    sleep 2
-    waited=$((waited + 2))
+    sleep "$POLL_INTERVAL_S"
+    waited=$((waited + POLL_INTERVAL_S))
     if [ $((waited % WAIT_STEP_S)) -eq 0 ]; then echo "warte auf Edge Functions ... (${waited} s)"; fi
   done
   FUNCTIONS_NOTE="vom Skript gestartet (PID $(cat "$FUNCTIONS_PID_FILE"), Log $log)"
@@ -235,8 +237,8 @@ wait_until() {
   until "$@"; do
     [ "$waited" -lt "$WAIT_TIMEOUT_S" ] \
       || die "Emulator nicht bereit nach ${WAIT_TIMEOUT_S} s.${EMU_LOG:+ Emulator-Log: $EMU_LOG}"
-    sleep 2
-    waited=$((waited + 2))
+    sleep "$POLL_INTERVAL_S"
+    waited=$((waited + POLL_INTERVAL_S))
     if [ $((waited % WAIT_STEP_S)) -eq 0 ]; then echo "warte auf Emulator ... (${waited} s)"; fi
   done
 }
