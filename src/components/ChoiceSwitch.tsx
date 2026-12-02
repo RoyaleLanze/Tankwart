@@ -3,7 +3,7 @@ import { SegmentedButtons } from "react-native-paper";
 
 import { findOptionValue } from "@/lib/choice";
 import { LARGE_FONT_SCALE, useIsFontScaleFrom } from "@/lib/fontScale";
-import { sizes, spacing } from "@/lib/theme";
+import { sizes, spacing, useAppTheme } from "@/lib/theme";
 
 import { WrappingButton } from "./WrappingButton";
 
@@ -36,6 +36,12 @@ export function ChoiceSwitch<T extends string>({
   segmentLabelStyle,
 }: Props<T>) {
   const large = useIsFontScaleFrom(stackFromScale);
+  const { fonts } = useAppTheme();
+  // The selected option is shown by its bolder label, not by color alone. Both weights are
+  // theme fonts (label-lg is semi-bold, body-md regular), so no weight is hard-coded.
+  const weightOf = (selected: boolean): TextStyle => ({
+    fontWeight: selected ? fonts.labelLarge.fontWeight : fonts.bodyMedium.fontWeight,
+  });
 
   if (large) {
     return (
@@ -45,8 +51,7 @@ export function ChoiceSwitch<T extends string>({
             key={option.value}
             // Tonal like Paper's selected segment, so it differs from a filled submit button.
             mode={option.value === value ? "tonal" : "outlined"}
-            // The check mark shows the selected option without relying on color alone.
-            icon={option.value === value ? "check" : undefined}
+            labelStyle={weightOf(option.value === value)}
             selected={option.value === value}
             disabled={disabled}
             label={option.label}
@@ -70,10 +75,10 @@ export function ChoiceSwitch<T extends string>({
         buttons={options.map((option) => ({
           value: option.value,
           label: option.label,
-          showSelectedCheck: true,
+          showSelectedCheck: false,
           disabled,
           style: styles.segment,
-          labelStyle: segmentLabelStyle,
+          labelStyle: [segmentLabelStyle, weightOf(option.value === value)],
         }))}
       />
     </View>
