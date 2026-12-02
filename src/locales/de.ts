@@ -333,7 +333,7 @@ export const de = {
     extraCost: "Mehrkosten",
     savingsGained: "Im {{current}} hast du pro Liter weniger bezahlt als im {{base}}.",
     savingsLost: "Im {{current}} hast du pro Liter mehr bezahlt als im {{base}}.",
-    savingsSame: "Dein Ø-Literpreis war in beiden Monaten gleich.",
+    savingsSame: "Kaum Unterschied beim Ø-Literpreis, keine nennenswerte Ersparnis.",
     savingsUnknown: "Für die Ersparnis brauchst du in beiden Monaten mindestens eine Betankung.",
   },
   history: {

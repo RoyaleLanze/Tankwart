@@ -19,7 +19,12 @@ const UNKNOWN: SavingsView = {
   icon: null,
   amountCents: null,
 };
-const SAME: SavingsView = { ...UNKNOWN, textKey: "comparison.savingsSame" };
+const SAME: SavingsView = {
+  titleKey: "comparison.savings",
+  textKey: "comparison.savingsSame",
+  icon: null,
+  amountCents: null,
+};
 
 /** `savingsCents` as from `compareMonths`: positive is cheaper, null means a month has no data. */
 export function savingsView(savingsCents: number | null): SavingsView {
