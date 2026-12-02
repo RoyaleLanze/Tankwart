@@ -1,22 +1,22 @@
 import type { Control, UseFormSetFocus } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from "react-native";
-import { Button, HelperText, TextInput } from "react-native-paper";
+import { Button, HelperText } from "react-native-paper";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { ComputedAmount } from "@/features/refuelings/logic/computeMissing";
 import type { RefuelingFormValues } from "@/features/refuelings/logic/formValues";
 import type { RefuelingWarningCode } from "@/features/refuelings/logic/rules";
-import { refuelingErrorText, refuelingWarningText } from "@/features/refuelings/messages";
+import { refuelingErrorText } from "@/features/refuelings/messages";
 import type {
   ReceiptFieldModel,
   RefuelingInput,
   StationSuggestionModel,
 } from "@/features/refuelings/types";
-import { UNIT_KM } from "@/lib/format";
 import { sizes, spacing, useAppTheme } from "@/lib/theme";
 
 import { FormTextField } from "./FormTextField";
+import { OdometerField } from "./OdometerField";
 import { ReceiptField } from "./ReceiptField";
 import { RefuelingAmountFields } from "./RefuelingAmountFields";
 import { RefuelingDetailFields } from "./RefuelingDetailFields";
@@ -32,6 +32,8 @@ type Props = {
   computed: ComputedAmount | null;
   /** Warning for the odometer; does not block saving. */
   odometerWarning?: RefuelingWarningCode;
+  /** The reading before the entered date, shown as a hint at the odometer field. */
+  lastOdometerKm: number;
   /** Hint above the three amount fields; differs between adding and editing. */
   amountsHint: string;
   /** The receipt photo field (M3). */
@@ -56,6 +58,7 @@ export function RefuelingForm({
   submitError,
   computed,
   odometerWarning,
+  lastOdometerKm,
   amountsHint,
   receipt,
   stationSuggestion,
@@ -93,20 +96,11 @@ export function RefuelingForm({
             computed={computed}
             hint={amountsHint}
           />
-          <FormTextField
+          <OdometerField
             control={control}
-            name="odometerKm"
-            label={t("refuelingForm.odometer")}
-            icon="speedometer"
-            right={<TextInput.Affix text={UNIT_KM} />}
-            helperText={odometerWarning && refuelingWarningText(odometerWarning)}
-            helperColor={colors.warningStrong}
-            helperIcon="alert-outline"
-            helperLive
-            errorText={refuelingErrorText}
-            keyboardType="number-pad"
-            returnKeyType="next"
-            onSubmitEditing={() => setFocus("stationName")}
+            setFocus={setFocus}
+            warning={odometerWarning}
+            lastOdometerKm={lastOdometerKm}
           />
           <RefuelingDetailFields
             control={control}

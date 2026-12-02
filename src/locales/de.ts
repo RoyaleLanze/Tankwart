@@ -204,6 +204,7 @@ export const de = {
     computed: "Wird berechnet: {{value}}",
     computedAffix: "berechnet",
     odometer: "Kilometerstand",
+    lastOdometer: "Letzter Stand: {{km}}",
     station: "Tankstelle",
     nearestStation: "Nächste Tankstelle",
     nearestStationLoading: "Tankstelle wird gesucht …",
