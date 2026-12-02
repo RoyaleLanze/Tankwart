@@ -33,7 +33,7 @@ export default function HomeScreen() {
 function Home({ vehicle }: { vehicle: Vehicle }) {
   const { t } = useTranslation();
   const router = useRouter();
-  const { overview, isEmpty, isError, refetch } = useHomeOverview(vehicle);
+  const { overview, isEmpty, isError, isFetching, refetch } = useHomeOverview(vehicle);
 
   if (overview === undefined) {
     return (
@@ -50,7 +50,11 @@ function Home({ vehicle }: { vehicle: Vehicle }) {
 
   // Reloading failed, but there is data to show: tell the user instead of hiding the failure.
   const banner = isError && (
-    <RefreshFailedBanner message={t("home.refreshFailed")} onRetry={() => refetch()} />
+    <RefreshFailedBanner
+      message={t("home.refreshFailed")}
+      onRetry={() => refetch()}
+      retrying={isFetching}
+    />
   );
 
   if (isEmpty) {

@@ -23,6 +23,7 @@ export function useHomeOverview(vehicle: Vehicle) {
     overview,
     isEmpty: list?.length === 0,
     isError: refuelings.isError,
+    isFetching: refuelings.isFetching,
     refetch: refuelings.refetch,
   };
 }
