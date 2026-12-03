@@ -24,6 +24,9 @@ export const de = {
       "Der Server ist gerade nicht erreichbar. Deine Anmeldung bleibt erhalten. Prüfe deine Internetverbindung und versuche es erneut. Die App macht automatisch weiter, sobald die Verbindung wieder steht.",
     checking: "Anmeldung wird geprüft …",
     signOut: "Abmelden",
+    signOutConfirmTitle: "Abmelden?",
+    signOutConfirmMessage:
+      "Wenn du dich abmeldest, gehen nicht gespeicherte Eingaben verloren, zum Beispiel eine angefangene Betankung.",
     signIn: "Anmelden",
     signUp: "Registrieren",
     modeGroup: "Anmelden oder registrieren",

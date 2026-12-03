@@ -1,0 +1,52 @@
+import { fireEvent, screen } from "@testing-library/react-native";
+
+import { renderWithProviders } from "@/test/renderWithProviders";
+
+import { AccountSection } from "./AccountSection";
+
+async function setup(error: string | null = null) {
+  const onSignOut = jest.fn();
+  await renderWithProviders(
+    <AccountSection email="a@b.de" onSignOut={onSignOut} isSigningOut={false} error={error} />,
+  );
+  return onSignOut;
+}
+
+async function openDialog() {
+  await fireEvent.press(screen.getByText("Abmelden"));
+  await screen.findByText("Abmelden?");
+}
+
+describe("AccountSection sign-out", () => {
+  it("asks first and does not sign out on the tap", async () => {
+    const onSignOut = await setup();
+
+    await openDialog();
+
+    expect(onSignOut).not.toHaveBeenCalled();
+  });
+
+  it("signs out after confirming", async () => {
+    const onSignOut = await setup();
+
+    await openDialog();
+    await fireEvent.press(screen.getAllByText("Abmelden").at(-1)!);
+
+    expect(onSignOut).toHaveBeenCalledTimes(1);
+  });
+
+  it("does nothing on cancel", async () => {
+    const onSignOut = await setup();
+
+    await openDialog();
+    await fireEvent.press(screen.getByText("Abbrechen"));
+
+    expect(onSignOut).not.toHaveBeenCalled();
+  });
+
+  it("still shows the sign-out error", async () => {
+    await setup("Keine Verbindung");
+
+    expect(screen.getByText("Keine Verbindung")).toBeOnTheScreen();
+  });
+});
