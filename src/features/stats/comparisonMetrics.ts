@@ -8,11 +8,11 @@ import {
   formatEuro,
   formatKm,
   formatKmSpoken,
-  type NoValueCause,
   formatLiters,
   formatLitersSpoken,
   formatPricePerLiterSpoken,
   formatPricePerLiterText,
+  type NoValueCause,
 } from "@/lib/format";
 import type { TextKey } from "@/lib/i18n";
 

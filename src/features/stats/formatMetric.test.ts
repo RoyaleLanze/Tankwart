@@ -1,6 +1,7 @@
-import { NO_VALUE } from "@/lib/format";
+import { NO_VALUE, speakNoValue } from "@/lib/format";
 import { readable } from "@/lib/readableText";
 
+import { COMPARISON_METRICS } from "./comparisonMetrics";
 import { formatMetric, METRIC_LABEL_KEY, speakMetric, YEAR_METRICS } from "./formatMetric";
 import type { YearMetric } from "./logic/yearStats";
 
@@ -39,6 +40,14 @@ describe("formatMetric", () => {
     ["consumptionMlPer100Km", "keine Daten"],
   ] as const)("%s: speaks no value as '%s'", (metric, expected) => {
     expect(speakMetric(metric, null)).toBe(expected);
+  });
+
+  it("speaks no value in the month comparison like in the year view", () => {
+    for (const metric of YEAR_METRICS) {
+      const compared = COMPARISON_METRICS.find(({ figure }) => figure === metric);
+      expect(compared).toBeDefined();
+      expect(speakNoValue(compared?.noValueCause ?? "noData")).toBe(speakMetric(metric, null));
+    }
   });
 
   it.each(YEAR_METRICS)("%s: speaks a sample value with units in words", (metric) => {
