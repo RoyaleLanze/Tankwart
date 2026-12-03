@@ -64,6 +64,22 @@ describe("useReceiptPhoto", () => {
     expect(applyMock).toHaveBeenLastCalledWith("r1", { kind: "keep" });
   });
 
+  it("keeps a photo that was taken while the save was running", async () => {
+    let finish: (value: { status: "saved" }) => void = () => undefined;
+    applyMock.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    const hook = await takePhoto();
+    let saving: Promise<unknown> = Promise.resolve();
+    await act(async () => {
+      saving = hook.result.current.applyPhoto();
+    });
+    await act(async () => hook.result.current.field.onTake());
+    await act(async () => {
+      finish({ status: "saved" });
+      await saving;
+    });
+    expect(hook.result.current.field.hasPhoto).toBe(true);
+  });
+
   it("keeps the photo after a failed upload, so the retry has it", async () => {
     applyMock.mockResolvedValue({ status: "failed", message: "x" });
     const hook = await takePhoto();

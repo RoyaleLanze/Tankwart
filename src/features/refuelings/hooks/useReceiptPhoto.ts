@@ -56,7 +56,10 @@ export function useReceiptPhoto(vehicleId: string, refuelingId: string, storedPa
       isApplying.current = false;
     }
     // The upload deleted the local file; a second save of a form that stays open must not use it.
-    if (outcome.status === "saved" && change.kind === "replace") setChange(KEEP_RECEIPT);
+    if (outcome.status === "saved" && change.kind === "replace") {
+      // Only if nothing changed meanwhile: a photo taken during the save must stay.
+      setChange((current) => (current === change ? KEEP_RECEIPT : current));
+    }
     if (outcome.status === "saved" && change.kind !== "keep") {
       // The name stays the same when the photo is replaced, so the cached link shows the old one.
       if (storedPath) queryClient.removeQueries({ queryKey: receiptUrlKey(storedPath) });
