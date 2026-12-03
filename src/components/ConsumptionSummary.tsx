@@ -3,18 +3,22 @@ import { StyleSheet, View } from "react-native";
 import { Text } from "react-native-paper";
 
 import type { RefuelingConsumption } from "@/features/refuelings/logic/consumption";
+import type { ConsumptionInsight } from "@/features/refuelings/logic/consumptionTrend";
 import { formatConsumption, formatKm, formatLiters } from "@/lib/format";
 import { spacing, useAppTheme } from "@/lib/theme";
 
+import { insightBadges } from "./insightBadges";
 import { StatusBadge } from "./StatusBadge";
 
 type Props = {
   /** Result of the full-tank method for this refueling; undefined shows nothing. */
   consumption: RefuelingConsumption | undefined;
+  /** Trend against the vehicle average and best value (#298); undefined shows neither. */
+  insight: ConsumptionInsight | undefined;
 };
 
 /** The interval consumption of a refueling (M7): the value, or why there is none. */
-export function ConsumptionSummary({ consumption }: Props) {
+export function ConsumptionSummary({ consumption, insight }: Props) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   if (!consumption) return null;
@@ -39,6 +43,20 @@ export function ConsumptionSummary({ consumption }: Props) {
               liters: formatLiters(consumption.volumeMl),
             }),
           )}
+          {insight && (
+            <>
+              <View style={styles.badges}>
+                {insightBadges(insight, t).map((badge) => (
+                  <StatusBadge key={badge.label} {...badge} />
+                ))}
+              </View>
+              {explanation(
+                t("refuelingDetail.average", {
+                  value: formatConsumption(insight.averageMlPer100Km),
+                }),
+              )}
+            </>
+          )}
         </>
       )}
       {consumption.kind === "start" && (
@@ -61,4 +79,5 @@ export function ConsumptionSummary({ consumption }: Props) {
 
 const styles = StyleSheet.create({
   summary: { gap: spacing("space-2") },
+  badges: { flexDirection: "row", flexWrap: "wrap", gap: spacing("space-1") },
 });

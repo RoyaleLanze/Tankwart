@@ -2,8 +2,10 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { Icon, Text, TouchableRipple } from "react-native-paper";
 
-import { type BadgeTone, StatusBadge } from "@/components/StatusBadge";
+import { type Badge, bestBadge, TREND_STYLE, trendLabel } from "@/components/insightBadges";
+import { StatusBadge } from "@/components/StatusBadge";
 import type { RefuelingConsumption } from "@/features/refuelings/logic/consumption";
+import type { ConsumptionInsight } from "@/features/refuelings/logic/consumptionTrend";
 import type { Refueling } from "@/features/refuelings/types";
 import {
   formatConsumption,
@@ -25,13 +27,15 @@ type Props = {
   refueling: Refueling;
   /** Result of the full-tank method for this refueling; undefined or "start" shows no badge. */
   consumption: RefuelingConsumption | undefined;
+  /** Trend against the vehicle average and best value (#298); undefined with fewer than two intervals. */
+  insight: ConsumptionInsight | undefined;
   /** Cheaper per liter than the average of its month (M13): shows the "Schnäppchen" badge. */
   isBargain: boolean;
   onPress: () => void;
 };
 
 /** One refueling in the history (mockup 7.5): station, date · liters · price, total and consumption. */
-export function RefuelingListItem({ refueling, consumption, isBargain, onPress }: Props) {
+export function RefuelingListItem({ refueling, consumption, insight, isBargain, onPress }: Props) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   const date = formatDayShort(refueling.refueledOn);
@@ -40,7 +44,9 @@ export function RefuelingListItem({ refueling, consumption, isBargain, onPress }
   const bargain: Badge | null = isBargain
     ? { icon: "tag-outline", label: t("history.bargain"), tone: "success" }
     : null;
-  const badges = [consumptionBadge(consumption, t), bargain].filter((badge) => badge !== null);
+  const badges = [consumptionBadge(consumption, insight, t), bestBadge(insight, t), bargain].filter(
+    (badge) => badge !== null,
+  );
 
   // One label for the row, so TalkBack does not read its parts one by one.
   const spokenParts = [
@@ -52,6 +58,8 @@ export function RefuelingListItem({ refueling, consumption, isBargain, onPress }
       total,
     }),
     ...badges.map((badge) => badge.label),
+    // The visible trend is only an arrow on the value badge; TalkBack reads it as text.
+    insight ? trendLabel(insight.trend, t) : null,
   ];
   const label = toSpokenText(joinDetails(spokenParts));
 
@@ -92,19 +100,20 @@ export function RefuelingListItem({ refueling, consumption, isBargain, onPress }
   );
 }
 
-type Badge = { icon: string; label: string; tone: BadgeTone };
-
-/** The consumption badge of a row, or null where there is nothing to say (first full refueling). */
+/**
+ * The consumption badge of a row, or null where there is nothing to say (first full refueling).
+ * With an insight the value badge carries the trend as arrow and tone (design-system.md → Badge).
+ */
 function consumptionBadge(
   consumption: RefuelingConsumption | undefined,
+  insight: ConsumptionInsight | undefined,
   t: ReturnType<typeof useTranslation>["t"],
 ): Badge | null {
   switch (consumption?.kind) {
     case "interval":
       return {
-        icon: "speedometer",
+        ...(insight ? TREND_STYLE[insight.trend] : { icon: "speedometer", tone: "neutral" }),
         label: formatConsumption(consumption.mlPer100Km),
-        tone: "neutral",
       };
     case "partial":
       return { icon: "circle-half-full", label: t("history.partial"), tone: "warning" };
