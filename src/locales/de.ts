@@ -216,6 +216,7 @@ export const de = {
     dateHint: "Tippe, um ein Datum zu wählen.",
     dateSpoken: "{{label}}, {{date}}",
     dateEmptySpoken: "{{label}}, kein Datum gewählt",
+    dateErrorSpoken: "{{value}}. {{error}}",
     volume: "Liter",
     pricePerLiter: "Literpreis",
     total: "Gesamtbetrag",

@@ -15,7 +15,7 @@ type Props<T extends FieldValues, TTransformed = T> = {
   name: Path<T>;
   label: string;
   icon: string;
-  /** Hint while the field has no error; read as the accessibility hint. */
+  /** Shown under the field while it has no error; also read as the accessibility hint. */
   hint: string;
   /** Turns a validation code from the schema into the text shown to the user (ADR 0014). */
   errorText: (message: string) => string;
@@ -45,9 +45,12 @@ export function FormDateField<T extends FieldValues, TTransformed = T>({
         // A restored draft may hold text that is no date; the field then shows nothing.
         const selected = isoDateToLocalDate(isoDate);
         const shownError = error ? errorText(error.message ?? "") : undefined;
-        const spoken = selected
+        const value = selected
           ? t("refuelingForm.dateSpoken", { label, date: formatDate(isoDate) })
           : t("refuelingForm.dateEmptySpoken", { label });
+        const spoken = shownError
+          ? t("refuelingForm.dateErrorSpoken", { value, error: shownError })
+          : value;
 
         const openDialog = () =>
           DateTimePickerAndroid.open({
@@ -64,7 +67,7 @@ export function FormDateField<T extends FieldValues, TTransformed = T>({
               onPress={openDialog}
               accessibilityRole="button"
               accessibilityLabel={spoken}
-              accessibilityHint={shownError ?? hint}
+              accessibilityHint={hint}
             >
               {/* The text field only displays; the Pressable receives the touch. */}
               <View pointerEvents="none" importantForAccessibility="no-hide-descendants">
