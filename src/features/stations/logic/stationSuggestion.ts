@@ -29,7 +29,12 @@ export type StationSuggestion =
  */
 export const PRICE_FRESHNESS_MS = 5 * 60 * 1000;
 
-/** True if the prices were fetched at most `PRICE_FRESHNESS_MS` ago; the limit itself is fresh. */
+/**
+ * True if the prices were fetched at most `PRICE_FRESHNESS_MS` ago; the limit itself is fresh.
+ * `fetchedAt` is server time, `now` device time: a clock more than 5 min ahead makes every price
+ * stale (only the price is then not taken over), a clock behind makes a future `fetchedAt` fresh.
+ * Accepted: Android syncs the clock over the network.
+ */
 export function isPriceFresh(fetchedAt: Date, now: Date): boolean {
   return now.getTime() - fetchedAt.getTime() <= PRICE_FRESHNESS_MS;
 }

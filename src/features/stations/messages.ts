@@ -1,6 +1,6 @@
 // Texts of the stations feature (ADR 0014, 0016). The API only knows codes; they map to i18n
 // keys here and the wording lives in src/locales.
-import { formatDistance, formatTimeOfDay } from "@/lib/format";
+import { formatDistance, formatFetchedAt } from "@/lib/format";
 import { i18n, translate, type TextKey } from "@/lib/i18n";
 import { FUEL_TYPE_LABELS } from "@/features/vehicles/messages";
 import type { FuelType } from "@/features/vehicles/types";
@@ -56,6 +56,7 @@ function foundHint(found: Found, fuelType: FuelType): SuggestionHint {
   const { station, approximate, fetchedAt, isPriceFresh } = found;
   const noPrice = station.pricesTenthCents[fuelType] === null;
   const stalePrice = !noPrice && !isPriceFresh;
+  // Warnings come before "you can change it", which would contradict them otherwise.
   const parts = [
     translate("refuelingForm.nearestStationFound", {
       name: station.name,
@@ -64,8 +65,11 @@ function foundHint(found: Found, fuelType: FuelType): SuggestionHint {
     noPrice &&
       translate("refuelingForm.nearestStationNoPrice", { fuel: FUEL_TYPE_LABELS[fuelType] }),
     stalePrice &&
-      translate("refuelingForm.nearestStationStalePrice", { time: formatTimeOfDay(fetchedAt) }),
+      translate("refuelingForm.nearestStationStalePrice", {
+        fetchedAt: formatFetchedAt(fetchedAt),
+      }),
     approximate && translate("stations.location.approximate"),
+    translate("refuelingForm.nearestStationChangeable"),
   ];
   const isWarning = noPrice || stalePrice || approximate;
   return { text: parts.filter(Boolean).join(HINT_SEPARATOR), isWarning };

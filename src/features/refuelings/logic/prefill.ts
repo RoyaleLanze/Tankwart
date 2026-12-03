@@ -31,28 +31,21 @@ export function prefillFromStation(
   };
 }
 
+/** A station suggestion; `isPriceFresh` says whether its prices may go into the form. */
+export type SuggestedStation = { station: PrefillStation; isPriceFresh: boolean };
+
 /**
- * "Nächste Tankstelle": like `prefillFromStation`, but a station that does not sell the vehicle's
- * fuel keeps the price already in the form, since the user may know it better.
+ * "Nächste Tankstelle": like `prefillFromStation`, but the price already in the form stays if the
+ * station does not sell the vehicle's fuel or its prices are outdated (the user may know better).
  */
 export function suggestStation(
   values: RefuelingFormValues,
-  station: PrefillStation,
+  { station, isPriceFresh }: SuggestedStation,
   fuelType: FuelType,
 ): RefuelingFormValues {
   const filled = prefillFromStation(values, station, fuelType);
-  if (station.pricesTenthCents[fuelType] !== null) return filled;
-  return { ...filled, pricePerLiter: values.pricePerLiter };
-}
-
-/** Like `suggestStation`, but the price in the form stays: for a price that is outdated. */
-export function suggestStationOnly(
-  values: RefuelingFormValues,
-  station: PrefillStation,
-  fuelType: FuelType,
-): RefuelingFormValues {
-  const filled = prefillFromStation(values, station, fuelType);
-  return { ...filled, pricePerLiter: values.pricePerLiter };
+  const takesPrice = isPriceFresh && station.pricesTenthCents[fuelType] !== null;
+  return takesPrice ? filled : { ...filled, pricePerLiter: values.pricePerLiter };
 }
 
 type StartValuesInput = {

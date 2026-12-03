@@ -36,6 +36,14 @@ describe("isPriceFresh", () => {
   it("is false for an hour-old price", () => {
     expect(isPriceFresh(ago(60 * 60 * 1000), NOW)).toBe(false);
   });
+
+  it("is fresh for a fetchedAt in the future (device clock behind, accepted)", () => {
+    expect(isPriceFresh(ago(-60 * 1000), NOW)).toBe(true);
+  });
+
+  it("is stale for an invalid date", () => {
+    expect(isPriceFresh(new Date(Number.NaN), NOW)).toBe(false);
+  });
 });
 
 describe("suggestionFromStations", () => {
