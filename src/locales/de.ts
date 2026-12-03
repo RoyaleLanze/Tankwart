@@ -484,11 +484,11 @@ export const de = {
       "Finde die günstigste Tankstelle an deinem Standort oder an einem Ort deiner Wahl. Der Standort wird nur für diese Suche verwendet.",
     useLocation: "Meinen Standort verwenden",
     relocate: "Standort neu bestimmen",
+    reload: "Erneut laden",
     openSettings: "Einstellungen öffnen",
     locating: "Standort wird bestimmt …",
     loading: "Preise werden geladen …",
     refresh: "Preise aktualisieren",
-    reload: "Erneut laden",
     refreshFailed: "Aktualisierung fehlgeschlagen, Preise von {{time}}",
     refreshFailedEmpty:
       "Aktualisierung fehlgeschlagen. Letzter Abruf um {{time}}: keine Tankstellen im Umkreis.",
