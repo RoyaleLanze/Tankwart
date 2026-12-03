@@ -1,8 +1,9 @@
 -- Receipt photos (M3, #13): user A must neither read nor write objects in user B's folder.
 -- The Storage API runs these statements on storage.objects with the user's role, so plain SQL tests the policies.
 -- Size and mime limits are enforced by the Storage API itself, so only the bucket settings are checked here.
+-- Writes also need an own refueling whose id is the file name (#279).
 begin;
-select plan(37);
+select plan(45);
 
 -- Deleting via SQL is blocked by a storage trigger unless this is set; the Storage API sets it too.
 set local storage.allow_delete_query = 'true';
@@ -12,7 +13,12 @@ insert into auth.users (id, email) values
   ('bbbbbbbb-0000-0000-0000-000000000000', 'b@test.local');
 
 insert into public.vehicles (id, user_id, name, fuel_type, initial_odometer_km, tank_capacity_ml) values
-  ('aaaaaaaa-0000-0000-0000-00000000000a', 'aaaaaaaa-0000-0000-0000-000000000000', 'Golf', 'e10', 1000, 50000);
+  ('aaaaaaaa-0000-0000-0000-00000000000a', 'aaaaaaaa-0000-0000-0000-000000000000', 'Golf', 'e10', 1000, 50000),
+  ('bbbbbbbb-0000-0000-0000-00000000000b', 'bbbbbbbb-0000-0000-0000-000000000000', 'Passat', 'diesel', 2000, 60000);
+
+insert into public.refuelings (id, vehicle_id, refueled_on, volume_ml, price_per_liter_tenth_cents, total_cents, odometer_km, station_name) values
+  ('aaaaaaaa-0000-0000-0000-0000000000a1', 'aaaaaaaa-0000-0000-0000-00000000000a', '2026-10-01', 40000, 1749, 6996, 1050, 'Aral'),
+  ('bbbbbbbb-0000-0000-0000-0000000000b1', 'bbbbbbbb-0000-0000-0000-00000000000b', '2026-10-01', 45000, 1659, 7466, 2050, 'Shell');
 
 insert into storage.objects (bucket_id, name, metadata) values
   ('receipts', 'bbbbbbbb-0000-0000-0000-000000000000/bbbbbbbb-0000-0000-0000-0000000000b1.jpg', '{"v":"orig"}');
@@ -61,6 +67,31 @@ where name = 'aaaaaaaa-0000-0000-0000-000000000000/aaaaaaaa-0000-0000-0000-00000
 select is(
   (select metadata from storage.objects where name = 'aaaaaaaa-0000-0000-0000-000000000000/aaaaaaaa-0000-0000-0000-0000000000a1.jpg'),
   '{"v":"new"}'::jsonb, 'A can replace an own receipt');
+-- The app uploads with upsert: true; this is the statement the Storage API runs for it.
+select lives_ok(
+  $$insert into storage.objects (bucket_id, name, metadata)
+    values ('receipts', 'aaaaaaaa-0000-0000-0000-000000000000/aaaaaaaa-0000-0000-0000-0000000000a1.jpg', '{"v":"upsert"}')
+    on conflict (bucket_id, name collate "C") where archived_at is null do update set metadata = excluded.metadata$$,
+  'A can replace an own receipt by upsert');
+select is(
+  (select metadata from storage.objects where name = 'aaaaaaaa-0000-0000-0000-000000000000/aaaaaaaa-0000-0000-0000-0000000000a1.jpg'),
+  '{"v":"upsert"}'::jsonb, 'the upsert replaced the own receipt');
+
+-- Well-formed names in the own folder, but no own refueling with that id (#279): rejected.
+select throws_ok(
+  $$insert into storage.objects (bucket_id, name) values ('receipts', 'aaaaaaaa-0000-0000-0000-000000000000/aaaaaaaa-0000-0000-0000-0000000000a9.jpg')$$,
+  '42501', 'new row violates row-level security policy for table "objects"', 'A cannot upload a receipt for a refueling that does not exist');
+select throws_ok(
+  $$insert into storage.objects (bucket_id, name) values ('receipts', 'aaaaaaaa-0000-0000-0000-000000000000/bbbbbbbb-0000-0000-0000-0000000000b1.jpg')$$,
+  '42501', null, 'A cannot upload a receipt for B''s refueling into the own folder');
+select throws_ok(
+  $$update storage.objects set name = 'aaaaaaaa-0000-0000-0000-000000000000/aaaaaaaa-0000-0000-0000-0000000000a9.jpg'
+    where name = 'aaaaaaaa-0000-0000-0000-000000000000/aaaaaaaa-0000-0000-0000-0000000000a1.jpg'$$,
+  '42501', null, 'A cannot rename an own receipt to a refueling that does not exist');
+select throws_ok(
+  $$update storage.objects set name = 'aaaaaaaa-0000-0000-0000-000000000000/bbbbbbbb-0000-0000-0000-0000000000b1.jpg'
+    where name = 'aaaaaaaa-0000-0000-0000-000000000000/aaaaaaaa-0000-0000-0000-0000000000a1.jpg'$$,
+  '42501', null, 'A cannot rename an own receipt to B''s refueling');
 
 -- A attacks B: rejected writes.
 select throws_ok(
@@ -103,9 +134,15 @@ update storage.objects set metadata = '{"v":"hacked"}' where bucket_id = 'receip
 delete from storage.objects where bucket_id = 'receipts' and name like 'bbbbbbbb%';
 update storage.objects set name = 'aaaaaaaa-0000-0000-0000-000000000000/aaaaaaaa-0000-0000-0000-0000000000a2.jpg' where bucket_id = 'receipts' and name like 'bbbbbbbb%';
 
--- A deletes an own receipt.
+-- Orphaned photo (#287): the refueling is deleted first. Read and delete do not need the row, so A can clean up.
+delete from public.refuelings where id = 'aaaaaaaa-0000-0000-0000-0000000000a1';
+select is_empty($$select 1 from public.refuelings where id = 'aaaaaaaa-0000-0000-0000-0000000000a1'$$, 'A deleted the own refueling of the photo');
+select results_eq(
+  $$select name from storage.objects where bucket_id = 'receipts'$$,
+  $$values ('aaaaaaaa-0000-0000-0000-000000000000/aaaaaaaa-0000-0000-0000-0000000000a1.jpg')$$,
+  'A can still read an own receipt whose refueling is deleted');
 delete from storage.objects where name = 'aaaaaaaa-0000-0000-0000-000000000000/aaaaaaaa-0000-0000-0000-0000000000a1.jpg';
-select is_empty($$select 1 from storage.objects where bucket_id = 'receipts'$$, 'A can delete an own receipt');
+select is_empty($$select 1 from storage.objects where bucket_id = 'receipts'$$, 'A can delete an own receipt whose refueling is deleted');
 
 -- Path on the refueling: '<own uid>/<id of this row>.jpg' only.
 create function pg_temp.add_refueling(id uuid, path text, km int) returns void language sql as $$
@@ -117,12 +154,12 @@ select lives_ok($$update public.refuelings set receipt_path = 'aaaaaaaa-0000-000
   'A can add the photo path to an own refueling later');
 select throws_ok($$update public.refuelings set receipt_path = 'aaaaaaaa-0000-0000-0000-000000000000/aaaaaaaa-0000-0000-0000-0000000000a1.jpg' where id = 'aaaaaaaa-0000-0000-0000-0000000000a3'$$,
   '23514', 'new row for relation "refuelings" violates check constraint "refuelings_receipt_path_check"', 'A cannot point an own refueling at the photo of another refueling');
-select lives_ok($$select pg_temp.add_refueling('aaaaaaaa-0000-0000-0000-0000000000a1', 'aaaaaaaa-0000-0000-0000-000000000000/aaaaaaaa-0000-0000-0000-0000000000a1.jpg', 1200)$$,
+select lives_ok($$select pg_temp.add_refueling('aaaaaaaa-0000-0000-0000-0000000000a4', 'aaaaaaaa-0000-0000-0000-000000000000/aaaaaaaa-0000-0000-0000-0000000000a4.jpg', 1200)$$,
   'A can save a refueling with its photo in the own folder');
 select throws_ok($$select pg_temp.add_refueling('bbbbbbbb-0000-0000-0000-0000000000b1', 'bbbbbbbb-0000-0000-0000-000000000000/bbbbbbbb-0000-0000-0000-0000000000b1.jpg', 1300)$$,
   '42501', 'new row violates row-level security policy for table "refuelings"', 'A cannot link a refueling to a path in B''s folder');
 select throws_ok(
-  $$update public.refuelings set receipt_path = 'bbbbbbbb-0000-0000-0000-000000000000/aaaaaaaa-0000-0000-0000-0000000000a1.jpg' where odometer_km = 1200$$,
+  $$update public.refuelings set receipt_path = 'bbbbbbbb-0000-0000-0000-000000000000/aaaaaaaa-0000-0000-0000-0000000000a4.jpg' where odometer_km = 1200$$,
   '42501', 'new row violates row-level security policy for table "refuelings"', 'A cannot move the photo path into B''s folder');
 update public.refuelings set receipt_path = null where odometer_km = 1200;
 select is((select receipt_path from public.refuelings where odometer_km = 1200), null, 'A can remove the photo path');
