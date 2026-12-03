@@ -7,6 +7,8 @@ import { radius, spacing, typeStyle, useAppTheme } from "@/lib/theme";
 type Props = {
   /** Includes the period, e.g. "Ø-Preis (Monat)". */
   label: string;
+  /** Spoken instead of the label where it is read badly (e.g. the "Ø" sign); default: the label. */
+  spokenLabel?: string;
   /** The formatted number, or a dash without data. */
   value: string;
   /** Shown smaller below the value; without data the short reason for the dash. */
@@ -20,6 +22,7 @@ type Props = {
 /** Key figure tile on surface-variant (design-system.md → KpiTile); label on top, value and unit at the bottom. */
 export function KpiTile({
   label,
+  spokenLabel = label,
   value,
   unit,
   spokenValue = `${value} ${unit ?? ""}`.trim(),
@@ -33,7 +36,7 @@ export function KpiTile({
     <View
       style={[styles.tile, { backgroundColor: colors.surfaceVariant }, style]}
       accessible
-      accessibilityLabel={toSpokenText(`${label}: ${spokenValue}`)}
+      accessibilityLabel={toSpokenText(`${spokenLabel}: ${spokenValue}`)}
     >
       <Text variant="labelSmall" style={color}>
         {label}
