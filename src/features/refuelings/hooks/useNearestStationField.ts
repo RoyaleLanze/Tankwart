@@ -8,9 +8,8 @@ import {
   type StationSuggestion,
 } from "@/features/stations/logic/stationSuggestion";
 import { suggestionHint } from "@/features/stations/messages";
-import type { Station } from "@/features/stations/types";
 
-import { suggestStation, type StationLink } from "../logic/prefill";
+import { suggestStation, type StationLink, type SuggestedStation } from "../logic/prefill";
 import type { StationSuggestionModel } from "../types";
 import type { useRefuelingForm } from "./useRefuelingForm";
 
@@ -20,9 +19,9 @@ type Form = Pick<ReturnType<typeof useRefuelingForm>, "getValues" | "setValue" |
  * "Nächste Tankstelle" at the station field (M5): on a tap the nearest station within 2 km goes
  * into the form with its price of the vehicle's fuel, replacing what was there (an explicit
  * action of the user); other fields stay, and a price stays if the station has none for the
- * fuel. Only the station is stored, never the position. Without a station the hint says why and
- * the field stays free text. `linkedRef` holds the station the name is compared to (see
- * syncStationLink); it points to the new station afterwards.
+ * fuel or if the fetched price is outdated. Only the station is stored, never the position.
+ * Without a station the hint says why and the field stays free text. `linkedRef` holds the
+ * station the name is compared to (see syncStationLink); it points to the new station afterwards.
  *
  * `cancel` drops a running search and the hint: call it when the name changes or the form is
  * discarded, so a late result does not overwrite what the user did meanwhile.
@@ -42,8 +41,8 @@ export function useNearestStationField(
     setOutcome(undefined);
   }, []);
 
-  function fillIn(station: Station) {
-    const values = suggestStation(getValues(), station, fuelType);
+  function fillIn(suggested: SuggestedStation) {
+    const values = suggestStation(getValues(), suggested, fuelType);
     const { stationId, stationName, stationAddress, pricePerLiter } = values;
     linkedRef.current = { stationId, stationName, stationAddress };
     // The name first: while it differs from the link, the form would see a renamed station and
@@ -60,7 +59,7 @@ export function useNearestStationField(
     const startedAt = generation.current;
     const suggestion = await suggest();
     if (!suggestion || startedAt !== generation.current) return;
-    if (suggestion.kind === "found") fillIn(suggestion.station);
+    if (suggestion.kind === "found") fillIn(suggestion);
     // After fillIn: setting the name there cancels, which clears the outcome.
     setOutcome(suggestion);
   }

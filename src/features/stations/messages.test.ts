@@ -1,3 +1,5 @@
+import { formatFetchedAt } from "@/lib/format";
+
 import { PRICES_ERROR_CODES, type StationsErrorCode } from "./logic/pricesErrors";
 import type { StationSuggestion } from "./logic/stationSuggestion";
 import { stationsErrorText, suggestionHint } from "./messages";
@@ -23,12 +25,20 @@ describe("stationsErrorText", () => {
   });
 });
 
+const FETCHED_AT = new Date(2026, 11, 3, 9, 52);
+
 describe("suggestionHint", () => {
   const hint = (suggestion: StationSuggestion) => suggestionHint(suggestion, "e5");
-  const found = (prices: Partial<Station["pricesTenthCents"]>, approximate = false) =>
+  const found = (
+    prices: Partial<Station["pricesTenthCents"]>,
+    approximate = false,
+    isPriceFresh = true,
+  ) =>
     hint({
       kind: "found",
       approximate,
+      isPriceFresh,
+      fetchedAt: FETCHED_AT,
       station: {
         id: "s",
         name: "Aral",
@@ -53,6 +63,26 @@ describe("suggestionHint", () => {
     const result = found({ diesel: 1699 });
     expect(result.text).toContain("Für Super E5 liegt hier kein Preis vor.");
     expect(result.isWarning).toBe(true);
+  });
+
+  it("names the fetch time and warns if the price is outdated", () => {
+    const result = found({ e5: 1799 }, false, false);
+    expect(result.text).toContain(`Der Preis (${formatFetchedAt(FETCHED_AT)}) ist nicht mehr`);
+    expect(result.text).toContain("nicht übernommen");
+    expect(result.isWarning).toBe(true);
+  });
+
+  it("puts the warnings before the advice that the user can change the values", () => {
+    const { text } = found({ e5: 1799 }, true, false);
+    const advice = text.indexOf("Du kannst Tankstelle und Preis ändern.");
+    expect(text.indexOf("nicht übernommen")).toBeLessThan(advice);
+    expect(text.indexOf("ungefähren Standort")).toBeLessThan(advice);
+    expect(text.endsWith("Du kannst Tankstelle und Preis ändern.")).toBe(true);
+  });
+
+  it("has no outdated-price sentence if fresh or if the station has no price for the fuel", () => {
+    expect(found({ e5: 1799 }, false, true).text).not.toContain("nicht übernommen");
+    expect(found({ diesel: 1699 }, false, false).text).not.toContain("nicht übernommen");
   });
 
   it("adds the approximate location hint", () => {
