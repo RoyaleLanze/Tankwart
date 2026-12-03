@@ -1,8 +1,9 @@
 import { useTranslation } from "react-i18next";
-import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 
 import { NoStations } from "@/components/NoStations";
 import { RefreshFailedBanner } from "@/components/RefreshFailedBanner";
+import { ThemedRefreshControl } from "@/components/ThemedRefreshControl";
 import type { RadiusKm } from "@/features/stations/logic/sortStations";
 import type { StationsView } from "@/features/stations/logic/stationsView";
 import { formatTimeOfDay } from "@/lib/format";
@@ -38,12 +39,12 @@ export function EmptyStations({ view, onRetry, onRefresh, ...noStations }: Props
       <ScrollView
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
-        refreshControl={<RefreshControl refreshing={view.refreshing} onRefresh={onRefresh} />}
+        refreshControl={<ThemedRefreshControl refreshing={view.refreshing} onRefresh={onRefresh} />}
       >
         {/* A row, so the screen's flex: 1 fills the width and stretches over the height of its
             content. In a column it would collapse in the scroll area and not centre the message. */}
         <View style={styles.body}>
-          <NoStations {...noStations} />
+          <NoStations {...noStations} onReload={onRefresh} />
         </View>
       </ScrollView>
     </View>

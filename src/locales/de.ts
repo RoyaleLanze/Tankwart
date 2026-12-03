@@ -488,6 +488,7 @@ export const de = {
     locating: "Standort wird bestimmt …",
     loading: "Preise werden geladen …",
     refresh: "Preise aktualisieren",
+    reload: "Erneut laden",
     refreshFailed: "Aktualisierung fehlgeschlagen, Preise von {{time}}",
     refreshFailedEmpty:
       "Aktualisierung fehlgeschlagen. Letzter Abruf um {{time}}: keine Tankstellen im Umkreis.",
