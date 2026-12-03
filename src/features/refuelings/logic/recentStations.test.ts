@@ -88,4 +88,37 @@ describe("recentStations", () => {
     );
     expect(names(recentStations(list, " d "))).toEqual(["C", "B", "A"]);
   });
+
+  it("orders refuelings of the same day by odometer", () => {
+    const old = refueling("Alt", { refueledOn: "2026-11-10", odometerKm: 10_000 });
+    const latest = refueling("Neu", { refueledOn: "2026-11-10", odometerKm: 10_500 });
+    expect(names(recentStations([latest, old], ""))).toEqual(["Neu", "Alt"]);
+  });
+
+  it("counts distinct stations for the limit, not refuelings", () => {
+    const list = ["A", "A", "B", "A", "C", "D"].map((name, i) =>
+      refueling(name, { refueledOn: `2026-11-0${6 - i}` }),
+    );
+    expect(names(recentStations(list, ""))).toEqual(["A", "B", "C"]);
+  });
+
+  it("lets the newest refueling win, also if it has no address", () => {
+    const old = refueling("Aral", {
+      refueledOn: "2026-09-01",
+      stationId: "old",
+      stationAddress: "Alt 1",
+    });
+    const latest = refueling("Aral", { refueledOn: "2026-11-01" });
+    expect(recentStations([old, latest], "")).toEqual([
+      { stationId: null, stationName: "Aral", stationAddress: "" },
+    ]);
+  });
+
+  it("treats a blank current value as no station", () => {
+    expect(names(recentStations([refueling("Jet")], "   "))).toEqual(["Jet"]);
+  });
+
+  it("counts partial fills too", () => {
+    expect(names(recentStations([refueling("Jet", { isFullTank: false })], ""))).toEqual(["Jet"]);
+  });
 });
