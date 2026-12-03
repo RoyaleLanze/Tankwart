@@ -13,6 +13,7 @@ export const de = {
     refreshFailed: "Aktualisieren fehlgeschlagen. Du siehst den zuletzt geladenen Stand.",
     // Spoken text of a missing value (shown as a dash)
     noValue: "keine Daten",
+    noRefuelingSpoken: "keine Betankung",
     // Short reasons below the dash of an empty key figure tile
     tooFewData: "Noch zu wenige Daten",
     noRefueling: "Keine Betankung",
@@ -332,6 +333,7 @@ export const de = {
     // TalkBack reads "Ø" as "Durchmesser" or not at all, so the tiles are spoken in full
     consumptionSpokenLabel: "Durchschnittsverbrauch der letzten 12 Monate",
     distance: "km (Monat)",
+    distanceSpokenLabel: "Gefahrene Kilometer in diesem Monat",
     price: "Ø-Preis (Monat)",
     priceSpokenLabel: "Durchschnittlicher Literpreis in diesem Monat",
     range: "Reichweite voller Tank (Ø 12 Monate)",
@@ -353,6 +355,7 @@ export const de = {
     avgPriceSpoken: "Durchschnittlicher Literpreis",
     spending: "Ausgaben",
     distance: "Gefahrene km",
+    distanceSpoken: "Gefahrene Kilometer",
     liters: "Getankte Liter",
     consumption: "Ø-Verbrauch",
     consumptionSpoken: "Durchschnittsverbrauch",
@@ -401,7 +404,6 @@ export const de = {
     consumption: "Verbrauch",
     // Spoken label of a bar: "März 2026: 182,40 €"
     barLabel: "{{month}}: {{value}}.",
-    barEmpty: "{{month}}: keine Betankung.",
     highest: "Höchster Monat: {{month}}",
     lowest: "Niedrigster Monat: {{month}}",
     selectHint: "Tippe auf einen Balken, um die Werte des Monats zu sehen.",
@@ -410,6 +412,7 @@ export const de = {
     // Labels of the year tiles carry the period (design-system.md → KpiTile)
     tileSpending: "Ausgaben {{year}}",
     tileDistance: "Gefahrene km {{year}}",
+    tileDistanceSpoken: "Gefahrene Kilometer {{year}}",
     tilePrice: "Ø-Literpreis {{year}}",
     tileConsumption: "Ø-Verbrauch {{year}}",
     tilePriceSpoken: "Durchschnittlicher Literpreis {{year}}",

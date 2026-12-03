@@ -26,6 +26,7 @@ import {
   formatPricePerLiterText,
   formatPricePerLiterTextParts,
   joinDetails,
+  speakNoValue,
   toSpokenText,
 } from "./format";
 import { readable } from "./readableText";
@@ -294,6 +295,11 @@ describe("spoken forms", () => {
     expect(formatCostPerKmSpoken(128)).toBe("0,128 Euro pro Kilometer");
     expect(formatApproxKmSpoken(1_040)).toBe("circa 1.040 Kilometer");
     expect(formatKmSpoken(84_230)).toBe("84.230 Kilometer");
+  });
+
+  it("speaks a missing value by its cause", () => {
+    expect(speakNoValue("noRefueling")).toBe("keine Betankung");
+    expect(speakNoValue("noData")).toBe("keine Daten");
   });
 
   it("speaks the price per liter in euro and cent, or in cent below one euro", () => {

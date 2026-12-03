@@ -2,7 +2,7 @@
 // database units (cents, ml, tenths of a cent, km), so callers never convert on their own.
 import type { MonthKey } from "@/features/stats/logic/period";
 
-import { i18n } from "./i18n";
+import { i18n, type TextKey, translate } from "./i18n";
 import { FALLBACK_LANGUAGE, FORMAT_LOCALE, isSupportedLanguage } from "./language";
 import { todayIsoDate } from "./today";
 import {
@@ -34,6 +34,19 @@ function perLocale<T>(create: (locale: string) => T): () => T {
 
 /** Shown instead of a value that does not exist (no interval, no refueling in the month). */
 export const NO_VALUE = "–";
+
+/** Why a figure is missing: a month without refueling, or a figure that cannot be derived. */
+export type NoValueCause = "noRefueling" | "noData";
+
+const NO_VALUE_SPOKEN_KEY: Record<NoValueCause, TextKey> = {
+  noRefueling: "common.noRefuelingSpoken",
+  noData: "common.noValue",
+};
+
+/** The dash as TalkBack should read it: "keine Betankung" or "keine Daten", by cause. */
+export function speakNoValue(cause: NoValueCause): string {
+  return translate(NO_VALUE_SPOKEN_KEY[cause]);
+}
 
 /** Non-breaking space, so a value never wraps away from its unit. */
 const NBSP = "\u00A0";

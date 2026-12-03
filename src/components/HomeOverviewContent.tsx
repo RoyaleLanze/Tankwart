@@ -7,7 +7,8 @@ import {
   formatConsumptionParts,
   formatConsumptionSpoken,
   formatKmParts,
-  formatPricePerLiter,
+  formatKmSpoken,
+  formatPricePerLiterSpoken,
   formatPricePerLiterTextParts,
 } from "@/lib/format";
 import { HOME_KPI_STACK_SCALE, useIsFontScaleFrom } from "@/lib/fontScale";
@@ -71,7 +72,9 @@ export function HomeOverviewContent({ overview, latest, rangeKm, onOpenRefueling
         <KpiTile
           style={tileStyle}
           label={t("home.distance")}
+          spokenLabel={t("home.distanceSpokenLabel")}
           {...formatKmParts(current.distanceKm)}
+          spokenValue={formatKmSpoken(current.distanceKm)}
         />
         {price === null ? (
           <NoValueTile
@@ -86,7 +89,7 @@ export function HomeOverviewContent({ overview, latest, rangeKm, onOpenRefueling
             label={t("home.price")}
             spokenLabel={t("home.priceSpokenLabel")}
             {...formatPricePerLiterTextParts(price)}
-            spokenValue={formatPricePerLiter(price).accessibilityLabel}
+            spokenValue={formatPricePerLiterSpoken(price)}
           />
         )}
       </View>

@@ -6,7 +6,14 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import type { RefuelingConsumption } from "@/features/refuelings/logic/consumption";
 import type { ConsumptionInsight } from "@/features/refuelings/logic/consumptionTrend";
 import type { Refueling } from "@/features/refuelings/types";
-import { formatDate, formatEuro, formatKm, formatLiters, formatPricePerLiter } from "@/lib/format";
+import {
+  formatDate,
+  formatEuro,
+  formatKm,
+  formatKmSpoken,
+  formatLiters,
+  formatPricePerLiterSpoken,
+} from "@/lib/format";
 import { spacing, useAppTheme } from "@/lib/theme";
 
 import { ConsumptionSummary } from "./ConsumptionSummary";
@@ -42,14 +49,18 @@ export function RefuelingDetail({ refueling, consumption, insight, receipt }: Pr
         </View>
         <View>
           <DetailRow label={t("refuelingDetail.date")} value={formatDate(refueling.refueledOn)} />
-          <DetailRow label={t("refuelingDetail.odometer")} value={formatKm(refueling.odometerKm)} />
+          <DetailRow
+            label={t("refuelingDetail.odometer")}
+            value={formatKm(refueling.odometerKm)}
+            valueLabel={formatKmSpoken(refueling.odometerKm)}
+          />
           <DetailRow label={t("refuelingDetail.volume")} value={formatLiters(refueling.volumeMl)} />
           <DetailRow
             label={t("refuelingDetail.pricePerLiter")}
             value={
               <PriceTag size="md" pricePerLiterTenthCents={refueling.pricePerLiterTenthCents} />
             }
-            valueLabel={formatPricePerLiter(refueling.pricePerLiterTenthCents).accessibilityLabel}
+            valueLabel={formatPricePerLiterSpoken(refueling.pricePerLiterTenthCents)}
           />
           <DetailRow label={t("refuelingDetail.total")} value={formatEuro(refueling.totalCents)} />
           <DetailRow

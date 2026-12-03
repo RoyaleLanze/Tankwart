@@ -10,7 +10,7 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { formatStationAddress } from "@/features/stations/logic/stationAddress";
 import type { StationHighlight } from "@/features/stations/logic/stationHighlight";
 import type { FuelType, Station } from "@/features/stations/types";
-import { formatDistance, formatEuro, formatPricePerLiter, joinDetails } from "@/lib/format";
+import { formatDistance, formatEuro, formatPricePerLiterSpoken, joinDetails } from "@/lib/format";
 import { radius, spacing, useAppTheme } from "@/lib/theme";
 
 const SPOKEN_SEPARATOR = ", ";
@@ -39,10 +39,7 @@ export function StationCard({ station, fuelType, cheapest, onPress }: Props) {
   const baseLabel = t("stationCard.label", {
     name: station.name,
     place: [address, distance].filter(Boolean).join(SPOKEN_SEPARATOR),
-    price:
-      price === null
-        ? t("stationCard.noPriceSpoken")
-        : formatPricePerLiter(price).accessibilityLabel,
+    price: price === null ? t("stationCard.noPriceSpoken") : formatPricePerLiterSpoken(price),
     state: station.isOpen ? t("stationCard.open") : t("stationCard.closed"),
   });
   // "Cheapest station" comes first, so TalkBack users hear at once what is special; the savings close the label.
@@ -58,9 +55,7 @@ export function StationCard({ station, fuelType, cheapest, onPress }: Props) {
     <Card.Content style={styles.content}>
       <View style={styles.row}>
         <View style={styles.texts}>
-          {cheapest && (
-            <StatusBadge icon="star" label={t("stationCard.cheapest")} tone="accent" />
-          )}
+          {cheapest && <StatusBadge icon="star" label={t("stationCard.cheapest")} tone="accent" />}
           <Text variant="titleMedium">{station.name}</Text>
           <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
             {details}

@@ -6,7 +6,7 @@ import { PriceTag } from "@/components/PriceTag";
 import type { StationDetail } from "@/features/stations/types";
 import { FUEL_TYPES } from "@/features/vehicles/logic/vehicleSchema";
 import { FUEL_TYPE_LABELS } from "@/features/vehicles/messages";
-import { formatPricePerLiter } from "@/lib/format";
+import { formatPricePerLiterSpoken } from "@/lib/format";
 
 type Props = {
   prices: StationDetail["pricesTenthCents"];
@@ -30,7 +30,7 @@ export function StationPrices({ prices }: Props) {
             key={fuelType}
             label={FUEL_TYPE_LABELS[fuelType]}
             value={<PriceTag size="md" pricePerLiterTenthCents={price} />}
-            valueLabel={formatPricePerLiter(price).accessibilityLabel}
+            valueLabel={formatPricePerLiterSpoken(price)}
           />
         );
       })}

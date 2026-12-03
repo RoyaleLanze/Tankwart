@@ -7,7 +7,8 @@ import {
   formatConsumptionSpoken,
   formatEuroParts,
   formatKmParts,
-  formatPricePerLiter,
+  formatKmSpoken,
+  formatPricePerLiterSpoken,
   formatPricePerLiterTextParts,
   type ValueWithUnit,
 } from "@/lib/format";
@@ -50,7 +51,10 @@ export function YearKpiTiles({ year, total }: Props) {
     },
     {
       label: t("yearChart.tileDistance", { year }),
-      figure: hasRefuelings ? formatKmParts(total.distanceKm) : null,
+      spokenLabel: t("yearChart.tileDistanceSpoken", { year }),
+      figure: hasRefuelings
+        ? { ...formatKmParts(total.distanceKm), spokenValue: formatKmSpoken(total.distanceKm) }
+        : null,
       noValueHint: noRefueling,
     },
     {
@@ -62,7 +66,7 @@ export function YearKpiTiles({ year, total }: Props) {
           ? null
           : {
               ...formatPricePerLiterTextParts(price),
-              spokenValue: formatPricePerLiter(price).accessibilityLabel,
+              spokenValue: formatPricePerLiterSpoken(price),
             },
       noValueHint: noRefueling,
     },

@@ -34,12 +34,23 @@ describe("MonthComparisonTable", () => {
     ).toBeTruthy();
   });
 
-  it("speaks liters and a missing value in words", async () => {
+  it("speaks liters and a month without refueling as 'keine Betankung'", async () => {
     await renderTable([refueling({ refueledOn: "2026-11-05", volumeMl: 40_000 })]);
 
     expect(
       screen.getByLabelText(
-        "Getankte Liter: Oktober 2026 keine Daten, November 2026 40,0 Liter, kein Vergleich möglich",
+        "Getankte Liter: Oktober 2026 keine Betankung, November 2026 40,0 Liter, kein Vergleich möglich",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByLabelText(/^Ausgaben: Oktober 2026 keine Betankung/)).toBeTruthy();
+  });
+
+  it("speaks the distance in words and a missing consumption as 'keine Daten'", async () => {
+    await renderTable([refueling({ refueledOn: "2026-11-05", odometerKm: 10_000 })]);
+
+    expect(
+      screen.getByLabelText(
+        /^Gefahrene Kilometer: Oktober 2026 keine Betankung, November 2026 \d[\d.]* Kilometer,/,
       ),
     ).toBeTruthy();
     expect(screen.getByLabelText(/^Durchschnittsverbrauch: Oktober 2026 keine Daten/)).toBeTruthy();
