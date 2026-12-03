@@ -15,6 +15,7 @@ import type {
   StationSuggestionModel,
 } from "@/features/refuelings/types";
 import { sizes, spacing, useAppTheme } from "@/lib/theme";
+import { useRevealOnGrow } from "@/lib/useRevealOnGrow";
 
 import { FormTextField } from "./FormTextField";
 import { OdometerField } from "./OdometerField";
@@ -70,6 +71,8 @@ export function RefuelingForm({
   const { colors } = useAppTheme();
   const insets = useSafeAreaInsets();
   const isBusy = isSubmitting || isDeleting;
+  // A warning below the odometer field must not stay behind the keyboard and the save button.
+  const { scrollProps, onTargetLayout } = useRevealOnGrow();
 
   return (
     // The app is drawn edge to edge, so keep the button above the system navigation.
@@ -79,7 +82,11 @@ export function RefuelingForm({
         behavior="padding"
         keyboardVerticalOffset={insets.top + sizes("top-app-bar")}
       >
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          {...scrollProps}
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+        >
           <FormTextField
             control={control}
             name="refueledOn"
@@ -97,12 +104,14 @@ export function RefuelingForm({
             computed={computed}
             hint={amountsHint}
           />
-          <OdometerField
-            control={control}
-            setFocus={setFocus}
-            warning={odometerWarning}
-            lastOdometer={lastOdometer}
-          />
+          <View onLayout={onTargetLayout}>
+            <OdometerField
+              control={control}
+              setFocus={setFocus}
+              warning={odometerWarning}
+              lastOdometer={lastOdometer}
+            />
+          </View>
           <RefuelingDetailFields
             control={control}
             setFocus={setFocus}

@@ -3,6 +3,7 @@ import { useForm } from "react-hook-form";
 
 import type { ComputedAmount } from "@/features/refuelings/logic/computeMissing";
 import type { RefuelingFormValues } from "@/features/refuelings/logic/formValues";
+import type { RefuelingInput } from "@/features/refuelings/types";
 import { renderWithProviders } from "@/test/renderWithProviders";
 
 import { AmountField } from "./AmountField";
@@ -13,7 +14,7 @@ const PRICE = 1;
 const TOTAL = 2;
 
 function Harness({ computed, fieldIndex }: { computed: ComputedAmount; fieldIndex: number }) {
-  const { control, setFocus } = useForm<RefuelingFormValues>();
+  const { control, setFocus } = useForm<RefuelingFormValues, unknown, RefuelingInput>();
   return (
     <AmountField
       control={control}
