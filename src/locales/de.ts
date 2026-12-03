@@ -333,6 +333,7 @@ export const de = {
     // TalkBack reads "Ø" as "Durchmesser" or not at all, so the tiles are spoken in full
     consumptionSpokenLabel: "Durchschnittsverbrauch der letzten 12 Monate",
     distance: "km (Monat)",
+    distanceSpokenLabel: "Gefahrene Kilometer in diesem Monat",
     price: "Ø-Preis (Monat)",
     priceSpokenLabel: "Durchschnittlicher Literpreis in diesem Monat",
     range: "Reichweite voller Tank (Ø 12 Monate)",

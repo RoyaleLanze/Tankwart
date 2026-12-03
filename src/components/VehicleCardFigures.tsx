@@ -3,7 +3,13 @@ import { StyleSheet, View, type ViewStyle } from "react-native";
 import { Button, Text } from "react-native-paper";
 
 import type { AverageFigure, VehicleFiguresState } from "@/features/vehicles/logic/vehicleFigures";
-import { formatConsumption, formatConsumptionSpoken, formatKm, toSpokenText } from "@/lib/format";
+import {
+  formatConsumption,
+  formatConsumptionSpoken,
+  formatKm,
+  formatKmSpoken,
+  toSpokenText,
+} from "@/lib/format";
 import { useIsLargeFont } from "@/lib/fontScale";
 import { sizes, spacing, useAppTheme } from "@/lib/theme";
 
@@ -27,7 +33,7 @@ export function VehicleCardFigures({ state, onRetry }: Props) {
         <Figure
           style={figureStyle}
           label={t("vehicles.figures.odometer")}
-          spokenValue={formatKm(odometerKm)}
+          spokenValue={formatKmSpoken(odometerKm)}
         >
           <Value text={formatKm(odometerKm)} />
         </Figure>

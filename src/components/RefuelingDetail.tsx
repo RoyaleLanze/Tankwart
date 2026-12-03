@@ -10,6 +10,7 @@ import {
   formatDate,
   formatEuro,
   formatKm,
+  formatKmSpoken,
   formatLiters,
   formatPricePerLiterSpoken,
 } from "@/lib/format";
@@ -48,7 +49,11 @@ export function RefuelingDetail({ refueling, consumption, insight, receipt }: Pr
         </View>
         <View>
           <DetailRow label={t("refuelingDetail.date")} value={formatDate(refueling.refueledOn)} />
-          <DetailRow label={t("refuelingDetail.odometer")} value={formatKm(refueling.odometerKm)} />
+          <DetailRow
+            label={t("refuelingDetail.odometer")}
+            value={formatKm(refueling.odometerKm)}
+            valueLabel={formatKmSpoken(refueling.odometerKm)}
+          />
           <DetailRow label={t("refuelingDetail.volume")} value={formatLiters(refueling.volumeMl)} />
           <DetailRow
             label={t("refuelingDetail.pricePerLiter")}

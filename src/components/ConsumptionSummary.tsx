@@ -4,7 +4,13 @@ import { Text } from "react-native-paper";
 
 import type { RefuelingConsumption } from "@/features/refuelings/logic/consumption";
 import type { ConsumptionInsight } from "@/features/refuelings/logic/consumptionTrend";
-import { formatConsumption, formatKm, formatLiters } from "@/lib/format";
+import {
+  formatConsumption,
+  formatKm,
+  formatKmSpoken,
+  formatLiters,
+  formatLitersSpoken,
+} from "@/lib/format";
 import { spacing, useAppTheme } from "@/lib/theme";
 
 import { insightBadges } from "./insightBadges";
@@ -23,8 +29,12 @@ export function ConsumptionSummary({ consumption, insight }: Props) {
   const { colors } = useAppTheme();
   if (!consumption) return null;
 
-  const explanation = (text: string) => (
-    <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
+  const explanation = (text: string, spokenText?: string) => (
+    <Text
+      variant="bodyMedium"
+      accessibilityLabel={spokenText}
+      style={{ color: colors.onSurfaceVariant }}
+    >
       {text}
     </Text>
   );
@@ -41,6 +51,10 @@ export function ConsumptionSummary({ consumption, insight }: Props) {
             t("refuelingDetail.intervalBasis", {
               distance: formatKm(consumption.distanceKm),
               liters: formatLiters(consumption.volumeMl),
+            }),
+            t("refuelingDetail.intervalBasis", {
+              distance: formatKmSpoken(consumption.distanceKm),
+              liters: formatLitersSpoken(consumption.volumeMl),
             }),
           )}
           {insight && (

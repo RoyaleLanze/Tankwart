@@ -58,6 +58,10 @@ describe("HomeOverviewContent", () => {
     expect(screen.getByLabelText(/^Durchschnittsverbrauch der letzten 12 Monate: /)).toBeTruthy();
     expect(screen.getByLabelText(/^Durchschnittlicher Literpreis in diesem Monat: /)).toBeTruthy();
     expect(screen.getByText("Ø-Verbrauch (12 Monate)")).toBeOnTheScreen();
+    expect(screen.getByText("km (Monat)")).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText("Gefahrene Kilometer in diesem Monat: 517 Kilometer"),
+    ).toBeTruthy();
   });
 
   it("says there is too little data for the consumption when the window has refuelings", async () => {

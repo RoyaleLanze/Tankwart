@@ -7,6 +7,7 @@ import {
   formatConsumptionParts,
   formatConsumptionSpoken,
   formatKmParts,
+  formatKmSpoken,
   formatPricePerLiterSpoken,
   formatPricePerLiterTextParts,
 } from "@/lib/format";
@@ -71,7 +72,9 @@ export function HomeOverviewContent({ overview, latest, rangeKm, onOpenRefueling
         <KpiTile
           style={tileStyle}
           label={t("home.distance")}
+          spokenLabel={t("home.distanceSpokenLabel")}
           {...formatKmParts(current.distanceKm)}
+          spokenValue={formatKmSpoken(current.distanceKm)}
         />
         {price === null ? (
           <NoValueTile
