@@ -37,7 +37,7 @@ npx supabase stop         # beendet die Instanz
 
 In `.env` den `PUBLISHABLE_KEY` aus `npx supabase status` eintragen. Der Android-Emulator erreicht den Rechner unter `10.0.2.2` (bereits in `.env.example` gesetzt). Studio (Datenbank-UI) läuft unter http://127.0.0.1:54323.
 
-Datenbank neu aufsetzen (löscht alle lokalen Daten, spielt Migrationen und `supabase/seed.sql` neu ein):
+Datenbank neu aufsetzen (löscht alle lokalen Daten, spielt Migrationen und `supabase/seed/` neu ein (`users.sql`, `demo-data.sql`)):
 
 ```bash
 npx supabase db reset

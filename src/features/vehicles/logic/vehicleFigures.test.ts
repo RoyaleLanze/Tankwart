@@ -125,7 +125,7 @@ describe("vehicleFigures average", () => {
   });
 });
 
-// The Corsa of supabase/seed.sql plus one later refueling that was added by hand. The long
+// The Corsa of supabase/seed/demo-data.sql plus one later refueling that was added by hand. The long
 // last interval pulls the average down to 2,5 L/100 km; without it the seed gives 5,9.
 describe("vehicleFigures with the seeded Corsa", () => {
   const CORSA_INITIAL_KM = 91500;
