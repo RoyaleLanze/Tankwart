@@ -325,7 +325,7 @@ export const de = {
     distance: "km (Monat)",
     price: "Ø-Preis (Monat)",
     priceSpokenLabel: "Durchschnittlicher Literpreis in diesem Monat",
-    range: "Mit vollem Tank (Schätzung)",
+    range: "Reichweite voller Tank (Ø 12 Monate)",
     rangeSpokenLabel: "Geschätzte Reichweite mit vollem Tank",
     lastRefueling: "Letzte Betankung",
     lastRefuelingLabel: "Letzte Betankung: {{station}}, {{date}}, {{liters}}, {{total}}",

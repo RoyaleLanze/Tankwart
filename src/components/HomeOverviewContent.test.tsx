@@ -78,4 +78,32 @@ describe("HomeOverviewContent", () => {
       screen.getByLabelText("Durchschnittsverbrauch der letzten 12 Monate: Noch zu wenige Daten"),
     ).toBeTruthy();
   });
+
+  it("shows the range tile with a range and says why it is missing without one", async () => {
+    const overview = homeOverview([], 0, "2026-12-03");
+    await renderWithProviders(
+      <HomeOverviewContent
+        overview={overview}
+        latest={undefined}
+        rangeKm={780}
+        onOpenRefueling={jest.fn()}
+      />,
+    );
+    expect(
+      screen.getByLabelText("Geschätzte Reichweite mit vollem Tank: circa 780 Kilometer"),
+    ).toBeTruthy();
+    expect(screen.getByText("Reichweite voller Tank (Ø 12 Monate)")).toBeOnTheScreen();
+
+    await renderWithProviders(
+      <HomeOverviewContent
+        overview={overview}
+        latest={undefined}
+        rangeKm={null}
+        onOpenRefueling={jest.fn()}
+      />,
+    );
+    expect(
+      screen.getByLabelText("Geschätzte Reichweite mit vollem Tank: Noch zu wenige Daten"),
+    ).toBeTruthy();
+  });
 });

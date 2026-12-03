@@ -86,7 +86,7 @@ export function HomeOverviewContent({ overview, latest, rangeKm, onOpenRefueling
           />
         )}
       </View>
-      <HomeRangeTile rangeKm={rangeKm} noValueHint={noConsumptionHint} />
+      <HomeRangeTile rangeKm={rangeKm} />
       {latest && (
         <HomeLastRefuelingCard refueling={latest} onPress={() => onOpenRefueling(latest.id)} />
       )}

@@ -6,9 +6,9 @@ import { HomeRangeTile } from "./HomeRangeTile";
 
 describe("HomeRangeTile", () => {
   it("shows the range as an estimate and speaks it in words", async () => {
-    await renderWithProviders(<HomeRangeTile rangeKm={780} noValueHint="Keine Betankung" />);
+    await renderWithProviders(<HomeRangeTile rangeKm={780} />);
 
-    expect(screen.getByText("Mit vollem Tank (Schätzung)")).toBeOnTheScreen();
+    expect(screen.getByText("Reichweite voller Tank (Ø 12 Monate)")).toBeOnTheScreen();
     expect(screen.getByText("ca. 780")).toBeOnTheScreen();
     expect(
       screen.getByLabelText("Geschätzte Reichweite mit vollem Tank: circa 780 Kilometer"),
@@ -16,7 +16,7 @@ describe("HomeRangeTile", () => {
   });
 
   it("says why there is no range", async () => {
-    await renderWithProviders(<HomeRangeTile rangeKm={null} noValueHint="Noch zu wenige Daten" />);
+    await renderWithProviders(<HomeRangeTile rangeKm={null} />);
 
     expect(
       screen.getByLabelText("Geschätzte Reichweite mit vollem Tank: Noch zu wenige Daten"),
