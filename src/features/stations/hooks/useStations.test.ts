@@ -8,6 +8,12 @@ import { NO_AUTOMATIC_REQUESTS, refetchStations, STATIONS_KEY, stationsKey } fro
 jest.mock("../api/stationsApi", () => ({ searchStations: jest.fn() }));
 
 const POSITION = { lat: 51.5136, lng: 7.4653 };
+const SEARCH = { position: POSITION, radiusKm: 5 as const };
+const searchMock = jest.mocked(searchStations);
+const list = (hour: number): StationList => ({
+  stations: [],
+  fetchedAt: new Date(2026, 10, 30, hour),
+});
 
 describe("stationsKey", () => {
   it("is the bare prefix without a search", () => {
@@ -35,12 +41,6 @@ describe("stationsKey", () => {
 });
 
 describe("refetchStations", () => {
-  const SEARCH = { position: POSITION, radiusKm: 5 as const };
-  const list = (hour: number): StationList => ({
-    stations: [],
-    fetchedAt: new Date(2026, 10, 30, hour),
-  });
-  const searchMock = jest.mocked(searchStations);
   const client = new QueryClient();
 
   afterEach(() => {
@@ -71,11 +71,6 @@ describe("refetchStations", () => {
 describe("a pull to a new position against a real query cache", () => {
   const OLD = { position: POSITION, radiusKm: 5 as const };
   const NEW = { position: { lat: 52.5, lng: 13.4 }, radiusKm: 5 as const };
-  const list = (hour: number): StationList => ({
-    stations: [],
-    fetchedAt: new Date(2026, 10, 30, hour),
-  });
-  const searchMock = jest.mocked(searchStations);
   const client = new QueryClient();
   let unsubscribe: () => void;
 
@@ -135,5 +130,79 @@ describe("a pull to a new position against a real query cache", () => {
     expect(result.data).toBeUndefined();
     expect(result.isError).toBe(true);
     expect(client.getQueryData(stationsKey(OLD))).toEqual(list(9));
+  });
+});
+
+describe("refetchStations next to the screen's observer (staleTime: Infinity)", () => {
+  // Never stale by default, like the screen's observer: only the staleTime: 0 override in
+  // refetchStations can make the request go out.
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+  });
+  let unsubscribe: () => void;
+
+  function subscribe() {
+    const observer = new QueryObserver<StationList>(client, {
+      queryKey: stationsKey(SEARCH),
+      queryFn: () => searchStations(SEARCH),
+      ...NO_AUTOMATIC_REQUESTS,
+    });
+    unsubscribe = observer.subscribe(() => undefined);
+    return observer;
+  }
+
+  /** A request that stays open until the test answers it. */
+  function openRequest() {
+    let answer: (value: StationList) => void = () => undefined;
+    searchMock.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    return (value: StationList) => answer(value);
+  }
+
+  afterEach(() => {
+    unsubscribe();
+    client.clear();
+    searchMock.mockReset();
+  });
+
+  it("overrides the observer's never-stale list and hands the new one to it", async () => {
+    client.setQueryData(stationsKey(SEARCH), list(9));
+    searchMock.mockResolvedValue(list(10));
+    const observer = subscribe();
+
+    await refetchStations(client, SEARCH);
+
+    expect(searchMock).toHaveBeenCalledTimes(1);
+    expect(observer.getCurrentResult().data).toEqual(list(10));
+  });
+
+  it("joins a first load that is still running instead of sending a second request", async () => {
+    const answer = openRequest();
+    const observer = subscribe();
+    expect(observer.getCurrentResult().isFetching).toBe(true);
+
+    const pull = refetchStations(client, SEARCH);
+    answer(list(10));
+    await pull;
+
+    expect(searchMock).toHaveBeenCalledTimes(1);
+    expect(observer.getCurrentResult().data).toEqual(list(10));
+  });
+
+  it("joins a retry that is still running instead of sending a second request", async () => {
+    searchMock.mockRejectedValueOnce(new Error("network"));
+    const observer = subscribe();
+    await observer.refetch();
+    expect(observer.getCurrentResult().isError).toBe(true);
+    searchMock.mockClear();
+    const answer = openRequest();
+    const retry = observer.refetch();
+    expect(observer.getCurrentResult().isFetching).toBe(true);
+
+    const pull = refetchStations(client, SEARCH);
+    answer(list(10));
+    await Promise.all([retry, pull]);
+
+    expect(searchMock).toHaveBeenCalledTimes(1);
+    expect(observer.getCurrentResult().data).toEqual(list(10));
   });
 });

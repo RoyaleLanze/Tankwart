@@ -55,6 +55,7 @@ export function StationsContent({ view, selection, approximate, ...actions }: Pr
           onRadiusChange={actions.onRadiusChange}
           onRelocate={actions.onRelocate}
           onRetry={actions.onRetry}
+          onRefresh={actions.onRefresh}
         />
       );
     case "list":
