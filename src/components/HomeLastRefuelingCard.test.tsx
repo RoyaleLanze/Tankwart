@@ -43,4 +43,30 @@ describe("HomeLastRefuelingCard", () => {
     fireEvent.press(card);
     expect(onPress).toHaveBeenCalledTimes(1);
   });
+
+  describe("with a fixed today", () => {
+    beforeEach(() => {
+      // Only the clock is faked; timers stay real so rendering and effects run as usual.
+      jest.useFakeTimers({
+        now: new Date(2026, 11, 3),
+        doNotFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "setImmediate"],
+      });
+    });
+    afterEach(() => jest.useRealTimers());
+
+    it("names the year of a refueling from an earlier year", async () => {
+      const old = { ...REFUELING, refueledOn: "2025-01-10" };
+      await renderWithProviders(<HomeLastRefuelingCard refueling={old} onPress={jest.fn()} />);
+
+      expect(screen.getByText(/10\. Januar 2025/)).toBeTruthy();
+    });
+
+    it("omits the year of a refueling from the current year", async () => {
+      await renderWithProviders(
+        <HomeLastRefuelingCard refueling={REFUELING} onPress={jest.fn()} />,
+      );
+
+      expect(screen.getByText(/18\. Nov\. · /)).toBeTruthy();
+    });
+  });
 });

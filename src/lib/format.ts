@@ -273,6 +273,15 @@ export function formatDate(isoDate: string): string {
   return dayLong().format(parseIsoDate(isoDate));
 }
 
+/**
+ * "2026-11-18" → "18. Nov." in the current year, "18. November 2025" in another one, so an old
+ * date is never mistaken for a recent one. `today` is injectable for tests.
+ */
+export function formatDayWithYearIfOld(isoDate: string, today: string = todayIsoDate()): string {
+  const sameYear = isoDate.slice(0, 4) === today.slice(0, 4);
+  return sameYear ? formatDayShort(isoDate) : formatDate(isoDate);
+}
+
 /** "2026-11-18" (any day of the month) → "November 2026" */
 export function formatMonth(isoDate: string): string {
   return monthLong().format(parseIsoDate(isoDate));
@@ -306,7 +315,5 @@ export function formatFetchedAt(fetchedAt: Date, now: Date = new Date()): string
   const day = todayIsoDate(fetchedAt);
   const today = todayIsoDate(now);
   if (day === today) return i18n.t("format.fetchedAt", { time });
-  const sameYear = day.slice(0, 4) === today.slice(0, 4);
-  const date = sameYear ? formatDayShort(day) : formatDate(day);
-  return i18n.t("format.fetchedAtOn", { date, time });
+  return i18n.t("format.fetchedAtOn", { date: formatDayWithYearIfOld(day, today), time });
 }

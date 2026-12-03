@@ -3,7 +3,13 @@ import { StyleSheet, View } from "react-native";
 import { Icon, Text, TouchableRipple } from "react-native-paper";
 
 import type { Refueling } from "@/features/refuelings/types";
-import { formatDayShort, formatEuro, formatLiters, joinDetails, toSpokenText } from "@/lib/format";
+import {
+  formatDayWithYearIfOld,
+  formatEuro,
+  formatLiters,
+  joinDetails,
+  toSpokenText,
+} from "@/lib/format";
 import { HOME_KPI_STACK_SCALE, useIsFontScaleFrom } from "@/lib/fontScale";
 import { ICON_SIZE, radius, spacing, useAppTheme } from "@/lib/theme";
 
@@ -21,7 +27,7 @@ export function HomeLastRefuelingCard({ refueling, onPress }: Props) {
   const { colors } = useAppTheme();
   // Like the KPI tiles: at large fonts the amount moves below, so the overline stays on one line.
   const stacked = useIsFontScaleFrom(HOME_KPI_STACK_SCALE);
-  const date = formatDayShort(refueling.refueledOn);
+  const date = formatDayWithYearIfOld(refueling.refueledOn);
   const liters = formatLiters(refueling.volumeMl);
   const total = formatEuro(refueling.totalCents);
   const label = toSpokenText(

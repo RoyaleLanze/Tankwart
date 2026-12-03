@@ -104,7 +104,7 @@ describe("HomeOverviewContent", () => {
       />,
     );
     expect(
-      screen.getByLabelText("Geschätzte Reichweite mit vollem Tank: Noch zu wenige Daten"),
+      screen.getByLabelText("Geschätzte Reichweite mit vollem Tank: Keine Betankung"),
     ).toBeTruthy();
   });
 
@@ -123,6 +123,9 @@ describe("HomeOverviewContent", () => {
       screen.getByLabelText(
         "Durchschnittsverbrauch der letzten 12 Monate: Keine Betankung in 12 Monaten",
       ),
+    ).toBeTruthy();
+    expect(
+      screen.getByLabelText("Geschätzte Reichweite mit vollem Tank: Keine Betankung in 12 Monaten"),
     ).toBeTruthy();
   });
 });
