@@ -82,6 +82,11 @@ Planung vom 26.11.2026 (Entscheidungen @SealJonny). Jedes NICE hat ein Issue, di
 7. CSV-Export (Download-Icon im Monatsvergleich), #105
 8. Englische Texte, #59
 
+**Nachträglich aufgenommen** (Feature-Ideenrunde vom 03.12.2026, Entscheidung @SealJonny), erst nach allen offenen MUST-Issues:
+9. Verbrauchs-Trend und Bestwert-Badge im Verlauf, #298
+10. Letzte Tankstellen als Schnellauswahl im Betankungsformular, #300
+11. Restreichweite schätzen (was genau angezeigt wird, wird vor der Umsetzung entschieden), #299
+
 **Schon umgesetzt:** Dunkelmodus (ADR 0013).
 
 **Auswirkungen auf MUST-Issues** (stehen als Hinweis im jeweiligen Issue):
