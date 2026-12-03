@@ -16,11 +16,20 @@ const month: MonthStats = {
 };
 
 describe("MonthDetails", () => {
-  it("speaks a missing value as 'keine Daten'", async () => {
+  it("speaks a missing consumption as 'keine Daten'", async () => {
     await renderWithProviders(<MonthDetails month={month} />);
 
     expect(screen.getByLabelText("Verbrauch: keine Daten")).toBeTruthy();
     expect(screen.getByLabelText("Ausgaben: 70,00 €")).toBeTruthy();
+  });
+
+  it("speaks the figures of a month without refueling as 'keine Betankung'", async () => {
+    const empty: MonthStats = { ...month, refuelingCount: 0 };
+    await renderWithProviders(<MonthDetails month={empty} />);
+
+    expect(screen.getByLabelText("Ausgaben: keine Betankung")).toBeTruthy();
+    expect(screen.getByLabelText("Gefahrene Kilometer: keine Betankung")).toBeTruthy();
+    expect(screen.getByLabelText("Durchschnittlicher Literpreis: keine Betankung")).toBeTruthy();
   });
 
   it("speaks the price label and value in words, not as Ø and €/L", async () => {

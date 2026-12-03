@@ -24,4 +24,17 @@ describe("YearBarChart", () => {
     expect(screen.getByLabelText("Januar 2026: 1 Euro 74,9 Cent pro Liter.")).toBeTruthy();
     expect(screen.getByLabelText("Februar 2026: keine Betankung.")).toBeTruthy();
   });
+
+  it("speaks a month without consumption as 'keine Daten'", async () => {
+    await renderWithProviders(
+      <YearBarChart
+        bars={bars}
+        metric="consumptionMlPer100Km"
+        selected={null}
+        onSelect={jest.fn()}
+      />,
+    );
+
+    expect(screen.getByLabelText("Februar 2026: keine Daten.")).toBeTruthy();
+  });
 });

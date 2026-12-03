@@ -13,6 +13,7 @@ export const de = {
     refreshFailed: "Aktualisieren fehlgeschlagen. Du siehst den zuletzt geladenen Stand.",
     // Spoken text of a missing value (shown as a dash)
     noValue: "keine Daten",
+    noRefuelingSpoken: "keine Betankung",
     // Short reasons below the dash of an empty key figure tile
     tooFewData: "Noch zu wenige Daten",
     noRefueling: "Keine Betankung",
@@ -401,7 +402,6 @@ export const de = {
     consumption: "Verbrauch",
     // Spoken label of a bar: "März 2026: 182,40 €"
     barLabel: "{{month}}: {{value}}.",
-    barEmpty: "{{month}}: keine Betankung.",
     highest: "Höchster Monat: {{month}}",
     lowest: "Niedrigster Monat: {{month}}",
     selectHint: "Tippe auf einen Balken, um die Werte des Monats zu sehen.",

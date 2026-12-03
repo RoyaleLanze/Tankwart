@@ -7,8 +7,10 @@ import {
   formatPricePerLiterSpoken,
   formatPricePerLiterText,
   NO_VALUE,
+  type NoValueCause,
+  speakNoValue,
 } from "@/lib/format";
-import { type TextKey, translate } from "@/lib/i18n";
+import type { TextKey } from "@/lib/i18n";
 
 import type { YearMetric } from "./logic/yearStats";
 
@@ -53,7 +55,15 @@ const SPOKEN_FORMATTERS: Record<YearMetric, (value: number) => string> = {
   consumptionMlPer100Km: formatConsumptionSpoken,
 };
 
-/** Like `formatMetric`, but for a screen reader; a month without value is "keine Daten". */
+/** The consumption is derived from several refuelings, the other figures only need one. */
+const NO_VALUE_CAUSE: Record<YearMetric, NoValueCause> = {
+  distanceKm: "noRefueling",
+  totalCents: "noRefueling",
+  avgPricePerLiterTenthCents: "noRefueling",
+  consumptionMlPer100Km: "noData",
+};
+
+/** Like `formatMetric`, but for a screen reader: "keine Betankung" or, for consumption, "keine Daten". */
 export function speakMetric(metric: YearMetric, value: number | null): string {
-  return value === null ? translate("common.noValue") : SPOKEN_FORMATTERS[metric](value);
+  return value === null ? speakNoValue(NO_VALUE_CAUSE[metric]) : SPOKEN_FORMATTERS[metric](value);
 }

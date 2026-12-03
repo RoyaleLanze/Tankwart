@@ -4,7 +4,7 @@ import { Divider, Icon, Text } from "react-native-paper";
 
 import { COMPARISON_METRICS, type ComparisonMetric } from "@/features/stats/comparisonMetrics";
 import type { MonthComparison } from "@/features/stats/logic/monthComparison";
-import { NO_VALUE } from "@/lib/format";
+import { NO_VALUE, speakNoValue } from "@/lib/format";
 import { translate } from "@/lib/i18n";
 import { spacing, useAppTheme } from "@/lib/theme";
 
@@ -62,7 +62,7 @@ function MetricRow({ metric, base, current, delta, months }: RowProps) {
   const label = translate(metric.labelKey);
   const show = (value: number | null) => (value === null ? NO_VALUE : metric.format(value));
   const spoken = (value: number | null) =>
-    value === null ? t("common.noValue") : metric.speak(value);
+    value === null ? speakNoValue(metric.noValueCause) : metric.speak(value);
   const change = describeChange(delta, metric.format);
   const spokenChange = describeChange(delta, metric.speak);
 

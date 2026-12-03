@@ -7,6 +7,8 @@ import {
   formatCostPerKmSpoken,
   formatEuro,
   formatKm,
+  formatKmSpoken,
+  type NoValueCause,
   formatLiters,
   formatLitersSpoken,
   formatPricePerLiterSpoken,
@@ -24,6 +26,8 @@ export type ComparisonMetric = {
   format: (value: number) => string;
   /** The value as TalkBack should read it: units in words, no "Ø" or lone "L". */
   speak: (value: number) => string;
+  /** What a missing value is spoken as: no refueling in the month, or not derivable. */
+  noValueCause: NoValueCause;
 };
 
 export const COMPARISON_METRICS: readonly ComparisonMetric[] = [
@@ -33,14 +37,28 @@ export const COMPARISON_METRICS: readonly ComparisonMetric[] = [
     spokenLabelKey: "comparison.avgPriceSpoken",
     format: formatPricePerLiterText,
     speak: formatPricePerLiterSpoken,
+    noValueCause: "noRefueling",
   },
-  { figure: "totalCents", labelKey: "comparison.spending", format: formatEuro, speak: formatEuro },
-  { figure: "distanceKm", labelKey: "comparison.distance", format: formatKm, speak: formatKm },
+  {
+    figure: "totalCents",
+    labelKey: "comparison.spending",
+    format: formatEuro,
+    speak: formatEuro,
+    noValueCause: "noRefueling",
+  },
+  {
+    figure: "distanceKm",
+    labelKey: "comparison.distance",
+    format: formatKm,
+    speak: formatKmSpoken,
+    noValueCause: "noRefueling",
+  },
   {
     figure: "volumeMl",
     labelKey: "comparison.liters",
     format: formatLiters,
     speak: formatLitersSpoken,
+    noValueCause: "noRefueling",
   },
   {
     figure: "consumptionMlPer100Km",
@@ -48,11 +66,13 @@ export const COMPARISON_METRICS: readonly ComparisonMetric[] = [
     spokenLabelKey: "comparison.consumptionSpoken",
     format: formatConsumption,
     speak: formatConsumptionSpoken,
+    noValueCause: "noData",
   },
   {
     figure: "costPerKmTenthCents",
     labelKey: "comparison.costPerKm",
     format: formatCostPerKm,
     speak: formatCostPerKmSpoken,
+    noValueCause: "noData",
   },
 ];

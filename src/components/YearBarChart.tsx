@@ -45,12 +45,10 @@ export function YearBarChart({ bars, metric, selected, onSelect }: Props) {
 
   const data: barDataItem[] = bars.map((bar) => {
     const spoken = toSpokenText(
-      bar.value === null
-        ? t("yearChart.barEmpty", { month: formatMonthKey(bar.month) })
-        : t("yearChart.barLabel", {
-            month: formatMonthKey(bar.month),
-            value: speakMetric(metric, bar.value),
-          }),
+      t("yearChart.barLabel", {
+        month: formatMonthKey(bar.month),
+        value: speakMetric(metric, bar.value),
+      }),
     );
     const { mark } = bar;
     const markIcon = mark

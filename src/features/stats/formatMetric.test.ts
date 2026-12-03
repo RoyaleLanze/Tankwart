@@ -32,8 +32,13 @@ describe("formatMetric", () => {
     expect(Object.keys(METRIC_LABEL_KEY).sort()).toEqual([...YEAR_METRICS].sort());
   });
 
-  it.each(YEAR_METRICS)("%s: speaks no value as 'keine Daten'", (metric) => {
-    expect(speakMetric(metric, null)).toBe("keine Daten");
+  it.each([
+    ["distanceKm", "keine Betankung"],
+    ["totalCents", "keine Betankung"],
+    ["avgPricePerLiterTenthCents", "keine Betankung"],
+    ["consumptionMlPer100Km", "keine Daten"],
+  ] as const)("%s: speaks no value as '%s'", (metric, expected) => {
+    expect(speakMetric(metric, null)).toBe(expected);
   });
 
   it.each(YEAR_METRICS)("%s: speaks a sample value with units in words", (metric) => {
