@@ -1,8 +1,9 @@
 import {
   formatConsumption,
-  formatEuro,
   formatConsumptionSpoken,
+  formatEuro,
   formatKm,
+  formatKmSpoken,
   formatPricePerLiterSpoken,
   formatPricePerLiterText,
   NO_VALUE,
@@ -26,8 +27,9 @@ export const METRIC_LABEL_KEY: Record<YearMetric, TextKey> = {
   consumptionMlPer100Km: "yearChart.consumption",
 };
 
-/** Only the metrics whose label is read badly have a spoken one (the "Ø" sign). */
+/** Only the metrics whose label is read badly have a spoken one ("Ø", "km"). */
 export const METRIC_SPOKEN_LABEL_KEY: Partial<Record<YearMetric, TextKey>> = {
+  distanceKm: "yearChart.distanceSpoken",
   avgPricePerLiterTenthCents: "yearChart.priceSpoken",
 };
 
@@ -45,7 +47,7 @@ export function formatMetric(metric: YearMetric, value: number | null): string {
 
 /** The values as TalkBack should read them: units in words, no "€/L" or lone "L". */
 const SPOKEN_FORMATTERS: Record<YearMetric, (value: number) => string> = {
-  distanceKm: formatKm,
+  distanceKm: formatKmSpoken,
   totalCents: formatEuro,
   avgPricePerLiterTenthCents: formatPricePerLiterSpoken,
   consumptionMlPer100Km: formatConsumptionSpoken,

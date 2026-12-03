@@ -108,6 +108,11 @@ export function formatKm(km: number): string {
   return joinValueUnit(formatKmParts(km));
 }
 
+/** 84230 → "84.230 Kilometer": TalkBack reads "km" as two letters. */
+export function formatKmSpoken(km: number): string {
+  return i18n.t("format.kmSpoken", { value: wholeNumber().format(km) });
+}
+
 /** 780 → { value: "ca. 780", unit: "km" }: an estimate, marked as such by the "ca." */
 export function formatApproxKmParts(km: number): ValueWithUnit {
   return {

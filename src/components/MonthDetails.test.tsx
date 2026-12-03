@@ -29,5 +29,6 @@ describe("MonthDetails", () => {
     expect(
       screen.getByLabelText("Durchschnittlicher Literpreis: 1 Euro 75,0 Cent pro Liter"),
     ).toBeTruthy();
+    expect(screen.getByLabelText("Gefahrene Kilometer: 500 Kilometer")).toBeTruthy();
   });
 });
