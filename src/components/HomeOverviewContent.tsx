@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 
 import type { Refueling } from "@/features/refuelings/types";
 import type { HomeOverview } from "@/features/stats/logic/overview";
@@ -29,7 +29,6 @@ export function HomeOverviewContent({ overview, latest, onOpenRefueling }: Props
   const { t } = useTranslation();
   const { current, previous, averageConsumptionMlPer100Km: consumption } = overview;
   const price = current.avgPricePerLiterTenthCents;
-  const noData = t("home.noData");
   // Side by side the tiles break numbers and words at a large system font, so they stack then.
   const stacked = useIsFontScaleFrom(HOME_KPI_STACK_SCALE);
   const tileStyle = stacked ? undefined : styles.tile;
@@ -43,16 +42,17 @@ export function HomeOverviewContent({ overview, latest, onOpenRefueling }: Props
       />
       <View style={stacked ? styles.kpisStacked : styles.kpisRow}>
         {consumption === null ? (
-          <KpiTile
+          <NoValueTile
             style={tileStyle}
             label={t("home.consumption")}
-            value={NO_VALUE}
-            spokenValue={noData}
+            spokenLabel={t("home.consumptionSpokenLabel")}
+            hint={t("home.consumptionNoData")}
           />
         ) : (
           <KpiTile
             style={tileStyle}
             label={t("home.consumption")}
+            spokenLabel={t("home.consumptionSpokenLabel")}
             {...formatConsumptionParts(consumption)}
             spokenValue={t("home.consumptionSpoken", {
               value: formatConsumptionParts(consumption).value,
@@ -65,16 +65,17 @@ export function HomeOverviewContent({ overview, latest, onOpenRefueling }: Props
           {...formatKmParts(current.distanceKm)}
         />
         {price === null ? (
-          <KpiTile
+          <NoValueTile
             style={tileStyle}
             label={t("home.price")}
-            value={NO_VALUE}
-            spokenValue={noData}
+            spokenLabel={t("home.priceSpokenLabel")}
+            hint={t("home.priceNoData")}
           />
         ) : (
           <KpiTile
             style={tileStyle}
             label={t("home.price")}
+            spokenLabel={t("home.priceSpokenLabel")}
             {...formatPricePerLiterTextParts(price)}
             spokenValue={formatPricePerLiter(price).accessibilityLabel}
           />
@@ -84,6 +85,30 @@ export function HomeOverviewContent({ overview, latest, onOpenRefueling }: Props
         <HomeLastRefuelingCard refueling={latest} onPress={() => onOpenRefueling(latest.id)} />
       )}
     </ScrollView>
+  );
+}
+
+/** A tile without a value: the dash, and in the unit line why there is none. */
+function NoValueTile({
+  label,
+  spokenLabel,
+  hint,
+  style,
+}: {
+  label: string;
+  spokenLabel: string;
+  hint: string;
+  style: StyleProp<ViewStyle>;
+}) {
+  return (
+    <KpiTile
+      style={style}
+      label={label}
+      spokenLabel={spokenLabel}
+      value={NO_VALUE}
+      unit={hint}
+      spokenValue={hint}
+    />
   );
 }
 
