@@ -1,11 +1,13 @@
-import type { TextKey } from "@/lib/i18n";
 import {
   formatConsumption,
   formatEuro,
+  formatConsumptionSpoken,
   formatKm,
+  formatPricePerLiterSpoken,
   formatPricePerLiterText,
   NO_VALUE,
 } from "@/lib/format";
+import { type TextKey, translate } from "@/lib/i18n";
 
 import type { YearMetric } from "./logic/yearStats";
 
@@ -39,4 +41,17 @@ const FORMATTERS: Record<YearMetric, (value: number) => string> = {
 /** A value of the chosen metric with its unit, or a dash for a month without one. */
 export function formatMetric(metric: YearMetric, value: number | null): string {
   return value === null ? NO_VALUE : FORMATTERS[metric](value);
+}
+
+/** The values as TalkBack should read them: units in words, no "€/L" or lone "L". */
+const SPOKEN_FORMATTERS: Record<YearMetric, (value: number) => string> = {
+  distanceKm: formatKm,
+  totalCents: formatEuro,
+  avgPricePerLiterTenthCents: formatPricePerLiterSpoken,
+  consumptionMlPer100Km: formatConsumptionSpoken,
+};
+
+/** Like `formatMetric`, but for a screen reader; a month without value is "keine Daten". */
+export function speakMetric(metric: YearMetric, value: number | null): string {
+  return value === null ? translate("common.noValue") : SPOKEN_FORMATTERS[metric](value);
 }

@@ -1,7 +1,7 @@
 import { NO_VALUE } from "@/lib/format";
 import { readable } from "@/lib/readableText";
 
-import { formatMetric, METRIC_LABEL_KEY, YEAR_METRICS } from "./formatMetric";
+import { formatMetric, METRIC_LABEL_KEY, speakMetric, YEAR_METRICS } from "./formatMetric";
 import type { YearMetric } from "./logic/yearStats";
 
 const SAMPLES: Record<YearMetric, [value: number, expected: string]> = {
@@ -9,6 +9,13 @@ const SAMPLES: Record<YearMetric, [value: number, expected: string]> = {
   totalCents: [18240, "182,40 €"],
   avgPricePerLiterTenthCents: [1749, "1,749 €/L"],
   consumptionMlPer100Km: [6400, "6,4 L/100 km"],
+};
+
+const SPOKEN_SAMPLES: Record<YearMetric, string> = {
+  distanceKm: "1.300 km",
+  totalCents: "182,40 €",
+  avgPricePerLiterTenthCents: "1 Euro 74,9 Cent pro Liter",
+  consumptionMlPer100Km: "6,4 Liter pro 100 Kilometer",
 };
 
 describe("formatMetric", () => {
@@ -23,5 +30,14 @@ describe("formatMetric", () => {
 
   it("has a label for every metric", () => {
     expect(Object.keys(METRIC_LABEL_KEY).sort()).toEqual([...YEAR_METRICS].sort());
+  });
+
+  it.each(YEAR_METRICS)("%s: speaks no value as 'keine Daten'", (metric) => {
+    expect(speakMetric(metric, null)).toBe("keine Daten");
+  });
+
+  it.each(YEAR_METRICS)("%s: speaks a sample value with units in words", (metric) => {
+    const [value] = SAMPLES[metric];
+    expect(readable(speakMetric(metric, value))).toBe(SPOKEN_SAMPLES[metric]);
   });
 });

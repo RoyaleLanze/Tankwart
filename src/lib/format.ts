@@ -201,6 +201,11 @@ export function formatPricePerLiterTextParts(tenthCents: number): ValueWithUnit 
   return { value: `${euroAndCents}${tenthCent}`, unit: UNIT_PRICE_PER_LITER };
 }
 
+/** 1749 → "1 Euro 74,9 Cent pro Liter" */
+export function formatPricePerLiterSpoken(tenthCents: number): string {
+  return formatPricePerLiter(tenthCents).accessibilityLabel;
+}
+
 /** 1749 → "1,749 €/L": the whole price as plain text, e.g. in a hint (no superscript). */
 export function formatPricePerLiterText(tenthCents: number): string {
   return joinValueUnit(formatPricePerLiterTextParts(tenthCents));
