@@ -1,5 +1,9 @@
+import type { Control } from "react-hook-form";
+
 import type { SuggestionHint } from "@/features/stations/messages";
 
+import type { RefuelingFormValues } from "./logic/formValues";
+import type { StationLink } from "./logic/prefill";
 import type { RefuelingFields } from "./logic/schema";
 
 /**
@@ -36,6 +40,14 @@ export type StationSuggestionModel = {
   hint?: SuggestionHint;
   /** Only set if the location permission is blocked for good: opens the system settings. */
   onOpenSettings?: () => void;
+};
+
+/** The quick picks below the station field of the new-refueling form, see useRecentStations. */
+export type RecentStationsModel = {
+  /** The chip row watches the station name of this form and leaves out the one that is entered. */
+  control: Control<RefuelingFormValues, unknown, RefuelingInput>;
+  refuelings: readonly Refueling[];
+  onPick: (station: StationLink) => void;
 };
 
 /** What the receipt photo field of the form shows and can do (M3), see useReceiptPhoto. */

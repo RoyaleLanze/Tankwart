@@ -12,6 +12,7 @@ import type { RefuelingWarningCode } from "@/features/refuelings/logic/rules";
 import { refuelingErrorText } from "@/features/refuelings/messages";
 import type {
   ReceiptFieldModel,
+  RecentStationsModel,
   RefuelingInput,
   StationSuggestionModel,
 } from "@/features/refuelings/types";
@@ -43,6 +44,8 @@ type Props = {
   receipt: ReceiptFieldModel;
   /** "Nächste Tankstelle" at the station field (adding only); without it there is no button. */
   stationSuggestion?: StationSuggestionModel;
+  /** Quick picks of the latest stations below the station field (adding only). */
+  recentStations?: RecentStationsModel;
   /** Shows a delete button at the end of the fields (editing only); opens the confirmation. */
   onDelete?: () => void;
   /** A deletion runs: both buttons are disabled, so nothing is saved meanwhile. */
@@ -65,6 +68,7 @@ export function RefuelingForm({
   amountsHint,
   receipt,
   stationSuggestion,
+  recentStations,
   onDelete,
   isDeleting = false,
 }: Props) {
@@ -119,6 +123,7 @@ export function RefuelingForm({
             control={control}
             setFocus={setFocus}
             stationSuggestion={stationSuggestion}
+            recentStations={recentStations}
           />
           <ReceiptField {...receipt} disabled={isBusy} />
           {onDelete && (
