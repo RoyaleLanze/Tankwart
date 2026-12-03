@@ -24,6 +24,11 @@ export const METRIC_LABEL_KEY: Record<YearMetric, TextKey> = {
   consumptionMlPer100Km: "yearChart.consumption",
 };
 
+/** Only the metrics whose label is read badly have a spoken one (the "Ø" sign). */
+export const METRIC_SPOKEN_LABEL_KEY: Partial<Record<YearMetric, TextKey>> = {
+  avgPricePerLiterTenthCents: "yearChart.priceSpoken",
+};
+
 const FORMATTERS: Record<YearMetric, (value: number) => string> = {
   distanceKm: formatKm,
   totalCents: formatEuro,

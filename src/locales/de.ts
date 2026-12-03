@@ -23,6 +23,9 @@ export const de = {
     fetchedAtOn: "abgerufen am {{date}} um {{time}}",
     centPerLiter: "{{value}} Cent pro Liter",
     euroAndCentPerLiter: "{{euros}} Euro {{value}} Cent pro Liter",
+    litersSpoken: "{{value}} Liter",
+    consumptionSpoken: "{{value}} Liter pro 100 Kilometer",
+    costPerKmSpoken: "{{value}} Euro pro Kilometer",
   },
   auth: {
     sessionUnreachable:
@@ -151,6 +154,7 @@ export const de = {
     figures: {
       odometer: "Kilometerstand",
       average: "Ø-Verbrauch",
+      averageSpoken: "Durchschnittsverbrauch",
       loading: "Kennzahlen werden geladen …",
       error: "Kennzahlen konnten nicht geladen werden.",
       tooFewFullRefuelings: "Zu wenige Vollbetankungen",
@@ -317,8 +321,6 @@ export const de = {
     lastRefueling: "Letzte Betankung",
     lastRefuelingLabel: "Letzte Betankung: {{station}}, {{date}}, {{liters}}, {{total}}",
     lastRefuelingHint: "Öffnet die Betankung",
-    // Spoken form of "6,4 L/100 km"
-    consumptionSpoken: "{{value}} Liter pro 100 Kilometer",
   },
   comparison: {
     title: "Monatsvergleich",
@@ -331,10 +333,12 @@ export const de = {
     earlierMonth: "{{label}}, früherer Monat",
     laterMonth: "{{label}}, späterer Monat",
     avgPrice: "Ø-Literpreis",
+    avgPriceSpoken: "Durchschnittlicher Literpreis",
     spending: "Ausgaben",
     distance: "Gefahrene km",
     liters: "Getankte Liter",
     consumption: "Ø-Verbrauch",
+    consumptionSpoken: "Durchschnittsverbrauch",
     costPerKm: "Kosten pro km",
     // Difference of the Vergleichsmonat to the Ausgangsmonat
     more: "{{amount}} mehr",
@@ -347,7 +351,7 @@ export const de = {
     extraCost: "Mehrkosten",
     savingsGained: "Im {{current}} hast du pro Liter weniger bezahlt als im {{base}}.",
     savingsLost: "Im {{current}} hast du pro Liter mehr bezahlt als im {{base}}.",
-    savingsSame: "Kaum Unterschied beim Ø-Literpreis, keine nennenswerte Ersparnis.",
+    savingsSame: "Kaum Unterschied beim durchschnittlichen Literpreis, keine nennenswerte Ersparnis.",
     savingsUnknown: "Für die Ersparnis brauchst du in beiden Monaten mindestens eine Betankung.",
   },
   history: {
@@ -371,6 +375,7 @@ export const de = {
     distance: "km",
     spending: "Ausgaben",
     price: "Ø-Preis",
+    priceSpoken: "Durchschnittlicher Literpreis",
     consumption: "Verbrauch",
     // Spoken label of a bar: "März 2026: 182,40 €"
     barLabel: "{{month}}: {{value}}.",

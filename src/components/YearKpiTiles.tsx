@@ -4,6 +4,7 @@ import { StyleSheet, View } from "react-native";
 import type { PeriodStats } from "@/features/stats/logic/period";
 import {
   formatConsumptionParts,
+  formatConsumptionSpoken,
   formatEuroParts,
   formatKmParts,
   formatPricePerLiter,
@@ -73,9 +74,7 @@ export function YearKpiTiles({ year, total }: Props) {
           ? null
           : {
               ...formatConsumptionParts(consumption),
-              spokenValue: t("home.consumptionSpoken", {
-                value: formatConsumptionParts(consumption).value,
-              }),
+              spokenValue: formatConsumptionSpoken(consumption),
             },
       noValueHint: t("common.tooFewData"),
     },

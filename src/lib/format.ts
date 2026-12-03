@@ -144,6 +144,16 @@ export function formatConsumption(mlPer100Km: number): string {
   return joinValueUnit(formatConsumptionParts(mlPer100Km));
 }
 
+/** 52400 → "52,4 Liter": TalkBack reads a lone "L" as a letter. */
+export function formatLitersSpoken(ml: number): string {
+  return i18n.t("format.litersSpoken", { value: liters().format(ml / ML_PER_LITER) });
+}
+
+/** 6400 ml per 100 km → "6,4 Liter pro 100 Kilometer" */
+export function formatConsumptionSpoken(mlPer100Km: number): string {
+  return i18n.t("format.consumptionSpoken", { value: formatConsumptionParts(mlPer100Km).value });
+}
+
 /** Price per liter split like a price board: 1749 → "1,74" + superscript "9". */
 export type PricePerLiterParts = {
   euroAndCents: string;
@@ -187,6 +197,13 @@ export function formatPricePerLiterText(tenthCents: number): string {
 export function formatCostPerKm(tenthCents: number): string {
   const euros = costPerKm().format(tenthCents / TENTH_CENTS_PER_EURO);
   return joinValueUnit({ value: euros, unit: UNIT_COST_PER_KM });
+}
+
+/** 128 → "0,128 Euro pro Kilometer" */
+export function formatCostPerKmSpoken(tenthCents: number): string {
+  return i18n.t("format.costPerKmSpoken", {
+    value: costPerKm().format(tenthCents / TENTH_CENTS_PER_EURO),
+  });
 }
 
 // Dates from the database are ISO dates without time ("2026-11-18"). They are read and

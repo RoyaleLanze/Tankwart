@@ -27,7 +27,11 @@ export function VehicleCardFigures({ state, onRetry }: Props) {
         <Figure style={figureStyle} label={t("vehicles.figures.odometer")}>
           <Value text={formatKm(odometerKm)} />
         </Figure>
-        <Figure style={figureStyle} label={t("vehicles.figures.average")}>
+        <Figure
+          style={figureStyle}
+          label={t("vehicles.figures.average")}
+          spokenLabel={t("vehicles.figures.averageSpoken")}
+        >
           {average.kind === "value" ? (
             <Value text={formatConsumption(average.mlPer100Km)} />
           ) : (
@@ -68,17 +72,24 @@ export function VehicleCardFigures({ state, onRetry }: Props) {
 
 function Figure({
   label,
+  spokenLabel = label,
   style,
   children,
 }: {
   label: string;
+  /** Spoken instead of the label where it is read badly (the "Ø" sign); default: the label. */
+  spokenLabel?: string;
   style: ViewStyle | undefined;
   children: React.ReactNode;
 }) {
   const { colors } = useAppTheme();
   return (
     <View style={style} accessible>
-      <Text variant="labelMedium" style={{ color: colors.onSurfaceVariant }}>
+      <Text
+        variant="labelMedium"
+        accessibilityLabel={spokenLabel}
+        style={{ color: colors.onSurfaceVariant }}
+      >
         {label}
       </Text>
       {children}

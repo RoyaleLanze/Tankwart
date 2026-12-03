@@ -1,0 +1,22 @@
+import { screen } from "@testing-library/react-native";
+
+import { renderWithProviders } from "@/test/renderWithProviders";
+
+import { VehicleCardFigures } from "./VehicleCardFigures";
+
+describe("VehicleCardFigures", () => {
+  it("shows the average with the Ø sign and speaks it in words", async () => {
+    await renderWithProviders(
+      <VehicleCardFigures
+        state={{
+          status: "ready",
+          figures: { odometerKm: 52_400, average: { kind: "value", mlPer100Km: 6_400 } },
+        }}
+        onRetry={jest.fn()}
+      />,
+    );
+
+    expect(screen.getByText("Ø-Verbrauch")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Durchschnittsverbrauch")).toBeTruthy();
+  });
+});
