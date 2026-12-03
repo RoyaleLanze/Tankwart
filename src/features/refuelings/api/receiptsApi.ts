@@ -7,6 +7,7 @@ import {
   RECEIPTS_BUCKET,
   receiptPath,
 } from "../logic/receiptPath";
+import { deleteLocalFile } from "./localFiles";
 import { reencodeReceiptImage } from "./receiptImage";
 
 // Repository for receipt photos (M3, ADR 0012): the private bucket 'receipts' and the column
@@ -35,13 +36,18 @@ async function readLocalFile(localUri: string): Promise<ArrayBuffer> {
   if (!localUri.startsWith(LOCAL_FILE_SCHEME)) {
     throw new ReceiptError("rejected", new Error("Receipt photo must be a local file"));
   }
+  let reencodedUri: string | undefined;
   try {
-    const response = await fetch(await reencodeReceiptImage(localUri));
+    reencodedUri = await reencodeReceiptImage(localUri);
+    const response = await fetch(reencodedUri);
     const bytes = await response.arrayBuffer();
     if (bytes.byteLength === 0) throw new Error("Receipt photo file is empty");
     return bytes;
   } catch (error) {
     throw new ReceiptError("rejected", error);
+  } finally {
+    // The bytes are in memory now; every upload attempt re-encodes the original anyway.
+    if (reencodedUri) deleteLocalFile(reencodedUri);
   }
 }
 
@@ -58,6 +64,8 @@ export async function uploadReceipt(refuelingId: string, localUri: string): Prom
     .upload(path, body, { contentType: RECEIPT_CONTENT_TYPE, upsert: true });
   if (error) throw new ReceiptError(receiptErrorCode(error), error);
   await setReceiptPath(refuelingId, path);
+  // Stored on the server: the camera original (may carry GPS data) is no longer needed.
+  deleteLocalFile(localUri);
   return path;
 }
 

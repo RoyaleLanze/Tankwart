@@ -14,6 +14,10 @@ import { useSession, type SessionState } from "@/features/auth/hooks/useSession"
 import { useSignOut } from "@/features/auth/hooks/useSignOut";
 import { registerCreateRefuelingDefaults } from "@/features/refuelings/hooks/createRefuelingMutation";
 import { clearAllRefuelingDrafts } from "@/features/refuelings/hooks/useClearDraft";
+import {
+  clearAllLocalPhotos,
+  clearUnsentLocalPhotos,
+} from "@/features/refuelings/hooks/useClearLocalPhotos";
 import { clearAllStoredPrices } from "@/features/stations/hooks/useClearPriceCache";
 import { useActiveVehicleId } from "@/features/vehicles/hooks/useActiveVehicle";
 import { useVehicles } from "@/features/vehicles/hooks/useVehicles";
@@ -63,6 +67,11 @@ export default function RootLayout() {
   const isDark = useColorScheme() === "dark";
   const session = useSession();
   const isLoading = session.status === "loading";
+
+  // A photo of a killed app (camera open, app removed) must not stay in the cache.
+  useEffect(() => {
+    clearUnsentLocalPhotos();
+  }, []);
 
   useEffect(() => {
     if (!isLoading) {
@@ -128,6 +137,7 @@ function RootNavigator({ isSignedIn }: { isSignedIn: boolean }) {
     queryClient.clear();
     clearAllRefuelingDrafts();
     clearAllStoredPrices();
+    clearAllLocalPhotos();
   }, [isSignedIn, queryClient]);
 
   // Like the session, the vehicles decide which screens are reachable, so the navigator waits
