@@ -9,7 +9,12 @@ import { isAmountsMissing } from "@/features/refuelings/logic/formSchema";
 import type { RefuelingFormValues } from "@/features/refuelings/logic/formValues";
 import { refuelingErrorText } from "@/features/refuelings/messages";
 import type { RefuelingInput } from "@/features/refuelings/types";
-import { formatEuro, formatLiters, formatPricePerLiterText } from "@/lib/format";
+import {
+  formatEuro,
+  formatLiters,
+  formatPricePerLiter,
+  formatPricePerLiterText,
+} from "@/lib/format";
 import { spacing, useAppTheme } from "@/lib/theme";
 
 import type { AmountFieldConfig } from "./amountFields";
@@ -25,6 +30,13 @@ function formatComputed({ field, value }: ComputedAmount): string {
   if (field === "volumeMl") return formatLiters(value);
   if (field === "totalCents") return formatEuro(value);
   return formatPricePerLiterText(value);
+}
+
+/** The computed price as spoken text, since "€/L" reads badly; liters and euros read fine as text. */
+function spokenComputed({ field, value }: ComputedAmount): string | undefined {
+  return field === "pricePerLiterTenthCents"
+    ? formatPricePerLiter(value).accessibilityLabel
+    : undefined;
 }
 
 /** One amount field. As the computed one it gets the tonal look and the "computed" label. */
@@ -44,6 +56,7 @@ export function AmountField({
   const { colors } = useAppTheme();
   const [affixWidth, setAffixWidth] = useState(0);
   const isComputed = computed?.field === computes;
+  const spoken = isComputed ? spokenComputed(computed) : undefined;
   const onAffixLayout = (event: LayoutChangeEvent) => setAffixWidth(event.nativeEvent.layout.width);
 
   return (
@@ -58,6 +71,7 @@ export function AmountField({
           isComputed ? t("refuelingForm.computed", { value: formatComputed(computed) }) : undefined
         }
         helperLive={isComputed}
+        helperAccessibilityLabel={spoken && t("refuelingForm.computed", { value: spoken })}
         // design-system.md → TextField: tonal fill without a border (errors still get theirs).
         // The active outline stays, it is the focus indicator.
         style={isComputed ? { backgroundColor: colors.surfaceVariant } : undefined}
