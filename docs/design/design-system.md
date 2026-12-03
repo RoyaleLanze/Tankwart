@@ -132,6 +132,7 @@ Kennzahl-Kachel auf `surface-variant`: Label oben (label-sm), Wert darunter (kpi
 - Reihe mit drei Kacheln auf Home, 2 × 2-Raster auf Statistik.
 - Labels in `on-surface` (auf surface-variant reicht on-surface-variant nicht für 4,5:1).
 - Zeitraum gehört ins Label („Kosten (Nov.)“), nicht in einen Untertitel.
+- Ohne Wert: Strich, in der Einheitenzeile ein kurzer Grund (wird vorgelesen).
 - Literpreis in der Kachel als Klartext ohne Hochstellung in `on-surface`, Einheit „€/L“ in der Einheitenzeile. PriceTag nicht auf `surface-variant` (siehe YearKpiTiles).
 
 ## PriceTag
