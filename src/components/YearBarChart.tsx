@@ -3,7 +3,7 @@ import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { BarChart, type barDataItem } from "react-native-gifted-charts";
 import { Icon, Text } from "react-native-paper";
 
-import { formatMetric } from "@/features/stats/formatMetric";
+import { speakMetric } from "@/features/stats/formatMetric";
 import type { MonthKey } from "@/features/stats/logic/period";
 import {
   axisLabelHeight,
@@ -49,7 +49,7 @@ export function YearBarChart({ bars, metric, selected, onSelect }: Props) {
         ? t("yearChart.barEmpty", { month: formatMonthKey(bar.month) })
         : t("yearChart.barLabel", {
             month: formatMonthKey(bar.month),
-            value: formatMetric(metric, bar.value),
+            value: speakMetric(metric, bar.value),
           }),
     );
     const { mark } = bar;
