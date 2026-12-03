@@ -49,3 +49,27 @@ Wir nehmen Option 1 mit **10 echten Abrufen pro Nutzer und Minute** (`RATE_LIMIT
 - Gezählt wird nur direkt vor einem echten Abruf bei Tankerkönig. Cache-Treffer und der Mock-Modus zählen nicht, normales Suchen und Wechseln der Sorte stößt also kaum an das Limit.
 - Fail-open: Fällt der Zähler aus (Datenbankfehler), loggt die Function den Fehler und ruft Tankerkönig trotzdem ab, wie beim Cache. In dieser Zeit ist der Key nicht geschützt. Wir nehmen das in Kauf, weil ein Ausfall des Zählers sonst alle Preise sperren würde.
 - Im Übergabegespräch erklären können: warum nur Cache-Fehltreffer zählen, warum das Hochzählen in einer SQL-Anweisung atomar ist (parallele Aufrufe verlieren keine Zählung) und warum fail-open.
+
+## Nachtrag 03.12.2026: globales Limit (#278)
+
+### Kontext
+
+Das Limit pro Nutzer schützt den gemeinsamen Key nur, solange jemand wenige Konten hat. Registrieren kann sich jeder ohne E-Mail-Bestätigung (`enable_confirmations = false`). Ein Skript mit vielen Konten käme auf tausende Tankerkönig-Abrufe pro Minute, der Key würde gesperrt und die Preise fielen für alle aus (Security-Befund aus #28).
+
+### Optionen
+
+- **A: globaler Zähler pro Minute über alle Nutzer** zusätzlich zum Limit pro Nutzer. Begrenzt die Abrufe direkt, egal wie viele Konten es gibt. Braucht eine kleine Tabelle.
+- **B: E-Mail-Bestätigung in der Cloud einschalten.** Der eingebaute Mailversand von Supabase ist nur für Tests gedacht und stark begrenzt, wir bräuchten einen eigenen SMTP-Anbieter. Testzugänge für die Bewertung (#41) würden umständlicher. Wegwerf-Adressen bremsen ein Skript nur, eine Obergrenze für Abrufe gibt es damit nicht.
+- **C: CAPTCHA bei der Registrierung.** Neue Abhängigkeit und ein externer Dienst, der Daten der Nutzer sieht, dazu mehr Oberfläche in der Registrierung. Macht jedes Konto teurer, begrenzt aber die Abrufe ebenfalls nicht.
+
+### Entscheidung
+
+Wir nehmen Option A, entschieden von @RoyaleLanze am 03.12.2026. B und C lassen sich später ergänzen, ersetzen aber keine Obergrenze. Die Grenze liegt bei **30 echten Abrufen pro Minute über alle Nutzer** (`GLOBAL_RATE_LIMIT_PER_MINUTE`): das Dreifache des Limits pro Nutzer, also drei Nutzer gleichzeitig am eigenen Limit. Bei einer Vorführung reicht das für etwa zehn Personen, die in derselben Minute neu suchen und zwei Tankstellen öffnen. Wiederholte Suchen am selben Ort sind Cache-Treffer. Im schlimmsten Fall sind es 1.800 Abrufe pro Stunde, eine feste Obergrenze statt einer offenen Zahl. Tankerkönig (creativecommons.tankerkoenig.de) nennt für Apps keine Zahl, verlangt Abfragen nur auf Nutzeraktion und schließt Nutzer mit zu hoher Last aus. Die Einleitung der Seite nennt außerdem „einen Request/Minute“. Wir lesen das wie die 5-Minuten-Regel als Grenze für dieselben Daten bzw. automatische Abfragen, denn sonst wäre schon eine Suche mit Detailansicht zu viel. Sperrt Tankerkönig trotzdem, senken wir die Konstante.
+
+### Konsequenzen
+
+- Tabelle `price_rate_limit_global (window_start, count)`, geschützt wie `price_rate_limit`: RLS ohne Policy, `revoke all` für `anon` und `authenticated`. Die Funktion `hit_price_rate_limit_global` zählt atomar (`insert … on conflict do update`), löscht ältere Fenster und darf nur von der Service Role ausgeführt werden. pgTAP-Tests weisen das nach.
+- Gezählt wird erst, wenn das Limit pro Nutzer nicht überschritten ist. Wer über seinem eigenen Limit liegt, verbraucht also nicht das Kontingent der anderen. Wie beim Limit pro Nutzer zählen nur Cache-Fehltreffer, darüber gibt es 429 mit `Retry-After` oder einen abgelaufenen Cache-Eintrag. Fällt der Zähler aus, gilt fail-open.
+- Ein Angreifer mit vielen Konten kann das Kontingent für den Rest der Minute aufbrauchen. Dann gibt es nur noch Preise aus dem Cache, aber der Key bleibt gültig. Das nehmen wir als kleineres Übel in Kauf.
+- Die App braucht keine Änderung, der Fehlercode bleibt `rateLimited`. Der bisherige Text („Du hast gerade viele Preise abgefragt …“) passt beim globalen Limit nur halb, ein allgemeinerer Text wäre eine kleine Folgeänderung in `src/locales/`.
+- Im Übergabegespräch erklären können: warum ein Limit pro Konto allein nicht reicht (beliebig viele Konten), warum zuerst pro Nutzer und dann global gezählt wird und warum die globale Zeile trotz vieler gleichzeitiger Aufrufe keine Zählung verliert.
