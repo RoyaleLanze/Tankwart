@@ -306,7 +306,7 @@ export const de = {
     consumption: "Ø-Verbrauch (12 Monate)",
     distance: "km (Monat)",
     price: "Ø-Preis (Monat)",
-    consumptionNoData: "Zu wenige Vollbetankungen",
+    consumptionNoData: "Zu wenige Daten",
     priceNoData: "Keine Betankung im Monat",
     lastRefueling: "Letzte Betankung",
     lastRefuelingLabel: "Letzte Betankung: {{station}}, {{date}}, {{liters}}, {{total}}",
