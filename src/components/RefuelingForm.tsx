@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { Control, UseFormSetFocus } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from "react-native";
@@ -72,7 +73,8 @@ export function RefuelingForm({
   const insets = useSafeAreaInsets();
   const isBusy = isSubmitting || isDeleting;
   // A warning below the odometer field must not stay behind the keyboard and the save button.
-  const { scrollProps, onTargetLayout } = useRevealOnGrow();
+  const [isOdometerFocused, setOdometerFocused] = useState(false);
+  const { scrollProps, onTargetLayout } = useRevealOnGrow(isOdometerFocused);
 
   return (
     // The app is drawn edge to edge, so keep the button above the system navigation.
@@ -110,6 +112,7 @@ export function RefuelingForm({
               setFocus={setFocus}
               warning={odometerWarning}
               lastOdometer={lastOdometer}
+              onFocusChange={setOdometerFocused}
             />
           </View>
           <RefuelingDetailFields

@@ -9,18 +9,14 @@ import { renderWithProviders } from "@/test/renderWithProviders";
 import { AmountField } from "./AmountField";
 import { AMOUNT_FIELDS } from "./amountFields";
 
-const VOLUME = 0;
-const PRICE = 1;
-const TOTAL = 2;
-
-function Harness({ computed, fieldIndex }: { computed: ComputedAmount; fieldIndex: number }) {
+function Harness({ computed }: { computed: ComputedAmount }) {
   const { control, setFocus } = useForm<RefuelingFormValues, unknown, RefuelingInput>();
   return (
     <AmountField
       control={control}
       setFocus={setFocus}
       computed={computed}
-      config={AMOUNT_FIELDS[fieldIndex]}
+      config={AMOUNT_FIELDS.find((config) => config.computes === computed.field)!}
     />
   );
 }
@@ -28,24 +24,20 @@ function Harness({ computed, fieldIndex }: { computed: ComputedAmount; fieldInde
 describe("AmountField computed hint", () => {
   it("reads the computed price per liter in spoken form", async () => {
     await renderWithProviders(
-      <Harness computed={{ field: "pricePerLiterTenthCents", value: 1749 }} fieldIndex={PRICE} />,
+      <Harness computed={{ field: "pricePerLiterTenthCents", value: 1749 }} />,
     );
 
     expect(screen.getByLabelText("Wird berechnet: 1 Euro 74,9 Cent pro Liter")).toBeTruthy();
   });
 
   it("leaves the computed total to its written text", async () => {
-    await renderWithProviders(
-      <Harness computed={{ field: "totalCents", value: 18240 }} fieldIndex={TOTAL} />,
-    );
+    await renderWithProviders(<Harness computed={{ field: "totalCents", value: 18240 }} />);
 
     expect(screen.getByText("Wird berechnet: 182,40 €")).toBeTruthy();
   });
 
   it("leaves the computed volume to its written text", async () => {
-    await renderWithProviders(
-      <Harness computed={{ field: "volumeMl", value: 52400 }} fieldIndex={VOLUME} />,
-    );
+    await renderWithProviders(<Harness computed={{ field: "volumeMl", value: 52400 }} />);
 
     expect(screen.getByText("Wird berechnet: 52,4 L")).toBeTruthy();
   });

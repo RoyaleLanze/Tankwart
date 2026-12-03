@@ -11,23 +11,29 @@ import { spacing } from "./theme";
 /** Space kept between the revealed bottom edge and the end of the visible area. */
 const REVEAL_MARGIN = spacing("space-4");
 
+/** Scroll events at 60 Hz, so the stored offset is current when the target grows. */
+const SCROLL_EVENT_THROTTLE_MS = 16;
+
 type Viewport = { offset: number; height: number };
+type Target = { top: number; bottom: number };
 
 /**
- * The scroll offset that brings `targetBottom` into the viewport, or null if it is already
- * visible. Scrolls down only: the top of the target is not considered.
+ * The scroll offset that brings the bottom of the target into the viewport, or null if it is
+ * already visible. Scrolls down only, and never so far that the top of the target leaves the
+ * viewport (a target higher than the viewport shows its top).
  */
-export function revealOffset({ offset, height }: Viewport, targetBottom: number): number | null {
-  const needed = targetBottom + REVEAL_MARGIN - height;
-  return needed > offset ? needed : null;
+export function revealOffset({ offset, height }: Viewport, { top, bottom }: Target): number | null {
+  const needed = bottom + REVEAL_MARGIN - height;
+  return needed > offset ? Math.min(needed, top) : null;
 }
 
 /**
- * Scrolls a ScrollView down when a child grows, e.g. when a warning appears below a field while
- * the keyboard covers the lower part of the screen. Spread `scrollProps` on the ScrollView and
- * give `onTargetLayout` to a View that is a direct child of it.
+ * Scrolls a ScrollView down when a child grows while `isActive`, e.g. when a warning appears
+ * below the focused field and the keyboard covers the lower part of the screen. Without
+ * `isActive` (another field is being edited) nothing moves. Spread `scrollProps` on the
+ * ScrollView and give `onTargetLayout` to a View that is a direct child of it.
  */
-export function useRevealOnGrow() {
+export function useRevealOnGrow(isActive: boolean) {
   const scrollRef = useRef<ScrollViewInstance>(null);
   const viewport = useRef<Viewport>({ offset: 0, height: 0 });
   // Not set before the first layout, so a warning that is there from the start does not scroll.
@@ -35,7 +41,7 @@ export function useRevealOnGrow() {
 
   const scrollProps = {
     ref: scrollRef,
-    scrollEventThrottle: 16,
+    scrollEventThrottle: SCROLL_EVENT_THROTTLE_MS,
     onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => {
       viewport.current.offset = event.nativeEvent.contentOffset.y;
     },
@@ -48,8 +54,11 @@ export function useRevealOnGrow() {
   const onTargetLayout = ({ nativeEvent: { layout } }: LayoutChangeEvent) => {
     const previousHeight = targetHeight.current;
     targetHeight.current = layout.height;
-    if (previousHeight === undefined || layout.height <= previousHeight) return;
-    const offset = revealOffset(viewport.current, layout.y + layout.height);
+    if (!isActive || previousHeight === undefined || layout.height <= previousHeight) return;
+    const offset = revealOffset(viewport.current, {
+      top: layout.y,
+      bottom: layout.y + layout.height,
+    });
     if (offset !== null) scrollRef.current?.scrollTo({ y: offset });
   };
 

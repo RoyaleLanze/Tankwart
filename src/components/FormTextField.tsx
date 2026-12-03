@@ -30,6 +30,8 @@ export type FormTextFieldProps<T extends FieldValues, TTransformed = T> = {
   helperLive?: boolean;
   /** Spoken form of the hint when the text reads badly, e.g. "€/L"; the screen reader reads it instead. */
   helperAccessibilityLabel?: string;
+  /** Called when the field gains or loses the focus, e.g. to scroll only while it is edited. */
+  onFocusChange?: (isFocused: boolean) => void;
   /**
    * True for an error whose text is shown elsewhere, e.g. at a hint shared by several fields.
    * The field keeps the error outline; pass `accessibilityHint` to the field that should read it.
@@ -55,6 +57,7 @@ export function FormTextField<T extends FieldValues, TTransformed = T>({
   helperIcon,
   helperLive,
   helperAccessibilityLabel,
+  onFocusChange,
   isErrorShownElsewhere,
   ...inputProps
 }: FormTextFieldProps<T, TTransformed>) {
@@ -77,7 +80,9 @@ export function FormTextField<T extends FieldValues, TTransformed = T>({
               accessibilityLabel={label}
               // An error replaces the hint, so TalkBack reads the error, not the stale hint.
               accessibilityHint={
-                shownError ?? inputProps.accessibilityHint ?? (helperLive ? undefined : helperText)
+                shownError ??
+                inputProps.accessibilityHint ??
+                (helperLive ? undefined : (helperAccessibilityLabel ?? helperText))
               }
               left={
                 icon ? (
@@ -86,7 +91,14 @@ export function FormTextField<T extends FieldValues, TTransformed = T>({
               }
               value={field.value}
               onChangeText={field.onChange}
-              onBlur={field.onBlur}
+              onFocus={(event) => {
+                inputProps.onFocus?.(event);
+                onFocusChange?.(true);
+              }}
+              onBlur={() => {
+                field.onBlur();
+                onFocusChange?.(false);
+              }}
               error={error !== undefined}
             />
             {/* Always mounted: a live region only announces changes below a node that exists. */}
