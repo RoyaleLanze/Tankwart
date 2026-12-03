@@ -12,7 +12,7 @@ describe("HomeOverviewContent", () => {
       <HomeOverviewContent overview={overview} latest={undefined} onOpenRefueling={jest.fn()} />,
     );
 
-    expect(screen.getByLabelText("Ø-Verbrauch (12 Monate): Zu wenige Daten")).toBeTruthy();
-    expect(screen.getByLabelText("Ø-Preis (Monat): Keine Betankung im Monat")).toBeTruthy();
+    expect(screen.getByLabelText("Ø-Verbrauch (12 Monate): Noch zu wenige Daten")).toBeTruthy();
+    expect(screen.getByLabelText("Ø-Preis (Monat): Keine Betankung")).toBeTruthy();
   });
 });

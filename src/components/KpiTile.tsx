@@ -9,7 +9,7 @@ type Props = {
   label: string;
   /** The formatted number, or a dash without data. */
   value: string;
-  /** Shown smaller below the value; omitted without data. */
+  /** Shown smaller below the value; without data the short reason for the dash. */
   unit?: string;
   /** Spoken instead of the value and unit, e.g. when there is none. */
   spokenValue?: string;
