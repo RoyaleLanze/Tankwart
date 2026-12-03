@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { ScrollView, type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 
 import type { Refueling } from "@/features/refuelings/types";
 import type { HomeOverview } from "@/features/stats/logic/overview";
@@ -8,7 +8,6 @@ import {
   formatKmParts,
   formatPricePerLiter,
   formatPricePerLiterTextParts,
-  NO_VALUE,
 } from "@/lib/format";
 import { HOME_KPI_STACK_SCALE, useIsFontScaleFrom } from "@/lib/fontScale";
 import { LIST_BOTTOM_PADDING, spacing } from "@/lib/theme";
@@ -16,6 +15,7 @@ import { LIST_BOTTOM_PADDING, spacing } from "@/lib/theme";
 import { HomeLastRefuelingCard } from "./HomeLastRefuelingCard";
 import { HomeSummaryCard } from "./HomeSummaryCard";
 import { KpiTile } from "./KpiTile";
+import { NoValueTile } from "./NoValueTile";
 
 type Props = {
   overview: HomeOverview;
@@ -46,7 +46,7 @@ export function HomeOverviewContent({ overview, latest, onOpenRefueling }: Props
             style={tileStyle}
             label={t("home.consumption")}
             spokenLabel={t("home.consumptionSpokenLabel")}
-            hint={t("home.consumptionNoData")}
+            hint={t(overview.windowRefuelingCount > 0 ? "common.tooFewData" : "common.noRefueling")}
           />
         ) : (
           <KpiTile
@@ -69,7 +69,7 @@ export function HomeOverviewContent({ overview, latest, onOpenRefueling }: Props
             style={tileStyle}
             label={t("home.price")}
             spokenLabel={t("home.priceSpokenLabel")}
-            hint={t("home.priceNoData")}
+            hint={t("common.noRefueling")}
           />
         ) : (
           <KpiTile
@@ -85,30 +85,6 @@ export function HomeOverviewContent({ overview, latest, onOpenRefueling }: Props
         <HomeLastRefuelingCard refueling={latest} onPress={() => onOpenRefueling(latest.id)} />
       )}
     </ScrollView>
-  );
-}
-
-/** A tile without a value: the dash, and in the unit line why there is none. */
-function NoValueTile({
-  label,
-  spokenLabel,
-  hint,
-  style,
-}: {
-  label: string;
-  spokenLabel: string;
-  hint: string;
-  style: StyleProp<ViewStyle>;
-}) {
-  return (
-    <KpiTile
-      style={style}
-      label={label}
-      spokenLabel={spokenLabel}
-      value={NO_VALUE}
-      unit={hint}
-      spokenValue={hint}
-    />
   );
 }
 

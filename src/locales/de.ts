@@ -10,6 +10,11 @@ export const de = {
     settings: "Einstellungen",
     comingSoon: "Dieser Bereich ist noch in Arbeit.",
     retry: "Erneut versuchen",
+    // Spoken text of a missing value (shown as a dash)
+    noValue: "keine Daten",
+    // Short reasons below the dash of an empty key figure tile
+    tooFewData: "Noch zu wenige Daten",
+    noRefueling: "Keine Betankung",
     networkError:
       "Keine Verbindung zum Server. Prüfe deine Internetverbindung und versuche es erneut.",
   },
@@ -309,8 +314,6 @@ export const de = {
     distance: "km (Monat)",
     price: "Ø-Preis (Monat)",
     priceSpokenLabel: "Durchschnittlicher Literpreis in diesem Monat",
-    consumptionNoData: "Noch zu wenige Daten",
-    priceNoData: "Keine Betankung",
     lastRefueling: "Letzte Betankung",
     lastRefuelingLabel: "Letzte Betankung: {{station}}, {{date}}, {{liters}}, {{total}}",
     lastRefuelingHint: "Öffnet die Betankung",
@@ -338,7 +341,6 @@ export const de = {
     less: "{{amount}} weniger",
     same: "unverändert",
     noChange: "kein Vergleich möglich",
-    noData: "keine Daten",
     // Spoken row: "Ø-Literpreis: Oktober 2026 1,749 €/L, November 2026 1,712 €/L, 0,037 €/L weniger"
     rowLabel: "{{label}}: {{baseMonth}} {{base}}, {{currentMonth}} {{current}}, {{change}}",
     savings: "Ersparnis",
@@ -373,7 +375,6 @@ export const de = {
     // Spoken label of a bar: "März 2026: 182,40 €"
     barLabel: "{{month}}: {{value}}.",
     barEmpty: "{{month}}: keine Betankung.",
-    noValue: "keine Angabe",
     highest: "Höchster Monat: {{month}}",
     lowest: "Niedrigster Monat: {{month}}",
     selectHint: "Tippe auf einen Balken, um die Werte des Monats zu sehen.",
