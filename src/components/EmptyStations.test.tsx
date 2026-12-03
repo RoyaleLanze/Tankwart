@@ -1,3 +1,4 @@
+import type { ComponentProps } from "react";
 import { screen, userEvent } from "@testing-library/react-native";
 
 import { renderWithProviders } from "@/test/renderWithProviders";
@@ -11,12 +12,17 @@ const VIEW = {
   refreshFailed: false,
 };
 
-function renderEmpty(overrides: Partial<typeof VIEW> = {}, onRefresh = jest.fn()) {
+function renderEmpty(
+  overrides: Partial<typeof VIEW> = {},
+  onRefresh = jest.fn(),
+  placeProps: Partial<ComponentProps<typeof EmptyStations>> = {},
+) {
   return renderWithProviders(
     <EmptyStations
       view={{ ...VIEW, ...overrides }}
       radiusKm={5}
       approximate={false}
+      {...placeProps}
       onRadiusChange={jest.fn()}
       onRetry={jest.fn()}
       onRefresh={onRefresh}
@@ -46,5 +52,31 @@ describe("EmptyStations", () => {
     await renderEmpty({ refreshing: true });
 
     expect(scrollArea().props.refreshControl.props.refreshing).toBe(true);
+  });
+
+  describe("without relocating (searched place)", () => {
+    it("offers a reload button that refreshes, next to widening the radius", async () => {
+      const onRefresh = jest.fn();
+      await renderEmpty({}, onRefresh);
+
+      expect(screen.getByText("Umkreis vergrößern")).toBeTruthy();
+      await userEvent.setup().press(screen.getByText("Erneut laden"));
+
+      expect(onRefresh).toHaveBeenCalledTimes(1);
+    });
+
+    it("makes the reload button the main action at the biggest radius", async () => {
+      await renderEmpty({}, jest.fn(), { radiusKm: 25 });
+
+      expect(screen.queryByText("Umkreis vergrößern")).toBeNull();
+      expect(screen.getByText("Erneut laden")).toBeTruthy();
+    });
+  });
+
+  it("offers relocating instead of reloading around the device position", async () => {
+    await renderEmpty({}, jest.fn(), { onRelocate: jest.fn() });
+
+    expect(screen.getByText("Standort neu bestimmen")).toBeTruthy();
+    expect(screen.queryByText("Erneut laden")).toBeNull();
   });
 });
