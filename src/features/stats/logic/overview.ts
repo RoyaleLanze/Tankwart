@@ -20,6 +20,8 @@ export type HomeOverview = {
   costDifferenceCents: number;
   /** Distance-weighted over intervals closed within the window, or null if none. */
   averageConsumptionMlPer100Km: number | null;
+  /** Refuelings in that 12-month window: tells "no refueling" from "too little data" for a null average. */
+  windowRefuelingCount: number;
 };
 
 /** "Ø-Verbrauch (12 Monate)": the current calendar month and the 11 before it. */
@@ -42,5 +44,6 @@ export function homeOverview(
     previous,
     costDifferenceCents: current.totalCents - previous.totalCents,
     averageConsumptionMlPer100Km: window.consumptionMlPer100Km,
+    windowRefuelingCount: window.refuelingCount,
   };
 }

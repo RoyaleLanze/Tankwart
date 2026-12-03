@@ -24,7 +24,7 @@ describe("HomeOverviewContent", () => {
     );
 
     expect(
-      screen.getByLabelText("Durchschnittsverbrauch der letzten 12 Monate: Noch zu wenige Daten"),
+      screen.getByLabelText("Durchschnittsverbrauch der letzten 12 Monate: Keine Betankung"),
     ).toBeTruthy();
     expect(
       screen.getByLabelText("Durchschnittlicher Literpreis in diesem Monat: Keine Betankung"),
@@ -38,6 +38,7 @@ describe("HomeOverviewContent", () => {
       previous: { ...month, month: "2026-11", refuelingCount: 0 },
       costDifferenceCents: month.totalCents,
       averageConsumptionMlPer100Km: 5900,
+      windowRefuelingCount: 2,
     };
     await renderWithProviders(
       <HomeOverviewContent overview={overview} latest={undefined} onOpenRefueling={jest.fn()} />,
@@ -46,5 +47,20 @@ describe("HomeOverviewContent", () => {
     expect(screen.getByLabelText(/^Durchschnittsverbrauch der letzten 12 Monate: /)).toBeTruthy();
     expect(screen.getByLabelText(/^Durchschnittlicher Literpreis in diesem Monat: /)).toBeTruthy();
     expect(screen.getByText("Ø-Verbrauch (12 Monate)")).toBeOnTheScreen();
+  });
+
+  it("says there is too little data for the consumption when the window has refuelings", async () => {
+    const overview: HomeOverview = {
+      ...homeOverview([], 0, "2026-12-03"),
+      current: month,
+      windowRefuelingCount: 1,
+    };
+    await renderWithProviders(
+      <HomeOverviewContent overview={overview} latest={undefined} onOpenRefueling={jest.fn()} />,
+    );
+
+    expect(
+      screen.getByLabelText("Durchschnittsverbrauch der letzten 12 Monate: Noch zu wenige Daten"),
+    ).toBeTruthy();
   });
 });
