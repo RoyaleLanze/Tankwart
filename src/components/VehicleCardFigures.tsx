@@ -3,7 +3,7 @@ import { StyleSheet, View, type ViewStyle } from "react-native";
 import { Button, Text } from "react-native-paper";
 
 import type { AverageFigure, VehicleFiguresState } from "@/features/vehicles/logic/vehicleFigures";
-import { formatConsumption, formatKm } from "@/lib/format";
+import { formatConsumption, formatConsumptionSpoken, formatKm } from "@/lib/format";
 import { useIsLargeFont } from "@/lib/fontScale";
 import { sizes, spacing, useAppTheme } from "@/lib/theme";
 
@@ -33,7 +33,10 @@ export function VehicleCardFigures({ state, onRetry }: Props) {
           spokenLabel={t("vehicles.figures.averageSpoken")}
         >
           {average.kind === "value" ? (
-            <Value text={formatConsumption(average.mlPer100Km)} />
+            <Value
+              text={formatConsumption(average.mlPer100Km)}
+              spokenText={formatConsumptionSpoken(average.mlPer100Km)}
+            />
           ) : (
             <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>
               {averageHint(average)}
@@ -98,10 +101,14 @@ function Figure({
 }
 
 // titleMedium is Manrope (title-md); tabular digits keep the columns of different cards aligned.
-function Value({ text }: { text: string }) {
+function Value({ text, spokenText = text }: { text: string; spokenText?: string }) {
   const { colors } = useAppTheme();
   return (
-    <Text variant="titleMedium" style={[styles.value, { color: colors.onSurface }]}>
+    <Text
+      variant="titleMedium"
+      accessibilityLabel={spokenText}
+      style={[styles.value, { color: colors.onSurface }]}
+    >
       {text}
     </Text>
   );
