@@ -43,4 +43,11 @@ describe("HomeLastRefuelingCard", () => {
     fireEvent.press(card);
     expect(onPress).toHaveBeenCalledTimes(1);
   });
+
+  it("names the year of a refueling from an earlier year", async () => {
+    const old = { ...REFUELING, refueledOn: "2025-01-10" };
+    await renderWithProviders(<HomeLastRefuelingCard refueling={old} onPress={jest.fn()} />);
+
+    expect(screen.getByText(/10\. Januar 2025/)).toBeTruthy();
+  });
 });

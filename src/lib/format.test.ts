@@ -8,6 +8,7 @@ import {
   formatCostPerKmSpoken,
   formatDate,
   formatDayShort,
+  formatDayWithYearIfOld,
   formatDistance,
   formatEuro,
   formatEuroParts,
@@ -173,6 +174,16 @@ describe("date formats", () => {
     ["2026-12-31", "31. Dez."],
   ])("formatDayShort(%s) = %s", (isoDate, expected) => {
     expect(formatDayShort(isoDate)).toBe(expected);
+  });
+
+  it.each([
+    ["2026-01-10", "2026-12-03", "10. Jan."],
+    ["2026-12-31", "2026-01-01", "31. Dez."],
+    ["2025-12-31", "2026-01-01", "31. Dezember 2025"],
+    ["2025-01-10", "2026-12-03", "10. Januar 2025"],
+    ["2027-01-10", "2026-12-03", "10. Januar 2027"],
+  ])("formatDayWithYearIfOld(%s, today %s) = %s", (isoDate, today, expected) => {
+    expect(formatDayWithYearIfOld(isoDate, today)).toBe(expected);
   });
 
   it.each([
