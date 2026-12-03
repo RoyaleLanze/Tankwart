@@ -7,7 +7,7 @@ import { radius, spacing, typeStyle, useAppTheme } from "@/lib/theme";
 type Props = {
   /** Includes the period, e.g. "Ø-Preis (Monat)". */
   label: string;
-  /** Spoken instead of the label, where it is not read well, e.g. "Ø" (default: the label). */
+  /** Spoken instead of the label where it is read badly (e.g. the "Ø" sign); default: the label. */
   spokenLabel?: string;
   /** The formatted number, or a dash without data. */
   value: string;

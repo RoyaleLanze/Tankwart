@@ -308,7 +308,7 @@ export const de = {
     consumptionSpokenLabel: "Durchschnittsverbrauch der letzten 12 Monate",
     distance: "km (Monat)",
     price: "Ø-Preis (Monat)",
-    priceSpokenLabel: "Durchschnittlicher Literpreis im Monat",
+    priceSpokenLabel: "Durchschnittlicher Literpreis in diesem Monat",
     consumptionNoData: "Noch zu wenige Daten",
     priceNoData: "Keine Betankung",
     lastRefueling: "Letzte Betankung",

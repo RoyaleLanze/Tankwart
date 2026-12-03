@@ -33,7 +33,7 @@ describe("YearKpiTiles", () => {
   it("speaks the average tiles without the Ø sign when there is no value", async () => {
     await renderWithProviders(<YearKpiTiles year={2026} total={noValues} />);
 
-    expect(screen.getByLabelText(/^Durchschnittlicher Literpreis 2026: /)).toBeTruthy();
-    expect(screen.getByLabelText(/^Durchschnittsverbrauch 2026: /)).toBeTruthy();
+    expect(screen.getByLabelText("Durchschnittlicher Literpreis 2026: keine Angabe")).toBeTruthy();
+    expect(screen.getByLabelText("Durchschnittsverbrauch 2026: keine Angabe")).toBeTruthy();
   });
 });
