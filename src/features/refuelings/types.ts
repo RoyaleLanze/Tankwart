@@ -1,5 +1,8 @@
+import type { Control } from "react-hook-form";
+
 import type { SuggestionHint } from "@/features/stations/messages";
 
+import type { RefuelingFormValues } from "./logic/formValues";
 import type { StationLink } from "./logic/prefill";
 import type { RefuelingFields } from "./logic/schema";
 
@@ -41,7 +44,9 @@ export type StationSuggestionModel = {
 
 /** The quick picks below the station field of the new-refueling form, see useRecentStations. */
 export type RecentStationsModel = {
-  stations: StationLink[];
+  /** The chip row watches the station name of this form and leaves out the one that is entered. */
+  control: Control<RefuelingFormValues, unknown, RefuelingInput>;
+  refuelings: readonly Refueling[];
   onPick: (station: StationLink) => void;
 };
 
