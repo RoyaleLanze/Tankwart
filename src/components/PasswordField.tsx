@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import type { FieldValues } from "react-hook-form";
 import { TextInput } from "react-native-paper";
 
@@ -6,6 +7,7 @@ import { FormTextField, type FormTextFieldProps } from "./FormTextField";
 
 /** Password field with a button that shows or hides the typed password (mockup 7.1). */
 export function PasswordField<T extends FieldValues>(props: FormTextFieldProps<T>) {
+  const { t } = useTranslation();
   const [isVisible, setIsVisible] = useState(false);
 
   return (
@@ -16,7 +18,7 @@ export function PasswordField<T extends FieldValues>(props: FormTextFieldProps<T
         <TextInput.Icon
           icon={isVisible ? "eye-off-outline" : "eye-outline"}
           onPress={() => setIsVisible((visible) => !visible)}
-          accessibilityLabel={isVisible ? "Passwort verbergen" : "Passwort anzeigen"}
+          accessibilityLabel={t(isVisible ? "auth.hidePassword" : "auth.showPassword")}
         />
       }
       secureTextEntry={!isVisible}

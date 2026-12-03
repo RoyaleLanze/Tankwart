@@ -10,6 +10,7 @@ export const de = {
     settings: "Einstellungen",
     comingSoon: "Dieser Bereich ist noch in Arbeit.",
     retry: "Erneut versuchen",
+    refreshFailed: "Aktualisieren fehlgeschlagen. Du siehst den zuletzt geladenen Stand.",
     networkError:
       "Keine Verbindung zum Server. Prüfe deine Internetverbindung und versuche es erneut.",
   },
@@ -30,6 +31,8 @@ export const de = {
     tagline: "Verbrauch tracken, günstig tanken",
     email: "E-Mail",
     password: "Passwort",
+    showPassword: "Passwort anzeigen",
+    hidePassword: "Passwort verbergen",
     dataInEu: "Deine Daten werden in der EU gespeichert.",
     privacyLink: "Datenschutzhinweis",
     signedInAs: "Angemeldet als",
@@ -294,7 +297,6 @@ export const de = {
     loading: "Übersicht wird geladen …",
     empty:
       "Du hast noch keine Betankung erfasst. Lege die erste an, dann siehst du hier deine Ausgaben.",
-    refreshFailed: "Aktualisieren fehlgeschlagen. Du siehst den zuletzt geladenen Stand.",
     spending: "Ausgaben {{month}}",
     // "3 Betankungen · 112,5 L"
     summary_one: "{{count}}\u00A0Betankung · {{liters}}",
@@ -318,7 +320,6 @@ export const de = {
     loading: "Vergleich wird geladen …",
     empty:
       "Du hast noch keine Betankung erfasst. Lege die erste an, dann kannst du hier Monate vergleichen.",
-    refreshFailed: "Aktualisieren fehlgeschlagen. Du siehst den zuletzt geladenen Stand.",
     baseMonth: "Ausgangsmonat",
     currentMonth: "Vergleichsmonat",
     earlierMonth: "{{label}}, früherer Monat",
@@ -352,7 +353,6 @@ export const de = {
     notCounted: "nicht gewertet",
     bargain: "Schnäppchen",
     itemHint: "Öffnet die Betankung",
-    refreshFailed: "Aktualisieren fehlgeschlagen. Du siehst den zuletzt geladenen Stand.",
     // Spoken label of a row: "Shell, 18. Nov., 42,5 L, 1 Euro 74,9 Cent pro Liter, 74,10 €"
     itemLabel: "{{station}}, {{date}}, {{liters}}, {{price}}, {{total}}",
   },
@@ -360,7 +360,6 @@ export const de = {
     loading: "Statistik wird geladen …",
     empty:
       "Du hast noch keine Betankung erfasst. Lege die erste an, dann erscheint hier deine Statistik.",
-    refreshFailed: "Aktualisieren fehlgeschlagen. Du siehst den zuletzt geladenen Stand.",
     metricGroup: "Kennzahl",
     distance: "km",
     spending: "Ausgaben",

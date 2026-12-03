@@ -45,7 +45,7 @@ function Compare({ vehicle }: { vehicle: Vehicle }) {
   // Reloading failed, but there is data to show: tell the user instead of hiding the failure.
   const banner = isError && (
     <RefreshFailedBanner
-      message={t("comparison.refreshFailed")}
+      message={t("common.refreshFailed")}
       onRetry={() => refetch()}
       retrying={isFetching}
     />
