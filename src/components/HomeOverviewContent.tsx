@@ -7,7 +7,7 @@ import {
   formatConsumptionParts,
   formatConsumptionSpoken,
   formatKmParts,
-  formatPricePerLiter,
+  formatPricePerLiterSpoken,
   formatPricePerLiterTextParts,
 } from "@/lib/format";
 import { HOME_KPI_STACK_SCALE, useIsFontScaleFrom } from "@/lib/fontScale";
@@ -86,7 +86,7 @@ export function HomeOverviewContent({ overview, latest, rangeKm, onOpenRefueling
             label={t("home.price")}
             spokenLabel={t("home.priceSpokenLabel")}
             {...formatPricePerLiterTextParts(price)}
-            spokenValue={formatPricePerLiter(price).accessibilityLabel}
+            spokenValue={formatPricePerLiterSpoken(price)}
           />
         )}
       </View>

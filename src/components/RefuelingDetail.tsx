@@ -6,7 +6,13 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import type { RefuelingConsumption } from "@/features/refuelings/logic/consumption";
 import type { ConsumptionInsight } from "@/features/refuelings/logic/consumptionTrend";
 import type { Refueling } from "@/features/refuelings/types";
-import { formatDate, formatEuro, formatKm, formatLiters, formatPricePerLiter } from "@/lib/format";
+import {
+  formatDate,
+  formatEuro,
+  formatKm,
+  formatLiters,
+  formatPricePerLiterSpoken,
+} from "@/lib/format";
 import { spacing, useAppTheme } from "@/lib/theme";
 
 import { ConsumptionSummary } from "./ConsumptionSummary";
@@ -49,7 +55,7 @@ export function RefuelingDetail({ refueling, consumption, insight, receipt }: Pr
             value={
               <PriceTag size="md" pricePerLiterTenthCents={refueling.pricePerLiterTenthCents} />
             }
-            valueLabel={formatPricePerLiter(refueling.pricePerLiterTenthCents).accessibilityLabel}
+            valueLabel={formatPricePerLiterSpoken(refueling.pricePerLiterTenthCents)}
           />
           <DetailRow label={t("refuelingDetail.total")} value={formatEuro(refueling.totalCents)} />
           <DetailRow

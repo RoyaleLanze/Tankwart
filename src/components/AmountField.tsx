@@ -12,7 +12,7 @@ import type { RefuelingInput } from "@/features/refuelings/types";
 import {
   formatEuro,
   formatLiters,
-  formatPricePerLiter,
+  formatPricePerLiterSpoken,
   formatPricePerLiterText,
 } from "@/lib/format";
 import { spacing, useAppTheme } from "@/lib/theme";
@@ -34,9 +34,7 @@ function formatComputed({ field, value }: ComputedAmount): string {
 
 /** The computed price as spoken text, since "€/L" reads badly; liters and euros read fine as text. */
 function spokenComputed({ field, value }: ComputedAmount): string | undefined {
-  return field === "pricePerLiterTenthCents"
-    ? formatPricePerLiter(value).accessibilityLabel
-    : undefined;
+  return field === "pricePerLiterTenthCents" ? formatPricePerLiterSpoken(value) : undefined;
 }
 
 /** One amount field. As the computed one it gets the tonal look and the "computed" label. */
