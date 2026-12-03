@@ -329,43 +329,51 @@ describe("useNearbyStations", () => {
 
   describe("approximate while refreshing", () => {
     const APPROXIMATE: LocationResult = { kind: "located", position: POSITION, approximate: true };
-    const MOVED_PRECISE: LocationResult = {
-      kind: "located",
-      position: { lat: 52.5, lng: 13.4 },
-      approximate: false,
-    };
+    /** Device without a result: a locate is running or none was ever there. */
+    const noResult = (isLocating: boolean) =>
+      useCurrentPositionMock.mockReturnValue({
+        locate: jest.fn(),
+        locateAsync: jest.fn(),
+        isLocating,
+        result: undefined,
+      } as never);
 
-    /** Runs a refresh and returns `approximate` as rendered while the device is locating. */
-    async function approximateWhileLocating(before: LocationResult, after: LocationResult) {
-      refetchStationsMock.mockResolvedValue(LIST);
-      const { hook, render, locateAsync } = callHook({ location: before, located: after });
+    /** Refreshes from `before`; returns `approximate` while locating and `render` for after. */
+    async function refreshFrom(
+      before: LocationResult,
+      { locateFails = false, refetchFails = false } = {},
+    ) {
+      refetchStationsMock.mockImplementation(() =>
+        refetchFails ? Promise.reject(new Error("network")) : Promise.resolve(LIST),
+      );
+      const { hook, render, locateAsync } = callHook({ location: before });
       let whileLocating: boolean | undefined;
       locateAsync.mockImplementation(async () => {
-        // A new locate resets the mutation result: no location until it arrives.
-        useCurrentPositionMock.mockReturnValue({
-          locate: jest.fn(),
-          locateAsync,
-          isLocating: true,
-          result: undefined,
-        } as never);
+        noResult(true); // a new locate resets the mutation result until the new one arrives
         whileLocating = render().approximate;
-        return after;
+        if (locateFails) throw new Error("locate failed");
+        return APPROXIMATE;
       });
       await hook.refresh();
       return { whileLocating, render };
     }
 
     it("keeps the hint while the new location is not there yet", async () => {
-      expect((await approximateWhileLocating(APPROXIMATE, APPROXIMATE)).whileLocating).toBe(true);
+      expect((await refreshFrom(APPROXIMATE)).whileLocating).toBe(true);
     });
 
     it("does not show the hint while locating if the old position was precise", async () => {
-      expect((await approximateWhileLocating(LOCATED, APPROXIMATE)).whileLocating).toBe(false);
+      expect((await refreshFrom(LOCATED)).whileLocating).toBe(false);
     });
 
-    it("follows the new location once it arrived", async () => {
-      const { render } = await approximateWhileLocating(APPROXIMATE, MOVED_PRECISE);
-      useCurrentPositionMock.mockReturnValue({ isLocating: false, result: MOVED_PRECISE } as never);
+    it.each([
+      ["succeeded", {}],
+      ["failed to locate", { locateFails: true }],
+      ["failed to fetch the prices", { refetchFails: true }],
+    ])("forgets the old state once the refresh %s", async (_name, options) => {
+      const { render } = await refreshFrom(APPROXIMATE, options);
+      noResult(false); // no location to fall back on: only the stored state could still say true
+
       expect(render().approximate).toBe(false);
     });
   });
