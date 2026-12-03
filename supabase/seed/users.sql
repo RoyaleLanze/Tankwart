@@ -4,6 +4,17 @@
 --   nutzer-b@tankwart.local / tankwart-lokal
 -- Their example data comes from demo-data.sql, which runs right after this file.
 
+-- Guard: these users have a public password. Refuse to run unless auth.users is empty, which
+-- is only the case right after `supabase db reset` on a local database.
+do $guard$
+begin
+  if exists (select 1 from auth.users) then
+    raise exception
+      'users.sql creates users with a public password and may only run on an empty local database';
+  end if;
+end
+$guard$;
+
 insert into auth.users (
   instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
   raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
