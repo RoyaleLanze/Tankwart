@@ -61,6 +61,9 @@ export function useNearbyStations() {
   const selection: StationsSelection = { fuelType, radiusKm, sortOrder };
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [previousList, setPreviousList] = useState<StationList | null>(null);
+  // While a refresh locates, the device has no result (`location` is undefined). The hint
+  // "approximate position" keeps the state of the position from before instead of blinking away.
+  const [approximateBefore, setApproximateBefore] = useState(false);
   // Whether the failure banner was up when the running request (retry, pull) started: it stays
   // until that request succeeded (see StationsViewInput.failureShown).
   const [failureShown, setFailureShown] = useState(false);
@@ -73,6 +76,9 @@ export function useNearbyStations() {
   const { locate, locateAsync } = device;
   const location = place ? placeLocation(place) : device.result;
   const isLocating = device.isLocating && !place;
+  const approximate = location
+    ? location.kind === "located" && location.approximate
+    : approximateBefore;
   const search: StationSearch | null =
     location?.kind === "located" ? { position: location.position, radiusKm } : null;
   const prices = useStations(search, selection);
@@ -139,6 +145,7 @@ export function useNearbyStations() {
     setIsRefreshing(true);
     setFailureShown(showsRefreshFailure(view));
     setPreviousList(list);
+    setApproximateBefore(approximate);
     try {
       const outcome = place ? location : await locateAsync();
       if (outcome?.kind === "located") {
@@ -152,6 +159,7 @@ export function useNearbyStations() {
     } finally {
       refreshRunning.current = false;
       setIsRefreshing(false);
+      setApproximateBefore(false);
     }
   };
   // Without a position (a refresh found none) there is no query to refetch: refresh instead.
@@ -171,7 +179,7 @@ export function useNearbyStations() {
       forgetList();
     },
     setSortOrder,
-    approximate: location?.kind === "located" && location.approximate,
+    approximate,
     placeSearch,
     locate: switchToDevice,
     // Around a place the way back to the device is `placeSearch.onUseDevice`, not this.
