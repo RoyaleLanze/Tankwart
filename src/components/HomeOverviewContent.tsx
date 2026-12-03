@@ -5,6 +5,7 @@ import type { Refueling } from "@/features/refuelings/types";
 import type { HomeOverview } from "@/features/stats/logic/overview";
 import {
   formatConsumptionParts,
+  formatConsumptionSpoken,
   formatKmParts,
   formatPricePerLiter,
   formatPricePerLiterTextParts,
@@ -54,9 +55,7 @@ export function HomeOverviewContent({ overview, latest, onOpenRefueling }: Props
             label={t("home.consumption")}
             spokenLabel={t("home.consumptionSpokenLabel")}
             {...formatConsumptionParts(consumption)}
-            spokenValue={t("home.consumptionSpoken", {
-              value: formatConsumptionParts(consumption).value,
-            })}
+            spokenValue={formatConsumptionSpoken(consumption)}
           />
         )}
         <KpiTile

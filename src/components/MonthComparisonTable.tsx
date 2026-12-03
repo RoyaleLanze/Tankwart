@@ -62,8 +62,10 @@ function MetricRow({ metric, base, current, delta, months }: RowProps) {
   const { colors } = useAppTheme();
   const label = translate(metric.labelKey);
   const show = (value: number | null) => (value === null ? NO_VALUE : metric.format(value));
-  const spoken = (value: number | null) => (value === null ? t("common.noValue") : show(value));
-  const change = describeChange(metric, delta);
+  const spoken = (value: number | null) =>
+    value === null ? t("common.noValue") : metric.speak(value);
+  const change = describeChange(delta, metric.format);
+  const spokenChange = describeChange(delta, metric.speak);
 
   return (
     // One TalkBack node per figure, with the months named, as the captions are not part of the row.
@@ -71,12 +73,12 @@ function MetricRow({ metric, base, current, delta, months }: RowProps) {
       style={styles.row}
       accessible
       accessibilityLabel={t("comparison.rowLabel", {
-        label,
+        label: translate(metric.spokenLabelKey ?? metric.labelKey),
         baseMonth: months.base,
         base: spoken(base),
         currentMonth: months.current,
         current: spoken(current),
-        change: change.text,
+        change: spokenChange.text,
       })}
     >
       <Text variant="labelLarge" style={{ color: colors.onSurfaceVariant }}>
@@ -99,10 +101,10 @@ function MetricRow({ metric, base, current, delta, months }: RowProps) {
 }
 
 /** Arrow and words, so the direction never depends on a color. */
-function describeChange(metric: ComparisonMetric, delta: number | null) {
+function describeChange(delta: number | null, formatAmount: (value: number) => string) {
   if (delta === null) return { icon: null, text: translate("comparison.noChange") };
   if (delta === 0) return { icon: null, text: translate("comparison.same") };
-  const amount = metric.format(Math.abs(delta));
+  const amount = formatAmount(Math.abs(delta));
   return delta > 0
     ? { icon: "arrow-up", text: translate("comparison.more", { amount }) }
     : { icon: "arrow-down", text: translate("comparison.less", { amount }) };

@@ -1,11 +1,15 @@
 // The figures of the month comparison (M13) in display order: which value, its label and how it
-// is formatted. The same formatter shows the values and the (absolute) differences.
+// is formatted and spoken. The same formatters serve the values and the (absolute) differences.
 import {
   formatConsumption,
+  formatConsumptionSpoken,
   formatCostPerKm,
+  formatCostPerKmSpoken,
   formatEuro,
   formatKm,
   formatLiters,
+  formatLitersSpoken,
+  formatPricePerLiter,
   formatPricePerLiterText,
 } from "@/lib/format";
 import type { TextKey } from "@/lib/i18n";
@@ -15,22 +19,40 @@ import type { MonthDelta } from "./logic/monthComparison";
 export type ComparisonMetric = {
   figure: keyof MonthDelta;
   labelKey: TextKey;
+  /** Spoken instead of the label where it is read badly (the "Ø" sign); default: the label. */
+  spokenLabelKey?: TextKey;
   format: (value: number) => string;
+  /** The value as TalkBack should read it: units in words, no "Ø" or lone "L". */
+  speak: (value: number) => string;
 };
 
 export const COMPARISON_METRICS: readonly ComparisonMetric[] = [
   {
     figure: "avgPricePerLiterTenthCents",
     labelKey: "comparison.avgPrice",
+    spokenLabelKey: "comparison.avgPriceSpoken",
     format: formatPricePerLiterText,
+    speak: (tenthCents) => formatPricePerLiter(tenthCents).accessibilityLabel,
   },
-  { figure: "totalCents", labelKey: "comparison.spending", format: formatEuro },
-  { figure: "distanceKm", labelKey: "comparison.distance", format: formatKm },
-  { figure: "volumeMl", labelKey: "comparison.liters", format: formatLiters },
+  { figure: "totalCents", labelKey: "comparison.spending", format: formatEuro, speak: formatEuro },
+  { figure: "distanceKm", labelKey: "comparison.distance", format: formatKm, speak: formatKm },
+  {
+    figure: "volumeMl",
+    labelKey: "comparison.liters",
+    format: formatLiters,
+    speak: formatLitersSpoken,
+  },
   {
     figure: "consumptionMlPer100Km",
     labelKey: "comparison.consumption",
+    spokenLabelKey: "comparison.consumptionSpoken",
     format: formatConsumption,
+    speak: formatConsumptionSpoken,
   },
-  { figure: "costPerKmTenthCents", labelKey: "comparison.costPerKm", format: formatCostPerKm },
+  {
+    figure: "costPerKmTenthCents",
+    labelKey: "comparison.costPerKm",
+    format: formatCostPerKm,
+    speak: formatCostPerKmSpoken,
+  },
 ];

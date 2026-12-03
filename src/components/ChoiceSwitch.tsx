@@ -7,7 +7,12 @@ import { sizes, spacing, useAppTheme } from "@/lib/theme";
 
 import { WrappingButton } from "./WrappingButton";
 
-export type ChoiceOption<T extends string> = { value: T; label: string };
+export type ChoiceOption<T extends string> = {
+  value: T;
+  label: string;
+  /** Spoken instead of the label where it is read badly (e.g. the "Ø" sign); default: the label. */
+  spokenLabel?: string;
+};
 
 type Props<T extends string> = {
   value: T;
@@ -55,6 +60,7 @@ export function ChoiceSwitch<T extends string>({
             selected={option.value === value}
             disabled={disabled}
             label={option.label}
+            accessibilityLabel={option.spokenLabel}
             onPress={() => onChange(option.value)}
           />
         ))}
@@ -75,6 +81,7 @@ export function ChoiceSwitch<T extends string>({
         buttons={options.map((option) => ({
           value: option.value,
           label: option.label,
+          accessibilityLabel: option.spokenLabel,
           showSelectedCheck: false,
           disabled,
           style: styles.segment,

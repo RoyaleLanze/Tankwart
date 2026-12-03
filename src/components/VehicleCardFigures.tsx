@@ -3,7 +3,7 @@ import { StyleSheet, View, type ViewStyle } from "react-native";
 import { Button, Text } from "react-native-paper";
 
 import type { AverageFigure, VehicleFiguresState } from "@/features/vehicles/logic/vehicleFigures";
-import { formatConsumption, formatKm } from "@/lib/format";
+import { formatConsumption, formatConsumptionSpoken, formatKm, toSpokenText } from "@/lib/format";
 import { useIsLargeFont } from "@/lib/fontScale";
 import { sizes, spacing, useAppTheme } from "@/lib/theme";
 
@@ -24,10 +24,23 @@ export function VehicleCardFigures({ state, onRetry }: Props) {
     const { odometerKm, average } = state.figures;
     return (
       <View style={stacked ? styles.column : styles.row}>
-        <Figure style={figureStyle} label={t("vehicles.figures.odometer")}>
+        <Figure
+          style={figureStyle}
+          label={t("vehicles.figures.odometer")}
+          spokenValue={formatKm(odometerKm)}
+        >
           <Value text={formatKm(odometerKm)} />
         </Figure>
-        <Figure style={figureStyle} label={t("vehicles.figures.average")}>
+        <Figure
+          style={figureStyle}
+          label={t("vehicles.figures.average")}
+          spokenLabel={t("vehicles.figures.averageSpoken")}
+          spokenValue={
+            average.kind === "value"
+              ? formatConsumptionSpoken(average.mlPer100Km)
+              : averageHint(average)
+          }
+        >
           {average.kind === "value" ? (
             <Value text={formatConsumption(average.mlPer100Km)} />
           ) : (
@@ -68,16 +81,26 @@ export function VehicleCardFigures({ state, onRetry }: Props) {
 
 function Figure({
   label,
+  spokenLabel = label,
+  spokenValue,
   style,
   children,
 }: {
   label: string;
+  /** Spoken instead of the label where it is read badly (the "Ø" sign); default: the label. */
+  spokenLabel?: string;
+  /** The value or the reason there is none, as TalkBack should read it. */
+  spokenValue: string;
   style: ViewStyle | undefined;
   children: React.ReactNode;
 }) {
   const { colors } = useAppTheme();
   return (
-    <View style={style} accessible>
+    <View
+      style={style}
+      accessible
+      accessibilityLabel={toSpokenText(`${spokenLabel}: ${spokenValue}`)}
+    >
       <Text variant="labelMedium" style={{ color: colors.onSurfaceVariant }}>
         {label}
       </Text>
