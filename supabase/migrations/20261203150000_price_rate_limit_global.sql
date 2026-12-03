@@ -11,13 +11,15 @@ alter table public.price_rate_limit_global enable row level security;
 revoke all on public.price_rate_limit_global from anon, authenticated;
 
 -- Counts one call atomically and returns the new count for this window.
--- Earlier windows are never read again, so they are deleted on the way.
+-- Windows before the previous one are deleted on the way. The previous one stays, so a late
+-- request or an instance with a slightly slow clock continues its count instead of a new one.
 create function public.hit_price_rate_limit_global(p_window_start timestamptz)
 returns integer
 language sql
 set search_path = ''
 as $$
-  delete from public.price_rate_limit_global where window_start < p_window_start;
+  delete from public.price_rate_limit_global
+  where window_start < p_window_start - interval '1 minute';
   insert into public.price_rate_limit_global as r (window_start, count)
   values (p_window_start, 1)
   on conflict (window_start) do update set count = r.count + 1

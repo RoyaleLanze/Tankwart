@@ -1,7 +1,7 @@
 -- The global rate-limit counter is only for the Edge Function (service role); app users
 -- must neither read nor reset it, and must not call the counting function themselves.
 begin;
-select plan(16);
+select plan(19);
 
 -- Start from a known state; the rollback at the end restores rows of the local dev database.
 delete from public.price_rate_limit_global;
@@ -55,9 +55,16 @@ select is(public.hit_price_rate_limit_global('2026-12-03 12:00:00+00'), 5,
   'every further call increments it again');
 select is(public.hit_price_rate_limit_global('2026-12-03 12:01:00+00'), 1,
   'a new window starts at 1');
-select results_eq('select window_start, count from public.price_rate_limit_global',
-  $$values ('2026-12-03 12:01:00+00'::timestamptz, 1)$$,
-  'earlier windows are deleted, only the current one stays');
+select results_eq('select window_start, count from public.price_rate_limit_global order by 1',
+  $$values ('2026-12-03 12:00:00+00'::timestamptz, 5), ('2026-12-03 12:01:00+00', 1)$$,
+  'the previous window stays');
+select is(public.hit_price_rate_limit_global('2026-12-03 12:02:00+00'), 1,
+  'the next window starts at 1 as well');
+select is(public.hit_price_rate_limit_global('2026-12-03 12:01:00+00'), 2,
+  'a late call for the previous window continues its count instead of starting at 1');
+select results_eq('select window_start, count from public.price_rate_limit_global order by 1',
+  $$values ('2026-12-03 12:01:00+00'::timestamptz, 2), ('2026-12-03 12:02:00+00', 1)$$,
+  'windows before the previous one are deleted');
 
 select * from finish();
 rollback;
