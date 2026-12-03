@@ -286,5 +286,7 @@ describe("spoken forms", () => {
 describe("formatApproxKmParts", () => {
   it("marks the value as approximate", () => {
     expect(formatApproxKmParts(780)).toEqual({ value: "ca.\u00A0780", unit: "km" });
+    expect(formatApproxKmParts(1_000).value).toBe("ca.\u00A01.000");
+    expect(formatApproxKmParts(7_500).value).toBe("ca.\u00A07.500");
   });
 });

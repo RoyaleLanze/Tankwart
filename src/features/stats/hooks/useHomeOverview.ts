@@ -23,7 +23,10 @@ export function useHomeOverview(vehicle: Vehicle) {
   );
   const latest = useMemo(() => (list ? lastRefueling(list) : undefined), [list]);
   const averageConsumption = overview?.averageConsumptionMlPer100Km ?? null;
-  const rangeKm = fullTankRangeKm(vehicle.tankCapacityMl, averageConsumption);
+  const rangeKm = useMemo(
+    () => fullTankRangeKm(vehicle.tankCapacityMl, averageConsumption),
+    [vehicle.tankCapacityMl, averageConsumption],
+  );
   return {
     overview,
     latest,

@@ -23,7 +23,7 @@ export type RefuelingConsumption =
   | { kind: "partial" }
   | { kind: "notCounted" };
 
-const KM_PER_100_KM = 100;
+export const KM_PER_100_KM = 100;
 
 /**
  * Oldest first; same day ordered by odometer (ADR 0012). Returns a new array.
