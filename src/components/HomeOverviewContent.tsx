@@ -45,12 +45,14 @@ export function HomeOverviewContent({ overview, latest, onOpenRefueling }: Props
           <NoValueTile
             style={tileStyle}
             label={t("home.consumption")}
+            spokenLabel={t("home.consumptionSpokenLabel")}
             hint={t("home.consumptionNoData")}
           />
         ) : (
           <KpiTile
             style={tileStyle}
             label={t("home.consumption")}
+            spokenLabel={t("home.consumptionSpokenLabel")}
             {...formatConsumptionParts(consumption)}
             spokenValue={t("home.consumptionSpoken", {
               value: formatConsumptionParts(consumption).value,
@@ -63,11 +65,17 @@ export function HomeOverviewContent({ overview, latest, onOpenRefueling }: Props
           {...formatKmParts(current.distanceKm)}
         />
         {price === null ? (
-          <NoValueTile style={tileStyle} label={t("home.price")} hint={t("home.priceNoData")} />
+          <NoValueTile
+            style={tileStyle}
+            label={t("home.price")}
+            spokenLabel={t("home.priceSpokenLabel")}
+            hint={t("home.priceNoData")}
+          />
         ) : (
           <KpiTile
             style={tileStyle}
             label={t("home.price")}
+            spokenLabel={t("home.priceSpokenLabel")}
             {...formatPricePerLiterTextParts(price)}
             spokenValue={formatPricePerLiter(price).accessibilityLabel}
           />
@@ -83,14 +91,25 @@ export function HomeOverviewContent({ overview, latest, onOpenRefueling }: Props
 /** A tile without a value: the dash, and in the unit line why there is none. */
 function NoValueTile({
   label,
+  spokenLabel,
   hint,
   style,
 }: {
   label: string;
+  spokenLabel: string;
   hint: string;
   style: StyleProp<ViewStyle>;
 }) {
-  return <KpiTile style={style} label={label} value={NO_VALUE} unit={hint} spokenValue={hint} />;
+  return (
+    <KpiTile
+      style={style}
+      label={label}
+      spokenLabel={spokenLabel}
+      value={NO_VALUE}
+      unit={hint}
+      spokenValue={hint}
+    />
+  );
 }
 
 const styles = StyleSheet.create({
