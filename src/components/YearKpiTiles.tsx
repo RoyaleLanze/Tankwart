@@ -77,7 +77,7 @@ export function YearKpiTiles({ year, total }: Props) {
                 value: formatConsumptionParts(consumption).value,
               }),
             },
-      noValueHint: t("common.tooFewData"),
+      noValueHint: hasRefuelings ? t("common.tooFewData") : noRefueling,
     },
   ];
 

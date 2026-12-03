@@ -33,12 +33,21 @@ describe("YearKpiTiles", () => {
   it("shows and speaks why a tile has no value", async () => {
     await renderWithProviders(<YearKpiTiles year={2026} total={noValues} />);
 
-    expect(screen.getAllByText("Keine Betankung")).toHaveLength(3);
-    expect(screen.getByText("Noch zu wenige Daten")).toBeOnTheScreen();
+    expect(screen.getAllByText("Keine Betankung")).toHaveLength(4);
     expect(screen.getByLabelText("Ausgaben 2026: Keine Betankung")).toBeTruthy();
     expect(
       screen.getByLabelText("Durchschnittlicher Literpreis 2026: Keine Betankung"),
     ).toBeTruthy();
+    expect(screen.getByLabelText("Durchschnittsverbrauch 2026: Keine Betankung")).toBeTruthy();
+  });
+
+  it("says there is too little data for the consumption of a year with refuelings", async () => {
+    await renderWithProviders(
+      <YearKpiTiles year={2026} total={{ ...total, consumptionMlPer100Km: null }} />,
+    );
+
+    expect(screen.getByText("Noch zu wenige Daten")).toBeOnTheScreen();
     expect(screen.getByLabelText("Durchschnittsverbrauch 2026: Noch zu wenige Daten")).toBeTruthy();
+    expect(screen.queryByText("Keine Betankung")).not.toBeOnTheScreen();
   });
 });
