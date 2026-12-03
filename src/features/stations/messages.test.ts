@@ -16,7 +16,7 @@ describe("stationsErrorText", () => {
 
   it("tells the user what to do when offline or over the limit", () => {
     expect(stationsErrorText("network")).toContain("Internetverbindung");
-    expect(stationsErrorText("rateLimited")).toContain("Warte eine Minute");
+    expect(stationsErrorText("rateLimited")).toContain("in einer Minute");
     expect(stationsErrorText("outsideGermany")).toContain("Deutschland");
   });
 
