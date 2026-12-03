@@ -49,6 +49,7 @@ export const COMPARISON_METRICS: readonly ComparisonMetric[] = [
   {
     figure: "distanceKm",
     labelKey: "comparison.distance",
+    spokenLabelKey: "comparison.distanceSpoken",
     format: formatKm,
     speak: formatKmSpoken,
     noValueCause: "noRefueling",

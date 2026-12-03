@@ -50,7 +50,7 @@ describe("MonthComparisonTable", () => {
 
     expect(
       screen.getByLabelText(
-        /^Gefahrene km: Oktober 2026 keine Betankung, November 2026 \d[\d.]* Kilometer,/,
+        /^Gefahrene Kilometer: Oktober 2026 keine Betankung, November 2026 \d[\d.]* Kilometer,/,
       ),
     ).toBeTruthy();
     expect(screen.getByLabelText(/^Durchschnittsverbrauch: Oktober 2026 keine Daten/)).toBeTruthy();

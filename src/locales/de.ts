@@ -354,6 +354,7 @@ export const de = {
     avgPriceSpoken: "Durchschnittlicher Literpreis",
     spending: "Ausgaben",
     distance: "Gefahrene km",
+    distanceSpoken: "Gefahrene Kilometer",
     liters: "Getankte Liter",
     consumption: "Ø-Verbrauch",
     consumptionSpoken: "Durchschnittsverbrauch",
@@ -410,6 +411,7 @@ export const de = {
     // Labels of the year tiles carry the period (design-system.md → KpiTile)
     tileSpending: "Ausgaben {{year}}",
     tileDistance: "Gefahrene km {{year}}",
+    tileDistanceSpoken: "Gefahrene Kilometer {{year}}",
     tilePrice: "Ø-Literpreis {{year}}",
     tileConsumption: "Ø-Verbrauch {{year}}",
     tilePriceSpoken: "Durchschnittlicher Literpreis {{year}}",

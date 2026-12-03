@@ -34,7 +34,7 @@ describe("YearKpiTiles", () => {
     await renderWithProviders(<YearKpiTiles year={2026} total={total} />);
 
     expect(screen.getByText("Gefahrene km 2026")).toBeOnTheScreen();
-    expect(screen.getByLabelText("Gefahrene km 2026: 800 Kilometer")).toBeTruthy();
+    expect(screen.getByLabelText("Gefahrene Kilometer 2026: 800 Kilometer")).toBeTruthy();
   });
 
   it("shows and speaks why a tile has no value", async () => {

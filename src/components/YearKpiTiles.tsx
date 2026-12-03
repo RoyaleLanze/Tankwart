@@ -51,6 +51,7 @@ export function YearKpiTiles({ year, total }: Props) {
     },
     {
       label: t("yearChart.tileDistance", { year }),
+      spokenLabel: t("yearChart.tileDistanceSpoken", { year }),
       figure: hasRefuelings
         ? { ...formatKmParts(total.distanceKm), spokenValue: formatKmSpoken(total.distanceKm) }
         : null,
