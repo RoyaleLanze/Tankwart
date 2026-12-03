@@ -17,6 +17,7 @@ import { withReceipt } from "./receiptSave";
 import { useReceiptPhoto } from "./useReceiptPhoto";
 import { useRefuelingDraft } from "./useRefuelingDraft";
 import { useNearestStationField } from "./useNearestStationField";
+import { useRecentStations } from "./useRecentStations";
 import { useRefuelingForm } from "./useRefuelingForm";
 import { useSaveRefueling } from "./useSaveRefueling";
 
@@ -77,6 +78,7 @@ export function useNewRefuelingForm(
     vehicle.fuelType,
     linkedRef,
   );
+  const recentStations = useRecentStations(form, refuelings, linkedRef);
   useEffect(() => {
     const subscription = watch((_values, { name }) => {
       // A search that runs while the user types the station must not overwrite it.
@@ -102,6 +104,7 @@ export function useNewRefuelingForm(
     ...form,
     receipt: receipt.field,
     stationSuggestion,
+    recentStations,
     showRestored,
     dismissRestored: () => setShowRestored(false),
     discardDraft,

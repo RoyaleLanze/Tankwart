@@ -45,7 +45,7 @@ export default function RefuelingDetailScreen() {
  */
 function Detail({ vehicle, id }: { vehicle: Vehicle; id: string }) {
   const { t } = useTranslation();
-  const { entry, receipt, isLoaded, isError, isFetching, refetch } = useRefuelingDetail(
+  const { entry, insight, receipt, isLoaded, isError, isFetching, refetch } = useRefuelingDetail(
     vehicle,
     id,
   );
@@ -78,6 +78,7 @@ function Detail({ vehicle, id }: { vehicle: Vehicle; id: string }) {
             <RefuelingDetail
               refueling={entry.refueling}
               consumption={entry.consumption}
+              insight={insight}
               receipt={receipt}
             />
           </>

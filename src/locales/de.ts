@@ -225,6 +225,8 @@ export const de = {
       "Der Preis (Stand {{time}} Uhr) ist nicht mehr aktuell und wurde nicht übernommen.",
     nearestStationNone: "Im Umkreis von {{radius}} km gibt es keine Tankstelle.",
     nearestStationOutsideGermany: "Preise gibt es nur für Tankstellen in Deutschland.",
+    recentStation: "Zuletzt getankt bei {{name}}, als Tankstelle übernehmen",
+    stationPicked: "Tankstelle {{name}} übernommen",
     typeFreely: "Du kannst die Tankstelle auch von Hand eintragen.",
     note: "Notiz (optional)",
     fullTank: "Vollgetankt",
@@ -268,6 +270,9 @@ export const de = {
     consumption: "Verbrauch",
     // "612 km mit 38,4 L"
     intervalBasis: "{{distance}} mit {{liters}}",
+    // Over all intervals of the vehicle, unlike the 12-month average on Home.
+    // "Durchschnitt aller Fahrten: 6,8 L/100 km"
+    average: "Durchschnitt aller Fahrten: {{value}}",
     startLabel: "Startpunkt",
     start: "Das ist deine erste Vollbetankung. Ab hier wird der Verbrauch berechnet.",
     partial: "Der Verbrauch wird erst mit der nächsten Vollbetankung berechnet.",
@@ -365,6 +370,10 @@ export const de = {
     partial: "½ Teilbetankung",
     notCounted: "nicht gewertet",
     bargain: "Schnäppchen",
+    trendBetter: "besser als im Schnitt",
+    trendWorse: "schlechter als im Schnitt",
+    trendEqual: "wie im Schnitt",
+    best: "Bester Verbrauch",
     itemHint: "Öffnet die Betankung",
     refreshFailed: "Aktualisieren fehlgeschlagen. Du siehst den zuletzt geladenen Stand.",
     // Spoken label of a row: "Shell, 18. Nov., 42,5 L, 1 Euro 74,9 Cent pro Liter, 74,10 €"
