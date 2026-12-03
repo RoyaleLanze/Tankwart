@@ -37,13 +37,13 @@ npx supabase stop         # beendet die Instanz
 
 In `.env` den `PUBLISHABLE_KEY` aus `npx supabase status` eintragen. Der Android-Emulator erreicht den Rechner unter `10.0.2.2` (bereits in `.env.example` gesetzt). Studio (Datenbank-UI) läuft unter http://127.0.0.1:54323.
 
-Datenbank neu aufsetzen (löscht alle lokalen Daten, spielt Migrationen und `supabase/seed.sql` neu ein):
+Datenbank neu aufsetzen (löscht alle lokalen Daten, spielt Migrationen und die Seed-Dateien `supabase/seed/users.sql` und `supabase/seed/demo-data.sql` neu ein):
 
 ```bash
 npx supabase db reset
 ```
 
-Der Seed legt zwei Testnutzer mit Betankungen über rund 12 Monate an (beim Corsa rund 10). Die Zugangsdaten gelten **nur lokal**, der Seed wird nie in die Cloud gespielt (`db push --remote` überträgt nur Migrationen). Deshalb gegen die Cloud **nie** `db reset --remote` oder `db push --remote --include-seed` ausführen, sonst gäbe es dort zwei Konten mit öffentlich bekanntem Passwort.
+Der Seed legt zwei Testnutzer mit Betankungen über rund 12 Monate an (beim Corsa rund 10). Die Zugangsdaten gelten **nur lokal**, der Seed wird nie in die Cloud gespielt (`db push --remote` überträgt nur Migrationen). Deshalb gegen die Cloud **nie** `db reset --remote` oder `db push --remote --include-seed` ausführen, sonst gäbe es dort zwei Konten mit öffentlich bekanntem Passwort. Als Schutz bricht `users.sql` ab, sobald `auth.users` nicht leer ist.
 
 | E-Mail | Passwort | Fahrzeuge |
 |---|---|---|
