@@ -39,6 +39,7 @@ function Stats({ vehicle }: { vehicle: Vehicle }) {
   const today = useToday();
   const currentYear = yearOf(today);
   // Until the user moves the year, the current year is shown, also after a year change.
+  // Once moved, the chosen year stays (there is no reset).
   const [chosenYear, setYear] = useState<number>();
   const requestedYear = chosenYear ?? currentYear;
   const { stats, range, isEmpty, isError, isFetching, refetch } = useYearStats(
