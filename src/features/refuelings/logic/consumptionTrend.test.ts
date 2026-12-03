@@ -1,4 +1,8 @@
-import type { RefuelingConsumption } from "./consumption";
+import {
+  type ConsumptionInput,
+  consumptionByRefueling,
+  type RefuelingConsumption,
+} from "./consumption";
 import {
   compareToAverage,
   consumptionInsights,
@@ -33,6 +37,18 @@ describe("compareToAverage", () => {
     expect(compareToAverage(average - edge, average)).toBe("equal");
     expect(compareToAverage(average + edge + 1, average)).toBe("worse");
     expect(compareToAverage(average - edge - 1, average)).toBe("better");
+  });
+});
+
+describe("compareToAverage at a non-integer tolerance", () => {
+  // 3 % of 5667 is 170.01 ml, so 170 ml away is still equal and 171 ml is a trend.
+  it.each([
+    [5837, "equal"],
+    [5838, "worse"],
+    [5497, "equal"],
+    [5496, "better"],
+  ] as const)("%i against 5667 is %s", (value, trend) => {
+    expect(compareToAverage(value, 5667)).toBe(trend);
   });
 });
 
@@ -99,5 +115,85 @@ describe("consumptionInsights", () => {
       ]),
     );
     expect(insights.get("a")).toEqual({ trend: "equal", isBest: true, averageMlPer100Km: 6000 });
+  });
+
+  it("does not count an uncounted interval towards the minimum", () => {
+    const insights = consumptionInsights(
+      results([
+        ["start", { kind: "start" }],
+        ["a", interval(6000)],
+        ["gap", { kind: "notCounted" }],
+      ]),
+    );
+    expect(insights.size).toBe(0);
+  });
+
+  it("marks the best value independently of the trend", () => {
+    // Average 6050: both are within the tolerance, still only the lower one is best.
+    const insights = consumptionInsights(
+      results([
+        ["a", interval(6000)],
+        ["b", interval(6100)],
+      ]),
+    );
+    expect(insights.get("a")).toMatchObject({ trend: "equal", isBest: true });
+    expect(insights.get("b")).toMatchObject({ trend: "equal", isBest: false });
+  });
+
+  it("does not depend on the order of the map", () => {
+    const entries: [string, RefuelingConsumption][] = [
+      ["a", interval(5000)],
+      ["b", interval(7000)],
+      ["c", interval(6000)],
+    ];
+    const forward = consumptionInsights(results(entries));
+    const backward = consumptionInsights(results([...entries].reverse()));
+    expect(Object.fromEntries(backward)).toEqual(Object.fromEntries(forward));
+  });
+});
+
+describe("consumptionInsights from the full-tank method", () => {
+  let nextId = 0;
+  function refueling(overrides: Partial<ConsumptionInput>): ConsumptionInput {
+    nextId += 1;
+    return {
+      id: `r${nextId}`,
+      refueledOn: "2026-11-01",
+      odometerKm: 0,
+      volumeMl: 30_000,
+      isFullTank: true,
+      previousMissed: false,
+      ...overrides,
+    };
+  }
+
+  it("rates only the real intervals; a partial fill adds its volume, a gap is skipped", () => {
+    const start = refueling({ refueledOn: "2026-11-01", odometerKm: 0 });
+    const partial = refueling({
+      refueledOn: "2026-11-05",
+      odometerKm: 300,
+      volumeMl: 20_000,
+      isFullTank: false,
+    });
+    const first = refueling({ refueledOn: "2026-11-10", odometerKm: 500, volumeMl: 15_000 });
+    const gap = refueling({ refueledOn: "2026-11-15", odometerKm: 1000, previousMissed: true });
+    const last = refueling({ refueledOn: "2026-11-20", odometerKm: 1500 });
+
+    const insights = consumptionInsights(
+      consumptionByRefueling([start, partial, first, gap, last]),
+    );
+
+    // first: (20 + 15) L / 500 km = 7000, last: 30 L / 500 km = 6000, average 6500.
+    expect([...insights.keys()].sort()).toEqual([first.id, last.id].sort());
+    expect(insights.get(first.id)).toEqual({
+      trend: "worse",
+      isBest: false,
+      averageMlPer100Km: 6500,
+    });
+    expect(insights.get(last.id)).toEqual({
+      trend: "better",
+      isBest: true,
+      averageMlPer100Km: 6500,
+    });
   });
 });
