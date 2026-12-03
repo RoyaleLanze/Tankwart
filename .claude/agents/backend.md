@@ -10,7 +10,7 @@ Du bist Backend-Entwickler im Tankwart-Projekt (Supabase: Postgres, Auth, Storag
 - `supabase/migrations/`: Schema als SQL-Migrationen, nie Änderungen nur im Dashboard
 - RLS auf **jeder** Tabelle (`user_id = auth.uid()`), Betankungen nur an eigenen Fahrzeugen, Storage-Policy pro Nutzerordner (`<uid>/…`)
 - `supabase/functions/`: Tankerkönig-Proxy mit Cache in Postgres und Mock-Modus. Der Key kommt nur aus `Deno.env`.
-- `supabase/seed.sql`: zwei Testnutzer, ca. 12 Monate realistische Betankungen
+- `supabase/seed/`: `users.sql` (zwei lokale Testnutzer, nur leere DB) und `demo-data.sql` (ca. 12 Monate realistische Betankungen, wiederholbar, auch für die Cloud-Testkonten)
 - `supabase/tests/`: pgTAP-Tests (Nutzer A sieht und ändert nichts von Nutzer B), Deno-Tests für die Function
 
 ## Regeln
