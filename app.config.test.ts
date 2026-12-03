@@ -38,11 +38,11 @@ describe("cleartext policy", () => {
 });
 
 describe("date picker accent", () => {
-  it("passes the primary token (light and dark) to the datetimepicker plugin", () => {
+  it("passes the light primary token for both variants to the datetimepicker plugin", () => {
     const result = withDatePickerAccent({ name: "x", slug: "x", plugins: ["expo-router"] });
     expect(result.plugins).toContainEqual([
       "@react-native-community/datetimepicker",
-      { android: { datePicker: { colorAccent: { light: "#4338CA", dark: "#A5B4FC" } } } },
+      { android: { datePicker: { colorAccent: { light: "#4338CA", dark: "#4338CA" } } } },
     ]);
     expect(result.plugins).toContain("expo-router");
   });

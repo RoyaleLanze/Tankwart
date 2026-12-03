@@ -22,5 +22,5 @@ Wir nehmen Option 1 (Entscheidung @SealJonny am 01.12.2026 im Issue #122), weil 
 - Der Formularwert bleibt das ISO-Datum (YYYY-MM-DD). Die Umrechnung Date ↔ ISO läuft in lokaler Zeit (`isoDateToLocalDate`, `todayIsoDate`), nie über `toISOString()`, das UTC liefert und den Tag verschieben kann.
 - Die Regeln (`dateInFuture`) bleiben die Quelle der Wahrheit; `maximumDate` im Dialog ist nur eine Bedienhilfe.
 - Beim Wechsel auf iOS oder Web bräuchte es eine andere Darstellung, weil `DateTimePickerAndroid` nur Android kennt.
-- Die Akzentfarbe des Dialogs kommt über das Config-Plugin des Pakets aus dem Token `primary` (hell und dunkel), eingetragen in `app.config.ts`. Eine Änderung braucht einen neuen nativen Build.
+- Die Akzentfarbe des Dialogs kommt über das Config-Plugin des Pakets aus dem hellen Token `primary` (auch für Dunkel, weil der Plugin-Dialog immer hell bleibt), eingetragen in `app.config.ts`. Eine Änderung braucht einen neuen nativen Build.
 - Die Sprache des Dialogs folgt der Systemsprache (auf einem deutschen Gerät deutsch), nicht unserer App-Sprache.
