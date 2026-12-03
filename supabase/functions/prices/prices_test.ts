@@ -392,6 +392,20 @@ Deno.test("an expired entry within the retention survives cleanup and is served"
   deepStrictEqual(await res.json(), { stations: ["old"], fetchedAt: fetchedAt.toISOString() });
 });
 
+Deno.test("over the limit an entry past the retention is not served", async () => {
+  const fetchedAt = new Date(NOW.getTime() - CACHE_RETENTION_MS);
+  const rateLimiter = {
+    hit: () => Promise.resolve(RATE_LIMIT_PER_MINUTE + 1),
+    hitGlobal: () => Promise.resolve(1),
+  };
+  const { handle, store, calls } = setup({ rateLimiter });
+  store.set("list:48.783:9.181:5", { payload: { stations: ["old"] }, fetchedAt });
+  const res = await handle(post(LIST));
+  equal(res.status, 429);
+  deepStrictEqual(await res.json(), { error: "rateLimited" });
+  equal(calls.length, 0);
+});
+
 Deno.test("calls over a user's own limit do not count globally", async () => {
   const { handle, globalHits } = setup();
   await useUpLimit(handle);

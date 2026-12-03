@@ -13,7 +13,8 @@ export const RADIUS_OPTIONS_KM = [2, 5, 10, 25];
 // for at most one request per 5 minutes; we use the same span for user searches.
 export const CACHE_TTL_MS = 5 * 60 * 1000;
 // How long expired entries are kept: over the rate limit they are served instead of a 429.
-export const CACHE_RETENTION_MS = 24 * 60 * 60 * 1000;
+// Also bounds the table: at most global limit × retention entries (ADR 0015).
+export const CACHE_RETENTION_MS = 60 * 60 * 1000;
 // About 100 m; nearby requests share one cache entry.
 const COORDINATE_DECIMALS = 3;
 // Tankerkönig only covers Germany; this bounding box keeps the cache key space small.
@@ -139,10 +140,11 @@ async function loadWithCache(deps: Deps, apiKey: string, userId: string, input: 
   const now = deps.now();
   // The cache only saves upstream calls; if it fails, prices are still served.
   const cached = await bestEffort("cache read", () => deps.cache.read(key));
-  if (cached && now.getTime() - cached.fetchedAt.getTime() < CACHE_TTL_MS) return cached;
+  if (isYoungerThan(cached, CACHE_TTL_MS, now)) return cached;
   if (await isRateLimited(deps, userId, now)) {
     // Over the limit, an expired entry is still better than no prices (ADR 0015).
-    if (cached) return cached;
+    // Cleanup only runs after successful fetches, so the age is checked here as well.
+    if (isYoungerThan(cached, CACHE_RETENTION_MS, now)) return cached;
     throw new RateLimitedError(secondsUntilNextWindow(now));
   }
   const entry = {
@@ -154,6 +156,10 @@ async function loadWithCache(deps: Deps, apiKey: string, userId: string, input: 
   const cutoff = new Date(now.getTime() - CACHE_RETENTION_MS);
   await bestEffort("cache cleanup", () => deps.cache.deleteOlderThan(cutoff));
   return entry;
+}
+
+function isYoungerThan(entry: CacheEntry | null, ageMs: number, now: Date): entry is CacheEntry {
+  return entry !== null && now.getTime() - entry.fetchedAt.getTime() < ageMs;
 }
 
 // Only cache misses get here, so cache hits never count against the limits.
