@@ -35,6 +35,7 @@ select results_eq(
   'receipts bucket is private, limited to 5 MiB and to JPEG/PNG');
 -- This test keeps all four layers in place and for signed-in users only. It selects by the bucket in the
 -- policy expressions, not by the policy name, so a renamed or added policy for this bucket is caught too.
+-- Not covered: a policy on storage.objects without any bucket filter, which would apply to all buckets.
 select is(
   (select string_agg(cmd || ' ' || roles::text, ', ' order by cmd collate "C") from pg_policies
    where schemaname = 'storage' and tablename = 'objects'
