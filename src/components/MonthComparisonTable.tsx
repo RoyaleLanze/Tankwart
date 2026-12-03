@@ -4,11 +4,10 @@ import { Divider, Icon, Text } from "react-native-paper";
 
 import { COMPARISON_METRICS, type ComparisonMetric } from "@/features/stats/comparisonMetrics";
 import type { MonthComparison } from "@/features/stats/logic/monthComparison";
+import { NO_VALUE } from "@/lib/format";
 import { translate } from "@/lib/i18n";
 import { spacing, useAppTheme } from "@/lib/theme";
 
-/** Shown instead of a value that does not exist (no refueling or no km in that month). */
-const NO_VALUE = "–";
 const ARROW_SIZE = 18;
 
 type Props = {
