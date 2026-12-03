@@ -62,7 +62,7 @@ function MetricRow({ metric, base, current, delta, months }: RowProps) {
   const { colors } = useAppTheme();
   const label = translate(metric.labelKey);
   const show = (value: number | null) => (value === null ? NO_VALUE : metric.format(value));
-  const spoken = (value: number | null) => (value === null ? t("comparison.noData") : show(value));
+  const spoken = (value: number | null) => (value === null ? t("common.noValue") : show(value));
   const change = describeChange(metric, delta);
 
   return (

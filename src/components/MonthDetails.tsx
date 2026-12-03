@@ -45,7 +45,7 @@ export function MonthDetails({ month }: Props) {
                 key={metric}
                 label={translate(METRIC_LABEL_KEY[metric])}
                 value={value}
-                valueLabel={value === NO_VALUE ? t("yearChart.noValue") : undefined}
+                valueLabel={value === NO_VALUE ? t("common.noValue") : undefined}
               />
             );
           })}
