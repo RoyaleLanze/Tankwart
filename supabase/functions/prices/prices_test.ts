@@ -5,6 +5,7 @@ import {
   type CacheEntry,
   createHandler,
   type Deps,
+  GLOBAL_RATE_LIMIT_PER_MINUTE,
   RATE_LIMIT_PER_MINUTE,
 } from "./handler.ts";
 
@@ -20,14 +21,16 @@ function setup(
   const store = new Map<string, CacheEntry>();
   const calls: string[] = [];
   const hits = new Map<string, number>();
+  const globalHits = new Map<string, number>();
+  const count = (counts: Map<string, number>, key: string) => {
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+    return Promise.resolve(counts.get(key) ?? 0);
+  };
   const deps: Deps = {
     getUserId: () => Promise.resolve(USER_ID),
     rateLimiter: {
-      hit: (userId, windowStart) => {
-        const key = `${userId}:${windowStart.toISOString()}`;
-        hits.set(key, (hits.get(key) ?? 0) + 1);
-        return Promise.resolve(hits.get(key) ?? 0);
-      },
+      hit: (userId, windowStart) => count(hits, `${userId}:${windowStart.toISOString()}`),
+      hitGlobal: (windowStart) => count(globalHits, windowStart.toISOString()),
     },
     cache: {
       read: (key) => Promise.resolve(store.get(key) ?? null),
@@ -46,7 +49,7 @@ function setup(
     now: () => NOW,
     ...overrides,
   };
-  return { handle: createHandler(deps), store, calls, hits };
+  return { handle: createHandler(deps), store, calls, hits, globalHits };
 }
 
 // Distinct positions, so every request is a cache miss.
@@ -299,26 +302,30 @@ Deno.test("rejected requests do not count against the limit", async () => {
     [{ apiKey: undefined }, LIST, 500],
   ];
   for (const [overrides, body, status] of cases) {
-    const { handle, hits } = setup(overrides);
+    const { handle, hits, globalHits } = setup(overrides);
     equal((await handle(post(body))).status, status);
-    equal(hits.size, 0);
+    equal(hits.size + globalHits.size, 0);
   }
 });
 
-Deno.test("cache hits and mock mode do not count against the limit", async () => {
-  const { handle, hits } = setup();
+Deno.test("cache hits and mock mode do not count against the limits", async () => {
+  const { handle, hits, globalHits } = setup();
   await handle(post(LIST));
-  for (let i = 0; i < RATE_LIMIT_PER_MINUTE + 1; i++) {
+  for (let i = 0; i < GLOBAL_RATE_LIMIT_PER_MINUTE + 1; i++) {
     equal((await handle(post(LIST))).status, 200);
   }
   deepStrictEqual([...hits.values()], [1]);
+  deepStrictEqual([...globalHits.values()], [1]);
   const mock = setup({ mock: true });
   await mock.handle(post(LIST));
-  equal(mock.hits.size, 0);
+  equal(mock.hits.size + mock.globalHits.size, 0);
 });
 
 Deno.test("a failing rate limiter does not block prices", async () => {
-  const rateLimiter = { hit: () => Promise.reject(new Error("db down")) };
+  const rateLimiter = {
+    hit: () => Promise.reject(new Error("db down")),
+    hitGlobal: () => Promise.resolve(1),
+  };
   const { handle, calls } = setup({ rateLimiter });
   const errors: unknown[] = [];
   const originalError = console.error;
@@ -332,4 +339,61 @@ Deno.test("a failing rate limiter does not block prices", async () => {
   }
   equal(calls.length, RATE_LIMIT_PER_MINUTE + 1);
   equal(errors.length, RATE_LIMIT_PER_MINUTE + 1);
+});
+
+Deno.test("the global limit counts real calls of all users together", async () => {
+  let user = 0;
+  const { handle, calls, globalHits } = setup({
+    getUserId: () => Promise.resolve(`user-${user++}`),
+  });
+  for (let i = 0; i < GLOBAL_RATE_LIMIT_PER_MINUTE; i++) {
+    equal((await handle(post(listAt(i)))).status, 200);
+  }
+  const res = await handle(post(listAt(GLOBAL_RATE_LIMIT_PER_MINUTE)));
+  equal(res.status, 429);
+  equal(res.headers.get("Retry-After"), "30");
+  deepStrictEqual(await res.json(), { error: "rateLimited" });
+  equal(calls.length, GLOBAL_RATE_LIMIT_PER_MINUTE);
+  deepStrictEqual(globalHits.get("2026-11-25T12:00:00.000Z"), GLOBAL_RATE_LIMIT_PER_MINUTE + 1);
+});
+
+Deno.test("over the global limit an expired cache entry is served instead of 429", async () => {
+  const fetchedAt = new Date(NOW.getTime() - CACHE_TTL_MS);
+  const rateLimiter = {
+    hit: () => Promise.resolve(1),
+    hitGlobal: () => Promise.resolve(GLOBAL_RATE_LIMIT_PER_MINUTE + 1),
+  };
+  const { handle, store, calls } = setup({ rateLimiter });
+  store.set("list:48.783:9.181:5", { payload: { stations: ["old"] }, fetchedAt });
+  const res = await handle(post(LIST));
+  equal(res.status, 200);
+  deepStrictEqual(await res.json(), { stations: ["old"], fetchedAt: fetchedAt.toISOString() });
+  equal(calls.length, 0);
+});
+
+Deno.test("calls over a user's own limit do not count globally", async () => {
+  const { handle, globalHits } = setup();
+  await useUpLimit(handle);
+  for (let i = 0; i < 5; i++) {
+    equal((await handle(post(listAt(RATE_LIMIT_PER_MINUTE + i)))).status, 429);
+  }
+  deepStrictEqual([...globalHits.values()], [RATE_LIMIT_PER_MINUTE]);
+});
+
+Deno.test("a failing global counter does not block prices", async () => {
+  const rateLimiter = {
+    hit: () => Promise.resolve(1),
+    hitGlobal: () => Promise.reject(new Error("db down")),
+  };
+  const { handle, calls } = setup({ rateLimiter });
+  const errors: unknown[] = [];
+  const originalError = console.error;
+  console.error = (...args: unknown[]) => void errors.push(args);
+  try {
+    equal((await handle(post(LIST))).status, 200);
+  } finally {
+    console.error = originalError;
+  }
+  equal(calls.length, 1);
+  equal(errors.length, 1);
 });

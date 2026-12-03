@@ -17,6 +17,9 @@ const COORDINATE_DECIMALS = 3;
 export const GERMANY_BOUNDS = { minLat: 47.2, maxLat: 55.1, minLng: 5.8, maxLng: 15.1 };
 // Protects the shared API key: real Tankerkönig calls per user and fixed minute (ADR 0015).
 export const RATE_LIMIT_PER_MINUTE = 10;
+// Real Tankerkönig calls of all users together per fixed minute, so many accounts cannot
+// get the shared key blocked either (ADR 0015, addendum 03.12.2026).
+export const GLOBAL_RATE_LIMIT_PER_MINUTE = 30;
 const MINUTE_MS = 60 * 1000;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -47,6 +50,8 @@ export interface PriceCache {
 export interface RateLimiter {
   // Counts one call for the user in the given window and returns the new count.
   hit(userId: string, windowStart: Date): Promise<number>;
+  // Counts one call of all users together in the given window and returns the new count.
+  hitGlobal(windowStart: Date): Promise<number>;
 }
 
 class RateLimitedError extends Error {
@@ -148,12 +153,23 @@ async function loadWithCache(deps: Deps, apiKey: string, userId: string, input: 
   return entry;
 }
 
-// Only cache misses get here, so cache hits never count against the limit.
+// Only cache misses get here, so cache hits never count against the limits.
 async function isRateLimited(deps: Deps, userId: string, now: Date): Promise<boolean> {
   const windowStart = new Date(Math.floor(now.getTime() / MINUTE_MS) * MINUTE_MS);
   // Fail-open like the cache: a broken counter must not block prices (ADR 0015).
   const count = await bestEffort("rate limit", () => deps.rateLimiter.hit(userId, windowStart));
-  return count !== null && count > RATE_LIMIT_PER_MINUTE;
+  if (isOver(count, RATE_LIMIT_PER_MINUTE)) return true;
+  // Counted only after the user's own check, so one user over their limit cannot use up
+  // the budget of all others.
+  const total = await bestEffort("global rate limit", () =>
+    deps.rateLimiter.hitGlobal(windowStart),
+  );
+  return isOver(total, GLOBAL_RATE_LIMIT_PER_MINUTE);
+}
+
+// A failed count (null) is never over the limit: fail-open.
+function isOver(count: number | null, limit: number): boolean {
+  return count !== null && count > limit;
 }
 
 // Value of the Retry-After header: whole seconds until the next window, at least 1.
