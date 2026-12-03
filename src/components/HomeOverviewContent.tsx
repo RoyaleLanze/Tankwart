@@ -47,7 +47,7 @@ export function HomeOverviewContent({ overview, latest, onOpenRefueling }: Props
             style={tileStyle}
             label={t("home.consumption")}
             spokenLabel={t("home.consumptionSpokenLabel")}
-            hint={t("common.tooFewData")}
+            hint={t(overview.windowRefuelingCount > 0 ? "common.tooFewData" : "common.noRefueling")}
           />
         ) : (
           <KpiTile
