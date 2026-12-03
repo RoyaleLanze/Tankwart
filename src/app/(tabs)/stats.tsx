@@ -71,7 +71,7 @@ function Stats({ vehicle }: { vehicle: Vehicle }) {
     <>
       {isError && (
         <RefreshFailedBanner
-          message={t("yearChart.refreshFailed")}
+          message={t("common.refreshFailed")}
           onRetry={() => refetch()}
           retrying={isFetching}
         />

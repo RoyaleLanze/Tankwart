@@ -70,7 +70,7 @@ function Detail({ vehicle, id }: { vehicle: Vehicle; id: string }) {
           <>
             {isError ? (
               <RefreshFailedBanner
-                message={t("history.refreshFailed")}
+                message={t("common.refreshFailed")}
                 onRetry={() => refetch()}
                 retrying={isFetching}
               />
