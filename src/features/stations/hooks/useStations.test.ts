@@ -8,6 +8,12 @@ import { NO_AUTOMATIC_REQUESTS, refetchStations, STATIONS_KEY, stationsKey } fro
 jest.mock("../api/stationsApi", () => ({ searchStations: jest.fn() }));
 
 const POSITION = { lat: 51.5136, lng: 7.4653 };
+const SEARCH = { position: POSITION, radiusKm: 5 as const };
+const searchMock = jest.mocked(searchStations);
+const list = (hour: number): StationList => ({
+  stations: [],
+  fetchedAt: new Date(2026, 10, 30, hour),
+});
 
 describe("stationsKey", () => {
   it("is the bare prefix without a search", () => {
@@ -35,12 +41,6 @@ describe("stationsKey", () => {
 });
 
 describe("refetchStations", () => {
-  const SEARCH = { position: POSITION, radiusKm: 5 as const };
-  const list = (hour: number): StationList => ({
-    stations: [],
-    fetchedAt: new Date(2026, 10, 30, hour),
-  });
-  const searchMock = jest.mocked(searchStations);
   const client = new QueryClient();
 
   afterEach(() => {
@@ -71,11 +71,6 @@ describe("refetchStations", () => {
 describe("a pull to a new position against a real query cache", () => {
   const OLD = { position: POSITION, radiusKm: 5 as const };
   const NEW = { position: { lat: 52.5, lng: 13.4 }, radiusKm: 5 as const };
-  const list = (hour: number): StationList => ({
-    stations: [],
-    fetchedAt: new Date(2026, 10, 30, hour),
-  });
-  const searchMock = jest.mocked(searchStations);
   const client = new QueryClient();
   let unsubscribe: () => void;
 
@@ -139,13 +134,11 @@ describe("a pull to a new position against a real query cache", () => {
 });
 
 describe("refetchStations next to the screen's observer (staleTime: Infinity)", () => {
-  const SEARCH = { position: POSITION, radiusKm: 5 as const };
-  const list = (hour: number): StationList => ({
-    stations: [],
-    fetchedAt: new Date(2026, 10, 30, hour),
+  // Never stale by default, like the screen's observer: only the staleTime: 0 override in
+  // refetchStations can make the request go out.
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   });
-  const searchMock = jest.mocked(searchStations);
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   let unsubscribe: () => void;
 
   function subscribe() {
@@ -200,6 +193,7 @@ describe("refetchStations next to the screen's observer (staleTime: Infinity)", 
     const observer = subscribe();
     await observer.refetch();
     expect(observer.getCurrentResult().isError).toBe(true);
+    searchMock.mockClear();
     const answer = openRequest();
     const retry = observer.refetch();
     expect(observer.getCurrentResult().isFetching).toBe(true);
@@ -208,7 +202,7 @@ describe("refetchStations next to the screen's observer (staleTime: Infinity)", 
     answer(list(10));
     await Promise.all([retry, pull]);
 
-    expect(searchMock).toHaveBeenCalledTimes(2); // the failed load and the one shared request
+    expect(searchMock).toHaveBeenCalledTimes(1);
     expect(observer.getCurrentResult().data).toEqual(list(10));
   });
 });

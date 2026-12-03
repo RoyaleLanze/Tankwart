@@ -41,4 +41,10 @@ describe("EmptyStations", () => {
 
     expect(onRefresh).toHaveBeenCalledTimes(1);
   });
+
+  it("shows the pull spinner while a refresh runs", async () => {
+    await renderEmpty({ refreshing: true });
+
+    expect(scrollArea().props.refreshControl.props.refreshing).toBe(true);
+  });
 });

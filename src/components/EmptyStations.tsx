@@ -21,8 +21,8 @@ type Props = {
 
 /**
  * No station in the radius; if the refresh failed, a banner stays on top (M15). Below it one
- * scroll area (pull to refresh like the list), so at a large font the buttons stay reachable (same pattern as
- * StationsFiltersFrame, not shared: there the chips scroll with the message).
+ * scroll area (pull to refresh like the list), so at a large font the buttons stay reachable
+ * (same pattern as StationsFiltersFrame, not shared: there the chips scroll with the message).
  */
 export function EmptyStations({ view, onRetry, onRefresh, ...noStations }: Props) {
   const { t } = useTranslation();
