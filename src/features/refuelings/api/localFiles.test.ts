@@ -1,4 +1,4 @@
-import { clearPhotoCaches, deleteLocalFile } from "./localFiles";
+import { clearPhotoCaches, clearUnsentPhotos, deleteLocalFile } from "./localFiles";
 
 const mockFileDelete = jest.fn();
 const mockDirDelete = jest.fn();
@@ -49,10 +49,11 @@ describe("deleteLocalFile", () => {
 });
 
 describe("clearPhotoCaches", () => {
-  it("deletes the picker and manipulator folders", () => {
+  it("deletes the picker, manipulator and image cache folders", () => {
     clearPhotoCaches();
     expect(mockDirDelete).toHaveBeenCalledWith("file:///cache/ImagePicker");
     expect(mockDirDelete).toHaveBeenCalledWith("file:///cache/ImageManipulator");
+    expect(mockDirDelete).toHaveBeenCalledWith("file:///cache/image_cache");
   });
 
   it("goes on with the next folder and logs when one fails", () => {
@@ -60,7 +61,15 @@ describe("clearPhotoCaches", () => {
       throw new Error("denied");
     });
     expect(() => clearPhotoCaches()).not.toThrow();
-    expect(mockDirDelete).toHaveBeenCalledTimes(2);
+    expect(mockDirDelete).toHaveBeenCalledTimes(3);
     expect(console.warn).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("clearUnsentPhotos", () => {
+  it("leaves the image cache alone", () => {
+    clearUnsentPhotos();
+    expect(mockDirDelete).toHaveBeenCalledTimes(2);
+    expect(mockDirDelete).not.toHaveBeenCalledWith("file:///cache/image_cache");
   });
 });

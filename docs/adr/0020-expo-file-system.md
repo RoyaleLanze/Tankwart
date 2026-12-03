@@ -20,6 +20,9 @@ Option 1. Die Datei- und Ordnerlöschung bleibt klein (`api/localFiles.ts`) und 
 ## Konsequenzen
 
 - Gelöscht wird: die Kopie direkt nach dem Lesen, das Original nach erfolgreichem Upload oder wenn das Foto ersetzt, entfernt oder das Formular verlassen wird. Beim Abmelden werden die Cache-Ordner `ImagePicker` und `ImageManipulator` geleert. Entwürfe (ADR 0010) speichern kein Foto, ihr Inhalt wird also nie gebraucht.
+- Wird die App beendet, bevor gespeichert wurde (z. B. während die Kamera-App offen ist), bliebe das Original mit möglichem GPS im Cache. Deshalb werden `ImagePicker` und `ImageManipulator` auch beim App-Start geleert: Dann hält kein Formular ein Foto, Entwürfe speichern keins, und `getPendingResultAsync` nutzen wir nicht.
+- Beim Abmelden wird zusätzlich `image_cache` geleert, der Plattenzwischenspeicher von Fresco für angesehene Belege (signierte URL). Der Name ist Fresco-intern, ein fehlender Ordner ist nur ein Cache-Miss. Beim App-Start bleibt er unangetastet.
+- Ein beim Abmelden noch laufender Upload schlägt fehl, weil seine Datei fehlt. Das ist akzeptiert.
 - Das Original bleibt bis zum erfolgreichen Upload bestehen, damit "Speichern" nach einem Fehler wiederholbar ist.
 - Die Ordnernamen stammen aus dem nativen Code der beiden Bibliotheken; ändern sie sich, greift das Aufräumen beim Abmelden nicht mehr (Jest prüft nur unsere Seite).
 - Im Gespräch erklären: warum direkt eingetragen, obwohl schon transitiv vorhanden (Abhängigkeiten, die wir importieren, gehören in `package.json`).

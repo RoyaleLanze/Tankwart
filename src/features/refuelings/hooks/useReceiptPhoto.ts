@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Linking } from "react-native";
 
 import { deleteLocalFile } from "../api/localFiles";
@@ -25,10 +25,13 @@ export function useReceiptPhoto(vehicleId: string, refuelingId: string, storedPa
 
   // A photo that is replaced, removed or never saved (form closed) must not stay on the device.
   // Drafts do not store the photo (ADR 0010), so no stored draft needs the file.
+  // Not while a save is running: leaving the form then must not take the file from the upload,
+  // which deletes it itself once the photo is stored.
+  const isApplying = useRef(false);
   const localUri = change.kind === "replace" ? change.uri : null;
   useEffect(() => {
     return () => {
-      if (localUri) deleteLocalFile(localUri);
+      if (localUri && !isApplying.current) deleteLocalFile(localUri);
     };
   }, [localUri]);
 
@@ -45,7 +48,15 @@ export function useReceiptPhoto(vehicleId: string, refuelingId: string, storedPa
 
   /** Called once the refueling is saved. The list is loaded again, so it knows the new path. */
   async function apply() {
-    const outcome = await applyReceiptChange(refuelingId, change);
+    isApplying.current = true;
+    let outcome;
+    try {
+      outcome = await applyReceiptChange(refuelingId, change);
+    } finally {
+      isApplying.current = false;
+    }
+    // The upload deleted the local file; a second save of a form that stays open must not use it.
+    if (outcome.status === "saved" && change.kind === "replace") setChange(KEEP_RECEIPT);
     if (outcome.status === "saved" && change.kind !== "keep") {
       // The name stays the same when the photo is replaced, so the cached link shows the old one.
       if (storedPath) queryClient.removeQueries({ queryKey: receiptUrlKey(storedPath) });
