@@ -26,6 +26,8 @@ export const de = {
     litersSpoken: "{{value}} Liter",
     consumptionSpoken: "{{value}} Liter pro 100 Kilometer",
     costPerKmSpoken: "{{value}} Euro pro Kilometer",
+    approxValue: "ca.\u00A0{{value}}",
+    approxKmSpoken: "circa {{value}} Kilometer",
   },
   auth: {
     sessionUnreachable:
@@ -323,6 +325,8 @@ export const de = {
     distance: "km (Monat)",
     price: "Ø-Preis (Monat)",
     priceSpokenLabel: "Durchschnittlicher Literpreis in diesem Monat",
+    range: "Mit vollem Tank (Schätzung)",
+    rangeSpokenLabel: "Geschätzte Reichweite mit vollem Tank",
     lastRefueling: "Letzte Betankung",
     lastRefuelingLabel: "Letzte Betankung: {{station}}, {{date}}, {{liters}}, {{total}}",
     lastRefuelingHint: "Öffnet die Betankung",

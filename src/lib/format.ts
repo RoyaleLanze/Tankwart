@@ -108,6 +108,19 @@ export function formatKm(km: number): string {
   return joinValueUnit(formatKmParts(km));
 }
 
+/** 780 → { value: "ca. 780", unit: "km" }: an estimate, marked as such by the "ca." */
+export function formatApproxKmParts(km: number): ValueWithUnit {
+  return {
+    value: i18n.t("format.approxValue", { value: wholeNumber().format(km) }),
+    unit: UNIT_KM,
+  };
+}
+
+/** 780 → "circa 780 Kilometer" */
+export function formatApproxKmSpoken(km: number): string {
+  return i18n.t("format.approxKmSpoken", { value: wholeNumber().format(km) });
+}
+
 /** Distance to a station in meters: 850 → "850 m", 1240 → "1,2 km". Rounded before the unit is chosen. */
 export function formatDistance(meters: number): string {
   if (!Number.isFinite(meters) || meters < 0) {

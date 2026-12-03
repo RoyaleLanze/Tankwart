@@ -5,6 +5,7 @@ import { lastRefueling } from "@/features/refuelings/logic/lastRefueling";
 import type { Vehicle } from "@/features/vehicles/types";
 import { useToday } from "@/lib/useToday";
 
+import { fullTankRangeKm } from "../logic/fullTankRange";
 import { homeOverview } from "../logic/overview";
 
 /**
@@ -21,9 +22,12 @@ export function useHomeOverview(vehicle: Vehicle) {
     [list, vehicle.initialOdometerKm, today],
   );
   const latest = useMemo(() => (list ? lastRefueling(list) : undefined), [list]);
+  const averageConsumption = overview?.averageConsumptionMlPer100Km ?? null;
+  const rangeKm = fullTankRangeKm(vehicle.tankCapacityMl, averageConsumption);
   return {
     overview,
     latest,
+    rangeKm,
     isEmpty: list?.length === 0,
     isError: refuelings.isError,
     isFetching: refuelings.isFetching,

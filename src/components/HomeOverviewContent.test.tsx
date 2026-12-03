@@ -20,7 +20,12 @@ describe("HomeOverviewContent", () => {
   it("says why the consumption and price tiles have no value", async () => {
     const overview = homeOverview([], 0, "2026-12-03");
     await renderWithProviders(
-      <HomeOverviewContent overview={overview} latest={undefined} onOpenRefueling={jest.fn()} />,
+      <HomeOverviewContent
+        overview={overview}
+        latest={undefined}
+        rangeKm={null}
+        onOpenRefueling={jest.fn()}
+      />,
     );
 
     expect(
@@ -41,7 +46,12 @@ describe("HomeOverviewContent", () => {
       windowRefuelingCount: 2,
     };
     await renderWithProviders(
-      <HomeOverviewContent overview={overview} latest={undefined} onOpenRefueling={jest.fn()} />,
+      <HomeOverviewContent
+        overview={overview}
+        latest={undefined}
+        rangeKm={null}
+        onOpenRefueling={jest.fn()}
+      />,
     );
 
     expect(screen.getByLabelText(/^Durchschnittsverbrauch der letzten 12 Monate: /)).toBeTruthy();
@@ -56,7 +66,12 @@ describe("HomeOverviewContent", () => {
       windowRefuelingCount: 1,
     };
     await renderWithProviders(
-      <HomeOverviewContent overview={overview} latest={undefined} onOpenRefueling={jest.fn()} />,
+      <HomeOverviewContent
+        overview={overview}
+        latest={undefined}
+        rangeKm={null}
+        onOpenRefueling={jest.fn()}
+      />,
     );
 
     expect(
