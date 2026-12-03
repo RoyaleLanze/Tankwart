@@ -1,7 +1,8 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Linking } from "react-native";
 
+import { deleteLocalFile } from "../api/localFiles";
 import { captureReceiptPhoto } from "../api/receiptCamera";
 import { changeAfterRemove, KEEP_RECEIPT, receiptView } from "../logic/receiptChange";
 import type { CameraProblem, ReceiptFieldModel } from "../types";
@@ -21,6 +22,15 @@ export function useReceiptPhoto(vehicleId: string, refuelingId: string, storedPa
   const queryClient = useQueryClient();
   const view = receiptView(change, storedPath);
   const url = useReceiptUrl(view.kind === "stored" ? view.path : null);
+
+  // A photo that is replaced, removed or never saved (form closed) must not stay on the device.
+  // Drafts do not store the photo (ADR 0010), so no stored draft needs the file.
+  const localUri = change.kind === "replace" ? change.uri : null;
+  useEffect(() => {
+    return () => {
+      if (localUri) deleteLocalFile(localUri);
+    };
+  }, [localUri]);
 
   async function take() {
     const result = await captureReceiptPhoto();

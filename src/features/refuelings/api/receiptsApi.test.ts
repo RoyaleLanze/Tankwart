@@ -8,6 +8,11 @@ jest.mock("./receiptImage", () => ({
   reencodeReceiptImage: (...args: unknown[]) => mockReencode(...args),
 }));
 
+const mockDelete = jest.fn();
+jest.mock("./localFiles", () => ({
+  deleteLocalFile: (...args: unknown[]) => mockDelete(...args),
+}));
+
 type Result = { data: unknown; error: unknown };
 
 // Records every call of the Supabase stand-in in order, so the tests can check the sequence.
@@ -97,6 +102,19 @@ describe("uploadReceipt", () => {
     expect(mockRowUpdate).toHaveBeenCalledWith({ receipt_path: "u1/r1.jpg" });
     expect(mockEq).toHaveBeenCalledWith("id", "r1");
     expect(mockLog.indexOf("storage.upload receipts")).toBeLessThan(mockLog.indexOf("db.update"));
+  });
+
+  it("deletes the re-encoded copy after reading it and the original after the upload", async () => {
+    await uploadReceipt("r1", PHOTO);
+    expect(mockDelete).toHaveBeenCalledWith(CLEAN);
+    expect(mockDelete).toHaveBeenLastCalledWith(PHOTO);
+  });
+
+  it("keeps the original after a failed upload (retry), but deletes the copy", async () => {
+    mockUpload.mockResolvedValue({ data: null, error: { status: 500 } });
+    await codeOf(uploadReceipt("r1", PHOTO));
+    expect(mockDelete).toHaveBeenCalledWith(CLEAN);
+    expect(mockDelete).not.toHaveBeenCalledWith(PHOTO);
   });
 
   it("does not touch the row when the upload fails, and maps 413 to receiptTooLarge", async () => {
