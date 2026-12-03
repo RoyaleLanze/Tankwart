@@ -2,6 +2,7 @@ import { screen } from "@testing-library/react-native";
 
 import { homeOverview, type HomeOverview } from "@/features/stats/logic/overview";
 import type { MonthStats } from "@/features/stats/logic/period";
+import { refueling } from "@/features/stats/__fixtures__/statsFixture";
 import { renderWithProviders } from "@/test/renderWithProviders";
 
 import { HomeOverviewContent } from "./HomeOverviewContent";
@@ -43,7 +44,7 @@ describe("HomeOverviewContent", () => {
       previous: { ...month, month: "2026-11", refuelingCount: 0 },
       costDifferenceCents: month.totalCents,
       averageConsumptionMlPer100Km: 5900,
-      windowRefuelingCount: 2,
+      consumptionReason: "tooFewData",
     };
     await renderWithProviders(
       <HomeOverviewContent
@@ -63,7 +64,7 @@ describe("HomeOverviewContent", () => {
     const overview: HomeOverview = {
       ...homeOverview([], 0, "2026-12-03"),
       current: month,
-      windowRefuelingCount: 1,
+      consumptionReason: "tooFewData",
     };
     await renderWithProviders(
       <HomeOverviewContent
@@ -104,6 +105,24 @@ describe("HomeOverviewContent", () => {
     );
     expect(
       screen.getByLabelText("Geschätzte Reichweite mit vollem Tank: Noch zu wenige Daten"),
+    ).toBeTruthy();
+  });
+
+  it("says there is no refueling in 12 months when only older ones exist", async () => {
+    const overview = homeOverview([refueling({ refueledOn: "2025-01-01" })], 0, "2026-12-03");
+    await renderWithProviders(
+      <HomeOverviewContent
+        overview={overview}
+        latest={undefined}
+        rangeKm={null}
+        onOpenRefueling={jest.fn()}
+      />,
+    );
+
+    expect(
+      screen.getByLabelText(
+        "Durchschnittsverbrauch der letzten 12 Monate: Keine Betankung in 12 Monaten",
+      ),
     ).toBeTruthy();
   });
 });

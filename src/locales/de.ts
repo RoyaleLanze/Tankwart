@@ -323,6 +323,7 @@ export const de = {
     noPreviousMonth: "Im Vormonat hast du nicht getankt",
     consumption: "Ø-Verbrauch (12 Monate)",
     // TalkBack reads "Ø" as "Durchmesser" or not at all, so the tiles are spoken in full
+    noRefuelingInWindow: "Keine Betankung in 12 Monaten",
     consumptionSpokenLabel: "Durchschnittsverbrauch der letzten 12 Monate",
     distance: "km (Monat)",
     price: "Ø-Preis (Monat)",

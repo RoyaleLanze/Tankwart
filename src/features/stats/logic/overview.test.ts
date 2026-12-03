@@ -104,13 +104,12 @@ describe("homeOverview 12-month consumption", () => {
     expect(homeOverview(history, INITIAL_KM, TODAY).averageConsumptionMlPer100Km).toBeNull();
   });
 
-  it("counts the refuelings of the window, also when there is no average", () => {
-    const history = [
-      refueling({ refueledOn: "2026-05-01", odometerKm: 10_000 }),
-      refueling({ refueledOn: "2025-01-01", odometerKm: 9_500 }),
-    ];
-    expect(homeOverview(history, INITIAL_KM, TODAY).windowRefuelingCount).toBe(1);
-    expect(homeOverview([], INITIAL_KM, TODAY).windowRefuelingCount).toBe(0);
+  it("tells no refueling, none in the window and too little data apart", () => {
+    const old = refueling({ refueledOn: "2025-01-01", odometerKm: 9_500 });
+    const recent = refueling({ refueledOn: "2026-05-01", odometerKm: 10_000 });
+    expect(homeOverview([], INITIAL_KM, TODAY).consumptionReason).toBe("noRefueling");
+    expect(homeOverview([old], INITIAL_KM, TODAY).consumptionReason).toBe("noneInWindow");
+    expect(homeOverview([old, recent], INITIAL_KM, TODAY).consumptionReason).toBe("tooFewData");
   });
 
   it("weights intervals by km and leaves out one with a missed refueling", () => {
