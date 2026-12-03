@@ -327,6 +327,49 @@ describe("useNearbyStations", () => {
     });
   });
 
+  describe("approximate while refreshing", () => {
+    const APPROXIMATE: LocationResult = { kind: "located", position: POSITION, approximate: true };
+    const MOVED_PRECISE: LocationResult = {
+      kind: "located",
+      position: { lat: 52.5, lng: 13.4 },
+      approximate: false,
+    };
+
+    /** Runs a refresh and returns `approximate` as rendered while the device is locating. */
+    async function approximateWhileLocating(before: LocationResult, after: LocationResult) {
+      refetchStationsMock.mockResolvedValue(LIST);
+      const { hook, render, locateAsync } = callHook({ location: before, located: after });
+      let whileLocating: boolean | undefined;
+      locateAsync.mockImplementation(async () => {
+        // A new locate resets the mutation result: no location until it arrives.
+        useCurrentPositionMock.mockReturnValue({
+          locate: jest.fn(),
+          locateAsync,
+          isLocating: true,
+          result: undefined,
+        } as never);
+        whileLocating = render().approximate;
+        return after;
+      });
+      await hook.refresh();
+      return { whileLocating, render };
+    }
+
+    it("keeps the hint while the new location is not there yet", async () => {
+      expect((await approximateWhileLocating(APPROXIMATE, APPROXIMATE)).whileLocating).toBe(true);
+    });
+
+    it("does not show the hint while locating if the old position was precise", async () => {
+      expect((await approximateWhileLocating(LOCATED, APPROXIMATE)).whileLocating).toBe(false);
+    });
+
+    it("follows the new location once it arrived", async () => {
+      const { render } = await approximateWhileLocating(APPROXIMATE, MOVED_PRECISE);
+      useCurrentPositionMock.mockReturnValue({ isLocating: false, result: MOVED_PRECISE } as never);
+      expect(render().approximate).toBe(false);
+    });
+  });
+
   describe("actions", () => {
     it("retry refetches the prices once and does not locate", () => {
       const { hook, refetch, locate } = callHook({ location: LOCATED });
