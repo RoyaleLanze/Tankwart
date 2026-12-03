@@ -44,4 +44,19 @@ describe("MonthComparisonTable", () => {
     ).toBeTruthy();
     expect(screen.getByLabelText(/^Durchschnittsverbrauch: Oktober 2026 keine Daten/)).toBeTruthy();
   });
+
+  it("says 'unverändert' for an equal price, in the row and in the spoken label", async () => {
+    await renderTable([
+      refueling({ refueledOn: "2026-10-05", odometerKm: 9_500 }),
+      refueling({ refueledOn: "2026-11-05", odometerKm: 10_000 }),
+    ]);
+
+    expect(
+      screen.getByLabelText(
+        "Durchschnittlicher Literpreis: Oktober 2026 1 Euro 75,0 Cent pro Liter, " +
+          "November 2026 1 Euro 75,0 Cent pro Liter, unverändert",
+      ),
+    ).toBeTruthy();
+    expect(screen.getAllByText("unverändert").length).toBeGreaterThan(0);
+  });
 });

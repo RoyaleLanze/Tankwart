@@ -17,7 +17,9 @@ describe("VehicleCardFigures", () => {
     );
 
     expect(screen.getByText("Ø-Verbrauch")).toBeOnTheScreen();
-    expect(screen.getByLabelText("Durchschnittsverbrauch")).toBeTruthy();
-    expect(screen.getByLabelText("6,4 Liter pro 100 Kilometer")).toBeTruthy();
+    expect(
+      screen.getByLabelText("Durchschnittsverbrauch: 6,4 Liter pro 100 Kilometer"),
+    ).toBeTruthy();
+    expect(screen.getByLabelText("Kilometerstand: 52.400 km")).toBeTruthy();
   });
 });

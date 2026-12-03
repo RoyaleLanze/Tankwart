@@ -193,17 +193,18 @@ export function formatPricePerLiterText(tenthCents: number): string {
   return joinValueUnit(formatPricePerLiterTextParts(tenthCents));
 }
 
+function costPerKmValue(tenthCents: number): string {
+  return costPerKm().format(tenthCents / TENTH_CENTS_PER_EURO);
+}
+
 /** Spending per km in tenths of a cent: 128 → "0,128 €/km". */
 export function formatCostPerKm(tenthCents: number): string {
-  const euros = costPerKm().format(tenthCents / TENTH_CENTS_PER_EURO);
-  return joinValueUnit({ value: euros, unit: UNIT_COST_PER_KM });
+  return joinValueUnit({ value: costPerKmValue(tenthCents), unit: UNIT_COST_PER_KM });
 }
 
 /** 128 → "0,128 Euro pro Kilometer" */
 export function formatCostPerKmSpoken(tenthCents: number): string {
-  return i18n.t("format.costPerKmSpoken", {
-    value: costPerKm().format(tenthCents / TENTH_CENTS_PER_EURO),
-  });
+  return i18n.t("format.costPerKmSpoken", { value: costPerKmValue(tenthCents) });
 }
 
 // Dates from the database are ISO dates without time ("2026-11-18"). They are read and

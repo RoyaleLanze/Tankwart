@@ -345,13 +345,15 @@ export const de = {
     less: "{{amount}} weniger",
     same: "unverändert",
     noChange: "kein Vergleich möglich",
-    // Spoken row: "Ø-Literpreis: Oktober 2026 1,749 €/L, November 2026 1,712 €/L, 0,037 €/L weniger"
+    // Spoken row: "Durchschnittlicher Literpreis: Oktober 2026 1 Euro 74,9 Cent pro Liter,
+    // November 2026 1 Euro 71,2 Cent pro Liter, 3,7 Cent pro Liter weniger"
     rowLabel: "{{label}}: {{baseMonth}} {{base}}, {{currentMonth}} {{current}}, {{change}}",
     savings: "Ersparnis",
     extraCost: "Mehrkosten",
     savingsGained: "Im {{current}} hast du pro Liter weniger bezahlt als im {{base}}.",
     savingsLost: "Im {{current}} hast du pro Liter mehr bezahlt als im {{base}}.",
-    savingsSame: "Kaum Unterschied beim durchschnittlichen Literpreis, keine nennenswerte Ersparnis.",
+    savingsSame:
+      "Kaum Unterschied beim durchschnittlichen Literpreis, keine nennenswerte Ersparnis.",
     savingsUnknown: "Für die Ersparnis brauchst du in beiden Monaten mindestens eine Betankung.",
   },
   history: {
