@@ -25,10 +25,16 @@ describe("stationsErrorText", () => {
 
 describe("suggestionHint", () => {
   const hint = (suggestion: StationSuggestion) => suggestionHint(suggestion, "e5");
-  const found = (prices: Partial<Station["pricesTenthCents"]>, approximate = false) =>
+  const found = (
+    prices: Partial<Station["pricesTenthCents"]>,
+    approximate = false,
+    isPriceFresh = true,
+  ) =>
     hint({
       kind: "found",
       approximate,
+      isPriceFresh,
+      fetchedAt: new Date(2026, 11, 3, 9, 52),
       station: {
         id: "s",
         name: "Aral",
@@ -53,6 +59,17 @@ describe("suggestionHint", () => {
     const result = found({ diesel: 1699 });
     expect(result.text).toContain("Für Super E5 liegt hier kein Preis vor.");
     expect(result.isWarning).toBe(true);
+  });
+
+  it("names the fetch time and warns if the price is outdated", () => {
+    const result = found({ e5: 1799 }, false, false);
+    expect(result.text).toContain("Stand 09:52 Uhr");
+    expect(result.text).toContain("nicht übernommen");
+    expect(result.isWarning).toBe(true);
+  });
+
+  it("does not mention an outdated price if the station has none for the fuel", () => {
+    expect(found({ diesel: 1699 }, false, false).text).not.toContain("Stand");
   });
 
   it("adds the approximate location hint", () => {

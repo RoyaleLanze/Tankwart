@@ -45,6 +45,16 @@ export function suggestStation(
   return { ...filled, pricePerLiter: values.pricePerLiter };
 }
 
+/** Like `suggestStation`, but the price in the form stays: for a price that is outdated. */
+export function suggestStationOnly(
+  values: RefuelingFormValues,
+  station: PrefillStation,
+  fuelType: FuelType,
+): RefuelingFormValues {
+  const filled = prefillFromStation(values, station, fuelType);
+  return { ...filled, pricePerLiter: values.pricePerLiter };
+}
+
 type StartValuesInput = {
   today: string;
   /** The stored draft of a new refueling, if there is one. */

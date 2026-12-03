@@ -3,6 +3,7 @@ import {
   prefillFromStation,
   startValues,
   suggestStation,
+  suggestStationOnly,
   syncStationLink,
   type PrefillStation,
 } from "./prefill";
@@ -66,6 +67,16 @@ describe("suggestStation", () => {
 
   it("leaves the price empty if there is none and the station has none", () => {
     expect(suggestStation(blank, station, "diesel").pricePerLiter).toBe("");
+  });
+});
+
+describe("suggestStationOnly", () => {
+  it("takes the station but keeps the price in the form", () => {
+    const typed = { ...blank, pricePerLiter: "1,699" };
+    const result = suggestStationOnly(typed, station, "e5");
+    expect(result.stationName).toBe("Aral");
+    expect(result.stationId).toBe("st-1");
+    expect(result.pricePerLiter).toBe("1,699");
   });
 });
 
