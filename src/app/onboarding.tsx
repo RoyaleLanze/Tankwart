@@ -3,8 +3,10 @@ import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from "react-native
 import { Button, HelperText, Text } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { ConfirmSignOutDialog } from "@/components/ConfirmSignOutDialog";
 import { VehicleRequiredFields } from "@/components/VehicleRequiredFields";
 import { useSignOut } from "@/features/auth/hooks/useSignOut";
+import { useSignOutConfirmation } from "@/features/auth/hooks/useSignOutConfirmation";
 import { useVehicleForm } from "@/features/vehicles/hooks/useVehicleForm";
 import { useSaveFirstVehicle } from "@/features/vehicles/hooks/useSaveVehicle";
 import { sizes, spacing, useAppTheme } from "@/lib/theme";
@@ -19,6 +21,7 @@ export default function OnboardingScreen() {
   const saveVehicle = useSaveFirstVehicle();
   const { control, setFocus, submit, isSubmitting, submitError } = useVehicleForm(saveVehicle);
   const { signOut, isSigningOut, error: signOutError } = useSignOut();
+  const { requestSignOut, dialogProps } = useSignOutConfirmation(signOut);
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
@@ -58,7 +61,7 @@ export default function OnboardingScreen() {
             )}
             <Button
               mode="text"
-              onPress={signOut}
+              onPress={requestSignOut}
               loading={isSigningOut}
               disabled={isSigningOut || isSubmitting}
               contentStyle={styles.buttonContent}
@@ -67,6 +70,7 @@ export default function OnboardingScreen() {
             </Button>
           </View>
         </ScrollView>
+        <ConfirmSignOutDialog {...dialogProps} />
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
