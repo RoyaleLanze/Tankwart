@@ -137,3 +137,78 @@ describe("a pull to a new position against a real query cache", () => {
     expect(client.getQueryData(stationsKey(OLD))).toEqual(list(9));
   });
 });
+
+describe("refetchStations next to the screen's observer (staleTime: Infinity)", () => {
+  const SEARCH = { position: POSITION, radiusKm: 5 as const };
+  const list = (hour: number): StationList => ({
+    stations: [],
+    fetchedAt: new Date(2026, 10, 30, hour),
+  });
+  const searchMock = jest.mocked(searchStations);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  let unsubscribe: () => void;
+
+  function subscribe() {
+    const observer = new QueryObserver<StationList>(client, {
+      queryKey: stationsKey(SEARCH),
+      queryFn: () => searchStations(SEARCH),
+      ...NO_AUTOMATIC_REQUESTS,
+    });
+    unsubscribe = observer.subscribe(() => undefined);
+    return observer;
+  }
+
+  /** A request that stays open until the test answers it. */
+  function openRequest() {
+    let answer: (value: StationList) => void = () => undefined;
+    searchMock.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    return (value: StationList) => answer(value);
+  }
+
+  afterEach(() => {
+    unsubscribe();
+    client.clear();
+    searchMock.mockReset();
+  });
+
+  it("overrides the observer's never-stale list and hands the new one to it", async () => {
+    client.setQueryData(stationsKey(SEARCH), list(9));
+    searchMock.mockResolvedValue(list(10));
+    const observer = subscribe();
+
+    await refetchStations(client, SEARCH);
+
+    expect(searchMock).toHaveBeenCalledTimes(1);
+    expect(observer.getCurrentResult().data).toEqual(list(10));
+  });
+
+  it("joins a first load that is still running instead of sending a second request", async () => {
+    const answer = openRequest();
+    const observer = subscribe();
+    expect(observer.getCurrentResult().isFetching).toBe(true);
+
+    const pull = refetchStations(client, SEARCH);
+    answer(list(10));
+    await pull;
+
+    expect(searchMock).toHaveBeenCalledTimes(1);
+    expect(observer.getCurrentResult().data).toEqual(list(10));
+  });
+
+  it("joins a retry that is still running instead of sending a second request", async () => {
+    searchMock.mockRejectedValueOnce(new Error("network"));
+    const observer = subscribe();
+    await observer.refetch();
+    expect(observer.getCurrentResult().isError).toBe(true);
+    const answer = openRequest();
+    const retry = observer.refetch();
+    expect(observer.getCurrentResult().isFetching).toBe(true);
+
+    const pull = refetchStations(client, SEARCH);
+    answer(list(10));
+    await Promise.all([retry, pull]);
+
+    expect(searchMock).toHaveBeenCalledTimes(2); // the failed load and the one shared request
+    expect(observer.getCurrentResult().data).toEqual(list(10));
+  });
+});
