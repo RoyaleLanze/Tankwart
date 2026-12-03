@@ -287,9 +287,11 @@ Deno.test("after a 429 a fresh cache entry is still served", async () => {
 
 Deno.test("the limit is per user", async () => {
   let user = USER_ID;
-  const { handle } = setup({ getUserId: () => Promise.resolve(user) });
+  const { handle, globalHits } = setup({ getUserId: () => Promise.resolve(user) });
   await useUpLimit(handle);
   equal((await handle(post(listAt(RATE_LIMIT_PER_MINUTE)))).status, 429);
+  // One user can use up the global budget too; only the per-user limit is tested here.
+  globalHits.clear();
   user = "bbbbbbbb-0000-0000-0000-000000000000";
   equal((await handle(post(listAt(RATE_LIMIT_PER_MINUTE)))).status, 200);
 });
@@ -357,18 +359,26 @@ Deno.test("the global limit counts real calls of all users together", async () =
   deepStrictEqual(globalHits.get("2026-11-25T12:00:00.000Z"), GLOBAL_RATE_LIMIT_PER_MINUTE + 1);
 });
 
-Deno.test("over the global limit an expired cache entry is served instead of 429", async () => {
+Deno.test("over the global limit: 429 or expired entry, also without user count", async () => {
   const fetchedAt = new Date(NOW.getTime() - CACHE_TTL_MS);
-  const rateLimiter = {
-    hit: () => Promise.resolve(1),
-    hitGlobal: () => Promise.resolve(GLOBAL_RATE_LIMIT_PER_MINUTE + 1),
-  };
-  const { handle, store, calls } = setup({ rateLimiter });
-  store.set("list:48.783:9.181:5", { payload: { stations: ["old"] }, fetchedAt });
-  const res = await handle(post(LIST));
-  equal(res.status, 200);
-  deepStrictEqual(await res.json(), { stations: ["old"], fetchedAt: fetchedAt.toISOString() });
-  equal(calls.length, 0);
+  const stale = { stations: ["old"], fetchedAt: fetchedAt.toISOString() };
+  const hitGlobal = () => Promise.resolve(GLOBAL_RATE_LIMIT_PER_MINUTE + 1);
+  const userCounts = [() => Promise.resolve(1), () => Promise.reject(new Error("db down"))];
+  const originalError = console.error;
+  console.error = () => {};
+  try {
+    for (const hit of userCounts) {
+      const { handle, store, calls } = setup({ rateLimiter: { hit, hitGlobal } });
+      equal((await handle(post(LIST))).status, 429);
+      store.set("list:48.783:9.181:5", { payload: { stations: ["old"] }, fetchedAt });
+      const res = await handle(post(LIST));
+      equal(res.status, 200);
+      deepStrictEqual(await res.json(), stale);
+      equal(calls.length, 0);
+    }
+  } finally {
+    console.error = originalError;
+  }
 });
 
 Deno.test("calls over a user's own limit do not count globally", async () => {

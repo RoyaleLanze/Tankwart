@@ -18,8 +18,8 @@ export const GERMANY_BOUNDS = { minLat: 47.2, maxLat: 55.1, minLng: 5.8, maxLng:
 // Protects the shared API key: real Tankerkönig calls per user and fixed minute (ADR 0015).
 export const RATE_LIMIT_PER_MINUTE = 10;
 // Real Tankerkönig calls of all users together per fixed minute, so many accounts cannot
-// get the shared key blocked either (ADR 0015, addendum 03.12.2026).
-export const GLOBAL_RATE_LIMIT_PER_MINUTE = 30;
+// get the shared key blocked either. Cautious value (ADR 0015, addendum 03.12.2026).
+export const GLOBAL_RATE_LIMIT_PER_MINUTE = 10;
 const MINUTE_MS = 60 * 1000;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
