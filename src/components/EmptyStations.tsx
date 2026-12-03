@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
 import { NoStations } from "@/components/NoStations";
 import { RefreshFailedBanner } from "@/components/RefreshFailedBanner";
@@ -15,14 +15,16 @@ type Props = {
   /** Missing while the list is for a searched place. */
   onRelocate?: () => void;
   onRetry: () => void;
+  /** Pull-to-refresh: the empty result may have changed, as in the list (M9). */
+  onRefresh: () => void;
 };
 
 /**
  * No station in the radius; if the refresh failed, a banner stays on top (M15). Below it one
- * scroll area, so at a large font the buttons stay reachable (same pattern as
+ * scroll area (pull to refresh like the list), so at a large font the buttons stay reachable (same pattern as
  * StationsFiltersFrame, not shared: there the chips scroll with the message).
  */
-export function EmptyStations({ view, onRetry, ...noStations }: Props) {
+export function EmptyStations({ view, onRetry, onRefresh, ...noStations }: Props) {
   const { t } = useTranslation();
   return (
     <View style={styles.screen}>
@@ -33,7 +35,11 @@ export function EmptyStations({ view, onRetry, ...noStations }: Props) {
           retrying={view.refreshing}
         />
       )}
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={<RefreshControl refreshing={view.refreshing} onRefresh={onRefresh} />}
+      >
         {/* A row, so the screen's flex: 1 fills the width and stretches over the height of its
             content. In a column it would collapse in the scroll area and not centre the message. */}
         <View style={styles.body}>
