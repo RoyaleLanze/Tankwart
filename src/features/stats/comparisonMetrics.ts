@@ -9,7 +9,7 @@ import {
   formatKm,
   formatLiters,
   formatLitersSpoken,
-  formatPricePerLiter,
+  formatPricePerLiterSpoken,
   formatPricePerLiterText,
 } from "@/lib/format";
 import type { TextKey } from "@/lib/i18n";
@@ -32,7 +32,7 @@ export const COMPARISON_METRICS: readonly ComparisonMetric[] = [
     labelKey: "comparison.avgPrice",
     spokenLabelKey: "comparison.avgPriceSpoken",
     format: formatPricePerLiterText,
-    speak: (tenthCents) => formatPricePerLiter(tenthCents).accessibilityLabel,
+    speak: formatPricePerLiterSpoken,
   },
   { figure: "totalCents", labelKey: "comparison.spending", format: formatEuro, speak: formatEuro },
   { figure: "distanceKm", labelKey: "comparison.distance", format: formatKm, speak: formatKm },

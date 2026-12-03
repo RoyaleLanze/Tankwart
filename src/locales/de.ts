@@ -28,6 +28,7 @@ export const de = {
     consumptionSpoken: "{{value}} Liter pro 100 Kilometer",
     costPerKmSpoken: "{{value}} Euro pro Kilometer",
     approxValue: "ca.\u00A0{{value}}",
+    kmSpoken: "{{value}} Kilometer",
     approxKmSpoken: "circa {{value}} Kilometer",
   },
   auth: {
@@ -393,6 +394,7 @@ export const de = {
       "Du hast noch keine Betankung erfasst. Lege die erste an, dann erscheint hier deine Statistik.",
     metricGroup: "Kennzahl",
     distance: "km",
+    distanceSpoken: "Gefahrene Kilometer",
     spending: "Ausgaben",
     price: "Ø-Preis",
     priceSpoken: "Durchschnittlicher Literpreis",

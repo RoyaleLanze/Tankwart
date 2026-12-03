@@ -108,6 +108,11 @@ export function formatKm(km: number): string {
   return joinValueUnit(formatKmParts(km));
 }
 
+/** 84230 → "84.230 Kilometer": TalkBack reads "km" as two letters. */
+export function formatKmSpoken(km: number): string {
+  return i18n.t("format.kmSpoken", { value: wholeNumber().format(km) });
+}
+
 /** 780 → { value: "ca. 780", unit: "km" }: an estimate, marked as such by the "ca." */
 export function formatApproxKmParts(km: number): ValueWithUnit {
   return {
@@ -199,6 +204,11 @@ export function formatPricePerLiter(tenthCents: number): PricePerLiterParts {
 export function formatPricePerLiterTextParts(tenthCents: number): ValueWithUnit {
   const { euroAndCents, tenthCent } = formatPricePerLiter(tenthCents);
   return { value: `${euroAndCents}${tenthCent}`, unit: UNIT_PRICE_PER_LITER };
+}
+
+/** 1749 → "1 Euro 74,9 Cent pro Liter" */
+export function formatPricePerLiterSpoken(tenthCents: number): string {
+  return formatPricePerLiter(tenthCents).accessibilityLabel;
 }
 
 /** 1749 → "1,749 €/L": the whole price as plain text, e.g. in a hint (no superscript). */

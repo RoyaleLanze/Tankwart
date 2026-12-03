@@ -15,11 +15,13 @@ import {
   formatKm,
   formatKmParts,
   formatLiters,
+  formatKmSpoken,
   formatLitersSpoken,
   formatMonth,
   formatMonthKey,
   formatMonthNarrow,
   formatPricePerLiter,
+  formatPricePerLiterSpoken,
   formatPricePerLiterText,
   formatPricePerLiterTextParts,
   joinDetails,
@@ -280,6 +282,12 @@ describe("spoken forms", () => {
     expect(formatConsumptionSpoken(6_400)).toBe("6,4 Liter pro 100 Kilometer");
     expect(formatCostPerKmSpoken(128)).toBe("0,128 Euro pro Kilometer");
     expect(formatApproxKmSpoken(1_040)).toBe("circa 1.040 Kilometer");
+    expect(formatKmSpoken(84_230)).toBe("84.230 Kilometer");
+  });
+
+  it("speaks the price per liter in euro and cent, or in cent below one euro", () => {
+    expect(formatPricePerLiterSpoken(1749)).toBe("1 Euro 74,9 Cent pro Liter");
+    expect(formatPricePerLiterSpoken(999)).toBe("99,9 Cent pro Liter");
   });
 });
 

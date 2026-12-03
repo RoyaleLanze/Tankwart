@@ -22,4 +22,13 @@ describe("MonthDetails", () => {
     expect(screen.getByLabelText("Verbrauch: keine Daten")).toBeTruthy();
     expect(screen.getByLabelText("Ausgaben: 70,00 €")).toBeTruthy();
   });
+
+  it("speaks the price label and value in words, not as Ø and €/L", async () => {
+    await renderWithProviders(<MonthDetails month={month} />);
+
+    expect(
+      screen.getByLabelText("Durchschnittlicher Literpreis: 1 Euro 75,0 Cent pro Liter"),
+    ).toBeTruthy();
+    expect(screen.getByLabelText("Gefahrene Kilometer: 500 Kilometer")).toBeTruthy();
+  });
 });

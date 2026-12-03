@@ -3,10 +3,16 @@ import { StyleSheet, View } from "react-native";
 import { Text } from "react-native-paper";
 
 import { DetailRow } from "@/components/DetailRow";
-import { formatMetric, METRIC_LABEL_KEY, YEAR_METRICS } from "@/features/stats/formatMetric";
+import {
+  formatMetric,
+  METRIC_LABEL_KEY,
+  METRIC_SPOKEN_LABEL_KEY,
+  speakMetric,
+  YEAR_METRICS,
+} from "@/features/stats/formatMetric";
 import type { MonthStats } from "@/features/stats/logic/period";
 import { metricValue } from "@/features/stats/logic/yearStats";
-import { formatMonthKey, joinDetails, NO_VALUE } from "@/lib/format";
+import { formatMonthKey, joinDetails } from "@/lib/format";
 import { translate } from "@/lib/i18n";
 import { radius, spacing, useAppTheme } from "@/lib/theme";
 
@@ -39,13 +45,15 @@ export function MonthDetails({ month }: Props) {
             ])}
           </Text>
           {YEAR_METRICS.map((metric) => {
-            const value = formatMetric(metric, metricValue(month, metric));
+            const value = metricValue(month, metric);
+            const spokenKey = METRIC_SPOKEN_LABEL_KEY[metric];
             return (
               <DetailRow
                 key={metric}
                 label={translate(METRIC_LABEL_KEY[metric])}
-                value={value}
-                valueLabel={value === NO_VALUE ? t("common.noValue") : undefined}
+                spokenLabel={spokenKey && translate(spokenKey)}
+                value={formatMetric(metric, value)}
+                valueLabel={speakMetric(metric, value)}
               />
             );
           })}
