@@ -28,7 +28,7 @@ export function ConfirmSignOutDialog({ visible, onConfirm, onDismiss }: Props) {
           <Button onPress={onDismiss} contentStyle={styles.buttonContent}>
             {t("common.cancel")}
           </Button>
-          <Button onPress={onConfirm} contentStyle={styles.buttonContent}>
+          <Button onPress={onConfirm} testID="sign-out-confirm" contentStyle={styles.buttonContent}>
             {t("auth.signOut")}
           </Button>
         </Dialog.Actions>

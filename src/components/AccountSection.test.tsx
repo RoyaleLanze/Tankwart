@@ -30,7 +30,7 @@ describe("AccountSection sign-out", () => {
     const onSignOut = await setup();
 
     await openDialog();
-    await fireEvent.press(screen.getAllByText("Abmelden").at(-1)!);
+    await fireEvent.press(screen.getByTestId("sign-out-confirm"));
 
     expect(onSignOut).toHaveBeenCalledTimes(1);
   });

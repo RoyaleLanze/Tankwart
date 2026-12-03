@@ -1,9 +1,9 @@
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { Button, HelperText, Icon, List, Text } from "react-native-paper";
 
 import { ConfirmSignOutDialog } from "@/components/ConfirmSignOutDialog";
+import { useSignOutConfirmation } from "@/features/auth/hooks/useSignOutConfirmation";
 import { ICON_SIZE, sizes, spacing, useAppTheme } from "@/lib/theme";
 
 type Props = {
@@ -18,7 +18,7 @@ type Props = {
 export function AccountSection({ email, onSignOut, isSigningOut, error }: Props) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
-  const [isConfirming, setIsConfirming] = useState(false);
+  const { requestSignOut, dialogProps } = useSignOutConfirmation(onSignOut);
   return (
     <List.Section>
       {/* Paper's section title is no heading for TalkBack, so it is set here. */}
@@ -44,7 +44,7 @@ export function AccountSection({ email, onSignOut, isSigningOut, error }: Props)
         <Button
           mode="outlined"
           icon="logout"
-          onPress={() => setIsConfirming(true)}
+          onPress={requestSignOut}
           loading={isSigningOut}
           disabled={isSigningOut}
           contentStyle={styles.buttonContent}
@@ -52,14 +52,7 @@ export function AccountSection({ email, onSignOut, isSigningOut, error }: Props)
           {t("auth.signOut")}
         </Button>
       </View>
-      <ConfirmSignOutDialog
-        visible={isConfirming}
-        onConfirm={() => {
-          setIsConfirming(false);
-          onSignOut();
-        }}
-        onDismiss={() => setIsConfirming(false)}
-      />
+      <ConfirmSignOutDialog {...dialogProps} />
     </List.Section>
   );
 }
