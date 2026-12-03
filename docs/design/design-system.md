@@ -12,7 +12,7 @@ Ruhig, präzise, vertrauenswürdig – eher Finanz-App als Autoblog. Jede Ansich
 
 - Deutsch, Du-Form, kurze Sätze: „Erfasse deine erste Betankung“, nicht „Bitte erfassen Sie…“.
 - Feste Begriffe (Glossar der Anforderungen): **Betankung** (nicht Tankung/Tankprotokoll), **Vollbetankung / Teilbetankung**, **Intervall**, **nicht gewertet**, **aktives Fahrzeug**.
-- Zahlen im deutschen Format mit Einheit: „6,4 L/100 km“, „84.230 km“, „1,74⁹ €/L“, „182,40 €“.
+- Zahlen im deutschen Format mit Einheit: „6,4 L/100 km“, „84.230 km“, „1,749 €/L“ (die hochgestellte dritte Nachkommastelle „1,74⁹ €/L“ gilt nur im PriceTag), „182,40 €“.
 - Live-Preise mit Abrufzeit: „abgerufen um 09:52“ – nie „vor 12 Min. aktualisiert“ (die Preisquelle liefert keinen Änderungszeitpunkt).
 - Quellenangabe unter jeder Preisliste: „Preisdaten: Tankerkönig.de / MTS-K (CC BY 4.0)“.
 - Keine internen Kennungen im UI: keine Screen-Nummern („7.11“), keine Anforderungs-IDs („[N-12]“), keine Komponentennamen („Tonal“), kein „Telemetrie“.
@@ -132,6 +132,7 @@ Kennzahl-Kachel auf `surface-variant`: Label oben (label-sm), Wert darunter (kpi
 - Reihe mit drei Kacheln auf Home, 2 × 2-Raster auf Statistik.
 - Labels in `on-surface` (auf surface-variant reicht on-surface-variant nicht für 4,5:1).
 - Zeitraum gehört ins Label („Kosten (Nov.)“), nicht in einen Untertitel.
+- Literpreis in der Kachel als Klartext ohne Hochstellung in `on-surface`, Einheit „€/L“ in der Einheitenzeile. PriceTag nicht auf `surface-variant` (siehe YearKpiTiles).
 
 ## PriceTag
 Literpreis wie an der Preistafel: „1,74⁹ €“ in `price` (dunkles Amber), Manrope 700, dritte Nachkommastelle hochgestellt mit 60 % Größe.
