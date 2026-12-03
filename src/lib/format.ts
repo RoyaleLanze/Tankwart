@@ -257,6 +257,15 @@ const dayLong = perLocale(
       timeZone: "UTC",
     }),
 );
+const dayNumeric = perLocale(
+  (locale) =>
+    new Intl.DateTimeFormat(locale, {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      timeZone: "UTC",
+    }),
+);
 const monthLong = perLocale(
   (locale) => new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }),
 );
@@ -284,6 +293,11 @@ export function formatDayShort(isoDate: string): string {
 /** "2026-11-18" → "18. November 2026" */
 export function formatDate(isoDate: string): string {
   return dayLong().format(parseIsoDate(isoDate));
+}
+
+/** "2026-11-18" → "18.11.2026", for a date shown in an input field */
+export function formatDateNumeric(isoDate: string): string {
+  return dayNumeric().format(parseIsoDate(isoDate));
 }
 
 /**

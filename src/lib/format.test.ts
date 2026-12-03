@@ -7,6 +7,7 @@ import {
   formatCostPerKm,
   formatCostPerKmSpoken,
   formatDate,
+  formatDateNumeric,
   formatDayShort,
   formatDayWithYearIfOld,
   formatDistance,
@@ -222,6 +223,18 @@ describe("date formats", () => {
     ["2028-02-29", "29. Februar 2028"],
   ])("formatDate(%s) = %s", (isoDate, expected) => {
     expect(formatDate(isoDate)).toBe(expected);
+  });
+
+  it.each([
+    ["2026-11-18", "18.11.2026"],
+    ["2026-01-05", "05.01.2026"],
+    ["2026-12-31", "31.12.2026"],
+  ])("formatDateNumeric(%s) = %s", (isoDate, expected) => {
+    expect(formatDateNumeric(isoDate)).toBe(expected);
+  });
+
+  it("formatDateNumeric rejects a day that does not exist", () => {
+    expect(() => formatDateNumeric("2026-02-30")).toThrow("Invalid ISO date");
   });
 
   it("never shifts an ISO date by the device time zone", () => {
