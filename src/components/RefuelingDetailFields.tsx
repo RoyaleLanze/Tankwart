@@ -5,21 +5,33 @@ import { ActivityIndicator, Button, TextInput } from "react-native-paper";
 
 import type { RefuelingFormValues } from "@/features/refuelings/logic/formValues";
 import { refuelingErrorText } from "@/features/refuelings/messages";
-import type { RefuelingInput, StationSuggestionModel } from "@/features/refuelings/types";
+import type {
+  RecentStationsModel,
+  RefuelingInput,
+  StationSuggestionModel,
+} from "@/features/refuelings/types";
 import { sizes, useAppTheme } from "@/lib/theme";
 
 import { FormSwitch } from "./FormSwitch";
 import { FormTextField } from "./FormTextField";
+import { RecentStationChips } from "./RecentStationChips";
 
 type Props = {
   control: Control<RefuelingFormValues, unknown, RefuelingInput>;
   setFocus: UseFormSetFocus<RefuelingFormValues>;
   /** Adds the "Nächste Tankstelle" button to the station field; without it the field is plain text. */
   stationSuggestion?: StationSuggestionModel;
+  /** Quick picks of the latest stations below the station field (adding only). */
+  recentStations?: RecentStationsModel;
 };
 
 /** Station, the two switches and the note: what a refueling needs besides amounts and odometer. */
-export function RefuelingDetailFields({ control, setFocus, stationSuggestion }: Props) {
+export function RefuelingDetailFields({
+  control,
+  setFocus,
+  stationSuggestion,
+  recentStations,
+}: Props) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   const loading = stationSuggestion?.isLoading ?? false;
@@ -58,6 +70,7 @@ export function RefuelingDetailFields({ control, setFocus, stationSuggestion }: 
         returnKeyType="next"
         onSubmitEditing={() => setFocus("note")}
       />
+      {recentStations && <RecentStationChips {...recentStations} />}
       {stationSuggestion?.onOpenSettings && (
         <Button
           icon="cog-outline"
