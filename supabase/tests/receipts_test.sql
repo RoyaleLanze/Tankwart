@@ -33,10 +33,12 @@ select results_eq(
   $$select public, file_size_limit, allowed_mime_types from storage.buckets where id = 'receipts'$$,
   $$values (false, 5242880::bigint, array['image/jpeg', 'image/png'])$$,
   'receipts bucket is private, limited to 5 MiB and to JPEG/PNG');
--- This test keeps all four layers in place and for signed-in users only.
+-- This test keeps all four layers in place and for signed-in users only. It selects by the bucket in the
+-- policy expressions, not by the policy name, so a renamed or added policy for this bucket is caught too.
 select is(
   (select string_agg(cmd || ' ' || roles::text, ', ' order by cmd collate "C") from pg_policies
-   where schemaname = 'storage' and tablename = 'objects' and policyname like '%receipts'),
+   where schemaname = 'storage' and tablename = 'objects'
+     and concat(qual, ' ', with_check) like '%''receipts''%'),
   'DELETE {authenticated}, INSERT {authenticated}, SELECT {authenticated}, UPDATE {authenticated}',
   'receipts have one policy per command, all for authenticated only');
 
