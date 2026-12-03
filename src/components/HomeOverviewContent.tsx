@@ -14,6 +14,7 @@ import { HOME_KPI_STACK_SCALE, useIsFontScaleFrom } from "@/lib/fontScale";
 import { LIST_BOTTOM_PADDING, spacing } from "@/lib/theme";
 
 import { HomeLastRefuelingCard } from "./HomeLastRefuelingCard";
+import { HomeRangeTile } from "./HomeRangeTile";
 import { HomeSummaryCard } from "./HomeSummaryCard";
 import { KpiTile } from "./KpiTile";
 import { NoValueTile } from "./NoValueTile";
@@ -22,17 +23,22 @@ type Props = {
   overview: HomeOverview;
   /** The latest refueling; its card is left out without one. */
   latest: Refueling | undefined;
+  /** Estimated range of a full tank, null without an average consumption. */
+  rangeKm: number | null;
   onOpenRefueling: (id: string) => void;
 };
 
 /** Hero card, the three key figures and the last refueling of the home screen (M8). */
-export function HomeOverviewContent({ overview, latest, onOpenRefueling }: Props) {
+export function HomeOverviewContent({ overview, latest, rangeKm, onOpenRefueling }: Props) {
   const { t } = useTranslation();
   const { current, previous, averageConsumptionMlPer100Km: consumption } = overview;
   const price = current.avgPricePerLiterTenthCents;
   // Side by side the tiles break numbers and words at a large system font, so they stack then.
   const stacked = useIsFontScaleFrom(HOME_KPI_STACK_SCALE);
   const tileStyle = stacked ? undefined : styles.tile;
+  const noConsumptionHint = t(
+    overview.windowRefuelingCount > 0 ? "common.tooFewData" : "common.noRefueling",
+  );
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
@@ -47,7 +53,7 @@ export function HomeOverviewContent({ overview, latest, onOpenRefueling }: Props
             style={tileStyle}
             label={t("home.consumption")}
             spokenLabel={t("home.consumptionSpokenLabel")}
-            hint={t(overview.windowRefuelingCount > 0 ? "common.tooFewData" : "common.noRefueling")}
+            hint={noConsumptionHint}
           />
         ) : (
           <KpiTile
@@ -80,6 +86,7 @@ export function HomeOverviewContent({ overview, latest, onOpenRefueling }: Props
           />
         )}
       </View>
+      <HomeRangeTile rangeKm={rangeKm} />
       {latest && (
         <HomeLastRefuelingCard refueling={latest} onPress={() => onOpenRefueling(latest.id)} />
       )}

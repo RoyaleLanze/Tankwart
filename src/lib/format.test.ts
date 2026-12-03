@@ -1,4 +1,6 @@
 import {
+  formatApproxKmParts,
+  formatApproxKmSpoken,
   formatConsumption,
   formatConsumptionParts,
   formatConsumptionSpoken,
@@ -277,5 +279,14 @@ describe("spoken forms", () => {
     expect(formatLitersSpoken(52_400)).toBe("52,4 Liter");
     expect(formatConsumptionSpoken(6_400)).toBe("6,4 Liter pro 100 Kilometer");
     expect(formatCostPerKmSpoken(128)).toBe("0,128 Euro pro Kilometer");
+    expect(formatApproxKmSpoken(1_040)).toBe("circa 1.040 Kilometer");
+  });
+});
+
+describe("formatApproxKmParts", () => {
+  it("marks the value as approximate", () => {
+    expect(formatApproxKmParts(780)).toEqual({ value: "ca.\u00A0780", unit: "km" });
+    expect(formatApproxKmParts(1_000).value).toBe("ca.\u00A01.000");
+    expect(formatApproxKmParts(7_500).value).toBe("ca.\u00A07.500");
   });
 });

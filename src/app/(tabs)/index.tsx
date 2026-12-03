@@ -33,7 +33,8 @@ export default function HomeScreen() {
 function Home({ vehicle }: { vehicle: Vehicle }) {
   const { t } = useTranslation();
   const router = useRouter();
-  const { overview, latest, isEmpty, isError, isFetching, refetch } = useHomeOverview(vehicle);
+  const { overview, latest, rangeKm, isEmpty, isError, isFetching, refetch } =
+    useHomeOverview(vehicle);
 
   if (overview === undefined) {
     return (
@@ -78,6 +79,7 @@ function Home({ vehicle }: { vehicle: Vehicle }) {
       <HomeOverviewContent
         overview={overview}
         latest={latest}
+        rangeKm={rangeKm}
         onOpenRefueling={(id) => router.navigate(`/refuelings/${id}`)}
       />
       <RefuelingFab />
