@@ -473,7 +473,7 @@ export const de = {
       upstreamUnavailable:
         "Der Preisdienst Tankerkönig ist gerade nicht erreichbar. Versuche es gleich erneut.",
       rateLimited:
-        "Du hast gerade viele Preise abgefragt. Warte eine Minute und versuche es dann erneut.",
+        "Gerade kommen zu viele Preisabfragen an. Versuche es in einer Minute erneut.",
     },
     intro:
       "Finde die günstigste Tankstelle an deinem Standort oder an einem Ort deiner Wahl. Der Standort wird nur für diese Suche verwendet.",
