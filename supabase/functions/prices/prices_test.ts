@@ -1,6 +1,7 @@
 // Run with: deno test supabase/functions/prices
 import { deepStrictEqual, equal, ok } from "node:assert/strict";
 import {
+  CACHE_RETENTION_MS,
   CACHE_TTL_MS,
   type CacheEntry,
   createHandler,
@@ -217,12 +218,12 @@ Deno.test("a failing cache does not block prices", async () => {
   equal(errors.length, 3);
 });
 
-Deno.test("writing a new entry deletes expired entries of other keys", async () => {
+Deno.test("writing a new entry deletes entries of other keys past the retention", async () => {
   const { handle, store } = setup();
+  const pastRetention = new Date(NOW.getTime() - CACHE_RETENTION_MS - 1);
   const expired = new Date(NOW.getTime() - CACHE_TTL_MS - 1);
-  const fresh = new Date(NOW.getTime() - 1000);
-  store.set("list:50.000:8.000:5", { payload: {}, fetchedAt: expired });
-  store.set("list:51.000:7.000:5", { payload: {}, fetchedAt: fresh });
+  store.set("list:50.000:8.000:5", { payload: {}, fetchedAt: pastRetention });
+  store.set("list:51.000:7.000:5", { payload: {}, fetchedAt: expired });
   await handle(post(LIST));
   deepStrictEqual([...store.keys()].sort(), ["list:48.783:9.181:5", "list:51.000:7.000:5"]);
 });
@@ -379,6 +380,16 @@ Deno.test("over the global limit: 429 or expired entry, also without user count"
   } finally {
     console.error = originalError;
   }
+});
+
+Deno.test("an expired entry within the retention survives cleanup and is served", async () => {
+  const fetchedAt = new Date(NOW.getTime() - CACHE_RETENTION_MS + 1000);
+  const { handle, store } = setup();
+  store.set("list:48.783:9.181:5", { payload: { stations: ["old"] }, fetchedAt });
+  await useUpLimit(handle);
+  const res = await handle(post(LIST));
+  equal(res.status, 200);
+  deepStrictEqual(await res.json(), { stations: ["old"], fetchedAt: fetchedAt.toISOString() });
 });
 
 Deno.test("calls over a user's own limit do not count globally", async () => {

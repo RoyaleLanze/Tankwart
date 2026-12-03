@@ -9,8 +9,11 @@ import {
 } from "./tankerkoenig.ts";
 
 export const RADIUS_OPTIONS_KM = [2, 5, 10, 25];
-// Tankerkönig asks clients not to request the same data more often than every 5 minutes.
+// How long an entry counts as fresh. Tankerkönig asks polling systems (home automation)
+// for at most one request per 5 minutes; we use the same span for user searches.
 export const CACHE_TTL_MS = 5 * 60 * 1000;
+// How long expired entries are kept: over the rate limit they are served instead of a 429.
+export const CACHE_RETENTION_MS = 24 * 60 * 60 * 1000;
 // About 100 m; nearby requests share one cache entry.
 const COORDINATE_DECIMALS = 3;
 // Tankerkönig only covers Germany; this bounding box keeps the cache key space small.
@@ -147,8 +150,8 @@ async function loadWithCache(deps: Deps, apiKey: string, userId: string, input: 
     fetchedAt: now,
   };
   await bestEffort("cache write", () => deps.cache.write(key, entry));
-  // Housekeeping: expired entries of other keys are never read again.
-  const cutoff = new Date(now.getTime() - CACHE_TTL_MS);
+  // Housekeeping: entries past the retention are not even served over the limit.
+  const cutoff = new Date(now.getTime() - CACHE_RETENTION_MS);
   await bestEffort("cache cleanup", () => deps.cache.deleteOlderThan(cutoff));
   return entry;
 }
