@@ -6,7 +6,7 @@
 
 ## Kontext
 
-ADR 0005 legt fest, dass die Edge Function `prices` die Antworten von Tankerkönig „kurz in Postgres cacht“. Offen ist, wie dieser Cache aussieht. Tankerkönig bittet darum, dieselben Daten nicht öfter als alle 5 Minuten abzufragen, und Abfragen sind nur auf Nutzeraktion erlaubt (M9). Die App braucht zu jedem Ergebnis die Abrufzeit (M9, M15).
+ADR 0005 legt fest, dass die Edge Function `prices` die Antworten von Tankerkönig „kurz in Postgres cacht“. Offen ist, wie dieser Cache aussieht. Tankerkönig bittet Home-Automation- und Smart-Mirror-Systeme, nicht öfter als alle 5 Minuten abzufragen, und Apps, nur auf Nutzeraktion abzufragen (M9). Die App braucht zu jedem Ergebnis die Abrufzeit (M9, M15).
 
 ## Optionen
 
@@ -21,7 +21,7 @@ Wir nehmen Option 1, weil sie ADR 0005 umsetzt, Tankerkönig entlastet und mit e
 ## Konsequenzen
 
 - RLS ist aktiviert, aber ohne Policy, und `anon` sowie `authenticated` sind alle Rechte entzogen (`revoke all`). Nur die Function greift mit der Service Role zu. So kann kein Nutzer den Cache lesen oder mit falschen Preisen füllen. Ein pgTAP-Test weist das nach.
-- Zeilen werden je Schlüssel überschrieben (Upsert). Bei jedem Schreiben löscht die Function außerdem alle Einträge, die älter als die TTL sind, damit die Tabelle nicht wächst.
+- Zeilen werden je Schlüssel überschrieben (Upsert). Bei jedem Schreiben löscht die Function außerdem alle Einträge, die älter als die TTL sind, damit die Tabelle nicht wächst. Seit dem Nachtrag vom 03.12.2026 erst nach 24 Stunden (siehe unten).
 - Umkreissuchen sind nur innerhalb Deutschlands erlaubt (`GERMANY_BOUNDS`, Breite 47,2–55,1, Länge 5,8–15,1), weil Tankerkönig nur Deutschland abdeckt. Andere Positionen lehnt die Function mit `outsideGermany` ab. Das begrenzt auch die Zahl möglicher Cache-Schlüssel.
 - TTL 5 Minuten (`CACHE_TTL_MS`). Koordinaten werden auf 3 Nachkommastellen gerundet (etwa 100 m), damit nahe Anfragen sich einen Eintrag teilen. Der Aufruf an Tankerkönig bricht nach 8 s ab.
 - Tankerkönig misst die Entfernungen vom gerundeten Punkt aus, sie können also um bis zu etwa 70 m abweichen. Das nehmen wir für den Cache in Kauf. Braucht die 2-km-Regel (M5) es genauer, kann die App die Entfernung aus der echten Position neu berechnen.
@@ -64,12 +64,18 @@ Das Limit pro Nutzer schützt den gemeinsamen Key nur, solange jemand wenige Kon
 
 ### Entscheidung
 
-Wir nehmen Option A, entschieden von @RoyaleLanze am 03.12.2026. B und C lassen sich später ergänzen, ersetzen aber keine Obergrenze. Die Grenze liegt bei **30 echten Abrufen pro Minute über alle Nutzer** (`GLOBAL_RATE_LIMIT_PER_MINUTE`): das Dreifache des Limits pro Nutzer, also drei Nutzer gleichzeitig am eigenen Limit. Bei einer Vorführung reicht das für etwa zehn Personen, die in derselben Minute neu suchen und zwei Tankstellen öffnen. Wiederholte Suchen am selben Ort sind Cache-Treffer. Im schlimmsten Fall sind es 1.800 Abrufe pro Stunde, eine feste Obergrenze statt einer offenen Zahl. Tankerkönig (creativecommons.tankerkoenig.de) nennt für Apps keine Zahl, verlangt Abfragen nur auf Nutzeraktion und schließt Nutzer mit zu hoher Last aus. Die Einleitung der Seite nennt außerdem „einen Request/Minute“. Wir lesen das wie die 5-Minuten-Regel als Grenze für dieselben Daten bzw. automatische Abfragen, denn sonst wäre schon eine Suche mit Detailansicht zu viel. Sperrt Tankerkönig trotzdem, senken wir die Konstante.
+Wir nehmen Option A, entschieden von @RoyaleLanze am 03.12.2026. B und C lassen sich später ergänzen, ersetzen aber keine Obergrenze. Ebenfalls von @RoyaleLanze entschieden:
+
+- **10 echte Abrufe pro Minute über alle Nutzer** (`GLOBAL_RATE_LIMIT_PER_MINUTE`), bewusst vorsichtig. Eine Zahl für Apps nennt Tankerkönig nicht. Die Einleitung von creativecommons.tankerkoenig.de sagt wörtlich, die „Abfragefrequenz [ist] auf einen request/Minute beschränkt“, im selben Satz wie die Grenze von 25 km für die Umkreissuche. Für Apps steht dort nur „Requests on Demand – auf Useraktion“. Im schlimmsten Fall sind es 600 Abrufe pro Stunde.
+- **Abgelaufene Einträge 24 Stunden aufbewahren** (`CACHE_RETENTION_MS`). Frisch bleibt ein Eintrag weiter 5 Minuten (`CACHE_TTL_MS`). Bisher löschte jeder erfolgreiche Abruf alles, was älter als die TTL war. Schon wenige aktive Konten ließen so den Rückgriff auf abgelaufene Einträge über dem Limit ins Leere laufen.
+- **Fail-open auch für den globalen Zähler**, wie beim Zähler pro Nutzer.
 
 ### Konsequenzen
 
-- Tabelle `price_rate_limit_global (window_start, count)`, geschützt wie `price_rate_limit`: RLS ohne Policy, `revoke all` für `anon` und `authenticated`. Die Funktion `hit_price_rate_limit_global` zählt atomar (`insert … on conflict do update`), löscht ältere Fenster und darf nur von der Service Role ausgeführt werden. pgTAP-Tests weisen das nach.
-- Gezählt wird erst, wenn das Limit pro Nutzer nicht überschritten ist. Wer über seinem eigenen Limit liegt, verbraucht also nicht das Kontingent der anderen. Wie beim Limit pro Nutzer zählen nur Cache-Fehltreffer, darüber gibt es 429 mit `Retry-After` oder einen abgelaufenen Cache-Eintrag. Fällt der Zähler aus, gilt fail-open.
-- Ein Angreifer mit vielen Konten kann das Kontingent für den Rest der Minute aufbrauchen. Dann gibt es nur noch Preise aus dem Cache, aber der Key bleibt gültig. Das nehmen wir als kleineres Übel in Kauf.
+- Tabelle `price_rate_limit_global (window_start, count)`, geschützt wie `price_rate_limit`: RLS ohne Policy, `revoke all` für `anon` und `authenticated`, die Funktion `hit_price_rate_limit_global` darf nur die Service Role ausführen. Sie zählt atomar durch Konstruktion (`insert … on conflict do update`), lokal mit pgbench geprüft (20 parallele Verbindungen, 500 Aufrufe, Zähler 500). Sie löscht alle Fenster vor dem vorherigen. Das vorherige bleibt, damit eine verspätete Anfrage oder eine Instanz mit leicht nachgehender Uhr weiterzählt statt bei 1 neu anzufangen. pgTAP-Tests weisen Rechte, Zählen und Aufräumen nach.
+- Gezählt wird erst, wenn das Limit pro Nutzer nicht überschritten ist. Wer über seinem eigenen Limit liegt, verbraucht also nicht das Kontingent der anderen. Umgekehrt zählt eine Anfrage, die am globalen Limit scheitert, trotzdem für das eigene Limit. Das ist gewollt, denn jeder Versuch nach einem Cache-Fehltreffer zählt. Cache-Treffer zählen weiterhin nicht.
+- Weil beide Limits bei 10 liegen, kann schon ein einzelnes Konto das globale Kontingent einer Minute aufbrauchen. Dann bekommen alle Nutzer abgelaufene Preise aus der verlängerten Aufbewahrung, sonst 429 mit `Retry-After`. Der Key bleibt durch die globale Obergrenze geschützt. Für die Größe des Projekts nehmen wir das in Kauf.
+- Restrisiko von fail-open: Treten unter Missbrauch Datenbankfehler auf, gehen Cache-Fehltreffer ungezählt an Tankerkönig. Ein Ausfall des Zählers soll aber nicht alle Preise sperren.
+- Gerundete Suchpositionen werden jetzt frühestens nach 24 Stunden gelöscht statt nach 5 Minuten, und auch dann erst beim nächsten echten Abruf. Der Datenschutzhinweis („wird erst bei einer späteren Suche aufgeräumt“) stimmt weiter. Ein zeitgesteuertes Aufräumen (#177) muss die Aufbewahrungsdauer verwenden, nicht die TTL. Ist ein Eintrag von einem anderen Tag, nennt die App das Datum des Abrufs.
 - Die App braucht keine Änderung, der Fehlercode bleibt `rateLimited`. Der bisherige Text („Du hast gerade viele Preise abgefragt …“) passt beim globalen Limit nur halb, ein allgemeinerer Text wäre eine kleine Folgeänderung in `src/locales/`.
-- Im Übergabegespräch erklären können: warum ein Limit pro Konto allein nicht reicht (beliebig viele Konten), warum zuerst pro Nutzer und dann global gezählt wird und warum die globale Zeile trotz vieler gleichzeitiger Aufrufe keine Zählung verliert.
+- Im Übergabegespräch erklären können: warum ein Limit pro Konto allein nicht reicht (beliebig viele Konten), warum zuerst pro Nutzer und dann global gezählt wird, warum die globale Zeile trotz vieler gleichzeitiger Aufrufe keine Zählung verliert und warum TTL und Aufbewahrung zwei verschiedene Zeiten sind.
