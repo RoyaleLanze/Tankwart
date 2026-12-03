@@ -327,6 +327,57 @@ describe("useNearbyStations", () => {
     });
   });
 
+  describe("approximate while refreshing", () => {
+    const APPROXIMATE: LocationResult = { kind: "located", position: POSITION, approximate: true };
+    /** Device without a result: a locate is running or none was ever there. */
+    const noResult = (isLocating: boolean) =>
+      useCurrentPositionMock.mockReturnValue({
+        locate: jest.fn(),
+        locateAsync: jest.fn(),
+        isLocating,
+        result: undefined,
+      } as never);
+
+    /** Refreshes from `before`; returns `approximate` while locating and `render` for after. */
+    async function refreshFrom(
+      before: LocationResult,
+      { locateFails = false, refetchFails = false } = {},
+    ) {
+      refetchStationsMock.mockImplementation(() =>
+        refetchFails ? Promise.reject(new Error("network")) : Promise.resolve(LIST),
+      );
+      const { hook, render, locateAsync } = callHook({ location: before });
+      let whileLocating: boolean | undefined;
+      locateAsync.mockImplementation(async () => {
+        noResult(true); // a new locate resets the mutation result until the new one arrives
+        whileLocating = render().approximate;
+        if (locateFails) throw new Error("locate failed");
+        return APPROXIMATE;
+      });
+      await hook.refresh();
+      return { whileLocating, render };
+    }
+
+    it("keeps the hint while the new location is not there yet", async () => {
+      expect((await refreshFrom(APPROXIMATE)).whileLocating).toBe(true);
+    });
+
+    it("does not show the hint while locating if the old position was precise", async () => {
+      expect((await refreshFrom(LOCATED)).whileLocating).toBe(false);
+    });
+
+    it.each([
+      ["succeeded", {}],
+      ["failed to locate", { locateFails: true }],
+      ["failed to fetch the prices", { refetchFails: true }],
+    ])("forgets the old state once the refresh %s", async (_name, options) => {
+      const { render } = await refreshFrom(APPROXIMATE, options);
+      noResult(false); // no location to fall back on: only the stored state could still say true
+
+      expect(render().approximate).toBe(false);
+    });
+  });
+
   describe("actions", () => {
     it("retry refetches the prices once and does not locate", () => {
       const { hook, refetch, locate } = callHook({ location: LOCATED });

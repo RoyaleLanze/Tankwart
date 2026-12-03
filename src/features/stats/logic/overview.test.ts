@@ -104,6 +104,15 @@ describe("homeOverview 12-month consumption", () => {
     expect(homeOverview(history, INITIAL_KM, TODAY).averageConsumptionMlPer100Km).toBeNull();
   });
 
+  it("counts the refuelings of the window, also when there is no average", () => {
+    const history = [
+      refueling({ refueledOn: "2026-05-01", odometerKm: 10_000 }),
+      refueling({ refueledOn: "2025-01-01", odometerKm: 9_500 }),
+    ];
+    expect(homeOverview(history, INITIAL_KM, TODAY).windowRefuelingCount).toBe(1);
+    expect(homeOverview([], INITIAL_KM, TODAY).windowRefuelingCount).toBe(0);
+  });
+
   it("weights intervals by km and leaves out one with a missed refueling", () => {
     const history = [
       refueling({ refueledOn: "2026-01-05", odometerKm: 10_000 }),

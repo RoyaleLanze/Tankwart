@@ -1,7 +1,9 @@
 import {
   formatConsumption,
   formatConsumptionParts,
+  formatConsumptionSpoken,
   formatCostPerKm,
+  formatCostPerKmSpoken,
   formatDate,
   formatDayShort,
   formatDistance,
@@ -11,6 +13,7 @@ import {
   formatKm,
   formatKmParts,
   formatLiters,
+  formatLitersSpoken,
   formatMonth,
   formatMonthKey,
   formatMonthNarrow,
@@ -266,5 +269,13 @@ describe("date formats", () => {
     ],
   ])("formatFetchedAt: %s", (_name, fetchedAt, now, expected) => {
     expect(formatFetchedAt(fetchedAt, now)).toBe(expected);
+  });
+});
+
+describe("spoken forms", () => {
+  it("speaks liters, consumption and cost per km in words", () => {
+    expect(formatLitersSpoken(52_400)).toBe("52,4 Liter");
+    expect(formatConsumptionSpoken(6_400)).toBe("6,4 Liter pro 100 Kilometer");
+    expect(formatCostPerKmSpoken(128)).toBe("0,128 Euro pro Kilometer");
   });
 });

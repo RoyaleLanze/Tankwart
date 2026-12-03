@@ -1,7 +1,11 @@
 import { useTranslation } from "react-i18next";
 import { StyleSheet } from "react-native";
 
-import { METRIC_LABEL_KEY, YEAR_METRICS } from "@/features/stats/formatMetric";
+import {
+  METRIC_LABEL_KEY,
+  METRIC_SPOKEN_LABEL_KEY,
+  YEAR_METRICS,
+} from "@/features/stats/formatMetric";
 import type { YearMetric } from "@/features/stats/logic/yearStats";
 import { METRIC_SWITCH_STACK_SCALE } from "@/lib/fontScale";
 import { translate } from "@/lib/i18n";
@@ -18,10 +22,14 @@ export function MetricSwitch({ value, onChange }: Props) {
   return (
     <ChoiceSwitch
       value={value}
-      options={YEAR_METRICS.map((metric) => ({
-        value: metric,
-        label: translate(METRIC_LABEL_KEY[metric]),
-      }))}
+      options={YEAR_METRICS.map((metric) => {
+        const spokenKey = METRIC_SPOKEN_LABEL_KEY[metric];
+        return {
+          value: metric,
+          label: translate(METRIC_LABEL_KEY[metric]),
+          spokenLabel: spokenKey && translate(spokenKey),
+        };
+      })}
       onChange={onChange}
       groupLabel={t("yearChart.metricGroup")}
       stackFromScale={METRIC_SWITCH_STACK_SCALE}

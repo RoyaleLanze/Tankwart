@@ -2,7 +2,7 @@
 # It takes no parameters and always signs in as nutzer-a: a flow-level env header would silently
 # override the env of the calling runFlow.
 # Usage in a flow: - runFlow: common/login.yaml
-# Needs the local Supabase with supabase/seed.sql loaded.
+# Needs the local Supabase with supabase/seed/users.sql loaded.
 appId: de.dhbw.tankwart
 ---
 - clearState

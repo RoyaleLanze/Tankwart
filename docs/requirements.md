@@ -33,7 +33,7 @@ Quelle: Projektvorstellung vom 05.11.2026. M1–M15 sind die projektspezifischen
 | Fehlerbehandlung und Zustände | Lade-, Leer- und Fehlerzustand je Screen, Entwurf bleibt erhalten (M15), Hochformat fest |
 | Automatisierte Tests | Jest (Logik), pgTAP (RLS), Deno (Edge Function), Maestro (E2E) |
 | Codequalität und Architektur | Schichten UI → Hooks → API, reine Logik getrennt (siehe CLAUDE.md, ADRs) |
-| Reproduzierbares Backend | Migrationen, `seed.sql` mit zwei Testnutzern und 12 Monaten Betankungen, Edge Function mit Mock-Modus, Schritte in der README |
+| Reproduzierbares Backend | Migrationen, Seed-Dateien (`supabase/seed/`) mit zwei Testnutzern und 12 Monaten Betankungen, Edge Function mit Mock-Modus, Schritte in der README |
 | Git + KI-Reflexion | Regelmäßige Commits beider Mitglieder, KI-Reflexion mit Commit-Beispielen in der README |
 
 ## E2E-Abläufe (Maestro)
@@ -81,6 +81,11 @@ Planung vom 26.11.2026 (Entscheidungen @SealJonny). Jedes NICE hat ein Issue, di
 6. Passwort zurücksetzen und ändern, #104
 7. CSV-Export (Download-Icon im Monatsvergleich), #105
 8. Englische Texte, #59
+
+**Nachträglich aufgenommen** (Feature-Ideenrunde vom 03.12.2026, Entscheidung @SealJonny), erst nach allen offenen MUST-Issues:
+9. Verbrauchs-Trend und Bestwert-Badge im Verlauf, #298
+10. Letzte Tankstellen als Schnellauswahl im Betankungsformular, #300
+11. Restreichweite schätzen (was genau angezeigt wird, wird vor der Umsetzung entschieden), #299
 
 **Schon umgesetzt:** Dunkelmodus (ADR 0013).
 

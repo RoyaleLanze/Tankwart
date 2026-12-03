@@ -1,7 +1,8 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Linking } from "react-native";
 
+import { deleteLocalFile } from "../api/localFiles";
 import { captureReceiptPhoto } from "../api/receiptCamera";
 import { changeAfterRemove, KEEP_RECEIPT, receiptView } from "../logic/receiptChange";
 import type { CameraProblem, ReceiptFieldModel } from "../types";
@@ -22,6 +23,18 @@ export function useReceiptPhoto(vehicleId: string, refuelingId: string, storedPa
   const view = receiptView(change, storedPath);
   const url = useReceiptUrl(view.kind === "stored" ? view.path : null);
 
+  // A photo that is replaced, removed or never saved (form closed) must not stay on the device.
+  // Drafts do not store the photo (ADR 0010), so no stored draft needs the file.
+  // Not while a save is running: leaving the form then must not take the file from the upload,
+  // which deletes it itself once the photo is stored.
+  const isApplying = useRef(false);
+  const localUri = change.kind === "replace" ? change.uri : null;
+  useEffect(() => {
+    return () => {
+      if (localUri && !isApplying.current) deleteLocalFile(localUri);
+    };
+  }, [localUri]);
+
   async function take() {
     const result = await captureReceiptPhoto();
     setCameraProblem(result.kind === "problem" ? result.problem : null);
@@ -35,7 +48,18 @@ export function useReceiptPhoto(vehicleId: string, refuelingId: string, storedPa
 
   /** Called once the refueling is saved. The list is loaded again, so it knows the new path. */
   async function apply() {
-    const outcome = await applyReceiptChange(refuelingId, change);
+    isApplying.current = true;
+    let outcome;
+    try {
+      outcome = await applyReceiptChange(refuelingId, change);
+    } finally {
+      isApplying.current = false;
+    }
+    // The upload deleted the local file; a second save of a form that stays open must not use it.
+    if (outcome.status === "saved" && change.kind === "replace") {
+      // Only if nothing changed meanwhile: a photo taken during the save must stay.
+      setChange((current) => (current === change ? KEEP_RECEIPT : current));
+    }
     if (outcome.status === "saved" && change.kind !== "keep") {
       // The name stays the same when the photo is replaced, so the cached link shows the old one.
       if (storedPath) queryClient.removeQueries({ queryKey: receiptUrlKey(storedPath) });

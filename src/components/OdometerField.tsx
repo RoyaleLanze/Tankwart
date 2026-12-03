@@ -25,10 +25,12 @@ type Props = {
   warning?: RefuelingWarningCode;
   /** The reading before the entered date; shown below the field unless there is a warning. */
   lastOdometer: LastOdometer;
+  /** Reports when the field gains or loses the focus. */
+  onFocusChange?: (isFocused: boolean) => void;
 };
 
 /** Odometer input. Below it: the warning, else the last reading; a validation error replaces both. */
-export function OdometerField({ control, setFocus, warning, lastOdometer }: Props) {
+export function OdometerField({ control, setFocus, warning, lastOdometer, onFocusChange }: Props) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
 
@@ -48,6 +50,7 @@ export function OdometerField({ control, setFocus, warning, lastOdometer }: Prop
       helperIcon={warning ? "alert-outline" : undefined}
       // Only the warning is announced; the plain hint stays the field's accessibility hint.
       helperLive={warning !== undefined}
+      onFocusChange={onFocusChange}
       errorText={refuelingErrorText}
       keyboardType="number-pad"
       returnKeyType="next"

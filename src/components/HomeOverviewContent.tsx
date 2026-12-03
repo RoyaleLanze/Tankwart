@@ -5,10 +5,10 @@ import type { Refueling } from "@/features/refuelings/types";
 import type { HomeOverview } from "@/features/stats/logic/overview";
 import {
   formatConsumptionParts,
+  formatConsumptionSpoken,
   formatKmParts,
   formatPricePerLiter,
   formatPricePerLiterTextParts,
-  NO_VALUE,
 } from "@/lib/format";
 import { HOME_KPI_STACK_SCALE, useIsFontScaleFrom } from "@/lib/fontScale";
 import { LIST_BOTTOM_PADDING, spacing } from "@/lib/theme";
@@ -16,6 +16,7 @@ import { LIST_BOTTOM_PADDING, spacing } from "@/lib/theme";
 import { HomeLastRefuelingCard } from "./HomeLastRefuelingCard";
 import { HomeSummaryCard } from "./HomeSummaryCard";
 import { KpiTile } from "./KpiTile";
+import { NoValueTile } from "./NoValueTile";
 
 type Props = {
   overview: HomeOverview;
@@ -29,7 +30,6 @@ export function HomeOverviewContent({ overview, latest, onOpenRefueling }: Props
   const { t } = useTranslation();
   const { current, previous, averageConsumptionMlPer100Km: consumption } = overview;
   const price = current.avgPricePerLiterTenthCents;
-  const noData = t("home.noData");
   // Side by side the tiles break numbers and words at a large system font, so they stack then.
   const stacked = useIsFontScaleFrom(HOME_KPI_STACK_SCALE);
   const tileStyle = stacked ? undefined : styles.tile;
@@ -43,20 +43,19 @@ export function HomeOverviewContent({ overview, latest, onOpenRefueling }: Props
       />
       <View style={stacked ? styles.kpisStacked : styles.kpisRow}>
         {consumption === null ? (
-          <KpiTile
+          <NoValueTile
             style={tileStyle}
             label={t("home.consumption")}
-            value={NO_VALUE}
-            spokenValue={noData}
+            spokenLabel={t("home.consumptionSpokenLabel")}
+            hint={t(overview.windowRefuelingCount > 0 ? "common.tooFewData" : "common.noRefueling")}
           />
         ) : (
           <KpiTile
             style={tileStyle}
             label={t("home.consumption")}
+            spokenLabel={t("home.consumptionSpokenLabel")}
             {...formatConsumptionParts(consumption)}
-            spokenValue={t("home.consumptionSpoken", {
-              value: formatConsumptionParts(consumption).value,
-            })}
+            spokenValue={formatConsumptionSpoken(consumption)}
           />
         )}
         <KpiTile
@@ -65,16 +64,17 @@ export function HomeOverviewContent({ overview, latest, onOpenRefueling }: Props
           {...formatKmParts(current.distanceKm)}
         />
         {price === null ? (
-          <KpiTile
+          <NoValueTile
             style={tileStyle}
             label={t("home.price")}
-            value={NO_VALUE}
-            spokenValue={noData}
+            spokenLabel={t("home.priceSpokenLabel")}
+            hint={t("common.noRefueling")}
           />
         ) : (
           <KpiTile
             style={tileStyle}
             label={t("home.price")}
+            spokenLabel={t("home.priceSpokenLabel")}
             {...formatPricePerLiterTextParts(price)}
             spokenValue={formatPricePerLiter(price).accessibilityLabel}
           />

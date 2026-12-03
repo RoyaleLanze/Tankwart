@@ -41,11 +41,11 @@ async function findNearest(
   if (!location) return { kind: "error", code: "unknown" };
   if (location.kind !== "located") return { kind: "location", problem: location };
   try {
-    const { stations } = await searchStations({
+    const list = await searchStations({
       position: location.position,
       radiusKm: SUGGESTION_RADIUS_KM,
     });
-    return suggestionFromStations(stations, location.approximate);
+    return suggestionFromStations(list, location.approximate);
   } catch (error) {
     return { kind: "error", code: errorCodeOf(error) };
   }

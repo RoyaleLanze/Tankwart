@@ -4,17 +4,18 @@ import { StyleSheet, View } from "react-native";
 import type { PeriodStats } from "@/features/stats/logic/period";
 import {
   formatConsumptionParts,
+  formatConsumptionSpoken,
   formatEuroParts,
   formatKmParts,
   formatPricePerLiter,
   formatPricePerLiterTextParts,
-  NO_VALUE,
   type ValueWithUnit,
 } from "@/lib/format";
 import { useIsLargeFont } from "@/lib/fontScale";
 import { spacing } from "@/lib/theme";
 
 import { KpiTile } from "./KpiTile";
+import { NoValueTile } from "./NoValueTile";
 
 type Props = {
   year: number;
@@ -23,6 +24,13 @@ type Props = {
 };
 
 type Figure = ValueWithUnit & { spokenValue?: string };
+type Tile = {
+  label: string;
+  spokenLabel?: string;
+  /** Null without a value; `noValueHint` then says why. */
+  figure: Figure | null;
+  noValueHint: string;
+};
 
 /** The four key figures of the year (M12): 2 x 2, one per row at a large font. */
 export function YearKpiTiles({ year, total }: Props) {
@@ -32,18 +40,22 @@ export function YearKpiTiles({ year, total }: Props) {
   const hasRefuelings = total.refuelingCount > 0;
   const price = total.avgPricePerLiterTenthCents;
   const consumption = total.consumptionMlPer100Km;
+  const noRefueling = t("common.noRefueling");
 
-  const tiles: { label: string; figure: Figure | null }[] = [
+  const tiles: Tile[] = [
     {
       label: t("yearChart.tileSpending", { year }),
       figure: hasRefuelings ? formatEuroParts(total.totalCents) : null,
+      noValueHint: noRefueling,
     },
     {
       label: t("yearChart.tileDistance", { year }),
       figure: hasRefuelings ? formatKmParts(total.distanceKm) : null,
+      noValueHint: noRefueling,
     },
     {
       label: t("yearChart.tilePrice", { year }),
+      spokenLabel: t("yearChart.tilePriceSpoken", { year }),
       // Plain text without superscript: PriceTag is not allowed on surface-variant (design-system.md).
       figure:
         price === null
@@ -52,18 +64,19 @@ export function YearKpiTiles({ year, total }: Props) {
               ...formatPricePerLiterTextParts(price),
               spokenValue: formatPricePerLiter(price).accessibilityLabel,
             },
+      noValueHint: noRefueling,
     },
     {
       label: t("yearChart.tileConsumption", { year }),
+      spokenLabel: t("yearChart.tileConsumptionSpoken", { year }),
       figure:
         consumption === null
           ? null
           : {
               ...formatConsumptionParts(consumption),
-              spokenValue: t("home.consumptionSpoken", {
-                value: formatConsumptionParts(consumption).value,
-              }),
+              spokenValue: formatConsumptionSpoken(consumption),
             },
+      noValueHint: hasRefuelings ? t("common.tooFewData") : noRefueling,
     },
   ];
 
@@ -73,16 +86,11 @@ export function YearKpiTiles({ year, total }: Props) {
     <View style={styles.grid}>
       {rows.map((row) => (
         <View key={row[0].label} style={stacked ? undefined : styles.row}>
-          {row.map(({ label, figure }) =>
+          {row.map(({ label, spokenLabel, figure, noValueHint }) =>
             figure === null ? (
-              <KpiTile
-                key={label}
-                label={label}
-                value={NO_VALUE}
-                spokenValue={t("yearChart.noValue")}
-              />
+              <NoValueTile key={label} label={label} spokenLabel={spokenLabel} hint={noValueHint} />
             ) : (
-              <KpiTile key={label} label={label} {...figure} />
+              <KpiTile key={label} label={label} spokenLabel={spokenLabel} {...figure} />
             ),
           )}
         </View>

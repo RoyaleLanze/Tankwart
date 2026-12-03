@@ -3,7 +3,7 @@ import { useMemo } from "react";
 import { useRefuelings } from "@/features/refuelings/hooks/useRefuelings";
 import { lastRefueling } from "@/features/refuelings/logic/lastRefueling";
 import type { Vehicle } from "@/features/vehicles/types";
-import { todayIsoDate } from "@/lib/today";
+import { useToday } from "@/lib/useToday";
 
 import { homeOverview } from "../logic/overview";
 
@@ -15,7 +15,7 @@ import { homeOverview } from "../logic/overview";
 export function useHomeOverview(vehicle: Vehicle) {
   const refuelings = useRefuelings(vehicle.id);
   const list = refuelings.data;
-  const today = todayIsoDate();
+  const today = useToday();
   const overview = useMemo(
     () => (list ? homeOverview(list, vehicle.initialOdometerKm, today) : undefined),
     [list, vehicle.initialOdometerKm, today],

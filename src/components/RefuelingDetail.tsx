@@ -4,6 +4,7 @@ import { Divider, Text } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import type { RefuelingConsumption } from "@/features/refuelings/logic/consumption";
+import type { ConsumptionInsight } from "@/features/refuelings/logic/consumptionTrend";
 import type { Refueling } from "@/features/refuelings/types";
 import { formatDate, formatEuro, formatKm, formatLiters, formatPricePerLiter } from "@/lib/format";
 import { spacing, useAppTheme } from "@/lib/theme";
@@ -16,12 +17,13 @@ import { ReceiptPreview } from "./ReceiptPreview";
 type Props = {
   refueling: Refueling;
   consumption: RefuelingConsumption | undefined;
+  insight: ConsumptionInsight | undefined;
   /** The receipt photo; null without one. */
   receipt: { uri: string | null; isLoading: boolean; loadFailed: boolean } | null;
 };
 
 /** All facts of one refueling (mockup 7.6): station, amounts, consumption and receipt photo. */
-export function RefuelingDetail({ refueling, consumption, receipt }: Props) {
+export function RefuelingDetail({ refueling, consumption, insight, receipt }: Props) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
 
@@ -66,7 +68,7 @@ export function RefuelingDetail({ refueling, consumption, receipt }: Props) {
           </View>
         ) : null}
         {consumption ? <Divider /> : null}
-        <ConsumptionSummary consumption={consumption} />
+        <ConsumptionSummary consumption={consumption} insight={insight} />
         {receipt ? (
           <View style={styles.receipt}>
             <Text variant="titleSmall" accessibilityRole="header">

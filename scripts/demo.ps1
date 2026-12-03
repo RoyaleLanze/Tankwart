@@ -423,16 +423,16 @@ function Install-AndLaunch {
     if ($script:NativeExit -ne 0) { Die "App konnte nicht gestartet werden." }
 }
 
-# Reads seed user A's login from the comment in supabase/seed.sql (single source of truth).
+# Reads seed user A's login from the comment in supabase/seed/users.sql (single source of truth).
 function Write-SeedLogin {
-    foreach ($line in Get-Content "supabase/seed.sql") {
+    foreach ($line in Get-Content "supabase/seed/users.sql") {
         if ($line -match '^--\s+(nutzer-a@\S+)\s+/\s+(\S+)') {
             Write-Host "E-Mail:          $($Matches[1])"
             Write-Host "Passwort:        $($Matches[2])"
             return
         }
     }
-    Write-Host "Login: Seed-Nutzer A (Zugangsdaten in supabase/seed.sql)"
+    Write-Host "Login: Seed-Nutzer A (Zugangsdaten in supabase/seed/users.sql)"
 }
 
 function Write-Summary {

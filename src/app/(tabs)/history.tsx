@@ -35,7 +35,7 @@ export default function HistoryScreen() {
 function History({ vehicle }: { vehicle: Vehicle }) {
   const { t } = useTranslation();
   const router = useRouter();
-  const { sections, bargains, isError, isFetching, refetch } = useHistory(vehicle);
+  const { sections, bargains, insights, isError, isFetching, refetch } = useHistory(vehicle);
 
   if (sections === undefined) {
     return (
@@ -91,6 +91,7 @@ function History({ vehicle }: { vehicle: Vehicle }) {
           <RefuelingListItem
             refueling={item.refueling}
             consumption={item.consumption}
+            insight={insights?.get(item.refueling.id)}
             isBargain={bargains?.has(item.refueling.id) ?? false}
             onPress={() => router.navigate(`/refuelings/${item.refueling.id}`)}
           />

@@ -16,7 +16,7 @@ import { yearOf } from "@/features/stats/logic/yearChart";
 import { shiftYear } from "@/features/stats/logic/yearRange";
 import { useActiveVehicle } from "@/features/vehicles/hooks/useActiveVehicle";
 import type { Vehicle } from "@/features/vehicles/types";
-import { todayIsoDate } from "@/lib/today";
+import { useToday } from "@/lib/useToday";
 
 /** Statistics of the active vehicle: the year chart (M12). */
 export default function StatsScreen() {
@@ -36,9 +36,12 @@ export default function StatsScreen() {
 function Stats({ vehicle }: { vehicle: Vehicle }) {
   const { t } = useTranslation();
   const router = useRouter();
-  const today = todayIsoDate();
+  const today = useToday();
   const currentYear = yearOf(today);
-  const [requestedYear, setYear] = useState(currentYear);
+  // Until the user moves the year, the current year is shown, also after a year change.
+  // Once moved, the chosen year stays (there is no reset).
+  const [chosenYear, setYear] = useState<number>();
+  const requestedYear = chosenYear ?? currentYear;
   const { stats, range, isEmpty, isError, isFetching, refetch } = useYearStats(
     vehicle,
     requestedYear,

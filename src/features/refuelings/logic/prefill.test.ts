@@ -47,9 +47,11 @@ describe("prefillFromStation", () => {
 
 describe("suggestStation", () => {
   const typed = { ...blank, stationName: "Alt", pricePerLiter: "1,699", note: "x" };
+  const fresh = { station, isPriceFresh: true };
+  const stale = { station, isPriceFresh: false };
 
-  it("replaces station and price if the station sells the fuel, other fields stay", () => {
-    expect(suggestStation(typed, station, "e5")).toEqual({
+  it("replaces station and price if fresh and sold, other fields stay", () => {
+    expect(suggestStation(typed, fresh, "e5")).toEqual({
       ...typed,
       stationId: "st-1",
       stationName: "Aral",
@@ -58,14 +60,21 @@ describe("suggestStation", () => {
     });
   });
 
-  it("keeps the existing price if the station does not sell the fuel", () => {
-    const result = suggestStation(typed, station, "diesel");
-    expect(result.pricePerLiter).toBe("1,699");
-    expect(result.stationName).toBe("Aral");
+  it.each([
+    ["the station does not sell the fuel", fresh, "diesel"],
+    ["the price is outdated", stale, "e5"],
+  ] as const)("keeps the price in the form if %s", (_reason, suggested, fuel) => {
+    expect(suggestStation(typed, suggested, fuel)).toEqual({
+      ...typed,
+      stationId: "st-1",
+      stationName: "Aral",
+      stationAddress: "Hauptstraße 12, Dortmund",
+    });
   });
 
-  it("leaves the price empty if there is none and the station has none", () => {
-    expect(suggestStation(blank, station, "diesel").pricePerLiter).toBe("");
+  it("leaves an empty price empty if outdated or not sold", () => {
+    expect(suggestStation(blank, stale, "e5").pricePerLiter).toBe("");
+    expect(suggestStation(blank, fresh, "diesel").pricePerLiter).toBe("");
   });
 });
 

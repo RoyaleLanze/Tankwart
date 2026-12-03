@@ -38,7 +38,7 @@ src/features/<bereich>/ vehicles | refuelings | stations | stats | auth
   hooks/                verbinden api + logic mit der UI (Laden, Fehler, Cache)
   types.ts
 src/lib/                Supabase-Client, Theme, gemeinsame Helfer
-supabase/               migrations/, functions/, tests/ (pgTAP), seed.sql
+supabase/               migrations/, functions/, tests/ (pgTAP), seed/
 e2e/                    Maestro-Flows
 ```
 

@@ -11,6 +11,11 @@ export const de = {
     comingSoon: "Dieser Bereich ist noch in Arbeit.",
     retry: "Erneut versuchen",
     refreshFailed: "Aktualisieren fehlgeschlagen. Du siehst den zuletzt geladenen Stand.",
+    // Spoken text of a missing value (shown as a dash)
+    noValue: "keine Daten",
+    // Short reasons below the dash of an empty key figure tile
+    tooFewData: "Noch zu wenige Daten",
+    noRefueling: "Keine Betankung",
     networkError:
       "Keine Verbindung zum Server. Prüfe deine Internetverbindung und versuche es erneut.",
   },
@@ -19,6 +24,9 @@ export const de = {
     fetchedAtOn: "abgerufen am {{date}} um {{time}}",
     centPerLiter: "{{value}} Cent pro Liter",
     euroAndCentPerLiter: "{{euros}} Euro {{value}} Cent pro Liter",
+    litersSpoken: "{{value}} Liter",
+    consumptionSpoken: "{{value}} Liter pro 100 Kilometer",
+    costPerKmSpoken: "{{value}} Euro pro Kilometer",
   },
   auth: {
     sessionUnreachable:
@@ -90,7 +98,7 @@ export const de = {
     },
     location: {
       title: "Standort",
-      body: "Die App fragt deinen Standort nur ab, wenn du es auslöst. Sie tut das nie im Hintergrund. Für die Preissuche geht er an unseren Server. Der Server rundet ihn auf etwa 100 m, bevor er an Tankerkönig geht. Die gerundete Position bleibt als Zwischenspeicher-Schlüssel auf dem Server. Sie wird erst bei einer späteren Suche aufgeräumt. Sie ist nicht direkt mit deinem Konto verknüpft.",
+      body: "Die App fragt deinen Standort nur ab, wenn du es auslöst. Sie tut das nie im Hintergrund. Für die Preissuche geht er an unseren Server. Der Server rundet ihn auf etwa 100 m, bevor er an Tankerkönig geht. Die gerundete Position bleibt als Zwischenspeicher-Schlüssel auf dem Server. Nach einer Stunde löscht der Server sie, sobald er das nächste Mal Preise bei Tankerkönig abruft. Sie ist nicht direkt mit deinem Konto verknüpft.",
     },
     prices: {
       title: "Gespeicherte Preise",
@@ -149,6 +157,7 @@ export const de = {
     figures: {
       odometer: "Kilometerstand",
       average: "Ø-Verbrauch",
+      averageSpoken: "Durchschnittsverbrauch",
       loading: "Kennzahlen werden geladen …",
       error: "Kennzahlen konnten nicht geladen werden.",
       tooFewFullRefuelings: "Zu wenige Vollbetankungen",
@@ -212,11 +221,15 @@ export const de = {
     station: "Tankstelle",
     nearestStation: "Nächste Tankstelle",
     nearestStationLoading: "Tankstelle wird gesucht …",
-    nearestStationFound:
-      "Vorgeschlagen: {{name}}, {{distance}}. Du kannst Tankstelle und Preis ändern.",
+    nearestStationFound: "Vorgeschlagen: {{name}}, {{distance}}.",
+    nearestStationChangeable: "Du kannst Tankstelle und Preis ändern.",
     nearestStationNoPrice: "Für {{fuel}} liegt hier kein Preis vor.",
+    nearestStationStalePrice:
+      "Der Preis ({{fetchedAt}}) ist nicht mehr aktuell und wurde nicht übernommen. Bitte trage ihn selbst ein.",
     nearestStationNone: "Im Umkreis von {{radius}} km gibt es keine Tankstelle.",
     nearestStationOutsideGermany: "Preise gibt es nur für Tankstellen in Deutschland.",
+    recentStation: "Zuletzt getankt bei {{name}}, als Tankstelle übernehmen",
+    stationPicked: "Tankstelle {{name}} übernommen",
     typeFreely: "Du kannst die Tankstelle auch von Hand eintragen.",
     note: "Notiz (optional)",
     fullTank: "Vollgetankt",
@@ -260,6 +273,9 @@ export const de = {
     consumption: "Verbrauch",
     // "612 km mit 38,4 L"
     intervalBasis: "{{distance}} mit {{liters}}",
+    // Over all intervals of the vehicle, unlike the 12-month average on Home.
+    // "Durchschnitt aller Fahrten: 6,8 L/100 km"
+    average: "Durchschnitt aller Fahrten: {{value}}",
     startLabel: "Startpunkt",
     start: "Das ist deine erste Vollbetankung. Ab hier wird der Verbrauch berechnet.",
     partial: "Der Verbrauch wird erst mit der nächsten Vollbetankung berechnet.",
@@ -306,14 +322,14 @@ export const de = {
     sameAsPreviousMonth: "Genauso viel wie im Vormonat",
     noPreviousMonth: "Im Vormonat hast du nicht getankt",
     consumption: "Ø-Verbrauch (12 Monate)",
+    // TalkBack reads "Ø" as "Durchmesser" or not at all, so the tiles are spoken in full
+    consumptionSpokenLabel: "Durchschnittsverbrauch der letzten 12 Monate",
     distance: "km (Monat)",
     price: "Ø-Preis (Monat)",
-    noData: "keine Daten",
+    priceSpokenLabel: "Durchschnittlicher Literpreis in diesem Monat",
     lastRefueling: "Letzte Betankung",
     lastRefuelingLabel: "Letzte Betankung: {{station}}, {{date}}, {{liters}}, {{total}}",
     lastRefuelingHint: "Öffnet die Betankung",
-    // Spoken form of "6,4 L/100 km"
-    consumptionSpoken: "{{value}} Liter pro 100 Kilometer",
   },
   comparison: {
     title: "Monatsvergleich",
@@ -325,24 +341,27 @@ export const de = {
     earlierMonth: "{{label}}, früherer Monat",
     laterMonth: "{{label}}, späterer Monat",
     avgPrice: "Ø-Literpreis",
+    avgPriceSpoken: "Durchschnittlicher Literpreis",
     spending: "Ausgaben",
     distance: "Gefahrene km",
     liters: "Getankte Liter",
     consumption: "Ø-Verbrauch",
+    consumptionSpoken: "Durchschnittsverbrauch",
     costPerKm: "Kosten pro km",
     // Difference of the Vergleichsmonat to the Ausgangsmonat
     more: "{{amount}} mehr",
     less: "{{amount}} weniger",
     same: "unverändert",
     noChange: "kein Vergleich möglich",
-    noData: "keine Daten",
-    // Spoken row: "Ø-Literpreis: Oktober 2026 1,749 €/L, November 2026 1,712 €/L, 0,037 €/L weniger"
+    // Spoken row: "Durchschnittlicher Literpreis: Oktober 2026 1 Euro 74,9 Cent pro Liter,
+    // November 2026 1 Euro 71,2 Cent pro Liter, 3,7 Cent pro Liter weniger"
     rowLabel: "{{label}}: {{baseMonth}} {{base}}, {{currentMonth}} {{current}}, {{change}}",
     savings: "Ersparnis",
     extraCost: "Mehrkosten",
     savingsGained: "Im {{current}} hast du pro Liter weniger bezahlt als im {{base}}.",
     savingsLost: "Im {{current}} hast du pro Liter mehr bezahlt als im {{base}}.",
-    savingsSame: "Kaum Unterschied beim Ø-Literpreis, keine nennenswerte Ersparnis.",
+    savingsSame:
+      "Kaum Unterschied beim durchschnittlichen Literpreis, keine nennenswerte Ersparnis.",
     savingsUnknown: "Für die Ersparnis brauchst du in beiden Monaten mindestens eine Betankung.",
   },
   history: {
@@ -352,6 +371,10 @@ export const de = {
     partial: "½ Teilbetankung",
     notCounted: "nicht gewertet",
     bargain: "Schnäppchen",
+    trendBetter: "besser als im Schnitt",
+    trendWorse: "schlechter als im Schnitt",
+    trendEqual: "wie im Schnitt",
+    best: "Bester Verbrauch",
     itemHint: "Öffnet die Betankung",
     // Spoken label of a row: "Shell, 18. Nov., 42,5 L, 1 Euro 74,9 Cent pro Liter, 74,10 €"
     itemLabel: "{{station}}, {{date}}, {{liters}}, {{price}}, {{total}}",
@@ -364,11 +387,11 @@ export const de = {
     distance: "km",
     spending: "Ausgaben",
     price: "Ø-Preis",
+    priceSpoken: "Durchschnittlicher Literpreis",
     consumption: "Verbrauch",
     // Spoken label of a bar: "März 2026: 182,40 €"
     barLabel: "{{month}}: {{value}}.",
     barEmpty: "{{month}}: keine Betankung.",
-    noValue: "keine Angabe",
     highest: "Höchster Monat: {{month}}",
     lowest: "Niedrigster Monat: {{month}}",
     selectHint: "Tippe auf einen Balken, um die Werte des Monats zu sehen.",
@@ -379,6 +402,8 @@ export const de = {
     tileDistance: "Gefahrene km {{year}}",
     tilePrice: "Ø-Literpreis {{year}}",
     tileConsumption: "Ø-Verbrauch {{year}}",
+    tilePriceSpoken: "Durchschnittlicher Literpreis {{year}}",
+    tileConsumptionSpoken: "Durchschnittsverbrauch {{year}}",
     compareMonths: "Monate vergleichen",
     refuelings_one: "{{count}}\u00A0Betankung",
     refuelings_other: "{{count}}\u00A0Betankungen",

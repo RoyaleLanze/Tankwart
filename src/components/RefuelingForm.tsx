@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { Control, UseFormSetFocus } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from "react-native";
@@ -11,10 +12,12 @@ import type { RefuelingWarningCode } from "@/features/refuelings/logic/rules";
 import { refuelingErrorText } from "@/features/refuelings/messages";
 import type {
   ReceiptFieldModel,
+  RecentStationsModel,
   RefuelingInput,
   StationSuggestionModel,
 } from "@/features/refuelings/types";
 import { sizes, spacing, useAppTheme } from "@/lib/theme";
+import { useRevealOnGrow } from "@/lib/useRevealOnGrow";
 
 import { FormTextField } from "./FormTextField";
 import { OdometerField } from "./OdometerField";
@@ -41,6 +44,8 @@ type Props = {
   receipt: ReceiptFieldModel;
   /** "Nächste Tankstelle" at the station field (adding only); without it there is no button. */
   stationSuggestion?: StationSuggestionModel;
+  /** Quick picks of the latest stations below the station field (adding only). */
+  recentStations?: RecentStationsModel;
   /** Shows a delete button at the end of the fields (editing only); opens the confirmation. */
   onDelete?: () => void;
   /** A deletion runs: both buttons are disabled, so nothing is saved meanwhile. */
@@ -63,6 +68,7 @@ export function RefuelingForm({
   amountsHint,
   receipt,
   stationSuggestion,
+  recentStations,
   onDelete,
   isDeleting = false,
 }: Props) {
@@ -70,6 +76,9 @@ export function RefuelingForm({
   const { colors } = useAppTheme();
   const insets = useSafeAreaInsets();
   const isBusy = isSubmitting || isDeleting;
+  // A warning below the odometer field must not stay behind the keyboard and the save button.
+  const [isOdometerFocused, setOdometerFocused] = useState(false);
+  const { scrollProps, onTargetLayout } = useRevealOnGrow(isOdometerFocused);
 
   return (
     // The app is drawn edge to edge, so keep the button above the system navigation.
@@ -79,7 +88,11 @@ export function RefuelingForm({
         behavior="padding"
         keyboardVerticalOffset={insets.top + sizes("top-app-bar")}
       >
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          {...scrollProps}
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+        >
           <FormTextField
             control={control}
             name="refueledOn"
@@ -97,16 +110,20 @@ export function RefuelingForm({
             computed={computed}
             hint={amountsHint}
           />
-          <OdometerField
-            control={control}
-            setFocus={setFocus}
-            warning={odometerWarning}
-            lastOdometer={lastOdometer}
-          />
+          <View onLayout={onTargetLayout}>
+            <OdometerField
+              control={control}
+              setFocus={setFocus}
+              warning={odometerWarning}
+              lastOdometer={lastOdometer}
+              onFocusChange={setOdometerFocused}
+            />
+          </View>
           <RefuelingDetailFields
             control={control}
             setFocus={setFocus}
             stationSuggestion={stationSuggestion}
+            recentStations={recentStations}
           />
           <ReceiptField {...receipt} disabled={isBusy} />
           {onDelete && (

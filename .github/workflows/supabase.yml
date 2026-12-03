@@ -29,7 +29,7 @@ jobs:
       - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3
 
       # Docker is preinstalled on the runner. Services the tests do not need are skipped.
-      # start applies migrations and seed.sql.
+      # start applies migrations and the seed files (supabase/seed/).
       - run: supabase start -x studio,imgproxy,mailpit,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta
       - run: supabase test db
 
