@@ -7,6 +7,7 @@ import { Text } from "react-native-paper";
 import { RefreshFailedBanner } from "@/components/RefreshFailedBanner";
 import { StationCard } from "@/components/StationCard";
 import { StationsListHeader } from "@/components/StationsListHeader";
+import { ThemedRefreshControl } from "@/components/ThemedRefreshControl";
 import { PLACE_SOURCE_TEXT, PRICE_SOURCE_TEXT } from "@/features/stations/messages";
 import type { StationHighlight } from "@/features/stations/logic/stationHighlight";
 import type { Station, StationsSelection } from "@/features/stations/types";
@@ -81,8 +82,7 @@ export function StationsList({
             onPress={() => router.navigate(`/stations/${item.id}`)}
           />
         )}
-        refreshing={refreshing}
-        onRefresh={onRefresh}
+        refreshControl={<ThemedRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         contentContainerStyle={styles.list}
         ListHeaderComponent={
           <StationsListHeader
