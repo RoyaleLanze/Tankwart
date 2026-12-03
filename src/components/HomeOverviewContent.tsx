@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, View } from "react-native";
 
 import type { Refueling } from "@/features/refuelings/types";
-import type { HomeOverview } from "@/features/stats/logic/overview";
+import type { ConsumptionReason, HomeOverview } from "@/features/stats/logic/overview";
 import {
   formatConsumptionParts,
   formatConsumptionSpoken,
@@ -28,6 +28,12 @@ type Props = {
   onOpenRefueling: (id: string) => void;
 };
 
+const CONSUMPTION_REASON_KEYS = {
+  noRefueling: "common.noRefueling",
+  noneInWindow: "home.noRefuelingInWindow",
+  tooFewData: "common.tooFewData",
+} as const satisfies Record<ConsumptionReason, string>;
+
 /** Hero card, the three key figures and the last refueling of the home screen (M8). */
 export function HomeOverviewContent({ overview, latest, rangeKm, onOpenRefueling }: Props) {
   const { t } = useTranslation();
@@ -36,9 +42,7 @@ export function HomeOverviewContent({ overview, latest, rangeKm, onOpenRefueling
   // Side by side the tiles break numbers and words at a large system font, so they stack then.
   const stacked = useIsFontScaleFrom(HOME_KPI_STACK_SCALE);
   const tileStyle = stacked ? undefined : styles.tile;
-  const noConsumptionHint = t(
-    overview.windowRefuelingCount > 0 ? "common.tooFewData" : "common.noRefueling",
-  );
+  const noConsumptionHint = t(CONSUMPTION_REASON_KEYS[overview.consumptionReason]);
 
   return (
     <ScrollView contentContainerStyle={styles.content}>

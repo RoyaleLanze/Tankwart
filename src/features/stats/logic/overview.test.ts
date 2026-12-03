@@ -1,4 +1,4 @@
-import { homeOverview } from "./overview";
+import { consumptionReason, homeOverview } from "./overview";
 import { refueling } from "../__fixtures__/statsFixture";
 
 const INITIAL_KM = 9_000;
@@ -104,13 +104,25 @@ describe("homeOverview 12-month consumption", () => {
     expect(homeOverview(history, INITIAL_KM, TODAY).averageConsumptionMlPer100Km).toBeNull();
   });
 
-  it("counts the refuelings of the window, also when there is no average", () => {
-    const history = [
-      refueling({ refueledOn: "2026-05-01", odometerKm: 10_000 }),
-      refueling({ refueledOn: "2025-01-01", odometerKm: 9_500 }),
-    ];
-    expect(homeOverview(history, INITIAL_KM, TODAY).windowRefuelingCount).toBe(1);
-    expect(homeOverview([], INITIAL_KM, TODAY).windowRefuelingCount).toBe(0);
+  it("tells no refueling, none in the window and too little data apart", () => {
+    const old = refueling({ refueledOn: "2025-01-01", odometerKm: 9_500 });
+    const recent = refueling({ refueledOn: "2026-05-01", odometerKm: 10_000 });
+    const partial = refueling({ refueledOn: "2026-06-01", odometerKm: 10_400, isFullTank: false });
+    const reason = (history: Parameters<typeof homeOverview>[0]) =>
+      homeOverview(history, INITIAL_KM, TODAY).consumptionReason;
+    expect(reason([])).toBe("noRefueling");
+    expect(reason([old])).toBe("noneInWindow");
+    expect(reason([old, recent])).toBe("tooFewData");
+    expect(reason([recent])).toBe("tooFewData");
+    expect(reason([recent, partial])).toBe("tooFewData");
+  });
+
+  it("starts the window on the first day of the month 11 months back", () => {
+    // TODAY is in 2026-11, so the window starts on 2025-12-01.
+    const reasonFor = (refueledOn: string) =>
+      homeOverview([refueling({ refueledOn })], INITIAL_KM, TODAY).consumptionReason;
+    expect(reasonFor("2025-11-30")).toBe("noneInWindow");
+    expect(reasonFor("2025-12-01")).toBe("tooFewData");
   });
 
   it("weights intervals by km and leaves out one with a missed refueling", () => {
@@ -122,5 +134,16 @@ describe("homeOverview 12-month consumption", () => {
     ];
     // 55 L / 1,000 km = 5.5 L/100 km; the plain mean of 10.0 and 5.0 would be 7.5.
     expect(homeOverview(history, INITIAL_KM, TODAY).averageConsumptionMlPer100Km).toBe(5_500);
+  });
+});
+
+describe("consumptionReason", () => {
+  it.each([
+    [0, 0, "noRefueling"],
+    [3, 0, "noneInWindow"],
+    [3, 1, "tooFewData"],
+    [1, 1, "tooFewData"],
+  ] as const)("%i in total, %i in the window gives %s", (total, inWindow, expected) => {
+    expect(consumptionReason(total, inWindow)).toBe(expected);
   });
 });

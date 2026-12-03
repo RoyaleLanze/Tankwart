@@ -80,6 +80,8 @@ export function YearKpiTiles({ year, total }: Props) {
     },
   ];
 
+  // Equal widths side by side; stacked tiles already fill the width (flex: 1 would collapse their height).
+  const tileStyle = stacked ? undefined : styles.tile;
   const rows = stacked ? tiles.map((tile) => [tile]) : [tiles.slice(0, 2), tiles.slice(2)];
 
   return (
@@ -88,9 +90,21 @@ export function YearKpiTiles({ year, total }: Props) {
         <View key={row[0].label} style={stacked ? undefined : styles.row}>
           {row.map(({ label, spokenLabel, figure, noValueHint }) =>
             figure === null ? (
-              <NoValueTile key={label} label={label} spokenLabel={spokenLabel} hint={noValueHint} />
+              <NoValueTile
+                key={label}
+                style={tileStyle}
+                label={label}
+                spokenLabel={spokenLabel}
+                hint={noValueHint}
+              />
             ) : (
-              <KpiTile key={label} label={label} spokenLabel={spokenLabel} {...figure} />
+              <KpiTile
+                key={label}
+                style={tileStyle}
+                label={label}
+                spokenLabel={spokenLabel}
+                {...figure}
+              />
             ),
           )}
         </View>
@@ -102,4 +116,5 @@ export function YearKpiTiles({ year, total }: Props) {
 const styles = StyleSheet.create({
   grid: { gap: spacing("space-3") },
   row: { flexDirection: "row", gap: spacing("space-3") },
+  tile: { flex: 1 },
 });
