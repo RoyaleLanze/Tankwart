@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { Icon, Text, TouchableRipple } from "react-native-paper";
 
-import { type Badge, insightBadges } from "@/components/insightBadges";
+import { type Badge, bestBadge, TREND_STYLE, trendLabel } from "@/components/insightBadges";
 import { StatusBadge } from "@/components/StatusBadge";
 import type { RefuelingConsumption } from "@/features/refuelings/logic/consumption";
 import type { ConsumptionInsight } from "@/features/refuelings/logic/consumptionTrend";
@@ -44,7 +44,7 @@ export function RefuelingListItem({ refueling, consumption, insight, isBargain, 
   const bargain: Badge | null = isBargain
     ? { icon: "tag-outline", label: t("history.bargain"), tone: "success" }
     : null;
-  const badges = [consumptionBadge(consumption, t), ...insightBadges(insight, t), bargain].filter(
+  const badges = [consumptionBadge(consumption, insight, t), bestBadge(insight, t), bargain].filter(
     (badge) => badge !== null,
   );
 
@@ -58,6 +58,8 @@ export function RefuelingListItem({ refueling, consumption, insight, isBargain, 
       total,
     }),
     ...badges.map((badge) => badge.label),
+    // The visible trend is only an arrow on the value badge; TalkBack reads it as text.
+    insight ? trendLabel(insight.trend, t) : null,
   ];
   const label = toSpokenText(joinDetails(spokenParts));
 
@@ -98,17 +100,20 @@ export function RefuelingListItem({ refueling, consumption, insight, isBargain, 
   );
 }
 
-/** The consumption badge of a row, or null where there is nothing to say (first full refueling). */
+/**
+ * The consumption badge of a row, or null where there is nothing to say (first full refueling).
+ * With an insight the value badge carries the trend as arrow and tone (design-system.md → Badge).
+ */
 function consumptionBadge(
   consumption: RefuelingConsumption | undefined,
+  insight: ConsumptionInsight | undefined,
   t: ReturnType<typeof useTranslation>["t"],
 ): Badge | null {
   switch (consumption?.kind) {
     case "interval":
       return {
-        icon: "speedometer",
+        ...(insight ? TREND_STYLE[insight.trend] : { icon: "speedometer", tone: "neutral" }),
         label: formatConsumption(consumption.mlPer100Km),
-        tone: "neutral",
       };
     case "partial":
       return { icon: "circle-half-full", label: t("history.partial"), tone: "warning" };
