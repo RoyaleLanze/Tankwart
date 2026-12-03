@@ -9,14 +9,21 @@ import {
 } from "./tankerkoenig.ts";
 
 export const RADIUS_OPTIONS_KM = [2, 5, 10, 25];
-// Tankerkönig asks clients not to request the same data more often than every 5 minutes.
+// How long an entry counts as fresh. Tankerkönig asks polling systems (home automation)
+// for at most one request per 5 minutes; we use the same span for user searches.
 export const CACHE_TTL_MS = 5 * 60 * 1000;
+// How long expired entries are kept: over the rate limit they are served instead of a 429.
+// Also bounds the table: at most global limit × retention entries (ADR 0015).
+export const CACHE_RETENTION_MS = 60 * 60 * 1000;
 // About 100 m; nearby requests share one cache entry.
 const COORDINATE_DECIMALS = 3;
 // Tankerkönig only covers Germany; this bounding box keeps the cache key space small.
 export const GERMANY_BOUNDS = { minLat: 47.2, maxLat: 55.1, minLng: 5.8, maxLng: 15.1 };
 // Protects the shared API key: real Tankerkönig calls per user and fixed minute (ADR 0015).
 export const RATE_LIMIT_PER_MINUTE = 10;
+// Real Tankerkönig calls of all users together per fixed minute, so many accounts cannot
+// get the shared key blocked either. Cautious value (ADR 0015, addendum 03.12.2026).
+export const GLOBAL_RATE_LIMIT_PER_MINUTE = 10;
 const MINUTE_MS = 60 * 1000;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -47,6 +54,8 @@ export interface PriceCache {
 export interface RateLimiter {
   // Counts one call for the user in the given window and returns the new count.
   hit(userId: string, windowStart: Date): Promise<number>;
+  // Counts one call of all users together in the given window and returns the new count.
+  hitGlobal(windowStart: Date): Promise<number>;
 }
 
 class RateLimitedError extends Error {
@@ -131,10 +140,11 @@ async function loadWithCache(deps: Deps, apiKey: string, userId: string, input: 
   const now = deps.now();
   // The cache only saves upstream calls; if it fails, prices are still served.
   const cached = await bestEffort("cache read", () => deps.cache.read(key));
-  if (cached && now.getTime() - cached.fetchedAt.getTime() < CACHE_TTL_MS) return cached;
+  if (isYoungerThan(cached, CACHE_TTL_MS, now)) return cached;
   if (await isRateLimited(deps, userId, now)) {
     // Over the limit, an expired entry is still better than no prices (ADR 0015).
-    if (cached) return cached;
+    // Cleanup only runs after successful fetches, so the age is checked here as well.
+    if (isYoungerThan(cached, CACHE_RETENTION_MS, now)) return cached;
     throw new RateLimitedError(secondsUntilNextWindow(now));
   }
   const entry = {
@@ -142,18 +152,33 @@ async function loadWithCache(deps: Deps, apiKey: string, userId: string, input: 
     fetchedAt: now,
   };
   await bestEffort("cache write", () => deps.cache.write(key, entry));
-  // Housekeeping: expired entries of other keys are never read again.
-  const cutoff = new Date(now.getTime() - CACHE_TTL_MS);
+  // Housekeeping: entries past the retention are not even served over the limit.
+  const cutoff = new Date(now.getTime() - CACHE_RETENTION_MS);
   await bestEffort("cache cleanup", () => deps.cache.deleteOlderThan(cutoff));
   return entry;
 }
 
-// Only cache misses get here, so cache hits never count against the limit.
+function isYoungerThan(entry: CacheEntry | null, ageMs: number, now: Date): entry is CacheEntry {
+  return entry !== null && now.getTime() - entry.fetchedAt.getTime() < ageMs;
+}
+
+// Only cache misses get here, so cache hits never count against the limits.
 async function isRateLimited(deps: Deps, userId: string, now: Date): Promise<boolean> {
   const windowStart = new Date(Math.floor(now.getTime() / MINUTE_MS) * MINUTE_MS);
   // Fail-open like the cache: a broken counter must not block prices (ADR 0015).
   const count = await bestEffort("rate limit", () => deps.rateLimiter.hit(userId, windowStart));
-  return count !== null && count > RATE_LIMIT_PER_MINUTE;
+  if (isOver(count, RATE_LIMIT_PER_MINUTE)) return true;
+  // Counted only after the user's own check, so one user over their limit cannot use up
+  // the budget of all others.
+  const total = await bestEffort("global rate limit", () =>
+    deps.rateLimiter.hitGlobal(windowStart),
+  );
+  return isOver(total, GLOBAL_RATE_LIMIT_PER_MINUTE);
+}
+
+// A failed count (null) is never over the limit: fail-open.
+function isOver(count: number | null, limit: number): boolean {
+  return count !== null && count > limit;
 }
 
 // Value of the Retry-After header: whole seconds until the next window, at least 1.

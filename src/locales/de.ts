@@ -87,7 +87,7 @@ export const de = {
     },
     location: {
       title: "Standort",
-      body: "Die App fragt deinen Standort nur ab, wenn du es auslöst. Sie tut das nie im Hintergrund. Für die Preissuche geht er an unseren Server. Der Server rundet ihn auf etwa 100 m, bevor er an Tankerkönig geht. Die gerundete Position bleibt als Zwischenspeicher-Schlüssel auf dem Server. Sie wird erst bei einer späteren Suche aufgeräumt. Sie ist nicht direkt mit deinem Konto verknüpft.",
+      body: "Die App fragt deinen Standort nur ab, wenn du es auslöst. Sie tut das nie im Hintergrund. Für die Preissuche geht er an unseren Server. Der Server rundet ihn auf etwa 100 m, bevor er an Tankerkönig geht. Die gerundete Position bleibt als Zwischenspeicher-Schlüssel auf dem Server. Nach einer Stunde löscht der Server sie, sobald er das nächste Mal Preise bei Tankerkönig abruft. Sie ist nicht direkt mit deinem Konto verknüpft.",
     },
     prices: {
       title: "Gespeicherte Preise",
