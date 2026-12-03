@@ -3,7 +3,7 @@
 -- Size and mime limits are enforced by the Storage API itself, so only the bucket settings are checked here.
 -- Writes also need an own refueling whose id is the file name (#279).
 begin;
-select plan(42);
+select plan(45);
 
 -- Deleting via SQL is blocked by a storage trigger unless this is set; the Storage API sets it too.
 set local storage.allow_delete_query = 'true';
@@ -88,6 +88,10 @@ select throws_ok(
   $$update storage.objects set name = 'aaaaaaaa-0000-0000-0000-000000000000/aaaaaaaa-0000-0000-0000-0000000000a9.jpg'
     where name = 'aaaaaaaa-0000-0000-0000-000000000000/aaaaaaaa-0000-0000-0000-0000000000a1.jpg'$$,
   '42501', null, 'A cannot rename an own receipt to a refueling that does not exist');
+select throws_ok(
+  $$update storage.objects set name = 'aaaaaaaa-0000-0000-0000-000000000000/bbbbbbbb-0000-0000-0000-0000000000b1.jpg'
+    where name = 'aaaaaaaa-0000-0000-0000-000000000000/aaaaaaaa-0000-0000-0000-0000000000a1.jpg'$$,
+  '42501', null, 'A cannot rename an own receipt to B''s refueling');
 
 -- A attacks B: rejected writes.
 select throws_ok(
@@ -130,9 +134,15 @@ update storage.objects set metadata = '{"v":"hacked"}' where bucket_id = 'receip
 delete from storage.objects where bucket_id = 'receipts' and name like 'bbbbbbbb%';
 update storage.objects set name = 'aaaaaaaa-0000-0000-0000-000000000000/aaaaaaaa-0000-0000-0000-0000000000a2.jpg' where bucket_id = 'receipts' and name like 'bbbbbbbb%';
 
--- A deletes an own receipt.
+-- Orphaned photo (#287): the refueling is deleted first. Read and delete do not need the row, so A can clean up.
+delete from public.refuelings where id = 'aaaaaaaa-0000-0000-0000-0000000000a1';
+select is_empty($$select 1 from public.refuelings where id = 'aaaaaaaa-0000-0000-0000-0000000000a1'$$, 'A deleted the own refueling of the photo');
+select results_eq(
+  $$select name from storage.objects where bucket_id = 'receipts'$$,
+  $$values ('aaaaaaaa-0000-0000-0000-000000000000/aaaaaaaa-0000-0000-0000-0000000000a1.jpg')$$,
+  'A can still read an own receipt whose refueling is deleted');
 delete from storage.objects where name = 'aaaaaaaa-0000-0000-0000-000000000000/aaaaaaaa-0000-0000-0000-0000000000a1.jpg';
-select is_empty($$select 1 from storage.objects where bucket_id = 'receipts'$$, 'A can delete an own receipt');
+select is_empty($$select 1 from storage.objects where bucket_id = 'receipts'$$, 'A can delete an own receipt whose refueling is deleted');
 
 -- Path on the refueling: '<own uid>/<id of this row>.jpg' only.
 create function pg_temp.add_refueling(id uuid, path text, km int) returns void language sql as $$

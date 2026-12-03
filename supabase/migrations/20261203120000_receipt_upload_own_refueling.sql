@@ -1,5 +1,7 @@
 -- Receipt uploads only for an existing own refueling (#279). Before, any well-formed name
 -- '<uid>/<uuid>.jpg' was accepted, so an account could fill the Storage quota with made-up ids.
+-- This slows such abuse down but does not cap it: many refuelings via the API, or deleting the row after
+-- the upload (orphaned photo), still fill the quota. Residual risk accepted (#279, #287).
 -- The app uploads only after the row is stored (withReceipt in receiptSave.ts), so the row always exists.
 -- Only WITH CHECK changes; USING, SELECT and DELETE stay, so orphaned photos can still be read and deleted.
 -- objects.name is qualified because vehicles has a column 'name' too, which would win inside the subquery.
