@@ -9,7 +9,7 @@ import { renderWithProviders } from "@/test/renderWithProviders";
 import { RefreshFailedBanner } from "./RefreshFailedBanner";
 
 const MESSAGE = "Aktualisieren hat nicht geklappt.";
-const RETRY_BUTTON = { name: "Erneut versuchen" };
+const RETRY_BUTTON = { name: /Erneut versuchen/ };
 
 /** A screen as in the app: old data stays, the banner shows while the reload is in error. */
 function Screen({ queryFn }: { queryFn: () => Promise<string> }) {

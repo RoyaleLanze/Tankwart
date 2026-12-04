@@ -12,7 +12,7 @@ describe("RefreshFailedBanner", () => {
     await renderWithProviders(<RefreshFailedBanner message={MESSAGE} onRetry={onRetry} />);
 
     expect(screen.getByText(MESSAGE)).toBeOnTheScreen();
-    fireEvent.press(screen.getByRole("button", { name: "Erneut versuchen" }));
+    fireEvent.press(screen.getByRole("button", { name: /Erneut versuchen/ }));
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
@@ -20,9 +20,18 @@ describe("RefreshFailedBanner", () => {
     const onRetry = jest.fn();
     await renderWithProviders(<RefreshFailedBanner message={MESSAGE} onRetry={onRetry} retrying />);
 
-    const button = screen.getByRole("button", { name: "Erneut versuchen" });
+    const button = screen.getByRole("button", { name: /Erneut versuchen/ });
     expect(button).toBeDisabled();
     fireEvent.press(button);
     expect(onRetry).not.toHaveBeenCalled();
+  });
+
+  it("puts the live region on the message only, so the retry button changes are not read out", async () => {
+    await renderWithProviders(<RefreshFailedBanner message={MESSAGE} onRetry={jest.fn()} />);
+
+    expect(screen.getByText(MESSAGE)).toHaveProp("accessibilityLiveRegion", "polite");
+    expect(screen.getByRole("button", { name: /Erneut versuchen/ })).not.toHaveProp(
+      "accessibilityLiveRegion",
+    );
   });
 });

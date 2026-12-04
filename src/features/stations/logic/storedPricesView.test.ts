@@ -2,7 +2,8 @@ import type { StoredPrices } from "../types";
 import type { StationsView } from "./stationsView";
 import { needsStoredPrices, withStoredPrices } from "./storedPricesView";
 
-const order = { fuelType: "e10", sortOrder: "price" } as const;
+const order = { fuelType: "e10", sortOrder: "price", failureShown: false } as const;
+const shown = { ...order, failureShown: true };
 const station = (id: string, e10: number) => ({
   id,
   name: id,
@@ -32,7 +33,7 @@ describe("withStoredPrices", () => {
   });
 
   it("keeps the stored list with refreshing while its retry loads", () => {
-    const view = withStoredPrices({ kind: "loading" }, stored, order);
+    const view = withStoredPrices({ kind: "loading" }, stored, shown);
     expect(view).toMatchObject({ kind: "storedList", refreshing: true });
     if (view.kind !== "storedList") return;
     expect(view.list.stations.map((s) => s.id)).toEqual(["cheap", "dear"]);
@@ -44,12 +45,44 @@ describe("withStoredPrices", () => {
       problem: "unavailable",
       canAskAgain: true,
     };
-    expect(withStoredPrices(unavailable, stored, order)).toMatchObject({
+    expect(withStoredPrices(unavailable, stored, shown)).toMatchObject({
       kind: "storedList",
       refreshing: false,
     });
     const denied: StationsView = { kind: "locationProblem", problem: "denied", canAskAgain: true };
-    expect(withStoredPrices(denied, stored, order)).toBe(denied);
+    expect(withStoredPrices(denied, stored, shown)).toBe(denied);
+  });
+
+  it("keeps the loading of a retry: origin and fetch time stay, the order follows the chips", () => {
+    const loading: StationsView = { kind: "loading" };
+    const byPrice = withStoredPrices(loading, stored, shown);
+    expect(byPrice).toMatchObject({ kind: "storedList", origin: stored.origin });
+    if (byPrice.kind !== "storedList") return;
+    expect(byPrice.list.fetchedAt).toBe(stored.list.fetchedAt);
+    const stations = [
+      { ...station("far", 1699), distanceMeters: 3000 },
+      { ...station("near", 1899), distanceMeters: 500 },
+    ];
+    const byDistance = withStoredPrices(
+      loading,
+      { ...stored, list: { ...stored.list, stations } },
+      { ...shown, sortOrder: "distance" },
+    );
+    expect(byDistance.kind === "storedList" && byDistance.list.stations.map((s) => s.id)).toEqual([
+      "near",
+      "far",
+    ]);
+  });
+
+  it("does not show the stored list for a plain load or a pull without a shown failure", () => {
+    const loading: StationsView = { kind: "loading" };
+    const unavailable: StationsView = {
+      kind: "locationProblem",
+      problem: "unavailable",
+      canAskAgain: true,
+    };
+    expect(withStoredPrices(loading, stored, order)).toBe(loading);
+    expect(withStoredPrices(unavailable, stored, order)).toBe(unavailable);
   });
 
   it("keeps loading without a stored list", () => {
@@ -69,6 +102,7 @@ describe("withStoredPrices", () => {
     (code) => {
       const view: StationsView = { kind: "error", code };
       expect(withStoredPrices(view, stored, order)).toBe(view);
+      expect(withStoredPrices(view, stored, shown)).toBe(view);
     },
   );
 
@@ -88,8 +122,9 @@ describe("withStoredPrices", () => {
       refreshing: false,
       refreshFailed: true,
     },
-  ])("leaves the state %j alone", (view) => {
+  ])("leaves the state %j alone, with or without a shown failure", (view) => {
     expect(withStoredPrices(view, stored, order)).toBe(view);
+    expect(withStoredPrices(view, stored, shown)).toBe(view);
   });
 });
 
