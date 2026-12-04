@@ -38,6 +38,20 @@ describe("withStoredPrices", () => {
     expect(view.list.stations.map((s) => s.id)).toEqual(["cheap", "dear"]);
   });
 
+  it("keeps the stored list when locating gives no fix, other problems stay as they are", () => {
+    const unavailable: StationsView = {
+      kind: "locationProblem",
+      problem: "unavailable",
+      canAskAgain: true,
+    };
+    expect(withStoredPrices(unavailable, stored, order)).toMatchObject({
+      kind: "storedList",
+      refreshing: false,
+    });
+    const denied: StationsView = { kind: "locationProblem", problem: "denied", canAskAgain: true };
+    expect(withStoredPrices(denied, stored, order)).toBe(denied);
+  });
+
   it("keeps loading without a stored list", () => {
     const view: StationsView = { kind: "loading" };
     expect(withStoredPrices(view, null, order)).toBe(view);
@@ -87,6 +101,16 @@ describe("needsStoredPrices", () => {
   it("reads it while the retry of a shown failure loads, but not for a plain load", () => {
     expect(needsStoredPrices({ kind: "loading" }, true)).toBe(true);
     expect(needsStoredPrices({ kind: "loading" }, false)).toBe(false);
+  });
+
+  it("reads it when a pull on the stored list finds no fix, but only with a shown failure", () => {
+    const view: StationsView = {
+      kind: "locationProblem",
+      problem: "unavailable",
+      canAskAgain: true,
+    };
+    expect(needsStoredPrices(view, true)).toBe(true);
+    expect(needsStoredPrices(view, false)).toBe(false);
   });
 
   it.each<StationsView>([

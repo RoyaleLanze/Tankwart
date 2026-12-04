@@ -337,6 +337,36 @@ describe("toStationsView", () => {
       ).toEqual({ kind: "locating" });
     });
 
+    describe("on the stored list (no list, failure shown)", () => {
+      const noList = { isFetching: false, errorCode: null, list: null };
+      const pull = { isRefreshing: true, failureShown: true, prices: noList };
+
+      it("is loading, not locating, so that the stored list can stay", () => {
+        const view = toStationsView(input({ ...pull, isLocating: true, location: undefined }));
+        expect(view).toEqual({ kind: "loading" });
+      });
+
+      it("stays loading while the prices of the new position load", () => {
+        const prices = { ...noList, isFetching: true };
+        expect(toStationsView(input({ ...pull, prices }))).toEqual({ kind: "loading" });
+      });
+
+      it("still shows the explanation when locating is denied", () => {
+        const location: LocationResult = { kind: "denied", canAskAgain: false };
+        expect(toStationsView(input({ ...pull, location }))).toMatchObject({
+          kind: "locationProblem",
+          problem: "denied",
+        });
+      });
+
+      it("shows locating when no failure was on screen at the start", () => {
+        const view = toStationsView(
+          input({ ...pull, failureShown: false, isLocating: true, location: undefined }),
+        );
+        expect(view).toEqual({ kind: "locating" });
+      });
+    });
+
     it("keeps the previous list with the banner if the search of the new position failed", () => {
       // The hook passes the list from before the pull while the new position has none.
       const prices = { isFetching: false, errorCode: "rateLimited" as const, list: listOf(3) };

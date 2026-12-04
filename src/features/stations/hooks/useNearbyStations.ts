@@ -39,7 +39,8 @@ type FuelChoice = { vehicleId: string | null; fuelType: FuelType };
  * clearing the cache first. It usually finds a new position, i.e. a new cache entry without
  * data, so the list shown before is remembered (`previousList`) and stays on screen while the
  * request runs and if it fails (view: list + refreshFailed). Any other search forgets it.
- * A failed search with no list on screen shows the list stored on the device (usePriceCache).
+ * A failed search with no list on screen shows the list stored on the device (usePriceCache);
+ * a retry or refresh from it keeps it on screen (refreshing) until new data or an error.
  * The list view carries the highlight of the cheapest open station for the chosen fuel (M10).
  * The search can also start at a place from the place field (`place`, M9 "gesuchter Ort"): it
  * then counts as a located position, so the device is not asked (works without permission,
@@ -174,8 +175,7 @@ export function useNearbyStations() {
   const retry = () => {
     if (refreshRunning.current || priceRetry.isRunning()) return;
     if (!search) return void refresh();
-    // The stored list counts as a shown failure too: it stays up while its retry runs.
-    setFailureShown(showsRefreshFailure(view) || view.kind === "storedList");
+    setFailureShown(showsRefreshFailure(view));
     void priceRetry.retry();
   };
 

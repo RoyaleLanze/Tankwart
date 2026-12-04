@@ -93,8 +93,13 @@ function listView(
   return { kind: "list", list, ...flags };
 }
 
-/** Whether the screen shows the "refresh failed" banner: the hook keeps it up during a retry. */
+/**
+ * Whether the screen shows a failed search: the "refresh failed" banner over a list or an empty
+ * result, or the stored list (it only appears after a failed search). The hook keeps this up
+ * while a retry or a pull runs.
+ */
 export function showsRefreshFailure(view: StationsView): boolean {
+  if (view.kind === "storedList") return true;
   return (view.kind === "list" || view.kind === "empty") && view.refreshFailed;
 }
 
@@ -109,6 +114,8 @@ export function showsRefreshFailure(view: StationsView): boolean {
  * for a moment), unlike "locate again" from the empty state, which starts from scratch. If
  * only locating fails with `unavailable` (no fix, a transient problem), the old list stays
  * with the banner; a denied permission or a permission error still shows the explanation.
+ * The stored list (no `prices.list`, but `failureShown`) survives a pull the same way: the
+ * locating step turns into `loading`, which the caller swaps for the stored list again.
  */
 export function toStationsView({
   isLocating,
@@ -119,7 +126,7 @@ export function toStationsView({
   failureShown,
   prices,
 }: StationsViewInput): StationsView {
-  const keepsList = isRefreshing && prices.list !== null;
+  const keepsList = isRefreshing && (prices.list !== null || failureShown);
   if (!keepsList) {
     if (isLocating) return { kind: "locating" };
     if (!location) return { kind: "idle" };
