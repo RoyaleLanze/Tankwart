@@ -2,18 +2,23 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, StyleSheet, View } from "react-native";
-import { Button } from "react-native-paper";
+import { Button, Portal, Snackbar } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ConfirmDeleteDialog } from "@/components/ConfirmDeleteDialog";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { VehicleCard } from "@/components/VehicleCard";
+import {
+  useActiveVehicle,
+  useSetActiveVehicle,
+} from "@/features/vehicles/hooks/useActiveVehicle";
 import { useDeleteVehicle } from "@/features/vehicles/hooks/useDeleteVehicle";
 import { useVehicleFigures } from "@/features/vehicles/hooks/useVehicleFigures";
 import { useVehicles } from "@/features/vehicles/hooks/useVehicles";
 import {
   DELETE_ERROR_TEXT,
   DELETE_VEHICLE_MESSAGE,
+  SWITCH_ERROR_TEXT,
   deleteVehicleTitle,
 } from "@/features/vehicles/messages";
 import type { Vehicle } from "@/features/vehicles/types";
@@ -31,6 +36,8 @@ export default function VehiclesScreen() {
   const { data: vehicles } = useVehicles();
   const figuresOf = useVehicleFigures(vehicles ?? []);
   const deletion = useDeleteVehicle();
+  const active = useActiveVehicle();
+  const setActive = useSetActiveVehicle();
   // The vehicle whose deletion waits for confirmation; null while the dialog is closed.
   const [toDelete, setToDelete] = useState<Vehicle | null>(null);
 
@@ -50,6 +57,8 @@ export default function VehiclesScreen() {
         renderItem={({ item }) => (
           <VehicleCard
             vehicle={item}
+            isActive={item.id === active?.id}
+            onSetActive={() => setActive.mutate(item.id)}
             figures={figuresOf(item.id).state}
             onRetryFigures={figuresOf(item.id).retry}
             onEdit={() => router.push({ pathname: "/vehicles/[id]", params: { id: item.id } })}
@@ -71,6 +80,16 @@ export default function VehiclesScreen() {
           onDismiss={closeDialog}
         />
       )}
+      {/* A failed switch is shown, not swallowed; the cache already restored the old choice. */}
+      <Portal>
+        <Snackbar
+          visible={setActive.isError}
+          onDismiss={setActive.reset}
+          wrapperStyle={styles.snackbar}
+        >
+          {SWITCH_ERROR_TEXT}
+        </Snackbar>
+      </Portal>
       {/* Fixed at the bottom like in the mockup; the app is drawn edge to edge. */}
       <SafeAreaView
         edges={["bottom"]}
@@ -106,6 +125,8 @@ const styles = StyleSheet.create({
     paddingTop: spacing("space-3"),
     paddingBottom: spacing("space-3"),
   },
+  // Above the bottom bar (button plus padding); Paper adds the safe area itself.
+  snackbar: { bottom: sizes("touch-min") + 2 * spacing("space-3") },
   buttonContent: {
     minHeight: sizes("touch-min"),
   },

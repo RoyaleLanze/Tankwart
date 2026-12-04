@@ -136,7 +136,10 @@ export const de = {
     toList: "Zur Fahrzeugliste",
     closeMenu: "Menü schließen",
     options: "Optionen für {{name}}",
-    switcherLabel: "Aktives Fahrzeug: {{name}}. Fahrzeug wechseln",
+    active: "Aktiv",
+    setActive: "Als aktiv setzen",
+    setActiveFor: "{{name}} als aktives Fahrzeug setzen",
+    switcherLabel:"Aktives Fahrzeug: {{name}}. Fahrzeug wechseln",
     fuelTypes: { e5: "Super E5", e10: "Super E10", diesel: "Diesel" },
     errors: {
       nameMissing: "Gib einen Namen ein.",
