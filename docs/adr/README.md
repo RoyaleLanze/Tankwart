@@ -27,3 +27,5 @@ Kurze, nummerierte Entscheidungen im Format von [MADR](https://adr.github.io/mad
 | 0017 | Betankungs-IDs im Client (expo-crypto) | Accepted |
 | 0018 | Ortssuche über eine mitgelieferte PLZ-/Ortsliste | Accepted |
 | 0019 | Belegfoto vor dem Upload neu kodieren (expo-image-manipulator) | Accepted |
+| 0020 | expo-file-system zum Löschen lokaler Belegfotos | Accepted |
+| 0021 | Datumsauswahl (@react-native-community/datetimepicker) | Accepted |

@@ -19,7 +19,7 @@ import type {
 import { sizes, spacing, useAppTheme } from "@/lib/theme";
 import { useRevealOnGrow } from "@/lib/useRevealOnGrow";
 
-import { FormTextField } from "./FormTextField";
+import { FormDateField } from "./FormDateField";
 import { OdometerField } from "./OdometerField";
 import { ReceiptField } from "./ReceiptField";
 import { RefuelingAmountFields } from "./RefuelingAmountFields";
@@ -93,16 +93,13 @@ export function RefuelingForm({
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
         >
-          <FormTextField
+          <FormDateField
             control={control}
             name="refueledOn"
             label={t("refuelingForm.date")}
             icon="calendar-outline"
-            helperText={t("refuelingForm.dateHint")}
+            hint={t("refuelingForm.dateHint")}
             errorText={refuelingErrorText}
-            keyboardType="numeric"
-            returnKeyType="next"
-            onSubmitEditing={() => setFocus("volumeLiters")}
           />
           <RefuelingAmountFields
             control={control}

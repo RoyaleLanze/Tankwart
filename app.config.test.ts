@@ -1,5 +1,5 @@
 import { AndroidConfig } from "expo/config-plugins";
-import { allowCleartext, forbidCleartext } from "./app.config";
+import { allowCleartext, forbidCleartext, withDatePickerAccent } from "./app.config";
 
 type Manifest = AndroidConfig.Manifest.AndroidManifest;
 
@@ -35,4 +35,15 @@ describe("cleartext policy", () => {
       expect(() => apply(empty)).toThrow("no <application>");
     },
   );
+});
+
+describe("date picker accent", () => {
+  it("passes the light primary token for both variants to the datetimepicker plugin", () => {
+    const result = withDatePickerAccent({ name: "x", slug: "x", plugins: ["expo-router"] });
+    expect(result.plugins).toContainEqual([
+      "@react-native-community/datetimepicker",
+      { android: { datePicker: { colorAccent: { light: "#4338CA", dark: "#4338CA" } } } },
+    ]);
+    expect(result.plugins).toContain("expo-router");
+  });
 });

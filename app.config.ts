@@ -1,5 +1,6 @@
 import { ConfigContext, ExpoConfig } from "expo/config";
 import { AndroidConfig, ConfigPlugin, withAndroidManifest } from "expo/config-plugins";
+import tokens from "./docs/design/tokens.json";
 
 type Manifest = AndroidConfig.Manifest.AndroidManifest;
 
@@ -37,4 +38,26 @@ const withCleartextPolicy: ConfigPlugin = (config) =>
     return mod;
   });
 
-export default ({ config }: ConfigContext): ExpoConfig => withCleartextPolicy(config as ExpoConfig);
+type ThemedColor = { light: string; dark: string };
+
+export function getColorToken(name: string): ThemedColor {
+  const token = tokens.color.tokens.find((t) => t.name === name);
+  if (!token) throw new Error(`Color token "${name}" not found in tokens.json`);
+  return token.value as ThemedColor;
+}
+
+// The native date dialog (ADR 0021) only takes its accent color from the Android theme,
+// so the primary token is passed to the plugin at prebuild time. The plugin builds the dialog
+// on a fixed light parent theme, so it stays light in dark mode too: both variants use the
+// light primary (the dark primary would be about 2:1 on white).
+export function withDatePickerAccent(config: ExpoConfig): ExpoConfig {
+  const { light } = getColorToken("primary");
+  const plugin: [string, { android: { datePicker: { colorAccent: ThemedColor } } }] = [
+    "@react-native-community/datetimepicker",
+    { android: { datePicker: { colorAccent: { light, dark: light } } } },
+  ];
+  return { ...config, plugins: [...(config.plugins ?? []), plugin] };
+}
+
+export default ({ config }: ConfigContext): ExpoConfig =>
+  withCleartextPolicy(withDatePickerAccent(config as ExpoConfig));
