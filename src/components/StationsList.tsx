@@ -89,6 +89,7 @@ export function StationsList({
             selection={selection}
             fetchedAt={fetchedAt}
             approximate={approximate}
+            refreshing={refreshing}
             onRefresh={onRefresh}
           >
             {filters}

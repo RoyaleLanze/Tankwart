@@ -10,13 +10,15 @@ import { StationDetailContent } from "@/components/StationDetailContent";
 import { useStationDetail } from "@/features/stations/hooks/useStationDetail";
 import { stationsErrorText } from "@/features/stations/messages";
 import { formatTimeOfDay } from "@/lib/format";
+import { useUserRetry } from "@/lib/useUserRetry";
 
 /** One station with prices and opening times (M11). The app bar comes from the stack. */
 export default function StationDetailScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data, error, isError, isFetching, refetch } = useStationDetail(id);
+  const { data, error, isError, refetch } = useStationDetail(id);
+  const { retry, retrying } = useUserRetry(refetch);
 
   if (data) {
     return (
@@ -26,8 +28,8 @@ export default function StationDetailScreen() {
         {isError ? (
           <RefreshFailedBanner
             message={t("stations.refreshFailed", { time: formatTimeOfDay(data.fetchedAt) })}
-            onRetry={() => void refetch()}
-            retrying={isFetching}
+            onRetry={retry}
+            retrying={retrying}
           />
         ) : null}
         <StationDetailContent
@@ -51,7 +53,7 @@ export default function StationDetailScreen() {
     );
   }
   if (error)
-    return <ErrorScreen message={stationsErrorText(error.code)} onRetry={() => void refetch()} />;
+    return <ErrorScreen message={stationsErrorText(error.code)} onRetry={retry} />;
   return <LoadingScreen label={t("stationDetail.loading")} />;
 }
 

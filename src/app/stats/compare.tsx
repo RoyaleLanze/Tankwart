@@ -13,6 +13,7 @@ import { LOAD_ERROR_TEXT } from "@/features/refuelings/messages";
 import { useMonthComparison } from "@/features/stats/hooks/useMonthComparison";
 import { useActiveVehicle } from "@/features/vehicles/hooks/useActiveVehicle";
 import type { Vehicle } from "@/features/vehicles/types";
+import { useUserRetry } from "@/lib/useUserRetry";
 
 /** Month comparison of the active vehicle: two months, differences and savings (M13). */
 export default function CompareScreen() {
@@ -32,12 +33,13 @@ export default function CompareScreen() {
 function Compare({ vehicle }: { vehicle: Vehicle }) {
   const { t } = useTranslation();
   const router = useRouter();
-  const { comparison, months, canMoveLater, moveMonth, isEmpty, isError, isFetching, refetch } =
+  const { comparison, months, canMoveLater, moveMonth, isEmpty, isError, refetch } =
     useMonthComparison(vehicle);
+  const { retry, retrying } = useUserRetry(refetch);
 
   if (comparison === undefined) {
     return isError ? (
-      <ErrorScreen message={LOAD_ERROR_TEXT} onRetry={() => refetch()} />
+      <ErrorScreen message={LOAD_ERROR_TEXT} onRetry={retry} />
     ) : (
       <LoadingScreen label={t("comparison.loading")} />
     );
@@ -46,8 +48,8 @@ function Compare({ vehicle }: { vehicle: Vehicle }) {
   const banner = isError && (
     <RefreshFailedBanner
       message={t("common.refreshFailed")}
-      onRetry={() => refetch()}
-      retrying={isFetching}
+      onRetry={retry}
+      retrying={retrying}
     />
   );
 

@@ -33,7 +33,6 @@ export function useHistory(vehicle: Vehicle) {
     bargains,
     insights,
     isError: refuelings.isError,
-    isFetching: refuelings.isFetching,
     refetch: refuelings.refetch,
   };
 }

@@ -45,7 +45,6 @@ export function useMonthComparison(vehicle: Vehicle) {
       })),
     isEmpty: list?.length === 0,
     isError: refuelings.isError,
-    isFetching: refuelings.isFetching,
     refetch: refuelings.refetch,
   };
 }

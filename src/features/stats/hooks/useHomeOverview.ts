@@ -33,7 +33,6 @@ export function useHomeOverview(vehicle: Vehicle) {
     rangeKm,
     isEmpty: list?.length === 0,
     isError: refuelings.isError,
-    isFetching: refuelings.isFetching,
     refetch: refuelings.refetch,
   };
 }

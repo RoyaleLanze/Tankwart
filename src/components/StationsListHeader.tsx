@@ -14,6 +14,8 @@ type Props = {
   fetchedAt: Date;
   /** The position is only approximate: shows a hint below the chips. */
   approximate: boolean;
+  /** A refresh is running: the refresh button is locked, a second request would cost another price query. */
+  refreshing: boolean;
   /** Asks the prices anew; the visible alternative to pull-to-refresh. */
   onRefresh: () => void;
   /** The chips, between summary and hint. */
@@ -25,6 +27,7 @@ export function StationsListHeader({
   selection,
   fetchedAt,
   approximate,
+  refreshing,
   onRefresh,
   children,
 }: Props) {
@@ -47,6 +50,7 @@ export function StationsListHeader({
           <IconButton
             icon="refresh"
             onPress={onRefresh}
+            disabled={refreshing}
             accessibilityLabel={t("stations.refresh")}
             style={styles.refresh}
           />
