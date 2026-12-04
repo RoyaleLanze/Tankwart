@@ -102,6 +102,7 @@ describe("withStoredPrices", () => {
     (code) => {
       const view: StationsView = { kind: "error", code };
       expect(withStoredPrices(view, stored, order)).toBe(view);
+      expect(withStoredPrices(view, stored, shown)).toBe(view);
     },
   );
 
@@ -121,8 +122,9 @@ describe("withStoredPrices", () => {
       refreshing: false,
       refreshFailed: true,
     },
-  ])("leaves the state %j alone", (view) => {
+  ])("leaves the state %j alone, with or without a shown failure", (view) => {
     expect(withStoredPrices(view, stored, order)).toBe(view);
+    expect(withStoredPrices(view, stored, shown)).toBe(view);
   });
 });
 

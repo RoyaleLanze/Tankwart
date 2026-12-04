@@ -27,7 +27,8 @@ export function RefreshFailedBanner({ message, onRetry, retrying = false }: Prop
   const wasRetrying = useRef(retrying);
   useEffect(() => {
     // A retry that ended with the banner still up: the message does not change, so the live
-    // region of the text stays silent and nothing else would say that it failed again. Nothing is said on mount or when it unmounts.
+    // region of the text stays silent and nothing else would say that it failed again.
+    // Nothing is said on mount or when it unmounts.
     if (wasRetrying.current && !retrying) AccessibilityInfo.announceForAccessibility(message);
     wasRetrying.current = retrying;
   }, [retrying, message]);
