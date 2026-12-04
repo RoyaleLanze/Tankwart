@@ -233,6 +233,15 @@ describe("useNearbyStations", () => {
         expect(render().view).toMatchObject({ kind: "storedList", refreshing: false });
       });
 
+      it("starts only one request when the stored list is retried twice", () => {
+        const { hook, refetch } = callHook({ location: LOCATED, prices: failed, stored });
+        hook.retry();
+        mockRetryRunning = true; // the first retry is still running
+        hook.retry();
+
+        expect(refetch).toHaveBeenCalledTimes(1);
+      });
+
       it("keeps the stored list when the retry fails with another code that has one", () => {
         const { hook, render } = callHook({ location: LOCATED, prices: failed, stored });
         readsOnlyWhenFailed(stored);
