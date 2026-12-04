@@ -8,7 +8,7 @@ import { placeLocation } from "../logic/placeQuery";
 import type { PlaceResult } from "../logic/placeSearch";
 import { sortStations, type RadiusKm, type StationSortOrder } from "../logic/sortStations";
 import { stationHighlight } from "../logic/stationHighlight";
-import { withStoredPrices } from "../logic/storedPricesView";
+import { needsStoredPrices, withStoredPrices } from "../logic/storedPricesView";
 import {
   DEFAULT_FUEL_TYPE,
   DEFAULT_SEARCH_OPTIONS,
@@ -109,9 +109,13 @@ export function useNearbyStations() {
   const stored = usePriceCache(
     prices.data,
     { placeLabel: place?.label ?? null, radiusKm },
-    listView.kind === "error",
+    needsStoredPrices(listView, failureShown),
   );
   const view = withStoredPrices(listView, stored, selection);
+  // A request that succeeded ends the carried-over failure: a later search without data (e.g.
+  // another position) must not bring the stored list back. While a pull runs the flag is needed.
+  const succeeded = prices.data !== undefined && !prices.isFetching && !prices.error;
+  if (failureShown && succeeded && !isRefreshing) setFailureShown(false);
 
   // Every new search starts without the old list and without a carried-over failure banner.
   const forgetList = () => {
@@ -170,7 +174,8 @@ export function useNearbyStations() {
   const retry = () => {
     if (refreshRunning.current || priceRetry.isRunning()) return;
     if (!search) return void refresh();
-    setFailureShown(showsRefreshFailure(view));
+    // The stored list counts as a shown failure too: it stays up while its retry runs.
+    setFailureShown(showsRefreshFailure(view) || view.kind === "storedList");
     void priceRetry.retry();
   };
 

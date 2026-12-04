@@ -170,6 +170,134 @@ describe("useNearbyStations", () => {
       expect(hook.view).toMatchObject({
         kind: "storedList",
         origin: { placeLabel: null, radiusKm: 5 },
+        refreshing: false,
+      });
+    });
+
+    describe("retry of the stored list", () => {
+      const pricesOf = (overrides: object) =>
+        useStationsMock.mockReturnValue({
+          isFetching: false,
+          error: null,
+          data: undefined,
+          refetch: jest.fn(),
+          ...overrides,
+        } as never);
+      // Like the real hook: the stored list is only read when the caller says the search failed.
+      const readsOnlyWhenFailed = (list: StoredPrices | null) =>
+        usePriceCacheMock.mockImplementation((_fresh, _origin, failed) => (failed ? list : null));
+
+      /** The 3rd argument ("the search failed") of the latest usePriceCache call. */
+      const lastFailedFlag = () => usePriceCacheMock.mock.calls.at(-1)?.[2];
+      const errorOf = (code: StationsError["code"]) => ({ error: { code } as StationsError });
+
+      it("keeps the stored list with refreshing while the query has no error, then the fresh list", () => {
+        const { hook, render } = callHook({ location: LOCATED, prices: failed, stored });
+        readsOnlyWhenFailed(stored);
+        hook.retry();
+        // TanStack resets the error of a query without data when it is fetched again.
+        pricesOf({ isFetching: true });
+        expect(render().view).toMatchObject({ kind: "storedList", refreshing: true });
+        expect(lastFailedFlag()).toBe(true);
+
+        pricesOf({ data: LIST });
+        expect(render().view).toMatchObject({
+          kind: "list",
+          refreshing: false,
+          refreshFailed: false,
+        });
+      });
+
+      it("shows the loading screen for a search without data after a successful retry", () => {
+        const { hook, render } = callHook({ location: LOCATED, prices: failed, stored });
+        readsOnlyWhenFailed(stored);
+        hook.retry();
+        pricesOf({ isFetching: true });
+        render();
+        pricesOf({ data: LIST });
+        render();
+
+        // E.g. another position: a new query without data must not bring the old list back.
+        pricesOf({ isFetching: true });
+        expect(render().view).toEqual({ kind: "loading" });
+      });
+
+      it("keeps the stored list and its banner when the retry fails", () => {
+        const { hook, render } = callHook({ location: LOCATED, prices: failed, stored });
+        readsOnlyWhenFailed(stored);
+        hook.retry();
+        pricesOf({ isFetching: true });
+        render();
+
+        pricesOf({ error: failed.error });
+        expect(render().view).toMatchObject({ kind: "storedList", refreshing: false });
+      });
+
+      it("keeps the stored list when the retry fails with another code that has one", () => {
+        const { hook, render } = callHook({ location: LOCATED, prices: failed, stored });
+        readsOnlyWhenFailed(stored);
+        hook.retry();
+        pricesOf({ isFetching: true });
+        render();
+
+        pricesOf(errorOf("rateLimited"));
+        expect(render().view).toMatchObject({ kind: "storedList", refreshing: false });
+      });
+
+      it("shows the new error when the retry fails with a code without a stored list", () => {
+        const { hook, render } = callHook({ location: LOCATED, prices: failed, stored });
+        readsOnlyWhenFailed(stored);
+        hook.retry();
+        pricesOf({ isFetching: true });
+        render();
+
+        pricesOf(errorOf("unauthorized"));
+        expect(render().view).toEqual({ kind: "error", code: "unauthorized" });
+      });
+
+      it("loads on the loading screen when the first error has no stored list", () => {
+        const { hook, render } = callHook({
+          location: LOCATED,
+          prices: errorOf("unauthorized"),
+          stored,
+        });
+        readsOnlyWhenFailed(stored);
+        expect(hook.view).toEqual({ kind: "error", code: "unauthorized" });
+        hook.retry();
+        pricesOf({ isFetching: true });
+        expect(render().view).toEqual({ kind: "loading" });
+        expect(lastFailedFlag()).toBe(false);
+      });
+
+      it.each<[string, (h: ReturnType<typeof callHook>) => void]>([
+        ["a new radius", (h) => h.render().setRadiusKm(10)],
+        ["another place", (h) => h.choosePlace({ label: "Ulm", lat: 48.4, lng: 9.99 })],
+      ])("forgets the shown failure when the user starts %s", (_name, act) => {
+        const h = callHook({ location: LOCATED, prices: failed, stored });
+        readsOnlyWhenFailed(stored);
+        h.hook.retry();
+        pricesOf({ isFetching: true });
+        h.render();
+
+        act(h);
+        expect(h.render().view).toEqual({ kind: "loading" });
+        expect(lastFailedFlag()).toBe(false);
+      });
+
+      it("still shows the loading screen for a search that never failed", () => {
+        const { render } = callHook({ location: LOCATED, prices: { isFetching: true } });
+        readsOnlyWhenFailed(stored);
+        expect(render().view).toEqual({ kind: "loading" });
+        expect(lastFailedFlag()).toBe(false);
+      });
+
+      it("shows the loading screen when a failed search has no stored list", () => {
+        const { hook, render } = callHook({ location: LOCATED, prices: failed });
+        readsOnlyWhenFailed(null);
+        expect(hook.view).toMatchObject({ kind: "error" });
+        hook.retry();
+        pricesOf({ isFetching: true });
+        expect(render().view).toEqual({ kind: "loading" });
       });
     });
   });

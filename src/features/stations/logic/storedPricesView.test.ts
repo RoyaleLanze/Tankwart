@@ -1,6 +1,6 @@
 import type { StoredPrices } from "../types";
 import type { StationsView } from "./stationsView";
-import { withStoredPrices } from "./storedPricesView";
+import { needsStoredPrices, withStoredPrices } from "./storedPricesView";
 
 const order = { fuelType: "e10", sortOrder: "price" } as const;
 const station = (id: string, e10: number) => ({
@@ -28,6 +28,19 @@ describe("withStoredPrices", () => {
     expect(view.list.stations.map((s) => s.id)).toEqual(["cheap", "dear"]);
     expect(view.list.fetchedAt).toBe(stored.list.fetchedAt);
     expect(view.origin).toEqual(stored.origin);
+    expect(view.refreshing).toBe(false);
+  });
+
+  it("keeps the stored list with refreshing while its retry loads", () => {
+    const view = withStoredPrices({ kind: "loading" }, stored, order);
+    expect(view).toMatchObject({ kind: "storedList", refreshing: true });
+    if (view.kind !== "storedList") return;
+    expect(view.list.stations.map((s) => s.id)).toEqual(["cheap", "dear"]);
+  });
+
+  it("keeps loading without a stored list", () => {
+    const view: StationsView = { kind: "loading" };
+    expect(withStoredPrices(view, null, order)).toBe(view);
   });
 
   it.each(["network", "unknown", "upstreamUnavailable", "rateLimited", "internalError"] as const)(
@@ -52,7 +65,6 @@ describe("withStoredPrices", () => {
   it.each<StationsView>([
     { kind: "locationProblem", problem: "denied", canAskAgain: false },
     { kind: "idle" },
-    { kind: "loading" },
     { kind: "empty", fetchedAt: new Date(0), refreshing: false, refreshFailed: false },
     {
       kind: "list",
@@ -64,5 +76,33 @@ describe("withStoredPrices", () => {
     },
   ])("leaves the state %j alone", (view) => {
     expect(withStoredPrices(view, stored, order)).toBe(view);
+  });
+});
+
+describe("needsStoredPrices", () => {
+  it("reads the stored list for a failed search", () => {
+    expect(needsStoredPrices(error, false)).toBe(true);
+  });
+
+  it("reads it while the retry of a shown failure loads, but not for a plain load", () => {
+    expect(needsStoredPrices({ kind: "loading" }, true)).toBe(true);
+    expect(needsStoredPrices({ kind: "loading" }, false)).toBe(false);
+  });
+
+  it.each<StationsView>([
+    { kind: "idle" },
+    { kind: "locating" },
+    { kind: "locationProblem", problem: "denied", canAskAgain: false },
+    { kind: "empty", fetchedAt: new Date(0), refreshing: false, refreshFailed: true },
+    {
+      kind: "list",
+      list: { stations: [station("now", 1749)], fetchedAt: new Date(1) },
+      highlight: null,
+      fromPlace: false,
+      refreshing: false,
+      refreshFailed: true,
+    },
+  ])("ignores the state %j even with a shown failure", (view) => {
+    expect(needsStoredPrices(view, true)).toBe(false);
   });
 });
