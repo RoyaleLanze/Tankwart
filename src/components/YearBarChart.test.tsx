@@ -11,6 +11,17 @@ const bars: ChartBar[] = [
 ];
 
 describe("YearBarChart", () => {
+  // gifted-charts starts a real setTimeout (labelsAppear, 800 ms) on mount. Left running, it fires
+  // after Jest tore the environment down (or inside another suite) and crashes the worker.
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+
+  afterEach(() => {
+    jest.clearAllTimers();
+    jest.useRealTimers();
+  });
+
   it("speaks a bar with the value in words, not as €/L", async () => {
     await renderWithProviders(
       <YearBarChart
