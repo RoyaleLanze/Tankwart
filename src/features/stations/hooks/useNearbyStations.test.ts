@@ -302,6 +302,177 @@ describe("useNearbyStations", () => {
     });
   });
 
+  describe("pull on a normal list never shows the stored list (M9)", () => {
+    const stored: StoredPrices = { list: LIST, origin: { placeLabel: null, radiusKm: 5 } };
+    // Like the real hook: the stored list is only read when the caller says the search failed.
+    const mockStoredCache = () =>
+      usePriceCacheMock.mockImplementation((_fresh, _origin, failed) => (failed ? stored : null));
+
+    it("keeps the list with a banner when locating gives no fix (unavailable)", async () => {
+      const { hook, render } = callHook({ location: LOCATED, prices: { data: LIST }, stored });
+      mockStoredCache();
+      await hook.refresh();
+      useCurrentPositionMock.mockReturnValue({
+        locate: jest.fn(),
+        locateAsync: jest.fn(),
+        isLocating: false,
+        result: { kind: "unavailable" },
+      } as never);
+      expect(render().view).toMatchObject({ kind: "list", refreshFailed: true });
+    });
+
+    it("does not read the stored list while a search that never failed loads", () => {
+      const { render } = callHook({ location: LOCATED, prices: { isFetching: true }, stored });
+      mockStoredCache();
+      expect(render().view).toEqual({ kind: "loading" });
+    });
+  });
+
+  describe("pull on the stored list (M9, M15)", () => {
+    const stored: StoredPrices = { list: LIST, origin: { placeLabel: null, radiusKm: 5 } };
+    const failed = { error: { code: "network" } as StationsError };
+    const MOVED: LocationResult = {
+      kind: "located",
+      position: { lat: 52.5, lng: 13.4 },
+      approximate: false,
+    };
+    const pricesOf = (overrides: object) =>
+      useStationsMock.mockReturnValue({
+        isFetching: false,
+        error: null,
+        data: undefined,
+        refetch: jest.fn(),
+        ...overrides,
+      } as never);
+    // The device state while a pull locates or after it: the hook is rendered with it again.
+    const deviceIs = (isLocating: boolean, result: LocationResult | undefined) =>
+      useCurrentPositionMock.mockReturnValue({
+        locate: jest.fn(),
+        locateAsync: jest.fn(),
+        isLocating,
+        result,
+      } as never);
+
+    beforeEach(() => {
+      refetchStationsMock.mockResolvedValue(LIST);
+      mockStoredCache();
+    });
+
+    // Like the real hook: the stored list is only read when the caller says the search failed.
+    const mockStoredCache = () =>
+      usePriceCacheMock.mockImplementation((_fresh, _origin, failedFlag) =>
+        failedFlag ? stored : null,
+      );
+    /** The 3rd argument ("the search failed") of the latest usePriceCache call. */
+    const lastFailedFlag = () => usePriceCacheMock.mock.calls.at(-1)?.[2];
+
+    function startPull() {
+      const h = callHook({ location: LOCATED, located: MOVED, prices: failed, stored });
+      mockStoredCache();
+      expect(h.hook.view.kind).toBe("storedList");
+      return { ...h, pull: h.hook.refresh() };
+    }
+
+    it("keeps the stored list refreshing while the device is located again", async () => {
+      const { render, pull } = startPull();
+      deviceIs(true, undefined);
+      pricesOf({});
+      expect(render().view).toMatchObject({ kind: "storedList", refreshing: true });
+
+      deviceIs(false, MOVED);
+      pricesOf({ isFetching: true });
+      expect(render().view).toMatchObject({ kind: "storedList", refreshing: true });
+
+      await pull;
+      pricesOf({ data: LIST });
+      expect(render().view).toMatchObject({
+        kind: "list",
+        refreshing: false,
+        refreshFailed: false,
+      });
+    });
+
+    it("brings the stored list back when the pull fails again", async () => {
+      refetchStationsMock.mockRejectedValue(new Error("network"));
+      const { render, pull } = startPull();
+      deviceIs(false, MOVED);
+      pricesOf({ isFetching: true });
+      render();
+
+      await pull;
+      pricesOf(failed);
+      expect(render().view).toMatchObject({ kind: "storedList", refreshing: false });
+    });
+
+    it("keeps the stored list while a refresh around a place runs, without locating", async () => {
+      const { choosePlace, render, locateAsync } = callHook({
+        location: LOCATED,
+        prices: failed,
+        stored,
+      });
+      choosePlace({ label: "Ulm", lat: 48.4, lng: 9.99 });
+      mockStoredCache();
+      const place = render();
+      expect(place.view.kind).toBe("storedList");
+
+      const pull = place.refresh();
+      pricesOf({ isFetching: true });
+      expect(render().view).toMatchObject({ kind: "storedList", refreshing: true });
+      await pull;
+
+      expect(locateAsync).not.toHaveBeenCalled();
+      expect(refetchStationsMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("keeps the stored list when locating gives no fix (unavailable)", async () => {
+      const { render, pull } = startPull();
+      deviceIs(false, { kind: "unavailable" });
+      pricesOf({});
+      await pull;
+      expect(render().view).toMatchObject({ kind: "storedList", refreshing: false });
+    });
+
+    it("forgets the failure after a successful pull: a later failed pull shows a list with banner", async () => {
+      const { render, pull } = startPull();
+      deviceIs(false, MOVED);
+      pricesOf({ isFetching: true });
+      render();
+      await pull;
+      pricesOf({ data: LIST });
+      const next = render();
+      expect(next.view).toMatchObject({ kind: "list", refreshFailed: false });
+      render(); // the carried-over flag is reset during the render above
+
+      refetchStationsMock.mockRejectedValue(new Error("network"));
+      const second = render().refresh();
+      pricesOf({ data: LIST, isFetching: true });
+      render();
+      await second;
+      pricesOf({ data: LIST, error: failed.error });
+      expect(render().view).toMatchObject({ kind: "list", refreshFailed: true });
+      expect(lastFailedFlag()).toBe(false);
+    });
+
+    it("forgets the stored list when the user starts a new search (radius)", () => {
+      const { render } = startPull();
+      render().setRadiusKm(10);
+      pricesOf({ isFetching: true });
+      expect(render().view).toEqual({ kind: "loading" });
+      expect(lastFailedFlag()).toBe(false);
+    });
+
+    it.each<LocationResult>([{ kind: "denied", canAskAgain: true }, { kind: "permissionError" }])(
+      "shows the explanation when locating gives %j",
+      async (result) => {
+        const { render, pull } = startPull();
+        deviceIs(false, result);
+        pricesOf({});
+        await pull;
+        expect(render().view).toMatchObject({ kind: "locationProblem", problem: result.kind });
+      },
+    );
+  });
+
   describe("highlight (M10)", () => {
     const CHEAP_AND_NEAR: StationList = {
       ...LIST,

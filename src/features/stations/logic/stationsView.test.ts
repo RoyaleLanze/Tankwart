@@ -1,8 +1,9 @@
-import type { StationList } from "../types";
+import type { SearchOrigin, StationList } from "../types";
 import type { LocationResult } from "./locationResult";
 import {
   DEFAULT_FUEL_TYPE,
   DEFAULT_SEARCH_OPTIONS,
+  showsRefreshFailure,
   toStationsView,
   type StationsView,
   type StationsViewInput,
@@ -337,6 +338,47 @@ describe("toStationsView", () => {
       ).toEqual({ kind: "locating" });
     });
 
+    describe("on the stored list (no list, failure shown)", () => {
+      const noList = { isFetching: false, errorCode: null, list: null };
+      const pull = { isRefreshing: true, failureShown: true, prices: noList };
+
+      it("is loading, not locating, so that the stored list can stay", () => {
+        const view = toStationsView(input({ ...pull, isLocating: true, location: undefined }));
+        expect(view).toEqual({ kind: "loading" });
+      });
+
+      it("stays loading while the prices of the new position load", () => {
+        const prices = { ...noList, isFetching: true };
+        expect(toStationsView(input({ ...pull, prices }))).toEqual({ kind: "loading" });
+      });
+
+      it("still shows the explanation when locating is denied", () => {
+        const location: LocationResult = { kind: "denied", canAskAgain: false };
+        expect(toStationsView(input({ ...pull, location }))).toMatchObject({
+          kind: "locationProblem",
+          problem: "denied",
+        });
+      });
+
+      it.each<LocationResult>([
+        { kind: "denied", canAskAgain: false },
+        { kind: "permissionError" },
+        { kind: "unavailable" },
+      ])("shows the problem screen when locating gives %j", (location) => {
+        expect(toStationsView(input({ ...pull, location }))).toMatchObject({
+          kind: "locationProblem",
+          problem: location.kind,
+        });
+      });
+
+      it("shows locating when no failure was on screen at the start", () => {
+        const view = toStationsView(
+          input({ ...pull, failureShown: false, isLocating: true, location: undefined }),
+        );
+        expect(view).toEqual({ kind: "locating" });
+      });
+    });
+
     it("keeps the previous list with the banner if the search of the new position failed", () => {
       // The hook passes the list from before the pull while the new position has none.
       const prices = { isFetching: false, errorCode: "rateLimited" as const, list: listOf(3) };
@@ -361,5 +403,22 @@ describe("search defaults", () => {
 
   it("falls back to E10 without an active vehicle", () => {
     expect(DEFAULT_FUEL_TYPE).toBe("e10");
+  });
+});
+
+describe("showsRefreshFailure", () => {
+  const list = listOf(3);
+  const flags = { highlight: null, fromPlace: false, refreshing: false };
+  const origin: SearchOrigin = { placeLabel: null, radiusKm: 5 };
+  it.each<[string, StationsView, boolean]>([
+    ["list with the banner", { kind: "list", list, ...flags, refreshFailed: true }, true],
+    ["list without the banner", { kind: "list", list, ...flags, refreshFailed: false }, false],
+    ["empty with the banner", emptyView({ refreshFailed: true }), true],
+    ["empty without the banner", emptyView(), false],
+    ["stored list", { kind: "storedList", list, origin, refreshing: false }, true],
+    ["loading", { kind: "loading" }, false],
+    ["error", { kind: "error", code: "network" }, false],
+  ])("%s", (_name, view, expected) => {
+    expect(showsRefreshFailure(view)).toBe(expected);
   });
 });
