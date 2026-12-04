@@ -45,7 +45,7 @@ describe("withGrantedPermission", () => {
     { kind: "loading" },
     { kind: "error", code: "network" },
     { kind: "empty", fetchedAt: new Date(0), refreshing: false, refreshFailed: false },
-    { kind: "storedList", list, origin: { placeLabel: null, radiusKm: 5 } },
+    { kind: "storedList", list, origin: { placeLabel: null, radiusKm: 5 }, refreshing: false },
     {
       kind: "list",
       list,

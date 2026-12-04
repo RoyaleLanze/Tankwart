@@ -34,7 +34,7 @@ export function StoredStationsList({ view, ...rest }: Props) {
         list,
         highlight: null, // old prices must not be advertised as "cheapest now"
         fromPlace: placeLabel !== null,
-        refreshing: false,
+        refreshing: view.refreshing,
         refreshFailed: true,
       }}
       approximate={false}

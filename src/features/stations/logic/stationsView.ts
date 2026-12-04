@@ -37,8 +37,11 @@ export type StationsView =
   | { kind: "error"; code: StationsErrorCode }
   /** No station in the radius. A failed refresh shows as a banner above it, like over a list. */
   | ({ kind: "empty"; fetchedAt: Date } & RefreshState)
-  /** The search failed: the list stored on the device is shown instead (M15), see storedPricesView. */
-  | { kind: "storedList"; list: StationList; origin: SearchOrigin }
+  /**
+   * The search failed: the list stored on the device is shown instead (M15), see
+   * storedPricesView. `refreshing`: a retry runs, the list stays meanwhile.
+   */
+  | { kind: "storedList"; list: StationList; origin: SearchOrigin; refreshing: boolean }
   | ({
       kind: "list";
       list: StationList;

@@ -14,18 +14,34 @@ const CODES_WITH_STORED_LIST: readonly StationsErrorCode[] = [
 ];
 
 /**
+ * Whether the stored list has to be read: after a failed search, and while the retry of a
+ * stored list runs. TanStack drops the `error` of a query without data when it is fetched
+ * again, so that retry looks like plain loading; `failureShown` says it is not.
+ */
+export function needsStoredPrices(view: StationsView, failureShown: boolean): boolean {
+  return view.kind === "error" || (view.kind === "loading" && failureShown);
+}
+
+/**
  * Only the plain error state is replaced: a list on screen, a denied location (no search was
  * made) and loading stay as they are. The stored list is never shown without a failed search
- * the user started (M9).
+ * the user started (M9). The exception is the retry of the stored list itself: it stays on
+ * screen with `refreshing` (the caller reads `stored` for it only then, see
+ * `needsStoredPrices`).
  */
 export function withStoredPrices(
   view: StationsView,
   stored: StoredPrices | null,
   order: { fuelType: FuelType; sortOrder: StationSortOrder },
 ): StationsView {
-  if (view.kind !== "error" || !stored || !CODES_WITH_STORED_LIST.includes(view.code)) {
-    return view;
-  }
+  if (!stored) return view;
+  if (view.kind === "error" && !CODES_WITH_STORED_LIST.includes(view.code)) return view;
+  if (view.kind !== "error" && view.kind !== "loading") return view;
   const stations = sortStations(stored.list.stations, order.fuelType, order.sortOrder);
-  return { kind: "storedList", list: { ...stored.list, stations }, origin: stored.origin };
+  return {
+    kind: "storedList",
+    list: { ...stored.list, stations },
+    origin: stored.origin,
+    refreshing: view.kind === "loading",
+  };
 }
