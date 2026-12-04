@@ -32,21 +32,22 @@ function isUnavailable(view: StationsView): boolean {
 }
 
 /**
- * Only the plain error state is replaced: a list on screen, a denied location (no search was
- * made) and loading stay as they are. The stored list is never shown without a failed search
- * the user started (M9). The exception is the retry or pull of the stored list itself: it
- * stays on screen with `refreshing`, and also when a pull finds no fix (`unavailable`, like
- * the normal list). The caller reads `stored` for it only then, see `needsStoredPrices`.
+ * Swaps the stored list in where `needsStoredPrices` says it is due, and only there: a list on
+ * screen, a denied location (no search was made) and a plain load stay as they are, so the
+ * stored list is never shown without a failed search the user started (M9). The exception is
+ * the retry or pull of the stored list itself: it stays on screen with `refreshing`, and also
+ * when a pull finds no fix (`unavailable`, like the normal list). Errors that are not about
+ * unreachable prices (e.g. unauthorized) are shown as they are. The caller reads `stored` only
+ * when `needsStoredPrices` holds, but this function does not rely on that.
  */
 export function withStoredPrices(
   view: StationsView,
   stored: StoredPrices | null,
-  order: { fuelType: FuelType; sortOrder: StationSortOrder },
+  options: { fuelType: FuelType; sortOrder: StationSortOrder; failureShown: boolean },
 ): StationsView {
-  if (!stored) return view;
+  if (!stored || !needsStoredPrices(view, options.failureShown)) return view;
   if (view.kind === "error" && !CODES_WITH_STORED_LIST.includes(view.code)) return view;
-  if (view.kind !== "error" && view.kind !== "loading" && !isUnavailable(view)) return view;
-  const stations = sortStations(stored.list.stations, order.fuelType, order.sortOrder);
+  const stations = sortStations(stored.list.stations, options.fuelType, options.sortOrder);
   return {
     kind: "storedList",
     list: { ...stored.list, stations },
