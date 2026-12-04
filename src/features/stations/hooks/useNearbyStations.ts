@@ -112,6 +112,10 @@ export function useNearbyStations() {
     needsStoredPrices(listView, failureShown),
   );
   const view = withStoredPrices(listView, stored, selection);
+  // A request that succeeded ends the carried-over failure: a later search without data (e.g.
+  // another position) must not bring the stored list back. While a pull runs the flag is needed.
+  const succeeded = prices.data !== undefined && !prices.isFetching && !prices.error;
+  if (failureShown && succeeded && !isRefreshing) setFailureShown(false);
 
   // Every new search starts without the old list and without a carried-over failure banner.
   const forgetList = () => {

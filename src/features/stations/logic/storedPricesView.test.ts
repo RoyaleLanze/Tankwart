@@ -89,7 +89,20 @@ describe("needsStoredPrices", () => {
     expect(needsStoredPrices({ kind: "loading" }, false)).toBe(false);
   });
 
-  it.each<StationsView>([{ kind: "idle" }, { kind: "locating" }])("ignores %j", (view) => {
+  it.each<StationsView>([
+    { kind: "idle" },
+    { kind: "locating" },
+    { kind: "locationProblem", problem: "denied", canAskAgain: false },
+    { kind: "empty", fetchedAt: new Date(0), refreshing: false, refreshFailed: true },
+    {
+      kind: "list",
+      list: { stations: [station("now", 1749)], fetchedAt: new Date(1) },
+      highlight: null,
+      fromPlace: false,
+      refreshing: false,
+      refreshFailed: true,
+    },
+  ])("ignores the state %j even with a shown failure", (view) => {
     expect(needsStoredPrices(view, true)).toBe(false);
   });
 });
