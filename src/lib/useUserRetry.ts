@@ -6,6 +6,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
  * those and disable the button or repeat the screen reader announcement).
  * The ref makes a second `retry()` before the next render a no-op: state would still say
  * `false` then, and a refetch with `cancelRefetch` would start a second request.
+ * `isRunning` is the same check for other code that must not start a request in parallel (it
+ * reads the ref, so it is never stale in a closure).
+ * TanStack's `refetch()` resolves with an error result instead of rejecting; a rejection means
+ * a programming error (e.g. `skipToken`) and is not caught here: callers fire with `void`, so
+ * it shows up as an unhandled rejection instead of vanishing.
  */
 export function useUserRetry(refetch: () => Promise<unknown>) {
   const running = useRef(false);
@@ -25,13 +30,13 @@ export function useUserRetry(refetch: () => Promise<unknown>) {
     setRetrying(true);
     try {
       await refetch();
-    } catch {
-      // Not swallowed: a failed request sits in the query, the screen shows it as an error.
     } finally {
       running.current = false;
       if (mounted.current) setRetrying(false);
     }
   }, [refetch]);
 
-  return { retry, retrying };
+  const isRunning = useCallback(() => running.current, []);
+
+  return { retry, retrying, isRunning };
 }

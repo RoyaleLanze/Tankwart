@@ -142,7 +142,7 @@ export function useNearbyStations() {
     onUseDevice: switchToDevice,
   };
   const refresh = async () => {
-    if (refreshRunning.current) return;
+    if (refreshRunning.current || priceRetry.isRunning()) return;
     refreshRunning.current = true;
     setIsRefreshing(true);
     setFailureShown(showsRefreshFailure(view));
@@ -168,7 +168,7 @@ export function useNearbyStations() {
   // A second tap while a request runs (retry or refresh) must not start another one: every
   // request counts against the rate limit (M9).
   const retry = () => {
-    if (refreshRunning.current || priceRetry.retrying) return;
+    if (refreshRunning.current || priceRetry.isRunning()) return;
     if (!search) return void refresh();
     setFailureShown(showsRefreshFailure(view));
     void priceRetry.retry();

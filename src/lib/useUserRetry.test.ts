@@ -43,17 +43,35 @@ describe("useUserRetry", () => {
     expect(refetch).toHaveBeenCalledTimes(2);
   });
 
-  it("resets retrying when the refetch rejects", async () => {
+  it("resets retrying and passes the rejection on when the refetch rejects", async () => {
     const pending = deferred();
     const { result } = await renderHook(() => useUserRetry(() => pending.promise));
+
+    let outcome: Promise<void> = Promise.resolve();
+    await act(async () => {
+      outcome = result.current.retry();
+    });
+    expect(result.current.retrying).toBe(true);
+
+    pending.reject(new Error("offline"));
+    await act(async () => {
+      await expect(outcome).rejects.toThrow("offline");
+    });
+    expect(result.current.retrying).toBe(false);
+  });
+
+  it("isRunning is true right after retry() and false again once it is done", async () => {
+    const pending = deferred();
+    const { result } = await renderHook(() => useUserRetry(() => pending.promise));
+    expect(result.current.isRunning()).toBe(false);
 
     await act(async () => {
       void result.current.retry();
     });
-    expect(result.current.retrying).toBe(true);
+    expect(result.current.isRunning()).toBe(true);
 
-    await act(async () => pending.reject(new Error("offline")));
-    expect(result.current.retrying).toBe(false);
+    await act(async () => pending.resolve());
+    expect(result.current.isRunning()).toBe(false);
   });
 
   it("does not set state after unmount", async () => {

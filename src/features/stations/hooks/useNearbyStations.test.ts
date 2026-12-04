@@ -24,11 +24,14 @@ jest.mock("./useStations", () => ({
   useStations: jest.fn(),
 }));
 jest.mock("@tanstack/react-query", () => ({ useQueryClient: jest.fn() }));
-// The guard itself is tested with the hook (useUserRetry.test.ts); here retry only has to reach refetch.
+// The guard itself is tested with the hook (useUserRetry.test.ts); here retry only has to reach
+// refetch, and a test can pretend that a user retry is running (`mockRetryRunning`).
+let mockRetryRunning = false;
 jest.mock("@/lib/useUserRetry", () => ({
   useUserRetry: (refetch: () => Promise<unknown>) => ({
     retry: () => void refetch(),
     retrying: false,
+    isRunning: () => mockRetryRunning,
   }),
 }));
 // Outside a component useState cannot run: slots that survive between calls act like state does
@@ -101,6 +104,7 @@ function callHook({
   stored = null,
   prices = {},
 }: Setup = {}) {
+  mockRetryRunning = false;
   const calls: string[] = [];
   const removeQueries = jest.fn(() => calls.push("removeQueries"));
   const locate = jest.fn(() => calls.push("locate"));
@@ -650,6 +654,34 @@ describe("useNearbyStations", () => {
 
       expect(locateAsync).toHaveBeenCalledTimes(1);
       expect(refetchStationsMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("ignores retry while a refresh runs", () => {
+      const { hook, refetch } = callHook({
+        location: LOCATED,
+        located: MOVED,
+        prices: { data: LIST },
+      });
+      refetchStationsMock.mockReturnValue(new Promise(() => undefined));
+
+      void hook.refresh();
+      hook.retry();
+
+      expect(refetch).not.toHaveBeenCalled();
+    });
+
+    it("ignores a refresh while a user retry runs", async () => {
+      const { hook, locateAsync } = callHook({
+        location: LOCATED,
+        located: MOVED,
+        prices: { data: LIST },
+      });
+      mockRetryRunning = true;
+
+      await hook.refresh();
+
+      expect(locateAsync).not.toHaveBeenCalled();
+      expect(refetchStationsMock).not.toHaveBeenCalled();
     });
 
     it("refreshes instead of refetching when retry runs without a position", async () => {

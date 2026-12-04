@@ -12,7 +12,7 @@ import { useReceiptUrl } from "./useReceiptUrl";
  * undefined then and when the refueling does not exist (anymore). `receipt` is null without photo.
  */
 export function useRefuelingDetail(vehicle: Vehicle, id: string) {
-  const { sections, insights, isError, isFetching, refetch } = useHistory(vehicle);
+  const { sections, insights, isError, refetch } = useHistory(vehicle);
   const entry = useMemo(() => (sections ? findEntry(sections, id) : undefined), [sections, id]);
   const receiptPath = entry?.refueling.receiptPath ?? null;
   const url = useReceiptUrl(receiptPath);
@@ -30,7 +30,6 @@ export function useRefuelingDetail(vehicle: Vehicle, id: string) {
     insight,
     receipt,
     isError,
-    isFetching,
     refetch,
   };
 }
