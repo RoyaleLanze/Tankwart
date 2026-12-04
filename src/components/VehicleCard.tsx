@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Avatar, Card, IconButton, Menu } from "react-native-paper";
 
 import { MenuRow } from "@/components/MenuRow";
@@ -107,7 +107,14 @@ export function VehicleCard({
       />
       <Card.Content style={styles.content}>
         {isActive ? (
-          <StatusBadge icon="check-circle-outline" label={t("vehicles.active")} tone="success" />
+          // One element for TalkBack, so "Aktiv" is read together with the vehicle name.
+          <View
+            accessible
+            accessibilityLabel={t("vehicles.activeFor", { name: vehicle.name })}
+            style={styles.setActive}
+          >
+            <StatusBadge icon="check-circle-outline" label={t("vehicles.active")} tone="success" />
+          </View>
         ) : (
           <WrappingButton
             mode="tonal"

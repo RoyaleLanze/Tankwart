@@ -38,6 +38,11 @@ describe("VehicleCard", () => {
     expect(screen.queryByText("Als aktiv setzen")).toBeNull();
   });
 
+  it("labels the active badge with the vehicle name for screen readers", async () => {
+    await renderCard(true);
+    expect(screen.getByLabelText("Golf ist das aktive Fahrzeug")).toBeOnTheScreen();
+  });
+
   it("offers a button with the vehicle name that calls onSetActive", async () => {
     const onSetActive = jest.fn();
     await renderCard(false, onSetActive);

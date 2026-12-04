@@ -8,10 +8,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { ConfirmDeleteDialog } from "@/components/ConfirmDeleteDialog";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { VehicleCard } from "@/components/VehicleCard";
-import {
-  useActiveVehicle,
-  useSetActiveVehicle,
-} from "@/features/vehicles/hooks/useActiveVehicle";
+import { useActiveVehicle, useSetActiveVehicle } from "@/features/vehicles/hooks/useActiveVehicle";
 import { useDeleteVehicle } from "@/features/vehicles/hooks/useDeleteVehicle";
 import { useVehicleFigures } from "@/features/vehicles/hooks/useVehicleFigures";
 import { useVehicles } from "@/features/vehicles/hooks/useVehicles";
