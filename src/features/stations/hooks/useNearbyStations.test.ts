@@ -24,6 +24,13 @@ jest.mock("./useStations", () => ({
   useStations: jest.fn(),
 }));
 jest.mock("@tanstack/react-query", () => ({ useQueryClient: jest.fn() }));
+// The guard itself is tested with the hook (useUserRetry.test.ts); here retry only has to reach refetch.
+jest.mock("@/lib/useUserRetry", () => ({
+  useUserRetry: (refetch: () => Promise<unknown>) => ({
+    retry: () => void refetch(),
+    retrying: false,
+  }),
+}));
 // Outside a component useState cannot run: slots that survive between calls act like state does
 // between renders (the names start with "mock" so that the hoisted factory may use them).
 const mockSlots: unknown[] = [];

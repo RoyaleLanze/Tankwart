@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 
 import { useActiveVehicle } from "@/features/vehicles/hooks/useActiveVehicle";
+import { useUserRetry } from "@/lib/useUserRetry";
 
 import { placeLocation } from "../logic/placeQuery";
 import type { PlaceResult } from "../logic/placeSearch";
@@ -82,6 +83,7 @@ export function useNearbyStations() {
   const search: StationSearch | null =
     location?.kind === "located" ? { position: location.position, radiusKm } : null;
   const prices = useStations(search, selection);
+  const priceRetry = useUserRetry(prices.refetch);
   const list =
     prices.data ??
     (previousList && {
@@ -163,10 +165,13 @@ export function useNearbyStations() {
     }
   };
   // Without a position (a refresh found none) there is no query to refetch: refresh instead.
+  // A second tap while a request runs (retry or refresh) must not start another one: every
+  // request counts against the rate limit (M9).
   const retry = () => {
+    if (refreshRunning.current || priceRetry.retrying) return;
     if (!search) return void refresh();
     setFailureShown(showsRefreshFailure(view));
-    void prices.refetch();
+    void priceRetry.retry();
   };
 
   return {

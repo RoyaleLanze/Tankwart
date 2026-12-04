@@ -16,6 +16,7 @@ import { LOAD_ERROR_TEXT } from "@/features/refuelings/messages";
 import { useActiveVehicle } from "@/features/vehicles/hooks/useActiveVehicle";
 import type { Vehicle } from "@/features/vehicles/types";
 import { LIST_BOTTOM_PADDING } from "@/lib/theme";
+import { useUserRetry } from "@/lib/useUserRetry";
 
 /** History of the active vehicle, grouped by month (M6). */
 export default function HistoryScreen() {
@@ -35,13 +36,14 @@ export default function HistoryScreen() {
 function History({ vehicle }: { vehicle: Vehicle }) {
   const { t } = useTranslation();
   const router = useRouter();
-  const { sections, bargains, insights, isError, isFetching, refetch } = useHistory(vehicle);
+  const { sections, bargains, insights, isError, refetch } = useHistory(vehicle);
+  const { retry, retrying } = useUserRetry(refetch);
 
   if (sections === undefined) {
     return (
       <>
         {isError ? (
-          <ErrorScreen message={LOAD_ERROR_TEXT} onRetry={() => refetch()} />
+          <ErrorScreen message={LOAD_ERROR_TEXT} onRetry={retry} />
         ) : (
           <LoadingScreen label={t("history.loading")} />
         )}
@@ -53,8 +55,8 @@ function History({ vehicle }: { vehicle: Vehicle }) {
   const banner = isError && (
     <RefreshFailedBanner
       message={t("common.refreshFailed")}
-      onRetry={() => refetch()}
-      retrying={isFetching}
+      onRetry={retry}
+      retrying={retrying}
     />
   );
 

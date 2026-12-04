@@ -14,6 +14,7 @@ import { LOAD_ERROR_TEXT } from "@/features/refuelings/messages";
 import { useHomeOverview } from "@/features/stats/hooks/useHomeOverview";
 import { useActiveVehicle } from "@/features/vehicles/hooks/useActiveVehicle";
 import type { Vehicle } from "@/features/vehicles/types";
+import { useUserRetry } from "@/lib/useUserRetry";
 
 /** Home: this month's spending and the key figures of the active vehicle (M8). */
 export default function HomeScreen() {
@@ -33,14 +34,15 @@ export default function HomeScreen() {
 function Home({ vehicle }: { vehicle: Vehicle }) {
   const { t } = useTranslation();
   const router = useRouter();
-  const { overview, latest, rangeKm, isEmpty, isError, isFetching, refetch } =
+  const { overview, latest, rangeKm, isEmpty, isError, refetch } =
     useHomeOverview(vehicle);
+  const { retry, retrying } = useUserRetry(refetch);
 
   if (overview === undefined) {
     return (
       <>
         {isError ? (
-          <ErrorScreen message={LOAD_ERROR_TEXT} onRetry={() => refetch()} />
+          <ErrorScreen message={LOAD_ERROR_TEXT} onRetry={retry} />
         ) : (
           <LoadingScreen label={t("home.loading")} />
         )}
@@ -53,8 +55,8 @@ function Home({ vehicle }: { vehicle: Vehicle }) {
   const banner = isError && (
     <RefreshFailedBanner
       message={t("common.refreshFailed")}
-      onRetry={() => refetch()}
-      retrying={isFetching}
+      onRetry={retry}
+      retrying={retrying}
     />
   );
 

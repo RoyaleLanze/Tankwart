@@ -16,6 +16,7 @@ import { useRefuelingNotice } from "@/features/refuelings/hooks/useRefuelingNoti
 import { LOAD_ERROR_TEXT } from "@/features/refuelings/messages";
 import { useActiveVehicle } from "@/features/vehicles/hooks/useActiveVehicle";
 import type { Vehicle } from "@/features/vehicles/types";
+import { useUserRetry } from "@/lib/useUserRetry";
 
 /** One refueling of the active vehicle: facts, consumption, receipt; edit and delete (M3, M7). */
 export default function RefuelingDetailScreen() {
@@ -45,10 +46,11 @@ export default function RefuelingDetailScreen() {
  */
 function Detail({ vehicle, id }: { vehicle: Vehicle; id: string }) {
   const { t } = useTranslation();
-  const { entry, insight, receipt, isLoaded, isError, isFetching, refetch } = useRefuelingDetail(
+  const { entry, insight, receipt, isLoaded, isError, refetch } = useRefuelingDetail(
     vehicle,
     id,
   );
+  const { retry, retrying } = useUserRetry(refetch);
   const deletion = useRefuelingDeletion(vehicle.id);
   // Shows "saved" after editing: the edit screen closes onto this one.
   const notice = useRefuelingNotice();
@@ -71,8 +73,8 @@ function Detail({ vehicle, id }: { vehicle: Vehicle; id: string }) {
             {isError ? (
               <RefreshFailedBanner
                 message={t("common.refreshFailed")}
-                onRetry={() => refetch()}
-                retrying={isFetching}
+                onRetry={retry}
+                retrying={retrying}
               />
             ) : null}
             <RefuelingDetail
@@ -87,7 +89,7 @@ function Detail({ vehicle, id }: { vehicle: Vehicle; id: string }) {
             isLoaded={isLoaded}
             isError={isError}
             isDeleting={deletion.isDeleting || deletion.isDeleted}
-            onRetry={() => refetch()}
+            onRetry={retry}
           />
         )}
       </View>
