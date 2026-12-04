@@ -302,6 +302,32 @@ describe("useNearbyStations", () => {
     });
   });
 
+  describe("pull on a normal list never shows the stored list (M9)", () => {
+    const stored: StoredPrices = { list: LIST, origin: { placeLabel: null, radiusKm: 5 } };
+    // Like the real hook: the stored list is only read when the caller says the search failed.
+    const mockStoredCache = () =>
+      usePriceCacheMock.mockImplementation((_fresh, _origin, failed) => (failed ? stored : null));
+
+    it("keeps the list with a banner when locating gives no fix (unavailable)", async () => {
+      const { hook, render } = callHook({ location: LOCATED, prices: { data: LIST }, stored });
+      mockStoredCache();
+      await hook.refresh();
+      useCurrentPositionMock.mockReturnValue({
+        locate: jest.fn(),
+        locateAsync: jest.fn(),
+        isLocating: false,
+        result: { kind: "unavailable" },
+      } as never);
+      expect(render().view).toMatchObject({ kind: "list", refreshFailed: true });
+    });
+
+    it("does not read the stored list while a search that never failed loads", () => {
+      const { render } = callHook({ location: LOCATED, prices: { isFetching: true }, stored });
+      mockStoredCache();
+      expect(render().view).toEqual({ kind: "loading" });
+    });
+  });
+
   describe("pull on the stored list (M9, M15)", () => {
     const stored: StoredPrices = { list: LIST, origin: { placeLabel: null, radiusKm: 5 } };
     const failed = { error: { code: "network" } as StationsError };
@@ -329,17 +355,20 @@ describe("useNearbyStations", () => {
 
     beforeEach(() => {
       refetchStationsMock.mockResolvedValue(LIST);
-      // Like the real hook: the stored list is only read when the caller says the search failed.
+      mockStoredCache();
+    });
+
+    // Like the real hook: the stored list is only read when the caller says the search failed.
+    const mockStoredCache = () =>
       usePriceCacheMock.mockImplementation((_fresh, _origin, failedFlag) =>
         failedFlag ? stored : null,
       );
-    });
+    /** The 3rd argument ("the search failed") of the latest usePriceCache call. */
+    const lastFailedFlag = () => usePriceCacheMock.mock.calls.at(-1)?.[2];
 
     function startPull() {
       const h = callHook({ location: LOCATED, located: MOVED, prices: failed, stored });
-      usePriceCacheMock.mockImplementation((_fresh, _origin, failedFlag) =>
-        failedFlag ? stored : null,
-      );
+      mockStoredCache();
       expect(h.hook.view.kind).toBe("storedList");
       return { ...h, pull: h.hook.refresh() };
     }
@@ -382,9 +411,7 @@ describe("useNearbyStations", () => {
         stored,
       });
       choosePlace({ label: "Ulm", lat: 48.4, lng: 9.99 });
-      usePriceCacheMock.mockImplementation((_fresh, _origin, failedFlag) =>
-        failedFlag ? stored : null,
-      );
+      mockStoredCache();
       const place = render();
       expect(place.view.kind).toBe("storedList");
 
@@ -403,6 +430,35 @@ describe("useNearbyStations", () => {
       pricesOf({});
       await pull;
       expect(render().view).toMatchObject({ kind: "storedList", refreshing: false });
+    });
+
+    it("forgets the failure after a successful pull: a later failed pull shows a list with banner", async () => {
+      const { render, pull } = startPull();
+      deviceIs(false, MOVED);
+      pricesOf({ isFetching: true });
+      render();
+      await pull;
+      pricesOf({ data: LIST });
+      const next = render();
+      expect(next.view).toMatchObject({ kind: "list", refreshFailed: false });
+      render(); // the carried-over flag is reset during the render above
+
+      refetchStationsMock.mockRejectedValue(new Error("network"));
+      const second = render().refresh();
+      pricesOf({ data: LIST, isFetching: true });
+      render();
+      await second;
+      pricesOf({ data: LIST, error: failed.error });
+      expect(render().view).toMatchObject({ kind: "list", refreshFailed: true });
+      expect(lastFailedFlag()).toBe(false);
+    });
+
+    it("forgets the stored list when the user starts a new search (radius)", () => {
+      const { render } = startPull();
+      render().setRadiusKm(10);
+      pricesOf({ isFetching: true });
+      expect(render().view).toEqual({ kind: "loading" });
+      expect(lastFailedFlag()).toBe(false);
     });
 
     it.each<LocationResult>([{ kind: "denied", canAskAgain: true }, { kind: "permissionError" }])(

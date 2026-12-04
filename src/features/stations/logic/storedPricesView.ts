@@ -18,7 +18,8 @@ const CODES_WITH_STORED_LIST: readonly StationsErrorCode[] = [
  * stored list runs. TanStack drops the `error` of a query without data when it is fetched
  * again, so that retry looks like plain loading; `failureShown` says it is not.
  * The same holds for a pull on the stored list, and when its locating step finds no fix
- * (`unavailable`).
+ * (`unavailable`). `failureShown` then stays on on purpose: the stored list is still the
+ * state shown, and a fuel change only re-sorts that same list.
  */
 export function needsStoredPrices(view: StationsView, failureShown: boolean): boolean {
   if (view.kind === "error") return true;

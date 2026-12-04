@@ -114,6 +114,8 @@ export function showsRefreshFailure(view: StationsView): boolean {
  * for a moment), unlike "locate again" from the empty state, which starts from scratch. If
  * only locating fails with `unavailable` (no fix, a transient problem), the old list stays
  * with the banner; a denied permission or a permission error still shows the explanation.
+ * Without a list (stored list shown) `unavailable` gives the problem view here; the hook
+ * swaps the stored list back in through `withStoredPrices`.
  * The stored list (no `prices.list`, but `failureShown`) survives a pull the same way: the
  * locating step turns into `loading`, which the caller swaps for the stored list again.
  */

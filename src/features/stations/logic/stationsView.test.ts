@@ -1,8 +1,9 @@
-import type { StationList } from "../types";
+import type { SearchOrigin, StationList } from "../types";
 import type { LocationResult } from "./locationResult";
 import {
   DEFAULT_FUEL_TYPE,
   DEFAULT_SEARCH_OPTIONS,
+  showsRefreshFailure,
   toStationsView,
   type StationsView,
   type StationsViewInput,
@@ -359,6 +360,17 @@ describe("toStationsView", () => {
         });
       });
 
+      it.each<LocationResult>([
+        { kind: "denied", canAskAgain: false },
+        { kind: "permissionError" },
+        { kind: "unavailable" },
+      ])("shows the problem screen when locating gives %j", (location) => {
+        expect(toStationsView(input({ ...pull, location }))).toMatchObject({
+          kind: "locationProblem",
+          problem: location.kind,
+        });
+      });
+
       it("shows locating when no failure was on screen at the start", () => {
         const view = toStationsView(
           input({ ...pull, failureShown: false, isLocating: true, location: undefined }),
@@ -391,5 +403,22 @@ describe("search defaults", () => {
 
   it("falls back to E10 without an active vehicle", () => {
     expect(DEFAULT_FUEL_TYPE).toBe("e10");
+  });
+});
+
+describe("showsRefreshFailure", () => {
+  const list = listOf(3);
+  const flags = { highlight: null, fromPlace: false, refreshing: false };
+  const origin: SearchOrigin = { placeLabel: null, radiusKm: 5 };
+  it.each<[string, StationsView, boolean]>([
+    ["list with the banner", { kind: "list", list, ...flags, refreshFailed: true }, true],
+    ["list without the banner", { kind: "list", list, ...flags, refreshFailed: false }, false],
+    ["empty with the banner", emptyView({ refreshFailed: true }), true],
+    ["empty without the banner", emptyView(), false],
+    ["stored list", { kind: "storedList", list, origin, refreshing: false }, true],
+    ["loading", { kind: "loading" }, false],
+    ["error", { kind: "error", code: "network" }, false],
+  ])("%s", (_name, view, expected) => {
+    expect(showsRefreshFailure(view)).toBe(expected);
   });
 });
