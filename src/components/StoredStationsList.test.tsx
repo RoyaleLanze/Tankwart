@@ -49,7 +49,7 @@ describe("StoredStationsList", () => {
       await renderList(refreshing);
 
       expect(screen.getByTestId("pull")).toHaveTextContent(String(refreshing));
-      const retry = screen.getByRole("button", { name: "Erneut versuchen" });
+      const retry = screen.getByRole("button", { name: /Erneut versuchen/ });
       if (refreshing) expect(retry).toBeDisabled();
       else expect(retry).toBeEnabled();
     },

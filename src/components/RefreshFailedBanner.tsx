@@ -26,19 +26,26 @@ export function RefreshFailedBanner({ message, onRetry, retrying = false }: Prop
   const { colors } = useAppTheme();
   const wasRetrying = useRef(retrying);
   useEffect(() => {
-    // A retry that ended with the banner still up: the message does not change, so a screen
-    // reader would not say that it failed again. Nothing is said on mount or when it unmounts.
+    // A retry that ended with the banner still up: the message does not change, so the live
+    // region of the text stays silent and nothing else would say that it failed again. Nothing is said on mount or when it unmounts.
     if (wasRetrying.current && !retrying) AccessibilityInfo.announceForAccessibility(message);
     wasRetrying.current = retrying;
   }, [retrying, message]);
   return (
-    <Surface accessibilityLiveRegion="polite" elevation={1} style={styles.row}>
+    <Surface elevation={1} style={styles.row}>
       <Icon source="cloud-off-outline" size={ICON_SIZE} color={colors.onSurfaceVariant} />
-      <Text variant="bodyMedium" accessibilityRole="alert" style={styles.message}>
+      {/* Live region on the message only: the button changes while retrying must not be read out. */}
+      <Text
+        variant="bodyMedium"
+        accessibilityRole="alert"
+        accessibilityLiveRegion="polite"
+        style={styles.message}
+      >
         {message}
       </Text>
       <Button
         compact
+        icon="refresh" // same slot as the spinner: the button keeps its width while retrying
         loading={retrying}
         disabled={retrying}
         onPress={onRetry}
