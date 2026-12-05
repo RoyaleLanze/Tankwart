@@ -60,7 +60,7 @@ export function YearKpiTiles({ year, total }: Props) {
     {
       label: t("yearChart.tilePrice", { year }),
       spokenLabel: t("yearChart.tilePriceSpoken", { year }),
-      // Plain text without superscript: PriceTag is not allowed on surface-variant (design-system.md).
+      // Plain text without superscript, like the other tiles (design-system.md → KpiTile).
       figure:
         price === null
           ? null
