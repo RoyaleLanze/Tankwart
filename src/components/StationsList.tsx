@@ -79,7 +79,17 @@ export function StationsList({
             fuelType={selection.fuelType}
             cheapest={highlight?.cheapestId === item.id ? highlight : undefined}
             // navigate, not push: a second tap while the detail opens must not stack another one.
-            onPress={() => router.navigate(`/stations/${item.id}`)}
+            onPress={() =>
+              router.navigate({
+                pathname: "/stations/[id]",
+                // The detail shows the cost of a refill there: it needs what the list knows.
+                params: {
+                  id: item.id,
+                  distance: String(item.distanceMeters),
+                  fuel: selection.fuelType,
+                },
+              })
+            }
           />
         )}
         refreshControl={<ThemedRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}

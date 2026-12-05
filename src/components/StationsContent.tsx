@@ -7,6 +7,7 @@ import { MessageScreen } from "@/components/MessageScreen";
 import { StoredStationsList } from "@/components/StoredStationsList";
 import { StationsErrorScreen } from "@/components/StationsErrorScreen";
 import { StationsFiltersFrame } from "@/components/StationsFiltersFrame";
+import type { SavingsSettings } from "@/features/stations/logic/savingsSettings";
 import type { RadiusKm, StationSortOrder } from "@/features/stations/logic/sortStations";
 import type { StationsView } from "@/features/stations/logic/stationsView";
 import type { FuelType, StationsSelection } from "@/features/stations/types";
@@ -20,6 +21,7 @@ type Props = {
   onFuelChange: (fuelType: FuelType) => void;
   onRadiusChange: (radiusKm: RadiusKm) => void;
   onSortChange: (sortOrder: StationSortOrder) => void;
+  onSavingsChange: (changes: Partial<SavingsSettings>) => void;
   onLocate: () => void;
   /** Missing while the list is for a searched place. */
   onRelocate?: () => void;
@@ -67,6 +69,7 @@ export function StationsContent({ view, selection, approximate, ...actions }: Pr
           onFuelChange={actions.onFuelChange}
           onRadiusChange={actions.onRadiusChange}
           onSortChange={actions.onSortChange}
+          onSavingsChange={actions.onSavingsChange}
           onRefresh={actions.onRefresh}
           onRetry={actions.onRetry}
         />
@@ -79,6 +82,7 @@ export function StationsContent({ view, selection, approximate, ...actions }: Pr
           onFuelChange={actions.onFuelChange}
           onRadiusChange={actions.onRadiusChange}
           onSortChange={actions.onSortChange}
+          onSavingsChange={actions.onSavingsChange}
           onRefresh={actions.onRefresh}
           onRetry={actions.onRetry}
         />
@@ -95,7 +99,12 @@ type PricesPendingProps = {
   selection: StationsSelection;
   actions: Pick<
     Props,
-    "onFuelChange" | "onRadiusChange" | "onSortChange" | "onRetry" | "onFocusPlace"
+    | "onFuelChange"
+    | "onRadiusChange"
+    | "onSortChange"
+    | "onSavingsChange"
+    | "onRetry"
+    | "onFocusPlace"
   >;
 };
 
@@ -108,6 +117,7 @@ function PricesPending({ view, selection, actions }: PricesPendingProps) {
       onFuelChange={actions.onFuelChange}
       onRadiusChange={actions.onRadiusChange}
       onSortChange={actions.onSortChange}
+      onSavingsChange={actions.onSavingsChange}
     >
       {view.kind === "loading" ? (
         <LoadingScreen label={t("stations.loading")} />

@@ -43,6 +43,7 @@ async function renderList(refreshing: boolean) {
       onFuelChange={jest.fn()}
       onRadiusChange={jest.fn()}
       onSortChange={jest.fn()}
+      onSavingsChange={jest.fn()}
       onRefresh={jest.fn()}
       onRetry={jest.fn()}
     />,

@@ -44,6 +44,7 @@ export default function StationsScreen() {
           onFuelChange={search.setFuelType}
           onRadiusChange={search.setRadiusKm}
           onSortChange={search.setSortOrder}
+          onSavingsChange={search.setSavings}
           onLocate={search.locate}
           onRelocate={search.relocate}
           onRetry={search.retry}

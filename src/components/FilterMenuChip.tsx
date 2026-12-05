@@ -1,5 +1,5 @@
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Chip, Menu } from "react-native-paper";
 
 import { MenuRow } from "@/components/MenuRow";
@@ -16,17 +16,24 @@ type Props<T> = {
   options: readonly Option<T>[];
   value: T;
   onChange: (value: T) => void;
+  /** Replaces the chip text ("Tankmenge 80 %") and its spoken label where the value alone is unclear. */
+  chip?: { text: string; spokenLabel: string };
+  /** Extra rows below the options, e.g. a switch. The menu stays open while they are used. */
+  footer?: ReactNode;
 };
 
 /**
  * A filter chip that shows the chosen value and opens a menu of all values on tap. Replaces a
  * row of ChoiceChips where space is short (stations header). The chosen entry has a check mark.
+ * A `footer` adds rows below the options (the tank share chip carries the switch "Umweg").
  */
 export function FilterMenuChip<T extends string | number>({
   groupLabel,
   options,
   value,
   onChange,
+  chip,
+  footer,
 }: Props<T>) {
   const { colors } = useAppTheme();
   const [isOpen, setIsOpen] = useState(false);
@@ -53,10 +60,10 @@ export function FilterMenuChip<T extends string | number>({
           // (checked on a device: taps 6 dp above and below the chip open the menu).
           hitSlop={CHIP_HIT_SLOP}
           accessibilityRole="button"
-          accessibilityLabel={`${groupLabel}: ${selectedLabel}`}
+          accessibilityLabel={chip?.spokenLabel ?? `${groupLabel}: ${selectedLabel}`}
         >
           {/* The icon font renders inside the label text, so the arrow follows the last word. */}
-          {`${selectedLabel} `}
+          {`${chip?.text ?? selectedLabel} `}
           <MaterialCommunityIcons
             name="menu-down"
             size={CHIP_ICON_SIZE}
@@ -78,6 +85,7 @@ export function FilterMenuChip<T extends string | number>({
           />
         );
       })}
+      {footer}
     </Menu>
   );
 }
