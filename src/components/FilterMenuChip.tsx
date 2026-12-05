@@ -49,13 +49,19 @@ export function FilterMenuChip<T extends string | number>({
           mode="outlined"
           style={{ backgroundColor: colors.background }}
           onPress={() => setIsOpen(true)}
+          // Paper's Menu wraps the anchor in a 32 dp view, but the slop still works on Android
+          // (checked on a device: taps 6 dp above and below the chip open the menu).
           hitSlop={CHIP_HIT_SLOP}
           accessibilityRole="button"
           accessibilityLabel={`${groupLabel}: ${selectedLabel}`}
         >
           {/* The icon font renders inside the label text, so the arrow follows the last word. */}
           {`${selectedLabel} `}
-          <MaterialCommunityIcons name="menu-down" size={CHIP_ICON_SIZE} color={colors.onSurface} />
+          <MaterialCommunityIcons
+            name="menu-down"
+            size={CHIP_ICON_SIZE}
+            color={colors.onSurfaceVariant}
+          />
         </Chip>
       }
     >
