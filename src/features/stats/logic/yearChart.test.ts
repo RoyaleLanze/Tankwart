@@ -80,7 +80,9 @@ describe("headerFigures", () => {
   });
 
   it("shows no value for a selected month without refuelings", () => {
-    expect(figures("totalCents", "2026-01").value).toBeNull();
+    const empty = figures("totalCents", "2026-01");
+    expect(empty.value).toBeNull();
+    expect(empty.average).toBe(1167);
   });
 
   it("shows the rate of the year without a repeating average", () => {

@@ -19,7 +19,8 @@ describe("MonthDetails", () => {
   it("shows nothing without a selected month", async () => {
     await renderWithProviders(<MonthDetails month={null} />);
 
-    expect(screen.queryByText(/Betankung/)).toBeNull();
+    // Only the provider's root view is left, without any child.
+    expect(screen.toJSON()).toMatchObject({ children: [{ children: [] }] });
   });
 
   it("speaks a missing consumption as 'keine Daten'", async () => {

@@ -50,4 +50,28 @@ describe("YearBarChart", () => {
 
     expect(screen.getByLabelText("Februar 2026: keine Daten.")).toBeTruthy();
   });
+
+  it("labels the average line with Ø only when there is an average", async () => {
+    const { rerender } = await renderWithProviders(
+      <YearBarChart
+        bars={bars}
+        metric="totalCents"
+        selected={null}
+        average={1200}
+        onSelect={jest.fn()}
+      />,
+    );
+    expect(screen.getByText("Ø")).toBeTruthy();
+
+    await rerender(
+      <YearBarChart
+        bars={bars}
+        metric="totalCents"
+        selected={null}
+        average={null}
+        onSelect={jest.fn()}
+      />,
+    );
+    expect(screen.queryByText("Ø")).toBeNull();
+  });
 });

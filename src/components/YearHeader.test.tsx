@@ -1,5 +1,6 @@
 import { screen } from "@testing-library/react-native";
 
+import { NO_VALUE } from "@/lib/format";
 import { renderWithProviders } from "@/test/renderWithProviders";
 
 import { YearHeader } from "./YearHeader";
@@ -37,17 +38,35 @@ describe("YearHeader", () => {
     ).toBeTruthy();
   });
 
-  it("shows a dash and no average line for a month without refuelings", async () => {
+  it("shows a dash and still the average for a month without refuelings", async () => {
     await renderWithProviders(
       <YearHeader
         metric="totalCents"
         year={2026}
         monthLabel="Januar 2026"
-        figures={{ value: null, average: null, averageScope: "month" }}
+        figures={{ value: null, average: 12_395, averageScope: "month" }}
       />,
     );
 
-    expect(screen.getByLabelText("Ausgaben · Januar 2026. keine Betankung")).toBeTruthy();
-    expect(screen.queryByText(/pro Monat/)).toBeNull();
+    expect(screen.getByText(NO_VALUE)).toBeOnTheScreen();
+    expect(screen.getByText("Ø 123,95 € pro Monat")).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText(
+        "Ausgaben · Januar 2026. keine Betankung. Durchschnitt 123,95 € pro Monat",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("is one header node that announces changes", async () => {
+    await renderWithProviders(
+      <YearHeader
+        metric="totalCents"
+        year={2026}
+        monthLabel={null}
+        figures={{ value: 148_736, average: 12_395, averageScope: "month" }}
+      />,
+    );
+
+    expect(screen.getByRole("header")).toBeTruthy();
   });
 });
