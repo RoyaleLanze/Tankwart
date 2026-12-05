@@ -1,6 +1,8 @@
 import { fireEvent, screen } from "@testing-library/react-native";
+import { Dimensions } from "react-native";
 
 import type { Station } from "@/features/stations/types";
+import { LARGE_FONT_SCALE } from "@/lib/fontScale";
 import { lightTheme } from "@/lib/theme";
 import { renderWithProviders } from "@/test/renderWithProviders";
 
@@ -18,7 +20,16 @@ const STATION: Station = {
   pricesTenthCents: { e5: 1799, e10: 1749, diesel: null },
 };
 
+const DEFAULT_WINDOW = Dimensions.get("window");
+
+/** Jest's default font scale is 2, so layout tests set the scale they need. */
+function setFontScale(fontScale: number) {
+  Dimensions.set({ window: { ...DEFAULT_WINDOW, fontScale } });
+}
+
 describe("StationCard", () => {
+  afterEach(() => Dimensions.set({ window: DEFAULT_WINDOW }));
+
   it("is one button that speaks name, place, price and open state", async () => {
     const onPress = jest.fn();
     await renderWithProviders(<StationCard station={STATION} fuelType="e10" onPress={onPress} />);
@@ -80,6 +91,26 @@ describe("StationCard", () => {
     );
     expect(
       screen.getByRole("button", { name: /kein Preis für diesen Kraftstoff/ }),
+    ).toBeOnTheScreen();
+  });
+
+  it("puts the texts beside price and open state at a normal font", async () => {
+    setFontScale(1);
+    await renderWithProviders(<StationCard station={STATION} fuelType="e10" onPress={jest.fn()} />);
+
+    expect(screen.getByTestId("station-card-row")).toHaveStyle({ flexDirection: "row" });
+  });
+
+  it("stacks price and open state under the texts at a large font, label unchanged", async () => {
+    setFontScale(LARGE_FONT_SCALE);
+    await renderWithProviders(<StationCard station={STATION} fuelType="e10" onPress={jest.fn()} />);
+
+    expect(screen.getByTestId("station-card-row")).toHaveStyle({ flexDirection: "column" });
+    expect(screen.getByText("Geöffnet")).toBeOnTheScreen();
+    expect(
+      screen.getByRole("button", {
+        name: /Aral Musterstadt.*Hauptstraße 12, Dortmund.*800.*1 Euro 74,9 Cent pro Liter, Geöffnet/,
+      }),
     ).toBeOnTheScreen();
   });
 });

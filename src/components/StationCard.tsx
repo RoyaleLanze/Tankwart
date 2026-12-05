@@ -10,6 +10,7 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { formatStationAddress } from "@/features/stations/logic/stationAddress";
 import type { StationHighlight } from "@/features/stations/logic/stationHighlight";
 import type { FuelType, Station } from "@/features/stations/types";
+import { useIsLargeFont } from "@/lib/fontScale";
 import { formatDistance, formatEuro, formatPricePerLiterSpoken, joinDetails } from "@/lib/format";
 import { radius, spacing, useAppTheme } from "@/lib/theme";
 
@@ -34,6 +35,9 @@ export function StationCard({ station, fuelType, cheapest, onPress }: Props) {
   const distance = formatDistance(station.distanceMeters);
   const address = formatStationAddress(station);
   const details = joinDetails([address, distance]);
+  // At a large system font the price column squeezes the texts to a few characters per line,
+  // so price and open badge move under the texts and the texts keep the full width.
+  const stacked = useIsLargeFont();
 
   // One label for the whole card, so TalkBack does not read its parts one by one. It sits on the
   // focusable element itself: Paper's Card would put it on a wrapper TalkBack does not focus.
@@ -54,7 +58,7 @@ export function StationCard({ station, fuelType, cheapest, onPress }: Props) {
 
   const content = (
     <Card.Content style={styles.content}>
-      <View style={styles.row}>
+      <View style={[styles.row, stacked && styles.rowStacked]} testID="station-card-row">
         <View style={styles.texts}>
           {cheapest && <StatusBadge icon="star" label={t("stationCard.cheapest")} tone="accent" />}
           <Text variant="titleMedium">{station.name}</Text>
@@ -63,7 +67,7 @@ export function StationCard({ station, fuelType, cheapest, onPress }: Props) {
           </Text>
         </View>
         {/* Price and open state share the right column: the left one keeps the full width for the address. */}
-        <View style={styles.priceColumn}>
+        <View style={[styles.priceColumn, stacked && styles.priceColumnStacked]}>
           {price === null ? (
             <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
               {t("stationCard.noPrice")}
@@ -119,5 +123,12 @@ const styles = StyleSheet.create({
   content: { gap: spacing("space-3"), paddingVertical: spacing("space-4") },
   row: { flexDirection: "row", alignItems: "flex-start", gap: spacing("space-3") },
   texts: { flex: 1, gap: spacing("space-1") },
+  rowStacked: { flexDirection: "column", alignItems: "stretch" },
   priceColumn: { alignItems: "flex-end", gap: spacing("space-1") },
+  priceColumnStacked: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: spacing("space-3"),
+  },
 });
