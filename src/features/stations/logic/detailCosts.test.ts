@@ -1,0 +1,55 @@
+import { detailCosts, parseCostRoute } from "./detailCosts";
+import type { Detour } from "./stationCost";
+
+const PRICES = { e5: 1799, e10: 1749, diesel: null };
+const ROUTE = { fuelType: "e10", distanceMeters: 5_000 } as const;
+const INCLUDED: Detour = { mode: "included", consumptionMlPer100Km: 7_000 };
+
+describe("parseCostRoute", () => {
+  it("reads distance and fuel", () => {
+    expect(parseCostRoute("5000", "e10")).toEqual(ROUTE);
+    expect(parseCostRoute("0", "diesel")).toEqual({ fuelType: "diesel", distanceMeters: 0 });
+  });
+
+  it.each([
+    [undefined, "e10"],
+    ["5000", undefined],
+    ["", "e10"],
+    ["far", "e10"],
+    ["-1", "e10"],
+    ["Infinity", "e10"],
+    ["5000", "super"],
+  ])("is null for distance %p and fuel %p", (distance, fuel) => {
+    expect(parseCostRoute(distance, fuel)).toBeNull();
+  });
+});
+
+describe("detailCosts", () => {
+  it("splits the cost into refill, detour and total", () => {
+    // 40 L × 1.749 € = 69.96 €; detour 0.91 L × 1.749 € = 1.59 €; together 71.55 €
+    expect(detailCosts(PRICES, ROUTE, 40_000, INCLUDED)).toEqual({
+      fuelType: "e10",
+      volumeMl: 40_000,
+      detour: "included",
+      detourMl: 910,
+      refillCents: 6996,
+      detourCents: 159,
+      totalCents: 7155,
+    });
+  });
+
+  it.each(["off", "unknown"] as const)("has no detour when the mode is %s", (mode) => {
+    const costs = detailCosts(PRICES, ROUTE, 40_000, { mode, consumptionMlPer100Km: null });
+    expect(costs).toMatchObject({ detour: mode, detourMl: null, detourCents: 0, totalCents: 6996 });
+  });
+
+  it("uses the price of the fuel the list was sorted for", () => {
+    const costs = detailCosts(PRICES, { ...ROUTE, fuelType: "e5" }, 10_000, INCLUDED);
+    // 10 L × 1.799 € = 17.99 €
+    expect(costs?.refillCents).toBe(1799);
+  });
+
+  it("is null if the station does not sell the fuel", () => {
+    expect(detailCosts(PRICES, { ...ROUTE, fuelType: "diesel" }, 40_000, INCLUDED)).toBeNull();
+  });
+});

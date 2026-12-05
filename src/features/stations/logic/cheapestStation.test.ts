@@ -18,15 +18,21 @@ function station(
 }
 
 describe("savingsVolumeMl", () => {
-  it("takes 80 % of the tank", () => {
-    expect(savingsVolumeMl(50_000)).toBe(40_000);
-    expect(savingsVolumeMl(45_000)).toBe(36_000);
+  it.each([
+    [25, 12_500],
+    [50, 25_000],
+    [80, 40_000],
+    [100, 50_000],
+  ] as const)("takes %i %% of a 50 L tank", (share, expectedMl) => {
+    expect(savingsVolumeMl(50_000, share)).toBe(expectedMl);
   });
 
   it("rounds to whole ml", () => {
     // 80 % of 12 345 ml = 9876 ml exactly, of 12 346 ml = 9876.8 ml → 9877 ml
-    expect(savingsVolumeMl(12_345)).toBe(9876);
-    expect(savingsVolumeMl(12_346)).toBe(9877);
+    expect(savingsVolumeMl(12_345, 80)).toBe(9876);
+    expect(savingsVolumeMl(12_346, 80)).toBe(9877);
+    // 25 % of 12 346 ml = 3086.5 ml → 3087 ml
+    expect(savingsVolumeMl(12_346, 25)).toBe(3087);
   });
 });
 
@@ -41,6 +47,24 @@ describe("cheapestStation", () => {
       savingsCents: 200,
       detourIncluded: false,
     });
+  });
+
+  it("scales volume and savings with the chosen share of the tank", () => {
+    const stations = [station("near", 300, 1799), station("cheap", 2500, 1749)];
+    // 25 L × 5 ct/L = 1.25 €
+    expect(cheapestStation(stations, "e5", TANK_ML, null, 50)).toMatchObject({
+      volumeMl: 25_000,
+      savingsCents: 125,
+    });
+  });
+
+  it("lets a smaller share tip the choice towards the nearer station", () => {
+    // 7 L/100 km, 5 km away: the detour costs 0.91 L × 1.749 € = 1.59 €. It eats the saving on
+    // 12.5 L (0.63 €) but not the one on a full 50 L tank (2.50 €).
+    const stations = [station("near", 500, 1799), station("far", 5_000, 1749)];
+    const consumption = 7_000;
+    expect(cheapestStation(stations, "e5", TANK_ML, consumption, 25)?.cheapestId).toBe("near");
+    expect(cheapestStation(stations, "e5", TANK_ML, consumption, 100)?.cheapestId).toBe("far");
   });
 
   it("saves nothing when the nearest station is the cheapest", () => {

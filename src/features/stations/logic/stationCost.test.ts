@@ -1,6 +1,12 @@
 import { refueling } from "@/features/stats/__fixtures__/statsFixture";
 
-import { detourConsumption, detourMl, stationCost } from "./stationCost";
+import {
+  costBreakdown,
+  detourConsumption,
+  detourMl,
+  resolveDetour,
+  stationCost,
+} from "./stationCost";
 
 describe("detourMl", () => {
   it("burns the consumption on 2 × distance × 1.3", () => {
@@ -54,5 +60,48 @@ describe("detourConsumption", () => {
     const noValue = { ...vehicle, manufacturerConsumptionMlPer100Km: null };
     expect(detourConsumption([], noValue, TODAY)).toBeNull();
     expect(detourConsumption(undefined, noValue, TODAY)).toBeNull();
+  });
+});
+
+describe("resolveDetour", () => {
+  it("counts the detour when it is on and the consumption is known", () => {
+    expect(resolveDetour("on", 7_000)).toEqual({ mode: "included", consumptionMlPer100Km: 7_000 });
+  });
+
+  it("says unknown without a consumption", () => {
+    expect(resolveDetour("on", null)).toEqual({ mode: "unknown", consumptionMlPer100Km: null });
+  });
+
+  it("lets the switch win over a known and over an unknown consumption", () => {
+    expect(resolveDetour("off", 7_000)).toEqual({ mode: "off", consumptionMlPer100Km: null });
+    expect(resolveDetour("off", null)).toEqual({ mode: "off", consumptionMlPer100Km: null });
+  });
+});
+
+describe("costBreakdown", () => {
+  const refill = { volumeMl: 40_000, consumptionMlPer100Km: 7_000 };
+
+  it("adds refill and detour up to the total", () => {
+    // 40 L × 1.749 € = 69.96 €; the detour fuel (910 ml) costs 1.59 €
+    expect(costBreakdown(1749, 5_000, refill)).toEqual({
+      refillCents: 6996,
+      detourCents: 159,
+      totalCents: 7155,
+    });
+  });
+
+  it("has no detour cost without a consumption", () => {
+    expect(costBreakdown(1749, 5_000, { ...refill, consumptionMlPer100Km: null })).toEqual({
+      refillCents: 6996,
+      detourCents: 0,
+      totalCents: 6996,
+    });
+  });
+
+  it("rounds the total once, so the lines still add up", () => {
+    // 1 L × 1.749 € = 174.9 ct → 175 ct; the detour (1 km) is a fraction of a cent
+    const costs = costBreakdown(1749, 1_000, { volumeMl: 1_000, consumptionMlPer100Km: 7_000 });
+    expect(costs.refillCents).toBe(175);
+    expect(costs.refillCents + costs.detourCents).toBe(costs.totalCents);
   });
 });
