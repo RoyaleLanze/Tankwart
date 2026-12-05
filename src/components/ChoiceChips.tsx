@@ -42,5 +42,11 @@ export function ChoiceChips<T extends string | number>({
 }
 
 const styles = StyleSheet.create({
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing("space-2") },
+  chips: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    columnGap: spacing("space-2"),
+    // Twice the gap: the 8 dp hit slop of a chip must not reach into the row above or below.
+    rowGap: spacing("space-4"),
+  },
 });
