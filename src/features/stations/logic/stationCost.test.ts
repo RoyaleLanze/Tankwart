@@ -20,6 +20,12 @@ describe("detourMl", () => {
     expect(detourMl(1, 7_000)).toBe(0);
   });
 
+  it("rounds half a ml up", () => {
+    // 250 m × 2 × 1.3 × 1 L/100 km = 6.5 ml; 249 m gives 6.474 ml
+    expect(detourMl(250, 1_000)).toBe(7);
+    expect(detourMl(249, 1_000)).toBe(6);
+  });
+
   it("is 0 for a station at the current position", () => {
     expect(detourMl(0, 7_000)).toBe(0);
   });
@@ -99,9 +105,12 @@ describe("costBreakdown", () => {
   });
 
   it("rounds the total once, so the lines still add up", () => {
-    // 1 L × 1.749 € = 174.9 ct → 175 ct; the detour (1 km) is a fraction of a cent
-    const costs = costBreakdown(1749, 1_000, { volumeMl: 1_000, consumptionMlPer100Km: 7_000 });
-    expect(costs.refillCents).toBe(175);
-    expect(costs.refillCents + costs.detourCents).toBe(costs.totalCents);
+    // refill 524.7 ct, detour 55 ml = 9.6 ct, together 534.3 ct → 534; rounding each line
+    // separately would give 525 + 10 = 535
+    expect(costBreakdown(1749, 300, { volumeMl: 3_000, consumptionMlPer100Km: 7_000 })).toEqual({
+      refillCents: 525,
+      detourCents: 9,
+      totalCents: 534,
+    });
   });
 });

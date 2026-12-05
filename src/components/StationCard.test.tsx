@@ -71,7 +71,7 @@ describe("StationCard", () => {
       "off",
       "Günstigste",
       "Ohne Umweg gerechnet (Umweg einrechnen ist aus).",
-      /^günstigste Tankstelle, .*entfernt, ohne Umweg gerechnet, Umweg einrechnen ist aus$/,
+      /^günstigste Tankstelle, .*entfernt, ohne Umweg gerechnet, weil Umweg einrechnen aus ist$/,
     ],
   ] as const)(
     "says in text whether and why the detour is counted (%s)",

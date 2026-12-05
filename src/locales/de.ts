@@ -450,7 +450,7 @@ export const de = {
     savingsUnknownDetourSpoken:
       "spart {{amount}} gegenüber {{name}}, {{distance}} entfernt, ohne Umweg gerechnet, Verbrauch unbekannt",
     savingsDetourOffSpoken:
-      "spart {{amount}} gegenüber {{name}}, {{distance}} entfernt, ohne Umweg gerechnet, Umweg einrechnen ist aus",
+      "spart {{amount}} gegenüber {{name}}, {{distance}} entfernt, ohne Umweg gerechnet, weil Umweg einrechnen aus ist",
   },
   detour: {
     // Also shown while the refuelings load or failed, so it names no firmer reason.
