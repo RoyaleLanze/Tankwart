@@ -28,7 +28,9 @@ export const ROW_VERTICAL_PADDING = spacing("space-3");
  */
 export function TimelineRail({ isLast }: { isLast: boolean }) {
   const { colors } = useAppTheme();
-  // At a large font the date line is the first one, otherwise the station title.
+  // At a large font the date line is the first one, otherwise the station title. The probe must
+  // use the same variant and font scaling as that line (no maxFontSizeMultiplier on only one of
+  // them), otherwise the dot drifts away from the line.
   const firstLineVariant = useIsLargeFont() ? "labelLarge" : "titleMedium";
   const line = [styles.line, { backgroundColor: colors.outline }];
 

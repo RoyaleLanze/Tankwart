@@ -26,4 +26,10 @@ describe("TimelineRail", () => {
     expect(hasLine("below")).toBe(false);
     expect(screen.getByTestId("timeline-rail", HIDDEN)).toBeTruthy();
   });
+
+  it("hides the whole rail, probe included, from screen readers", async () => {
+    await renderWithProviders(<TimelineRail isLast={false} />);
+
+    expect(screen.queryByTestId("timeline-rail")).toBeNull();
+  });
 });
