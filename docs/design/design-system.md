@@ -47,7 +47,7 @@ Die Marke ist **Indigo** (`primary` #4338CA) auf ruhigen Slate-Neutraltönen (`b
 ## Form und Tiefe
 
 - Radien: Karten `radius-lg` (16), Hero und Bottom Sheet `radius-xl` (28), KPI-Kacheln `radius-md` (12), Chips `radius-sm` (8), Textfelder `radius-xs` (4), Buttons und Badges `radius-full`.
-- Hierarchie über Tonwerte (surface, surface-variant, primary-container), Schatten nur dezent: `elevation-1` für Karten, `elevation-3` für FAB, Sheets und Dialoge. Keine Verläufe.
+- Hierarchie über Tonwerte (surface, surface-variant, primary-container), Schatten nur dezent: `elevation-1` für Karten und KpiTiles, `elevation-3` für FAB, Sheets und Dialoge. Keine Verläufe.
 
 ## Ikonografie
 
@@ -127,13 +127,13 @@ Kleine Pill-Labels für Zustände; Farbe trägt nie allein die Bedeutung.
 - Verbrauchswerte immer mit Einheit („6,1 L/100 km“, nicht „6,1 L“).
 
 ## KpiTile
-Kennzahl-Kachel auf `surface-variant`: Label oben (label-sm), Wert darunter (kpi-value, Manrope, tabellarische Ziffern), Einheit kleiner.
+Kennzahl-Kachel auf `surface` mit `elevation-1` (Schatten nur im Hellmodus; im Dunkelmodus hebt der Tonwert von `surface` sie ab): Label oben (label-sm), Wert darunter (kpi-value, Manrope, tabellarische Ziffern), Einheit kleiner.
 
 - Reihe mit drei Kacheln auf Home, 2 × 2-Raster auf Statistik.
-- Labels in `on-surface` (auf surface-variant reicht on-surface-variant nicht für 4,5:1).
+- Labels in `on-surface`, wie die Werte (17,9:1 auf `surface`).
 - Zeitraum gehört ins Label („Kosten (Nov.)“), nicht in einen Untertitel.
 - Ohne Wert: Strich, in der Einheitenzeile ein kurzer Grund (wird vorgelesen).
-- Literpreis in der Kachel als Klartext ohne Hochstellung in `on-surface`, Einheit „€/L“ in der Einheitenzeile. PriceTag nicht auf `surface-variant` (siehe YearKpiTiles).
+- Literpreis in der Kachel als Klartext ohne Hochstellung in `on-surface`, Einheit „€/L“ in der Einheitenzeile, damit alle Kacheln gleich aussehen.
 
 ## PriceTag
 Literpreis wie an der Preistafel: „1,74⁹ €“ in `price` (dunkles Amber), Manrope 700, dritte Nachkommastelle hochgestellt mit 60 % Größe.
@@ -153,6 +153,8 @@ Karte einer Tankstelle in der Umkreisliste (7.8) und auf Home (N-02).
 ## EntryListItem
 Zeile einer Betankung im Verlauf (7.5), mindestens 72 dp hoch.
 
-- Links Icon-Avatar, Mitte Tankstelle + Datum · Liter · €/L, rechts Betrag und Verbrauchs-Badge mit Einheit.
+- Kein Avatar (er wäre in jeder Zeile gleich): links Tankstelle + Datum · Liter · €/L, darunter die Badges, rechts der Betrag.
+- Höchstens 2 Badges je Zeile, Priorität Verbrauch > Bester Wert > Schnäppchen.
 - Teilbetankung: Badge „½ Teilbetankung“ statt Verbrauch; nicht gewertete Intervalle: „nicht gewertet“.
-- Monatsköpfe darüber auf `primary-container`: „November 2026 · 3 Betankungen · 182,40 €“ in einer Zeile.
+- Monatsköpfe darüber auf `primary-container`, zweizeilig: „November 2026“ links und die Summe rechts, darunter „3 Betankungen · 112,5 L“. Sie bleiben beim Scrollen oben stehen (sticky).
+- Zeilen eines Monats trennt ein Divider, der mit dem Text eingerückt beginnt (16 dp).

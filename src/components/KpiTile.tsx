@@ -2,7 +2,7 @@ import { type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import { Text } from "react-native-paper";
 
 import { toSpokenText } from "@/lib/format";
-import { radius, spacing, typeStyle, useAppTheme } from "@/lib/theme";
+import { cardSurface, radius, spacing, typeStyle, useAppTheme } from "@/lib/theme";
 
 type Props = {
   /** Includes the period, e.g. "Ø-Preis (Monat)". */
@@ -19,7 +19,7 @@ type Props = {
   style?: StyleProp<ViewStyle>;
 };
 
-/** Key figure tile on surface-variant (design-system.md → KpiTile); label on top, value and unit at the bottom. */
+/** Key figure tile on a card surface (design-system.md → KpiTile); label on top, value and unit at the bottom. */
 export function KpiTile({
   label,
   spokenLabel = label,
@@ -28,13 +28,13 @@ export function KpiTile({
   spokenValue = `${value} ${unit ?? ""}`.trim(),
   style,
 }: Props) {
-  const { colors } = useAppTheme();
-  // on-surface, not on-surface-variant: the latter misses 4.5:1 on surface-variant.
-  const color = { color: colors.onSurface };
+  const theme = useAppTheme();
+  // Label in on-surface as well (design-system.md → KpiTile).
+  const color = { color: theme.colors.onSurface };
 
   return (
     <View
-      style={[styles.tile, { backgroundColor: colors.surfaceVariant }, style]}
+      style={[styles.tile, cardSurface(theme), style]}
       accessible
       accessibilityLabel={toSpokenText(`${spokenLabel}: ${spokenValue}`)}
     >

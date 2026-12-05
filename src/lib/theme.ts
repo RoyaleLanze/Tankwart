@@ -1,4 +1,5 @@
 // Paper themes built from docs/design/tokens.json, the single source for design values (ADR 0013).
+import type { ViewStyle } from "react-native";
 import {
   configureFonts,
   MD3DarkTheme,
@@ -211,3 +212,14 @@ export type AppTheme = typeof lightTheme;
 
 /** Typed access to the theme, including the app-specific colors. */
 export const useAppTheme = () => useTheme<AppTheme>();
+
+/** Android elevation for cards (token elevation-1: a subtle shadow). */
+const CARD_ELEVATION = 1;
+
+/**
+ * Surface of tiles and cards: `surface` with elevation-1, so they stand out from `background`.
+ * Dark mode has no shadow (token elevation-1 is "none"); the surface tone already differs there.
+ */
+export function cardSurface(theme: AppTheme): ViewStyle {
+  return { backgroundColor: theme.colors.surface, elevation: theme.dark ? 0 : CARD_ELEVATION };
+}

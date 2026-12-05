@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { Icon, Text, TouchableRipple } from "react-native-paper";
+import { Text, TouchableRipple } from "react-native-paper";
 
 import { type Badge, bestBadge, TREND_STYLE, trendLabel } from "@/components/insightBadges";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -17,11 +17,12 @@ import {
   joinDetails,
   toSpokenText,
 } from "@/lib/format";
-import { ICON_SIZE, radius, spacing, useAppTheme } from "@/lib/theme";
+import { spacing, useAppTheme } from "@/lib/theme";
 
 /** Design-system.md → EntryListItem: at least 72 dp high. */
 const ROW_MIN_HEIGHT = 72;
-const AVATAR_SIZE = 40;
+/** Rows stay calm: at most two badges. */
+const MAX_BADGES = 2;
 
 type Props = {
   refueling: Refueling;
@@ -44,9 +45,10 @@ export function RefuelingListItem({ refueling, consumption, insight, isBargain, 
   const bargain: Badge | null = isBargain
     ? { icon: "tag-outline", label: t("history.bargain"), tone: "success" }
     : null;
-  const badges = [consumptionBadge(consumption, insight, t), bestBadge(insight, t), bargain].filter(
-    (badge) => badge !== null,
-  );
+  // Priority = order: consumption > best value > bargain.
+  const badges = [consumptionBadge(consumption, insight, t), bestBadge(insight, t), bargain]
+    .filter((badge) => badge !== null)
+    .slice(0, MAX_BADGES);
 
   // One label for the row, so TalkBack does not read its parts one by one.
   const spokenParts = [
@@ -71,9 +73,6 @@ export function RefuelingListItem({ refueling, consumption, insight, isBargain, 
       accessibilityHint={t("history.itemHint")}
     >
       <View style={styles.row}>
-        <View style={[styles.avatar, { backgroundColor: colors.surfaceVariant }]}>
-          <Icon source="gas-station-outline" size={ICON_SIZE} color={colors.onSurface} />
-        </View>
         <View style={styles.texts}>
           <Text variant="titleMedium" numberOfLines={2}>
             {refueling.stationName}
@@ -132,13 +131,6 @@ const styles = StyleSheet.create({
     minHeight: ROW_MIN_HEIGHT,
     paddingHorizontal: spacing("space-4"),
     paddingVertical: spacing("space-3"),
-  },
-  avatar: {
-    width: AVATAR_SIZE,
-    height: AVATAR_SIZE,
-    borderRadius: radius("radius-full"),
-    alignItems: "center",
-    justifyContent: "center",
   },
   texts: { flex: 1, gap: spacing("space-1") },
   badges: { flexDirection: "row", flexWrap: "wrap", gap: spacing("space-1") },
