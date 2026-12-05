@@ -29,7 +29,28 @@ describe("stationHighlight", () => {
     // 40 L × 5 ct/L = 2.00 €
     expect(stationHighlight(stations, "e5", TANK_ML)).toEqual({
       cheapestId: "cheap",
-      savings: { cents: 200, reference: { name: "Station near", distanceMeters: 800 } },
+      savings: {
+        cents: 200,
+        reference: { name: "Station near", distanceMeters: 800 },
+        detourIncluded: false,
+      },
+    });
+  });
+
+  it("highlights the lowest cost including the detour if the consumption is known", () => {
+    // 7 L/100 km: at 10 km the detour eats the 5 ct/L, at 3 km it does not (see cheapestStation)
+    const stations = [
+      station("near", 1_000, 1799),
+      station("far", 10_000, 1749),
+      station("cheap", 3_000, 1749),
+    ];
+    expect(stationHighlight(stations, "e5", TANK_ML, 7_000)).toEqual({
+      cheapestId: "cheap",
+      savings: {
+        cents: 137,
+        reference: { name: "Station near", distanceMeters: 1_000 },
+        detourIncluded: true,
+      },
     });
   });
 
@@ -66,6 +87,8 @@ describe("stationHighlight", () => {
       cheapestId: "cheap",
       savings: null,
     });
+    // A consumption alone must not let the detour decide: the cheapest price keeps the label.
+    expect(stationHighlight(stations, "e5", undefined, 7_000)?.cheapestId).toBe("cheap");
   });
 
   it("is null if no open station has a price for the fuel", () => {

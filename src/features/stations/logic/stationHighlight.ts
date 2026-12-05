@@ -11,23 +11,27 @@ export type StationHighlight = {
   cheapestId: string;
   /**
    * Null if there is nothing to claim: the cheapest is also the nearest (or as cheap as it),
-   * or the tank size is unknown. The value stays its own number, so a later detour cost (#100)
-   * can be taken into account without touching the display.
+   * or the tank size is unknown. `detourIncluded` is false without a consumption (ADR 0022):
+   * the card then says the detour is not counted.
    */
-  savings: { cents: number; reference: SavingsReference } | null;
+  savings: { cents: number; reference: SavingsReference; detourIncluded: boolean } | null;
 };
 
 /**
  * Highlight for the fuel of the list, or null if no open station has a price for it.
  * `tankCapacityMl` is undefined without an active vehicle: the label stays, the savings go.
+ * With a consumption the cheapest station is the one with the lowest cost including the detour.
  */
 export function stationHighlight(
   stations: readonly Station[],
   fuelType: FuelType,
   tankCapacityMl: number | undefined,
+  consumptionMlPer100Km: number | null = null,
 ): StationHighlight | null {
   // The tank size only feeds the savings, so cheapestStation gets a size even when it is unknown.
-  const result = cheapestStation(stations, fuelType, tankCapacityMl ?? 0);
+  // Without it the detour alone would decide, so then only the prices count.
+  const consumption = tankCapacityMl === undefined ? null : consumptionMlPer100Km;
+  const result = cheapestStation(stations, fuelType, tankCapacityMl ?? 0, consumption);
   if (!result) return null;
   const reference = stations.find((station) => station.id === result.nearestId);
   if (tankCapacityMl === undefined || !reference || result.savingsCents <= 0) {
@@ -38,6 +42,7 @@ export function stationHighlight(
     savings: {
       cents: result.savingsCents,
       reference: { name: reference.name, distanceMeters: reference.distanceMeters },
+      detourIncluded: result.detourIncluded,
     },
   };
 }

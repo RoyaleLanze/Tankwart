@@ -5,6 +5,8 @@ import type { Database } from "@/lib/database.types";
 import { compareStrings } from "@/lib/compare";
 import { ML_TENTH_CENTS_PER_CENT } from "@/lib/units";
 
+import { stationCost } from "./stationCost";
+
 export type FuelType = Database["public"]["Enums"]["fuel_type"];
 
 /** The fields of a station the comparison needs. A price is null if the station does not sell the fuel. */
@@ -26,38 +28,54 @@ export type CheapestStationResult = {
   volumeMl: number;
   /** Never negative; 0 if the nearest station is as cheap as the cheapest. */
   savingsCents: number;
+  /** False without a consumption: then only the prices count, the detour is left out (ADR 0022). */
+  detourIncluded: boolean;
 };
 
 type Candidate = { id: string; distanceMeters: number; priceTenthCents: number };
 
 /**
- * Cheapest open station for the fuel and what it saves against the nearest open station when
- * filling 80 % of the tank. Closed stations and stations without a price for the fuel are
- * ignored, also as reference, since one cannot refuel there. Null if no station is left.
+ * The open station where filling 80 % of the tank costs least, and what it saves against the
+ * nearest open station. With a consumption the drive there and back counts for both (ADR 0022),
+ * so a far cheap station can lose against a nearer one; without one only the prices count (M10).
+ * Closed stations and stations without a price for the fuel are ignored, also as reference,
+ * since one cannot refuel there. Null if no station is left.
  */
 export function cheapestStation(
   stations: readonly StationPriceInput[],
   fuelType: FuelType,
   tankCapacityMl: number,
+  consumptionMlPer100Km: number | null = null,
 ): CheapestStationResult | null {
   const candidates = openWithPrice(stations, fuelType);
   if (candidates.length === 0) return null;
 
-  const cheapest = [...candidates].sort(byPriceThenDistance)[0];
-  const nearest = [...candidates].sort(byDistanceThenPrice)[0];
   const volumeMl = savingsVolumeMl(tankCapacityMl);
-  const priceDifference = nearest.priceTenthCents - cheapest.priceTenthCents;
+  const refill = { volumeMl, consumptionMlPer100Km };
+  const cost = (c: Candidate) => stationCost(c.priceTenthCents, c.distanceMeters, refill);
+  // The price breaks ties of the cost, which are all 0 when the tank size is unknown.
+  const cheapest = [...candidates].sort(
+    (a, b) => cost(a) - cost(b) || byPriceThenDistance(a, b),
+  )[0];
+  const nearest = [...candidates].sort(byDistanceThenPrice)[0];
   return {
     cheapestId: cheapest.id,
     nearestId: nearest.id,
     volumeMl,
-    savingsCents: Math.round((priceDifference * volumeMl) / ML_TENTH_CENTS_PER_CENT),
+    savingsCents: Math.round((cost(nearest) - cost(cheapest)) / ML_TENTH_CENTS_PER_CENT),
+    detourIncluded: consumptionMlPer100Km !== null,
   };
 }
 
-/** 80 % of the tank; integer math avoids float errors like 50000 * 0.8. */
-export function savingsVolumeMl(tankCapacityMl: number): number {
-  return Math.round((tankCapacityMl * SAVINGS_TANK_SHARE_PERCENT) / 100);
+/**
+ * The share of the tank the savings refer to, 80 % by default (M10); integer math avoids float
+ * errors like 50000 * 0.8.
+ */
+export function savingsVolumeMl(
+  tankCapacityMl: number,
+  tankSharePercent: number = SAVINGS_TANK_SHARE_PERCENT,
+): number {
+  return Math.round((tankCapacityMl * tankSharePercent) / 100);
 }
 
 function openWithPrice(stations: readonly StationPriceInput[], fuelType: FuelType): Candidate[] {

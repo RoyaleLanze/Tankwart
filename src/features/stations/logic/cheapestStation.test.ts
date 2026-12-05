@@ -28,6 +28,11 @@ describe("savingsVolumeMl", () => {
     expect(savingsVolumeMl(12_345)).toBe(9876);
     expect(savingsVolumeMl(12_346)).toBe(9877);
   });
+
+  it("takes another share of the tank if asked", () => {
+    expect(savingsVolumeMl(50_000, 25)).toBe(12_500);
+    expect(savingsVolumeMl(50_000, 100)).toBe(50_000);
+  });
 });
 
 describe("cheapestStation", () => {
@@ -39,6 +44,7 @@ describe("cheapestStation", () => {
       nearestId: "near",
       volumeMl: 40_000,
       savingsCents: 200,
+      detourIncluded: false,
     });
   });
 
@@ -168,5 +174,54 @@ describe("cheapestStation", () => {
     // 80 % of 52.5 L = 42 L; 42 L × 0.1 ct/L = 4.2 ct → 4 ct
     const tenth = [station("near", 100, 1750), station("cheap", 900, 1749)];
     expect(cheapestStation(tenth, "e5", 52_500)?.savingsCents).toBe(4);
+  });
+
+  describe("with the detour (7 L/100 km)", () => {
+    const CONSUMPTION = 7_000;
+    // Costs for 40 L: near (1 km) 1799 × (40 000 + 182) ml, cheap at 3 km 1749 × (40 000 + 546) ml.
+    it("subtracts the extra detour from the savings", () => {
+      const stations = [station("near", 1_000, 1799), station("cheap", 3_000, 1749)];
+      // 72 287 418 − 70 914 954 = 1 372 464 (1/10 000 ct) → 137.2 ct → 137 ct instead of 200
+      expect(cheapestStation(stations, "e5", TANK_ML, CONSUMPTION)).toEqual({
+        cheapestId: "cheap",
+        nearestId: "near",
+        volumeMl: 40_000,
+        savingsCents: 137,
+        detourIncluded: true,
+      });
+    });
+
+    it("lets a far cheap station lose against a nearer one", () => {
+      // At 10 km the detour burns 1.82 L: 1749 × 41 820 = 73 143 180 > 72 287 418
+      const stations = [station("near", 1_000, 1799), station("far", 10_000, 1749)];
+      expect(cheapestStation(stations, "e5", TANK_ML)?.cheapestId).toBe("far");
+      expect(cheapestStation(stations, "e5", TANK_ML, CONSUMPTION)).toMatchObject({
+        cheapestId: "near",
+        nearestId: "near",
+        savingsCents: 0,
+      });
+    });
+
+    it("prefers the nearer of two equal prices and saves nothing", () => {
+      const stations = [station("far", 3_000, 1749), station("near", 500, 1749)];
+      expect(cheapestStation(stations, "e5", TANK_ML, CONSUMPTION)).toMatchObject({
+        cheapestId: "near",
+        savingsCents: 0,
+      });
+    });
+
+    it("ignores closed stations and stations without a price", () => {
+      const stations = [
+        station("closed", 100, 1599, { isOpen: false }),
+        station("noPrice", 200, null),
+        station("near", 1_000, 1799),
+        station("cheap", 3_000, 1749),
+      ];
+      expect(cheapestStation(stations, "e5", TANK_ML, CONSUMPTION)).toMatchObject({
+        cheapestId: "cheap",
+        nearestId: "near",
+        savingsCents: 137,
+      });
+    });
   });
 });
