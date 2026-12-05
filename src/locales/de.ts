@@ -411,7 +411,14 @@ export const de = {
     barLabel: "{{month}}: {{value}}.",
     highest: "Höchster Monat: {{month}}",
     lowest: "Niedrigster Monat: {{month}}",
-    selectHint: "Tippe auf einen Balken, um die Werte des Monats zu sehen.",
+    // Header above the chart: "Ausgaben · 2026" or "Ausgaben · März 2026"
+    headerTitle: "{{metric}} · {{period}}",
+    averagePerMonth: "Ø {{value}} pro Monat",
+    averagePerMonthSpoken: "Durchschnitt {{value}} pro Monat",
+    averageOfYear: "Ø {{value}} im Jahr {{year}}",
+    averageOfYearSpoken: "Durchschnitt {{value}} im Jahr {{year}}",
+    // Label of the average line in the chart
+    averageLine: "Ø",
     earlierYear: "Früheres Jahr",
     laterYear: "Späteres Jahr",
     // Labels of the year tiles carry the period (design-system.md → KpiTile)

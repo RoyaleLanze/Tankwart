@@ -1,5 +1,11 @@
 import { refueling } from "../__fixtures__/statsFixture";
-import { axisLabelHeight, chartBars, DEFAULT_AXIS_LABEL_HEIGHT, yearOf } from "./yearChart";
+import {
+  axisLabelHeight,
+  chartBars,
+  DEFAULT_AXIS_LABEL_HEIGHT,
+  headerFigures,
+  yearOf,
+} from "./yearChart";
 import { summarizeMetric, yearStats, type YearMetric } from "./yearStats";
 
 const TODAY = "2026-12-01";
@@ -42,6 +48,64 @@ describe("chartBars", () => {
     expect(bars.map((bar) => bar.value).slice(1, 5)).toEqual([500, null, 1300, 200]);
     expect(bars[4].mark).toBe("lowest");
     expect(bars[3].mark).toBe("highest");
+  });
+});
+
+describe("headerFigures", () => {
+  const stats = yearStats(
+    [
+      refueling({
+        refueledOn: "2026-02-10",
+        odometerKm: 10_500,
+        totalCents: 5000,
+        pricePerLiterTenthCents: 1700,
+      }),
+      refueling({
+        refueledOn: "2026-04-10",
+        odometerKm: 11_800,
+        totalCents: 9000,
+        pricePerLiterTenthCents: 1800,
+      }),
+    ],
+    10_000,
+    2026,
+  );
+  const figures = (metric: YearMetric, month: string | null) =>
+    headerFigures(
+      summarizeMetric(stats, metric, TODAY),
+      metric,
+      stats.months.find((entry) => entry.month === month) ?? null,
+    );
+
+  it("shows the sum of the year and the average per month for spending", () => {
+    expect(figures("totalCents", null)).toEqual({
+      value: 14_000,
+      average: Math.round(14_000 / 12),
+      averageScope: "month",
+    });
+  });
+
+  it("shows the value of the selected month next to the average", () => {
+    expect(figures("totalCents", "2026-04")).toMatchObject({ value: 9000, average: 1167 });
+  });
+
+  it("shows no value for a selected month without refuelings", () => {
+    const empty = figures("totalCents", "2026-01");
+    expect(empty.value).toBeNull();
+    expect(empty.average).toBe(1167);
+  });
+
+  it("shows the rate of the year without a repeating average", () => {
+    const year = figures("avgPricePerLiterTenthCents", null);
+    expect(year.value).toBe(stats.total.avgPricePerLiterTenthCents);
+    expect(year).toMatchObject({ average: null, averageScope: "year" });
+  });
+
+  it("keeps the rate of the year beside a selected month", () => {
+    const selected = figures("avgPricePerLiterTenthCents", "2026-04");
+    expect(selected.value).toBe(1800);
+    expect(selected.average).toBe(stats.total.avgPricePerLiterTenthCents);
+    expect(selected.value).not.toBe(selected.average);
   });
 });
 

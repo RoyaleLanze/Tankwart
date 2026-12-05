@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ScrollView, StyleSheet, View } from "react-native";
-import { Button, Text } from "react-native-paper";
+import { ScrollView, StyleSheet } from "react-native";
+import { Button } from "react-native-paper";
 
 import type { MonthKey } from "@/features/stats/logic/period";
-import { chartBars } from "@/features/stats/logic/yearChart";
+import { chartBars, headerFigures } from "@/features/stats/logic/yearChart";
 import { canShiftYear, type YearRange } from "@/features/stats/logic/yearRange";
 import { summarizeMetric, type YearMetric, type YearStats } from "@/features/stats/logic/yearStats";
 import { formatMonthKey } from "@/lib/format";
@@ -14,6 +14,8 @@ import { MetricSwitch } from "./MetricSwitch";
 import { MonthDetails } from "./MonthDetails";
 import { Stepper } from "./Stepper";
 import { YearBarChart } from "./YearBarChart";
+import { YearExtremeBadges } from "./YearExtremeBadges";
+import { YearHeader } from "./YearHeader";
 import { YearKpiTiles } from "./YearKpiTiles";
 
 type Props = {
@@ -53,16 +55,21 @@ export function YearStatsContent({ stats, today, range, onMoveYear, onCompareMon
         onMove={moveYear}
       />
       <MetricSwitch value={metric} onChange={setMetric} />
-      <YearBarChart bars={bars} metric={metric} selected={selected} onSelect={setSelected} />
+      <YearHeader
+        metric={metric}
+        year={stats.year}
+        monthLabel={selectedMonth && formatMonthKey(selectedMonth.month)}
+        figures={headerFigures(summary, metric, selectedMonth)}
+      />
+      <YearBarChart
+        bars={bars}
+        metric={metric}
+        selected={selected}
+        average={summary.average}
+        onSelect={setSelected}
+      />
       {summary.highestMonth !== null && summary.lowestMonth !== null && (
-        <View>
-          <Text variant="bodyMedium">
-            {t("yearChart.highest", { month: formatMonthKey(summary.highestMonth) })}
-          </Text>
-          <Text variant="bodyMedium">
-            {t("yearChart.lowest", { month: formatMonthKey(summary.lowestMonth) })}
-          </Text>
-        </View>
+        <YearExtremeBadges highest={summary.highestMonth} lowest={summary.lowestMonth} />
       )}
       <MonthDetails month={selectedMonth} />
       <YearKpiTiles year={stats.year} total={stats.total} />
