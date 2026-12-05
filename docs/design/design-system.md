@@ -46,7 +46,7 @@ Die Marke ist **Indigo** (`primary` #4338CA) auf ruhigen Slate-Neutraltönen (`b
 
 ## Form und Tiefe
 
-- Radien: Karten `radius-lg` (16), Hero und Bottom Sheet `radius-xl` (28), KPI-Kacheln `radius-md` (12), Chips `radius-sm` (8), Textfelder `radius-xs` (4), Buttons und Badges `radius-full`.
+- Radien: Karten und KPI-Kacheln `radius-lg` (16), Hero und Bottom Sheet `radius-xl` (28), Chips `radius-sm` (8), Textfelder `radius-xs` (4), Buttons und Badges `radius-full`.
 - Hierarchie über Tonwerte (surface, surface-variant, primary-container), Schatten nur dezent: `elevation-1` für Karten und KpiTiles, `elevation-3` für FAB, Sheets und Dialoge. Keine Verläufe.
 
 ## Ikonografie
