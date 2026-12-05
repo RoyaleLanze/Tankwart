@@ -83,7 +83,8 @@ export function useNearbyStations() {
     : approximateBefore;
   const search: StationSearch | null =
     location?.kind === "located" ? { position: location.position, radiusKm } : null;
-  // What the order "savings" and the highlight count with: the chosen share of the tank plus the detour (ADR 0022).
+  // What the order "savings" and the highlight count with: the chosen share of the tank plus the
+  // detour (ADR 0022).
   const { settings, detour, refill, change: setSavings } = useSavings(vehicle);
   const tankCapacityMl = vehicle?.tankCapacityMl;
   const selection: StationsSelection = {
