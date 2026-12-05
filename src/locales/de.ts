@@ -537,6 +537,13 @@ export const de = {
       radius: "Umkreis",
       sort: "Sortierung",
       radiusOption: "{{radius}} km",
+      tankShare: "Tankmenge",
+      tankShareOption: "{{share}}\u00A0%",
+      tankShareChip: "Tankmenge {{share}}\u00A0%",
+      tankShareSpoken: "Tankmenge: {{share}} Prozent, {{detour}}",
+      detour: "Umweg einrechnen",
+      detourOnSpoken: "Umweg wird eingerechnet",
+      detourOffSpoken: "Umweg wird nicht eingerechnet",
       sortOption: {
         price: "Nach Preis",
         distance: "Nach Entfernung",

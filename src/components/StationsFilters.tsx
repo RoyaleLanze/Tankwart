@@ -3,6 +3,8 @@ import { StyleSheet, View } from "react-native";
 
 import { ChoiceChips } from "@/components/ChoiceChips";
 import { FilterMenuChip } from "@/components/FilterMenuChip";
+import { TankShareChip } from "@/components/TankShareChip";
+import type { SavingsSettings } from "@/features/stations/logic/savingsSettings";
 import {
   RADIUS_OPTIONS_KM,
   type RadiusKm,
@@ -44,10 +46,20 @@ type Props = {
   onFuelChange: (fuelType: StationsSelection["fuelType"]) => void;
   onRadiusChange: (radiusKm: RadiusKm) => void;
   onSortChange: (sortOrder: StationsSelection["sortOrder"]) => void;
+  onSavingsChange: (changes: Partial<SavingsSettings>) => void;
 };
 
-/** Dropdown chips for fuel, radius and order in one row. Fuel and order only re-sort, radius searches anew. */
-export function StationsFilters({ selection, onFuelChange, onRadiusChange, onSortChange }: Props) {
+/**
+ * Dropdown chips for fuel, radius, order and tank share in one row. Fuel, order and tank share
+ * only re-sort or recalculate, radius searches anew.
+ */
+export function StationsFilters({
+  selection,
+  onFuelChange,
+  onRadiusChange,
+  onSortChange,
+  onSavingsChange,
+}: Props) {
   const { t } = useTranslation();
   const radiusOptions = useRadiusOptions();
   const fuelOptions = FUEL_TYPES.map((value) => ({ value, label: FUEL_TYPE_LABELS[value] }));
@@ -75,6 +87,7 @@ export function StationsFilters({ selection, onFuelChange, onRadiusChange, onSor
         value={selection.sortOrder}
         onChange={onSortChange}
       />
+      <TankShareChip settings={selection} onChange={onSavingsChange} />
     </View>
   );
 }

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 
 import { StationsFilters } from "@/components/StationsFilters";
+import type { SavingsSettings } from "@/features/stations/logic/savingsSettings";
 import type { RadiusKm, StationSortOrder } from "@/features/stations/logic/sortStations";
 import type { FuelType, StationsSelection } from "@/features/stations/types";
 import { spacing, useAppTheme } from "@/lib/theme";
@@ -11,6 +12,7 @@ type Props = {
   onFuelChange: (fuelType: FuelType) => void;
   onRadiusChange: (radiusKm: RadiusKm) => void;
   onSortChange: (sortOrder: StationSortOrder) => void;
+  onSavingsChange: (changes: Partial<SavingsSettings>) => void;
   /** The loading or error screen below the chips. */
   children: ReactNode;
 };
