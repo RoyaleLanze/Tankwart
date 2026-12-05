@@ -57,7 +57,12 @@ export function YearBarChart({ bars, metric, selected, average, onSelect }: Prop
     );
     const { mark } = bar;
     const markIcon = mark
-      ? () => <Icon source={MARK_ICON[mark]} size={MARK_ICON_SIZE} color={colors.onSurface} />
+      ? () => (
+          // Background, so the average line does not run through the arrow of a bar close to it.
+          <View style={{ backgroundColor: colors.background }}>
+            <Icon source={MARK_ICON[mark]} size={MARK_ICON_SIZE} color={colors.onSurface} />
+          </View>
+        )
       : undefined;
     return {
       value: bar.value ?? 0,
