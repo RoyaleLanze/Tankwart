@@ -63,7 +63,8 @@ export default function StationDetailScreen() {
       />
     );
   }
-  if (error) return <ErrorScreen message={stationsErrorText(error.code)} onRetry={retry} />;
+  if (error)
+    return <ErrorScreen message={stationsErrorText(error.code)} onRetry={retry} />;
   return <LoadingScreen label={t("stationDetail.loading")} />;
 }
 
