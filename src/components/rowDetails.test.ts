@@ -52,15 +52,15 @@ describe("rowDetails", () => {
     expect(spoken).toEqual(["6,4 Liter pro 100 Kilometer"]);
   });
 
-  it("marks the best consumption and speaks trend, best value and bargain in order", () => {
+  it("marks the best consumption and speaks the parts in the order of the screen", () => {
     const details = rowDetails(INTERVAL, { ...BETTER, isBest: true }, true, t);
 
     expect(details.consumption?.isBest).toBe(true);
     expect(details.spoken).toEqual([
+      "Schnäppchen",
       "6,4 Liter pro 100 Kilometer",
       "besser als im Schnitt",
       "Bester Verbrauch",
-      "Schnäppchen",
     ]);
   });
 

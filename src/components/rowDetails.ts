@@ -1,5 +1,9 @@
-import { TREND_STYLE, type Translate, trendLabel } from "@/components/insightBadges";
-import type { BadgeTone } from "@/components/StatusBadge";
+import {
+  TREND_STYLE,
+  type Translate,
+  type TrendTone,
+  trendLabel,
+} from "@/components/insightBadges";
 import type { RefuelingConsumption } from "@/features/refuelings/logic/consumption";
 import type { ConsumptionInsight } from "@/features/refuelings/logic/consumptionTrend";
 import { formatConsumption, formatConsumptionSpoken } from "@/lib/format";
@@ -9,7 +13,7 @@ export type ConsumptionDetail = {
   text: string;
   /** Material Community icon name: trend arrow, or a neutral icon without a trend. */
   icon: string;
-  tone: BadgeTone;
+  tone: TrendTone;
   isBest: boolean;
 };
 
@@ -18,7 +22,7 @@ export type RowDetails = {
   isPartial: boolean;
   isBargain: boolean;
   consumption: ConsumptionDetail | null;
-  /** The same in words for the row's one spoken label, because the icons are decorative. */
+  /** The same in words for the row's one spoken label, because the row is read as one label. */
   spoken: string[];
 };
 
@@ -47,21 +51,19 @@ function consumptionDetail(
 }
 
 /** The consumption in words: the trend arrow is only an icon, so the trend is spoken as text. */
-function spokenConsumption(
-  consumption: RefuelingConsumption | undefined,
+function spokenInterval(
+  mlPer100Km: number,
   insight: ConsumptionInsight | undefined,
-  detail: ConsumptionDetail | null,
   t: Translate,
 ): (string | null)[] {
-  if (consumption?.kind !== "interval") return [detail?.text ?? null];
   return [
-    formatConsumptionSpoken(consumption.mlPer100Km),
+    formatConsumptionSpoken(mlPer100Km),
     insight ? trendLabel(insight.trend, t) : null,
     insight?.isBest ? t("history.best") : null,
   ];
 }
 
-/** The second line of a history row: partial and bargain as icons, consumption with its trend. */
+/** The second line of a history row: partial and bargain as words, consumption with its trend. */
 export function rowDetails(
   consumption: RefuelingConsumption | undefined,
   insight: ConsumptionInsight | undefined,
@@ -70,10 +72,13 @@ export function rowDetails(
 ): RowDetails {
   const isPartial = consumption?.kind === "partial";
   const detail = consumptionDetail(consumption, insight, t);
+  // Same order as on screen: liters (partial), price (bargain), consumption.
   const spoken = [
     isPartial ? t("history.partial") : null,
-    ...spokenConsumption(consumption, insight, detail, t),
     isBargain ? t("history.bargain") : null,
+    ...(consumption?.kind === "interval"
+      ? spokenInterval(consumption.mlPer100Km, insight, t)
+      : [detail?.text ?? null]),
   ].filter((part) => part !== null);
   return { isPartial, isBargain, consumption: detail, spoken };
 }
