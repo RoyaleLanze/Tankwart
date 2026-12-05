@@ -18,6 +18,7 @@ describe("HistoryMonthHeader", () => {
         refuelingCount={3}
         volumeMl={112500}
         totalCents={18240}
+        isFirst
       />,
     );
 
@@ -28,7 +29,13 @@ describe("HistoryMonthHeader", () => {
 
   it("is one header element that speaks month, count, liters and total without separators", async () => {
     await renderWithProviders(
-      <HistoryMonthHeader month="2026-11" refuelingCount={2} volumeMl={66800} totalCents={11269} />,
+      <HistoryMonthHeader
+        month="2026-11"
+        refuelingCount={2}
+        volumeMl={66800}
+        totalCents={11269}
+        isFirst={false}
+      />,
     );
 
     const header = screen.getByRole("header");
@@ -40,7 +47,13 @@ describe("HistoryMonthHeader", () => {
   it("breaks after the total instead of before a separator at a large font", async () => {
     Dimensions.set({ window: { ...DEFAULT_WINDOW, fontScale: LARGE_FONT_SCALE } });
     await renderWithProviders(
-      <HistoryMonthHeader month="2026-11" refuelingCount={2} volumeMl={66800} totalCents={11269} />,
+      <HistoryMonthHeader
+        month="2026-11"
+        refuelingCount={2}
+        volumeMl={66800}
+        totalCents={11269}
+        isFirst={false}
+      />,
     );
 
     expect(screen.getByText(/2.*Betankungen.*66,8.*L/).props.children).toContain("\n");

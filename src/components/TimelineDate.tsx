@@ -6,7 +6,7 @@ import { formatDayShortParts } from "@/lib/format";
 import { typeStyle, useAppTheme } from "@/lib/theme";
 
 /** Fixed width of the date column, so all stations start at the same x. */
-const DATE_COLUMN_WIDTH = 44;
+export const DATE_COLUMN_WIDTH = 44;
 const DAY_STYLE = typeStyle("kpi-value");
 
 /** Date column of a history row: the day big, the month small below ("18" over "Nov."). */

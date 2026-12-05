@@ -8,7 +8,6 @@ import { LARGE_FONT_SCALE } from "@/lib/fontScale";
 import { renderWithProviders } from "@/test/renderWithProviders";
 
 import { RefuelingListItem } from "./RefuelingListItem";
-import type { RailPosition } from "./TimelineRail";
 
 const REFUELING: Refueling = {
   id: "r1",
@@ -39,7 +38,7 @@ type RowProps = {
   consumption?: RefuelingConsumption;
   insight?: ConsumptionInsight;
   isBargain?: boolean;
-  position?: RailPosition;
+  isLast?: boolean;
   onPress?: () => void;
 };
 
@@ -47,7 +46,7 @@ async function renderRow({
   consumption,
   insight,
   isBargain = false,
-  position = "middle",
+  isLast = false,
   onPress,
 }: RowProps = {}) {
   await renderWithProviders(
@@ -56,7 +55,7 @@ async function renderRow({
       consumption={consumption}
       insight={insight}
       isBargain={isBargain}
-      position={position}
+      isLast={isLast}
       onPress={onPress ?? jest.fn()}
     />,
   );

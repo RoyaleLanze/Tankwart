@@ -12,6 +12,14 @@ import {
   joinDetails,
   toSpokenText,
 } from "@/lib/format";
+import { DATE_COLUMN_WIDTH } from "@/components/TimelineDate";
+import {
+  LINE_SEAM_OVERLAP,
+  LINE_WIDTH,
+  RAIL_LINE_LEFT,
+  RAIL_WIDTH,
+  ROW_PADDING_LEFT,
+} from "@/components/TimelineRail";
 import { useIsLargeFont } from "@/lib/fontScale";
 import { radius, spacing, useAppTheme } from "@/lib/theme";
 
@@ -20,14 +28,34 @@ type Props = {
   refuelingCount: number;
   volumeMl: number;
   totalCents: number;
+  /** First month of the list: its rail line starts at the chip instead of above it. */
+  isFirst: boolean;
 };
 
-/** Slim sticky month header on surface: month as a pill, right "182,40 € · 3 Betankungen · 112,5 L". */
-export function HistoryMonthHeader({ month, refuelingCount, volumeMl, totalCents }: Props) {
+const HEADER_PADDING_LEFT = spacing("space-4");
+const HEADER_PADDING_TOP = spacing("space-3");
+/** The first line starts below the chip's top edge, so it cannot peek out of the rounded corner. */
+const FIRST_LINE_INSET = spacing("space-2");
+
+/**
+ * Slim month header: the month as a pill on the timeline rail (the line runs behind it),
+ * right "182,40 € · 3 Betankungen · 112,5 L". At a large font the summary sits below the pill,
+ * indented to the row texts so the line does not run through it.
+ */
+export function HistoryMonthHeader({
+  month,
+  refuelingCount,
+  volumeMl,
+  totalCents,
+  isFirst,
+}: Props) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   // At a large font the summary wraps anyway: break after the total instead of before a "·".
   const largeFont = useIsLargeFont();
+  // Same x as the rail line of the rows below: the date column is gone at a large font.
+  const lineLeft = ROW_PADDING_LEFT + (largeFont ? 0 : DATE_COLUMN_WIDTH) + RAIL_LINE_LEFT;
+  const summaryInset = ROW_PADDING_LEFT + RAIL_WIDTH - HEADER_PADDING_LEFT;
   const monthName = formatMonthKey(month);
   const count = t("yearChart.refuelings", { count: refuelingCount });
   const total = formatEuro(totalCents);
@@ -43,17 +71,30 @@ export function HistoryMonthHeader({ month, refuelingCount, volumeMl, totalCents
 
   return (
     <View
-      style={[styles.header, { backgroundColor: colors.surface }]}
+      style={largeFont ? styles.stacked : styles.inline}
       accessible
       accessibilityRole="header"
       accessibilityLabel={label}
     >
+      <View
+        style={[
+          styles.line,
+          { left: lineLeft, backgroundColor: colors.outline },
+          isFirst && { top: HEADER_PADDING_TOP + FIRST_LINE_INSET },
+        ]}
+      />
       <View style={[styles.month, { backgroundColor: colors.primaryContainer }]}>
         <Text variant="titleSmall" style={{ color: colors.onPrimaryContainer }}>
           {monthName}
         </Text>
       </View>
-      <Text variant="bodyMedium" style={[styles.summary, { color: colors.onSurfaceVariant }]}>
+      <Text
+        variant="bodyMedium"
+        style={[
+          largeFont ? { marginLeft: summaryInset } : styles.summaryInline,
+          { color: colors.onSurfaceVariant },
+        ]}
+      >
         <Text variant="titleSmall" style={{ color: colors.onSurface }}>
           {total}
         </Text>
@@ -64,23 +105,25 @@ export function HistoryMonthHeader({ month, refuelingCount, volumeMl, totalCents
   );
 }
 
+const header = {
+  paddingHorizontal: HEADER_PADDING_LEFT,
+  paddingTop: HEADER_PADDING_TOP,
+  paddingBottom: spacing("space-2"),
+} as const;
+
 const styles = StyleSheet.create({
-  // Solid surface: the header is sticky and the rows scroll under it.
-  header: {
+  inline: {
+    ...header,
     flexDirection: "row",
-    flexWrap: "wrap",
     alignItems: "center",
-    justifyContent: "space-between",
     columnGap: spacing("space-2"),
-    rowGap: spacing("space-1"),
-    paddingHorizontal: spacing("space-4"),
-    paddingTop: spacing("space-3"),
-    paddingBottom: spacing("space-2"),
   },
+  stacked: { ...header, alignItems: "flex-start", rowGap: spacing("space-1") },
+  line: { position: "absolute", top: -LINE_SEAM_OVERLAP, bottom: 0, width: LINE_WIDTH },
   month: {
     borderRadius: radius("radius-full"),
     paddingHorizontal: spacing("space-3"),
     paddingVertical: spacing("space-1"),
   },
-  summary: { flexShrink: 1 },
+  summaryInline: { flexShrink: 1, marginLeft: "auto" },
 });

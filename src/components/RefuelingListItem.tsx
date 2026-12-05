@@ -6,7 +6,7 @@ import { TouchableRipple } from "react-native-paper";
 import { type Badge, rowBadges, trendLabel } from "@/components/insightBadges";
 import { RefuelingRowBody } from "@/components/RefuelingRowBody";
 import { TimelineDate } from "@/components/TimelineDate";
-import { type RailPosition, TimelineRail } from "@/components/TimelineRail";
+import { ROW_PADDING_LEFT, TimelineRail } from "@/components/TimelineRail";
 import type { RefuelingConsumption } from "@/features/refuelings/logic/consumption";
 import type { ConsumptionInsight } from "@/features/refuelings/logic/consumptionTrend";
 import type { Refueling } from "@/features/refuelings/types";
@@ -32,7 +32,8 @@ type Props = {
   /** Cheaper per liter than the average of its month (M13): shows the "Schnäppchen" badge. */
   isBargain: boolean;
   /** Place in its month, for the timeline line. */
-  position: RailPosition;
+  /** Last row of the whole list: its line ends at the dot. */
+  isLast: boolean;
   onPress: () => void;
 };
 
@@ -42,7 +43,7 @@ export function RefuelingListItem({
   consumption,
   insight,
   isBargain,
-  position,
+  isLast,
   onPress,
 }: Props) {
   const { t } = useTranslation();
@@ -60,7 +61,7 @@ export function RefuelingListItem({
     >
       <View style={styles.row}>
         {!largeFont && <TimelineDate isoDate={refueling.refueledOn} />}
-        <TimelineRail position={position} />
+        <TimelineRail isLast={isLast} />
         <RefuelingRowBody refueling={refueling} date={date} badges={badges} showDate={largeFont} />
       </View>
     </TouchableRipple>
@@ -95,7 +96,7 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     minHeight: ROW_MIN_HEIGHT,
-    paddingLeft: spacing("space-3"),
+    paddingLeft: ROW_PADDING_LEFT,
     paddingRight: spacing("space-4"),
   },
 });

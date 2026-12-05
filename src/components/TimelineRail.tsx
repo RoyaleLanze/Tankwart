@@ -1,40 +1,36 @@
 import { StyleSheet, View } from "react-native";
+import { Text } from "react-native-paper";
 
-import { spacing, typeStyle, useAppTheme } from "@/lib/theme";
+import { useIsLargeFont } from "@/lib/fontScale";
+import { spacing, useAppTheme } from "@/lib/theme";
 
-/** Where a row sits in its month: the line is capped at the first and the last one. */
-export type RailPosition = "first" | "middle" | "last" | "only";
-
-const RAIL_WIDTH = 28;
-const LINE_WIDTH = 2;
+export const RAIL_WIDTH = 28;
+export const LINE_WIDTH = 2;
+/** Left edge of the line inside the rail. */
+export const RAIL_LINE_LEFT = (RAIL_WIDTH - LINE_WIDTH) / 2;
+/** Space left of a history row; the month header is aligned to the same grid. */
+export const ROW_PADDING_LEFT = spacing("space-3");
+/** Line pieces overlap by this much, so pixel rounding leaves no hairline gap between them. */
+export const LINE_SEAM_OVERLAP = 1;
 const DOT_SIZE = 14;
 const DOT_BORDER = 3;
-/** Space above and below the text of a row; the dot is placed relative to it. */
+/** Space above and below the text of a row; the first line box starts below it. */
 export const ROW_VERTICAL_PADDING = spacing("space-3");
-/** The row title is `titleMedium` (token title-md); the dot sits at the middle of its first line. */
-const TITLE_LINE_HEIGHT = typeStyle("title-md").lineHeight;
-const DOT_TOP = ROW_VERTICAL_PADDING + (TITLE_LINE_HEIGHT - DOT_SIZE) / 2;
-export const RAIL_DOT_CENTER = DOT_TOP + DOT_SIZE / 2;
 
-/** Extent of the line per row position; a lone row has no line at all. */
-const LINE_BY_POSITION = {
-  first: { top: RAIL_DOT_CENTER, bottom: 0 },
-  middle: { top: 0, bottom: 0 },
-  last: { top: 0, height: RAIL_DOT_CENTER },
-  only: null,
-} as const;
-
-/** Where a row sits in its section: first and last of `count`, or the only one. */
-export function railPosition(index: number, count: number): RailPosition {
-  if (count === 1) return "only";
-  if (index === 0) return "first";
-  return index === count - 1 ? "last" : "middle";
-}
-
-/** Dot and vertical line of a history row. Decorative: hidden from screen readers. */
-export function TimelineRail({ position }: { position: RailPosition }) {
+/**
+ * Dot and vertical line of a history row. Decorative: hidden from screen readers.
+ * The line is continuous: it reaches up to the previous row or the month chip and runs on
+ * down to the next row; only the last row of the whole list ends at its dot.
+ *
+ * The dot is centered in a box that is as high as the first text line of the row. An invisible
+ * text of the same variant gives that height, so the dot follows the system font size exactly
+ * (Android scales large fonts non-linearly, so a calculated height drifts from it).
+ */
+export function TimelineRail({ isLast }: { isLast: boolean }) {
   const { colors } = useAppTheme();
-  const line = LINE_BY_POSITION[position];
+  // At a large font the date line is the first one, otherwise the station title.
+  const firstLineVariant = useIsLargeFont() ? "labelLarge" : "titleMedium";
+  const line = [styles.line, { backgroundColor: colors.outline }];
 
   return (
     <View
@@ -43,26 +39,37 @@ export function TimelineRail({ position }: { position: RailPosition }) {
       importantForAccessibility="no-hide-descendants"
       testID="timeline-rail"
     >
-      {line && (
+      <View style={styles.firstLine}>
+        <Text variant={firstLineVariant} style={styles.probe}>
+          {" "}
+        </Text>
+        <View testID="timeline-line-above" style={[line, styles.above]} />
+        {!isLast && <View testID="timeline-line-below" style={[line, styles.belowFirstLine]} />}
         <View
-          testID="timeline-line"
-          style={[styles.line, line, { backgroundColor: colors.outline }]}
+          style={[styles.dot, { backgroundColor: colors.surface, borderColor: colors.primary }]}
         />
-      )}
-      <View
-        style={[styles.dot, { backgroundColor: colors.surface, borderColor: colors.primary }]}
-      />
+      </View>
+      {!isLast && <View style={[line, styles.belowRest]} />}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   rail: { width: RAIL_WIDTH },
-  line: { position: "absolute", left: (RAIL_WIDTH - LINE_WIDTH) / 2, width: LINE_WIDTH },
+  firstLine: { marginTop: ROW_VERTICAL_PADDING, alignItems: "center", justifyContent: "center" },
+  probe: { opacity: 0 },
+  line: { position: "absolute", left: RAIL_LINE_LEFT, width: LINE_WIDTH },
+  // From the top of the row (the padding above the first line) to the middle of the first line.
+  above: { top: -ROW_VERTICAL_PADDING - LINE_SEAM_OVERLAP, bottom: "50%" },
+  belowFirstLine: { top: "50%", bottom: 0 },
+  belowRest: {
+    position: "relative",
+    left: RAIL_LINE_LEFT,
+    marginTop: -LINE_SEAM_OVERLAP,
+    flex: 1,
+  },
   dot: {
     position: "absolute",
-    top: DOT_TOP,
-    left: (RAIL_WIDTH - DOT_SIZE) / 2,
     width: DOT_SIZE,
     height: DOT_SIZE,
     borderRadius: DOT_SIZE / 2,
