@@ -21,9 +21,6 @@ export const STATIONS_HEADER_STACK_SCALE = 1.1;
  */
 export const HOME_KPI_STACK_SCALE = 1.1;
 
-/** In the metric switch "Verbrauch" plus check is cut at 1.15, flush at 1.1 (Pixel 8). */
-export const METRIC_SWITCH_STACK_SCALE = 1.1;
-
 export function isFontScaleFrom(fontScale: number, threshold: number): boolean {
   return fontScale >= threshold;
 }

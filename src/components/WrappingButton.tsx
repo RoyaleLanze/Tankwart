@@ -9,8 +9,6 @@ type Mode = "contained" | "tonal" | "outlined" | "text";
 type Props = {
   mode: Mode;
   label: string;
-  /** Spoken instead of the label; default: the label. */
-  accessibilityLabel?: string;
   icon?: ComponentProps<typeof Icon>["source"];
   /** Part of a single-choice group: announced as a radio button with this state. */
   selected?: boolean;
@@ -28,7 +26,6 @@ type Props = {
 export function WrappingButton({
   mode,
   label,
-  accessibilityLabel,
   icon,
   selected,
   disabled,
@@ -51,7 +48,6 @@ export function WrappingButton({
     <TouchableRipple
       onPress={onPress}
       disabled={disabled}
-      accessibilityLabel={accessibilityLabel}
       accessibilityRole={selected === undefined ? "button" : "radio"}
       accessibilityState={{
         disabled,
