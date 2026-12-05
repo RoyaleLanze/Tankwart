@@ -157,7 +157,7 @@ Karte einer Tankstelle in der Umkreisliste (7.8) und auf Home (N-02).
 ## EntryListItem
 Zeile einer Betankung im Verlauf (7.5), mindestens 72 dp hoch.
 
-- Zeitleiste, kein Avatar: links eine feste Datumsspalte (44 dp, Tag groß in Manrope, Monat klein darunter), daneben Punkt (`primary`-Ring) und eine durchgehende vertikale Linie (`outline`), die beim ersten und letzten Eintrag eines Monats am Punkt endet. Ein Monat mit einem Eintrag hat nur den Punkt. Punkt und Linie sind dekorativ und für TalkBack versteckt.
+- Zeitleiste, kein Avatar: links eine feste Datumsspalte (44 dp, Tag groß in Manrope, Monat klein darunter), daneben Punkt (`primary`-Ring) und eine durchgehende vertikale Linie (`outline-strong`, in beiden Modi sichtbar), die beim ersten und letzten Eintrag eines Monats am Punkt endet. Ein Monat mit einem Eintrag hat nur den Punkt. Punkt und Linie sind dekorativ und für TalkBack versteckt.
 - Rechts davon: Tankstelle (Titel) und der Betrag fett in der ersten Zeile, darunter „34,4 L · 1,689 €/L“ mit dem Literpreis in `price`, dann die Badges.
 - Ab Systemschrift 1,2 (`LARGE_FONT_SCALE`) entfällt die Datumsspalte, das Datum steht als eigene Zeile über der Tankstelle, die Linie bleibt.
 - Höchstens 2 Badges je Zeile, Priorität Verbrauch > Bester Wert > Schnäppchen.

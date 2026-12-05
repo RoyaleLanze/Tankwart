@@ -71,3 +71,21 @@ export function consumptionBadge(
       return null;
   }
 }
+
+/** Rows stay calm: at most two badges. */
+const MAX_BADGES = 2;
+
+/** The badges of a history row. Priority = order: consumption > best value > bargain. */
+export function rowBadges(
+  consumption: RefuelingConsumption | undefined,
+  insight: ConsumptionInsight | undefined,
+  isBargain: boolean,
+  t: Translate,
+): Badge[] {
+  const bargain: Badge | null = isBargain
+    ? { icon: "tag-outline", label: t("history.bargain"), tone: "success" }
+    : null;
+  return [consumptionBadge(consumption, insight, t), bestBadge(insight, t), bargain]
+    .filter((badge) => badge !== null)
+    .slice(0, MAX_BADGES);
+}

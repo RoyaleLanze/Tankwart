@@ -1,4 +1,5 @@
 import { useRouter } from "expo-router";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { SectionList, StyleSheet, View } from "react-native";
 
@@ -10,7 +11,7 @@ import { RefreshFailedBanner } from "@/components/RefreshFailedBanner";
 import { RefuelingFab } from "@/components/RefuelingFab";
 import { RefuelingNoticeSnackbar } from "@/components/RefuelingNoticeSnackbar";
 import { RefuelingListItem } from "@/components/RefuelingListItem";
-import type { RailPosition } from "@/components/TimelineRail";
+import { railPosition } from "@/components/TimelineRail";
 import { useHistory } from "@/features/refuelings/hooks/useHistory";
 import { useRefuelingNotice } from "@/features/refuelings/hooks/useRefuelingNotice";
 import { LOAD_ERROR_TEXT } from "@/features/refuelings/messages";
@@ -40,6 +41,7 @@ function History({ vehicle }: { vehicle: Vehicle }) {
   const { sections, bargains, insights, isError, refetch } = useHistory(vehicle);
   const { retry, retrying } = useUserRetry(refetch);
   const { colors } = useAppTheme();
+  const listStyle = useMemo(() => ({ backgroundColor: colors.surface }), [colors.surface]);
 
   if (sections === undefined) {
     return (
@@ -99,18 +101,12 @@ function History({ vehicle }: { vehicle: Vehicle }) {
         )}
         stickySectionHeadersEnabled
         // Timeline sits on surface like its sticky header, as in the mockup.
-        style={{ backgroundColor: colors.surface }}
+        style={listStyle}
         contentContainerStyle={styles.list}
       />
       <RefuelingFab />
     </>
   );
-}
-
-function railPosition(index: number, count: number): RailPosition {
-  if (count === 1) return "only";
-  if (index === 0) return "first";
-  return index === count - 1 ? "last" : "middle";
 }
 
 const styles = StyleSheet.create({

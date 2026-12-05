@@ -290,6 +290,13 @@ export function formatDayShort(isoDate: string): string {
   return dayShort().format(parseIsoDate(isoDate));
 }
 
+/** "2026-11-18" → { day: "18", month: "Nov." }: the parts of formatDayShort, e.g. for a date column. */
+export function formatDayShortParts(isoDate: string): { day: string; month: string } {
+  const parts = dayShort().formatToParts(parseIsoDate(isoDate));
+  const part = (type: "day" | "month") => parts.find((p) => p.type === type)?.value ?? "";
+  return { day: part("day"), month: part("month") };
+}
+
 /** "2026-11-18" → "18. November 2026" */
 export function formatDate(isoDate: string): string {
   return dayLong().format(parseIsoDate(isoDate));
