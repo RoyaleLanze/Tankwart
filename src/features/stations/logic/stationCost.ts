@@ -1,12 +1,10 @@
 // What refueling at a station costs including the drive there and back (#100, ADR 0022).
 // Units as in the database: tenths of a cent per liter, ml, ml per 100 km; distances in meters.
 
-import {
-  averageConsumption,
-  type ConsumptionInput,
-  consumptionByRefueling,
-  KM_PER_100_KM,
-} from "@/features/refuelings/logic/consumption";
+import { KM_PER_100_KM } from "@/features/refuelings/logic/consumption";
+import { homeOverview } from "@/features/stats/logic/overview";
+import type { StatsInput } from "@/features/stats/logic/period";
+import type { Vehicle } from "@/features/vehicles/types";
 import { METERS_PER_KM } from "@/lib/units";
 
 /** The detour is the way to the station and back home. */
@@ -43,13 +41,17 @@ export function stationCost(
 }
 
 /**
- * The consumption the detour is calculated with: the average of the refuelings (M7), else the
- * manufacturer's value, else null (the detour is then left out and the UI says so).
+ * The consumption the detour is calculated with: the average of the last 12 months, the value
+ * Home shows (homeOverview), else the manufacturer's value, else null (the detour is then left
+ * out and the UI says so). `refuelings` is undefined while they load.
  */
 export function detourConsumption(
-  refuelings: readonly ConsumptionInput[] | undefined,
-  manufacturerMlPer100Km: number | null,
+  refuelings: readonly StatsInput[] | undefined,
+  vehicle: Pick<Vehicle, "initialOdometerKm" | "manufacturerConsumptionMlPer100Km">,
+  today: string,
 ): number | null {
-  const average = refuelings && averageConsumption(consumptionByRefueling(refuelings).values());
-  return average ?? manufacturerMlPer100Km;
+  const average =
+    refuelings &&
+    homeOverview(refuelings, vehicle.initialOdometerKm, today).averageConsumptionMlPer100Km;
+  return average ?? vehicle.manufacturerConsumptionMlPer100Km;
 }
