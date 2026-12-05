@@ -29,7 +29,7 @@ type Props = {
   bars: readonly ChartBar[];
   metric: YearMetric;
   selected: MonthKey | null;
-  /** Drawn as a dashed line labelled "Ø", or not at all. */
+  /** Drawn as a solid line behind the bars, labelled "Ø", or not at all. */
   average: number | null;
   onSelect: (month: MonthKey) => void;
 };

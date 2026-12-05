@@ -67,6 +67,7 @@ describe("YearHeader", () => {
       />,
     );
 
-    expect(screen.getByRole("header")).toBeTruthy();
+    const header = screen.getByRole("header");
+    expect(header.props.accessibilityLiveRegion).toBe("polite");
   });
 });

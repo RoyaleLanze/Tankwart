@@ -54,8 +54,18 @@ describe("chartBars", () => {
 describe("headerFigures", () => {
   const stats = yearStats(
     [
-      refueling({ refueledOn: "2026-02-10", odometerKm: 10_500, totalCents: 5000 }),
-      refueling({ refueledOn: "2026-04-10", odometerKm: 11_800, totalCents: 9000 }),
+      refueling({
+        refueledOn: "2026-02-10",
+        odometerKm: 10_500,
+        totalCents: 5000,
+        pricePerLiterTenthCents: 1700,
+      }),
+      refueling({
+        refueledOn: "2026-04-10",
+        odometerKm: 11_800,
+        totalCents: 9000,
+        pricePerLiterTenthCents: 1800,
+      }),
     ],
     10_000,
     2026,
@@ -93,7 +103,9 @@ describe("headerFigures", () => {
 
   it("keeps the rate of the year beside a selected month", () => {
     const selected = figures("avgPricePerLiterTenthCents", "2026-04");
+    expect(selected.value).toBe(1800);
     expect(selected.average).toBe(stats.total.avgPricePerLiterTenthCents);
+    expect(selected.value).not.toBe(selected.average);
   });
 });
 
