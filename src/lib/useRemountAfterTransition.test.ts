@@ -26,6 +26,14 @@ describe("useRemountAfterTransition", () => {
     expect(hook.result.current).not.toBe(initialKey);
   });
 
+  it("keeps the key when the screen opens again", async () => {
+    const { hook, listener } = await setup();
+    await act(() => listener({ data: { closing: false } }));
+    const remountedKey = hook.result.current;
+    await act(() => listener({ data: { closing: false } }));
+    expect(hook.result.current).toBe(remountedKey);
+  });
+
   it("keeps the key when the screen closes", async () => {
     const { hook, listener } = await setup();
     const initialKey = hook.result.current;
