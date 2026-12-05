@@ -3,7 +3,7 @@ import { SegmentedButtons } from "react-native-paper";
 
 import { findOptionValue } from "@/lib/choice";
 import { useIsLargeFont } from "@/lib/fontScale";
-import { sizes, spacing, useAppTheme } from "@/lib/theme";
+import { SEGMENT_HIT_SLOP, sizes, spacing, useAppTheme } from "@/lib/theme";
 
 import { WrappingButton } from "./WrappingButton";
 
@@ -75,6 +75,7 @@ export function ChoiceSwitch<T extends string>({
           showSelectedCheck: false,
           disabled,
           style: styles.segment,
+          hitSlop: SEGMENT_HIT_SLOP,
           labelStyle: weightOf(option.value === value),
         }))}
       />
@@ -84,5 +85,8 @@ export function ChoiceSwitch<T extends string>({
 
 const styles = StyleSheet.create({
   stack: { gap: spacing("space-2") },
-  segment: { minHeight: sizes("touch-min") },
+  // Paper's pressable (about 36 dp) is only as high as its content and sits at the top of this
+  // 48 dp box. Centering keeps the label in the middle of the border (issue #358); the
+  // pressable's touch area is extended to the full box by SEGMENT_HIT_SLOP.
+  segment: { minHeight: sizes("touch-min"), justifyContent: "center" },
 });
