@@ -26,8 +26,9 @@ describe("StationCosts", () => {
     await renderWithProviders(<StationCosts costs={INCLUDED} />);
 
     expect(screen.getByText("Kosten für Super E10")).toBeOnTheScreen();
-    expect(screen.getByLabelText("Tanken (40,0 L): 69,96 €")).toBeOnTheScreen();
-    expect(screen.getByLabelText("Anfahrt (+0,9 L): 1,59 €")).toBeOnTheScreen();
+    // TalkBack reads "L" as a letter, so the label says "Liter"
+    expect(screen.getByLabelText("Tanken (40,0 Liter): 69,96 €")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Anfahrt (+0,9 Liter): 1,59 €")).toBeOnTheScreen();
     expect(screen.getByLabelText("Gesamt: 71,55 €")).toBeOnTheScreen();
     expect(screen.queryByText(/Ohne Umweg gerechnet/)).not.toBeOnTheScreen();
   });

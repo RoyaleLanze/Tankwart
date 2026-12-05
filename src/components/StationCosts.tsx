@@ -6,7 +6,7 @@ import { DetailSection } from "@/components/DetailSection";
 import { DetourNote } from "@/components/DetourNote";
 import type { DetailCosts } from "@/features/stations/logic/detailCosts";
 import { FUEL_TYPE_LABELS } from "@/features/vehicles/messages";
-import { formatEuro, formatLiters } from "@/lib/format";
+import { formatEuro, formatLiters, formatLitersSpoken } from "@/lib/format";
 
 type Props = { costs: DetailCosts };
 
@@ -25,11 +25,15 @@ export function StationCosts({ costs }: Props) {
     >
       <DetailRow
         label={t("stationDetail.costs.refill", { volume: formatLiters(costs.volumeMl) })}
+        spokenLabel={t("stationDetail.costs.refill", {
+          volume: formatLitersSpoken(costs.volumeMl),
+        })}
         value={formatEuro(costs.refillCents)}
       />
       {detourMl !== null && (
         <DetailRow
           label={t("stationDetail.costs.detour", { volume: formatLiters(detourMl) })}
+          spokenLabel={t("stationDetail.costs.detour", { volume: formatLitersSpoken(detourMl) })}
           value={formatEuro(costs.detourCents)}
         />
       )}
