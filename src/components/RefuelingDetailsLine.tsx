@@ -14,7 +14,7 @@ type Props = { refueling: Refueling; details: RowDetails };
 /**
  * Second line of a history row: "36,4 L · 1,688 €/L · ↓ 6,1 L/100 km". Partial fill (½) and
  * bargain (tag) are small icons behind liters and price. The icons are decorative, the row's
- * spoken label says the same. At large fonts the parts wrap, each with its dot in front.
+ * spoken label says the same. At large fonts the parts wrap, each keeping the dot behind it.
  */
 export function RefuelingDetailsLine({ refueling, details }: Props) {
   const { colors } = useAppTheme();
@@ -28,19 +28,19 @@ export function RefuelingDetailsLine({ refueling, details }: Props) {
         {details.isPartial && (
           <Icon source="circle-half-full" size={DETAIL_ICON_SIZE} color={colors.warning} />
         )}
+        <Dot />
       </Part>
       <Part>
-        <Dot />
         <Text variant="labelLarge" style={{ color: colors.price }}>
           {formatPricePerLiterText(refueling.pricePerLiterTenthCents)}
         </Text>
         {details.isBargain && (
           <Icon source="tag-outline" size={DETAIL_ICON_SIZE} color={colors.success} />
         )}
+        {details.consumption && <Dot />}
       </Part>
       {details.consumption && (
         <Part>
-          <Dot />
           <ConsumptionPart detail={details.consumption} />
         </Part>
       )}
@@ -70,7 +70,7 @@ function ConsumptionPart({ detail }: { detail: ConsumptionDetail }) {
   );
 }
 
-/** Keeps the dot together with the text behind it when the line wraps. */
+/** Keeps the dot together with the text before it when the line wraps. */
 function Part({ children }: { children: ReactNode }) {
   return <View style={styles.part}>{children}</View>;
 }
