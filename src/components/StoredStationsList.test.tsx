@@ -24,6 +24,8 @@ const selection: StationsSelection = {
   radiusKm: 5,
   sortOrder: "price",
   detourIncluded: false,
+  tankSharePercent: 80,
+  detourSetting: "on",
 };
 type StoredView = Extract<StationsView, { kind: "storedList" }>;
 const storedView = (refreshing: boolean): StoredView => ({
