@@ -2,7 +2,7 @@ import { fireEvent, screen } from "@testing-library/react-native";
 import { Dimensions } from "react-native";
 
 import type { Station } from "@/features/stations/types";
-import { LARGE_FONT_SCALE } from "@/lib/fontScale";
+import { STATION_CARD_STACK_SCALE } from "@/lib/fontScale";
 import { lightTheme } from "@/lib/theme";
 import { renderWithProviders } from "@/test/renderWithProviders";
 
@@ -102,7 +102,7 @@ describe("StationCard", () => {
   });
 
   it("stacks price and open state under the texts at a large font, label unchanged", async () => {
-    setFontScale(LARGE_FONT_SCALE);
+    setFontScale(STATION_CARD_STACK_SCALE);
     await renderWithProviders(<StationCard station={STATION} fuelType="e10" onPress={jest.fn()} />);
 
     expect(screen.getByTestId("station-card-row")).toHaveStyle({ flexDirection: "column" });

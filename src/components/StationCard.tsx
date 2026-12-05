@@ -10,7 +10,7 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { formatStationAddress } from "@/features/stations/logic/stationAddress";
 import type { StationHighlight } from "@/features/stations/logic/stationHighlight";
 import type { FuelType, Station } from "@/features/stations/types";
-import { useIsLargeFont } from "@/lib/fontScale";
+import { STATION_CARD_STACK_SCALE, useIsFontScaleFrom } from "@/lib/fontScale";
 import { formatDistance, formatEuro, formatPricePerLiterSpoken, joinDetails } from "@/lib/format";
 import { radius, spacing, useAppTheme } from "@/lib/theme";
 
@@ -37,7 +37,7 @@ export function StationCard({ station, fuelType, cheapest, onPress }: Props) {
   const details = joinDetails([address, distance]);
   // At a large system font the price column squeezes the texts to a few characters per line,
   // so price and open badge move under the texts and the texts keep the full width.
-  const stacked = useIsLargeFont();
+  const stacked = useIsFontScaleFrom(STATION_CARD_STACK_SCALE);
 
   // One label for the whole card, so TalkBack does not read its parts one by one. It sits on the
   // focusable element itself: Paper's Card would put it on a wrapper TalkBack does not focus.
