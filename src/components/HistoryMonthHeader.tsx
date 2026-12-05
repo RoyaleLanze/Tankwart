@@ -12,6 +12,7 @@ import {
   joinDetails,
   toSpokenText,
 } from "@/lib/format";
+import { useIsLargeFont } from "@/lib/fontScale";
 import { radius, spacing, useAppTheme } from "@/lib/theme";
 
 type Props = {
@@ -25,6 +26,8 @@ type Props = {
 export function HistoryMonthHeader({ month, refuelingCount, volumeMl, totalCents }: Props) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
+  // At a large font the summary wraps anyway: break after the total instead of before a "·".
+  const largeFont = useIsLargeFont();
   const monthName = formatMonthKey(month);
   const count = t("yearChart.refuelings", { count: refuelingCount });
   const total = formatEuro(totalCents);
@@ -54,7 +57,7 @@ export function HistoryMonthHeader({ month, refuelingCount, volumeMl, totalCents
         <Text variant="titleSmall" style={{ color: colors.onSurface }}>
           {total}
         </Text>
-        {DETAILS_SEPARATOR}
+        {largeFont ? "\n" : DETAILS_SEPARATOR}
         {joinDetails([count, formatLiters(volumeMl)])}
       </Text>
     </View>
@@ -79,5 +82,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing("space-3"),
     paddingVertical: spacing("space-1"),
   },
-  summary: { flexShrink: 1, textAlign: "right" },
+  summary: { flexShrink: 1 },
 });

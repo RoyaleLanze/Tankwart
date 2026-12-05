@@ -16,7 +16,7 @@ import { useRefuelingNotice } from "@/features/refuelings/hooks/useRefuelingNoti
 import { LOAD_ERROR_TEXT } from "@/features/refuelings/messages";
 import { useActiveVehicle } from "@/features/vehicles/hooks/useActiveVehicle";
 import type { Vehicle } from "@/features/vehicles/types";
-import { LIST_BOTTOM_PADDING } from "@/lib/theme";
+import { LIST_BOTTOM_PADDING, useAppTheme } from "@/lib/theme";
 import { useUserRetry } from "@/lib/useUserRetry";
 
 /** History of the active vehicle, grouped by month (M6). */
@@ -39,6 +39,7 @@ function History({ vehicle }: { vehicle: Vehicle }) {
   const router = useRouter();
   const { sections, bargains, insights, isError, refetch } = useHistory(vehicle);
   const { retry, retrying } = useUserRetry(refetch);
+  const { colors } = useAppTheme();
 
   if (sections === undefined) {
     return (
@@ -97,6 +98,8 @@ function History({ vehicle }: { vehicle: Vehicle }) {
           />
         )}
         stickySectionHeadersEnabled
+        // Timeline sits on surface like its sticky header, as in the mockup.
+        style={{ backgroundColor: colors.surface }}
         contentContainerStyle={styles.list}
       />
       <RefuelingFab />

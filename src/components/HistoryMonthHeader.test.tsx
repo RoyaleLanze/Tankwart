@@ -1,10 +1,16 @@
 import { screen } from "@testing-library/react-native";
+import { Dimensions } from "react-native";
 
+import { LARGE_FONT_SCALE } from "@/lib/fontScale";
 import { renderWithProviders } from "@/test/renderWithProviders";
 
 import { HistoryMonthHeader } from "./HistoryMonthHeader";
 
+const DEFAULT_WINDOW = Dimensions.get("window");
+
 describe("HistoryMonthHeader", () => {
+  afterEach(() => Dimensions.set({ window: DEFAULT_WINDOW }));
+
   it("shows the month as a pill, total, count and liters on the right", async () => {
     await renderWithProviders(
       <HistoryMonthHeader
@@ -29,5 +35,14 @@ describe("HistoryMonthHeader", () => {
     expect(header.props.accessibilityLabel).toBe(
       "November 2026: 2\u00A0Betankungen, 66,8 Liter, 112,69\u00A0€",
     );
+  });
+
+  it("breaks after the total instead of before a separator at a large font", async () => {
+    Dimensions.set({ window: { ...DEFAULT_WINDOW, fontScale: LARGE_FONT_SCALE } });
+    await renderWithProviders(
+      <HistoryMonthHeader month="2026-11" refuelingCount={2} volumeMl={66800} totalCents={11269} />,
+    );
+
+    expect(screen.getByText(/2.*Betankungen.*66,8.*L/).props.children).toContain("\n");
   });
 });
