@@ -533,8 +533,8 @@ describe("useNearbyStations", () => {
         detourSetting: "on",
       });
       if (next.view.kind !== "list") throw new Error("expected the list view");
-      // 12.5 L × 5 ct/L = 0.625 € → 0.63 €
-      expect(next.view.highlight?.savings?.cents).toBe(63);
+      // 12.5 L: 21.86 € (near) − 21.24 € (cheap), both rounded to cents first
+      expect(next.view.highlight?.savings?.cents).toBe(62);
     });
 
     it("keeps the other setting when only one is changed", () => {

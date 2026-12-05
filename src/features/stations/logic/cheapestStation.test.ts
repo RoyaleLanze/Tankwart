@@ -186,11 +186,12 @@ describe("cheapestStation", () => {
     expect(stations.map((s) => s.id)).toEqual(["far", "near"]);
   });
 
-  it("rounds exactly half a cent up and just below it down", () => {
-    // 80 % of 6250 ml = 5000 ml × 0.1 ct/L = 0.5 ct → 1 ct; 6249 ml → 4999 ml → 0.4999 ct → 0 ct
+  it("subtracts the totals rounded to cents, like the detail shows them", () => {
+    // 80 % of 6250 ml = 5000 ml: 875.0 ct − 874.5 ct → 875 − 875 = 0 ct (raw difference 0.5 ct)
     const stations = [station("near", 100, 1750), station("cheap", 900, 1749)];
-    expect(cheapestStation(stations, "e5", 6_250)?.savingsCents).toBe(1);
-    expect(cheapestStation(stations, "e5", 6_249)?.savingsCents).toBe(0);
+    expect(cheapestStation(stations, "e5", 6_250)?.savingsCents).toBe(0);
+    // 4999 ml: 874.825 ct − 874.325 ct → 875 − 874 = 1 ct (raw difference 0.5 ct)
+    expect(cheapestStation(stations, "e5", 6_249)?.savingsCents).toBe(1);
   });
 
   it("rounds the savings to whole cents", () => {
@@ -207,13 +208,13 @@ describe("cheapestStation", () => {
     // Costs for 40 L: near (1 km) 1799 × (40 000 + 182) ml, cheap at 3 km 1749 × (40 000 + 546) ml.
     it("subtracts the extra detour from the savings", () => {
       const stations = [station("near", 1_000, 1799), station("cheap", 3_000, 1749)];
-      // 72 287 418 − 70 914 954 = 1 372 464 (1/10 000 ct) → 137.2 ct → 137 ct instead of 200
-      // (rounding each station's cost to cents first would give 723 − 709 = 138)
+      // 7 228.74 ct → 7 229 and 7 091.50 ct → 7 091: the difference of the rounded totals, as in
+      // the detail, is 138 ct (the raw difference is 137.2 ct); without the detour it is 200 ct
       expect(cheapestStation(stations, "e5", TANK_ML, CONSUMPTION)).toEqual({
         cheapestId: "cheap",
         nearestId: "near",
         volumeMl: 40_000,
-        savingsCents: 137,
+        savingsCents: 138,
         detourIncluded: true,
       });
     });
@@ -267,7 +268,7 @@ describe("cheapestStation", () => {
       expect(cheapestStation(stations, "e5", TANK_ML, CONSUMPTION)).toMatchObject({
         cheapestId: "cheap",
         nearestId: "near",
-        savingsCents: 137,
+        savingsCents: 138,
       });
     });
   });

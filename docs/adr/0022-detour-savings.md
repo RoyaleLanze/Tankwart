@@ -36,7 +36,7 @@ Entschieden von @SealJonny am 05.12.2026 (Kommentar in #100):
 So wird gerechnet (alles in ganzen Zahlen wie in der Datenbank):
 - Kosten an einer Tankstelle = Literpreis × (Tankmenge + Umweg-Liter). Der Sprit für die Anfahrt kostet den Preis dieser Tankstelle.
 - Umweg-Liter = 2 × Entfernung × 1,3 × Verbrauch, einmal auf ganze ml gerundet.
-- Hervorgehoben wird die geöffnete Tankstelle mit den geringsten Kosten. Die Ersparnis ist die Differenz zur nächsten geöffneten Tankstelle, deren Anfahrt ebenfalls zählt. Die Ersparnis wird erst am Ende auf Cent gerundet.
+- Hervorgehoben wird die geöffnete Tankstelle mit den geringsten Kosten. Die Ersparnis ist die Differenz zur nächsten geöffneten Tankstelle, deren Anfahrt ebenfalls zählt. Die Kosten werden je Tankstelle einmal auf Cent gerundet, die Ersparnis ist die Differenz dieser gerundeten Summen. So stimmen Liste und Detailansicht auf den Cent überein (Nachtrag @SealJonny, 05.12.2026; vorher wurde die Differenz erst am Ende gerundet).
 - Das Label heißt dann „Günstigste inkl. Umweg“ (auch im TalkBack-Label), denn die hervorgehobene Tankstelle hat nicht unbedingt den niedrigsten Literpreis. Ohne Verbrauch bleibt es bei „Günstigste“ (Nachtrag @SealJonny, 05.12.2026).
 - Sortierung „Ersparnis“ ordnet nach diesen Kosten.
 
@@ -47,4 +47,4 @@ Umgesetzt in zwei PRs: PR 1 mit dieser ADR, Logik, Sortierung und Ersparnis-Zeil
 - Keine neue Abhängigkeit, keine Änderung am Datenmodell. Die Tankmenge geht auf einem neuen Gerät auf 80 % zurück.
 - Die Luftlinie mit Faktor ist eine Schätzung. Eine echte Route bräuchte einen Routing-Dienst, den wir bewusst nicht anbinden.
 - Ohne Verbrauch entspricht die Ersparnis wieder M10 (nur Preisdifferenz). Das muss die App sagen, damit niemand die Zahl für „inkl. Umweg“ hält.
-- Im Übergabegespräch erklären: die Formel, warum ganze Zahlen (Zehntelcent × ml) und erst am Ende gerundet wird, und warum die nächste Tankstelle auch eine Anfahrt hat.
+- Im Übergabegespräch erklären: die Formel, warum ganze Zahlen (Zehntelcent × ml) und je Tankstelle erst am Ende gerundet wird, und warum die nächste Tankstelle auch eine Anfahrt hat.
