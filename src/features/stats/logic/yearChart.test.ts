@@ -164,6 +164,12 @@ describe("headerFigures", () => {
     expect(figuresOf(empty, metric, null)).toMatchObject({ value: null, average: null });
   });
 
+  it.each(ALL_METRICS)("shows a dash for %s in an empty year that has begun", (metric) => {
+    // 2026 is the current year on TODAY, so months have elapsed.
+    const empty = yearStats([], 10_000, 2026);
+    expect(figuresOf(empty, metric, null)).toMatchObject({ value: null, average: null });
+  });
+
   it("shows a dash for the year and no average when the year has not begun", () => {
     const future = yearStats([], 10_000, 2027);
     expect(figuresOf(future, "totalCents", null)).toEqual({

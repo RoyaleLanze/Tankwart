@@ -197,6 +197,15 @@ describe("summarizeMetric", () => {
     });
   });
 
+  it("has no values for consumption when no refueling closes an interval", () => {
+    const one = yearStats([refueling({ refueledOn: "2026-03-01" })], INITIAL_KM, 2026);
+    expect(summarizeMetric(one, "consumptionMlPer100Km", NEXT_YEAR)).toMatchObject({
+      hasValues: false,
+      average: null,
+    });
+    expect(summarizeMetric(one, "totalCents", NEXT_YEAR).hasValues).toBe(true);
+  });
+
   it("prefers the earlier month on a partial tie", () => {
     const partial = yearStats(
       [4_000, 8_000, 8_000, 4_000].map((totalCents, index) =>
