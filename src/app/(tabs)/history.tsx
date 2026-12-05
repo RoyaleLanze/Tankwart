@@ -13,6 +13,7 @@ import { RefuelingNoticeSnackbar } from "@/components/RefuelingNoticeSnackbar";
 import { RefuelingListItem } from "@/components/RefuelingListItem";
 import { useHistory } from "@/features/refuelings/hooks/useHistory";
 import { useRefuelingNotice } from "@/features/refuelings/hooks/useRefuelingNotice";
+import { isLastEntry } from "@/features/refuelings/logic/history";
 import { LOAD_ERROR_TEXT } from "@/features/refuelings/messages";
 import { useActiveVehicle } from "@/features/vehicles/hooks/useActiveVehicle";
 import type { Vehicle } from "@/features/vehicles/types";
@@ -95,7 +96,7 @@ function History({ vehicle }: { vehicle: Vehicle }) {
             consumption={item.consumption}
             insight={insights?.get(item.refueling.id)}
             isBargain={bargains?.has(item.refueling.id) ?? false}
-            isLast={section === sections[sections.length - 1] && index === section.data.length - 1}
+            isLast={isLastEntry(sections, section, index)}
             onPress={() => router.navigate(`/refuelings/${item.refueling.id}`)}
           />
         )}

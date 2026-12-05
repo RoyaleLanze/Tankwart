@@ -47,3 +47,12 @@ export function findEntry<T extends StatsInput>(
     .flatMap((section) => section.data)
     .find((entry) => entry.refueling.id === refuelingId);
 }
+
+/** True for the very last entry of the whole history: the timeline line ends there. */
+export function isLastEntry<T extends StatsInput>(
+  sections: readonly HistorySection<T>[],
+  section: HistorySection<T>,
+  index: number,
+): boolean {
+  return section === sections[sections.length - 1] && index === section.data.length - 1;
+}
