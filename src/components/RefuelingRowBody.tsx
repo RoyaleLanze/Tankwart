@@ -6,7 +6,7 @@ import { RefuelingDetailsLine } from "@/components/RefuelingDetailsLine";
 import type { RowDetails } from "@/components/rowDetails";
 import { ROW_VERTICAL_PADDING } from "@/components/TimelineRail";
 import type { Refueling } from "@/features/refuelings/types";
-import { DETAILS_SEPARATOR, formatEuro } from "@/lib/format";
+import { SUFFIX_SEPARATOR, formatEuro } from "@/lib/format";
 import { spacing, typeStyle, useAppTheme } from "@/lib/theme";
 
 const TOTAL_STYLE = typeStyle("value-md");
@@ -36,7 +36,7 @@ export function RefuelingRowBody({ refueling, date, details, showDate }: Props) 
           {refueling.stationName}
           {details.isBargain && (
             <Text variant="labelMedium" style={{ color: colors.onSurfaceVariant }}>
-              {`${DETAILS_SEPARATOR}${t("history.bargain")}`}
+              {`${SUFFIX_SEPARATOR}${t("history.bargain")}`}
             </Text>
           )}
         </Text>
