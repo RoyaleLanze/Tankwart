@@ -10,6 +10,8 @@ const SELECTION: StationsSelection = {
   radiusKm: 5,
   sortOrder: "price",
   detourIncluded: false,
+  tankSharePercent: 80,
+  detourSetting: "on",
 };
 const REFRESH_LABEL = "Preise aktualisieren";
 

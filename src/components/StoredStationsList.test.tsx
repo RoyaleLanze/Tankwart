@@ -24,6 +24,8 @@ const selection: StationsSelection = {
   radiusKm: 5,
   sortOrder: "price",
   detourIncluded: false,
+  tankSharePercent: 80,
+  detourSetting: "on",
 };
 type StoredView = Extract<StationsView, { kind: "storedList" }>;
 const storedView = (refreshing: boolean): StoredView => ({
@@ -41,6 +43,7 @@ async function renderList(refreshing: boolean) {
       onFuelChange={jest.fn()}
       onRadiusChange={jest.fn()}
       onSortChange={jest.fn()}
+      onSavingsChange={jest.fn()}
       onRefresh={jest.fn()}
       onRetry={jest.fn()}
     />,

@@ -16,13 +16,18 @@ import { radius, spacing, useAppTheme } from "@/lib/theme";
 
 const SPOKEN_SEPARATOR = ", ";
 const CHEAPEST_BORDER_WIDTH = 2;
+const SPOKEN_SAVINGS_KEYS = {
+  included: "stationCard.savingsSpoken",
+  unknown: "stationCard.savingsUnknownDetourSpoken",
+  off: "stationCard.savingsDetourOffSpoken",
+} as const;
 
 type Props = {
   station: Station;
   /** The card shows only the price of this fuel; the station record carries all three. */
   fuelType: FuelType;
   /** Set on the cheapest open station of the list (M10): label, and savings if there are any. */
-  cheapest?: Pick<StationHighlight, "savings" | "detourIncluded">;
+  cheapest?: Pick<StationHighlight, "savings" | "detour">;
   /** Opens the station detail. Without it the card is not pressable. */
   onPress?: () => void;
 };
@@ -48,13 +53,12 @@ export function StationCard({ station, fuelType, cheapest, onPress }: Props) {
     state: station.isOpen ? t("stationCard.open") : t("stationCard.closed"),
   });
   // "Cheapest station" comes first, so TalkBack users hear at once what is special; the savings close the label.
+  const detourIncluded = cheapest?.detour === "included";
   const label = [
     cheapest &&
-      t(
-        cheapest.detourIncluded ? "stationCard.cheapestDetourSpoken" : "stationCard.cheapestSpoken",
-      ),
+      t(detourIncluded ? "stationCard.cheapestDetourSpoken" : "stationCard.cheapestSpoken"),
     baseLabel,
-    cheapest?.savings && spokenSavings(cheapest.savings, cheapest.detourIncluded, t),
+    cheapest?.savings && spokenSavings(cheapest.savings, cheapest.detour, t),
   ]
     .filter(Boolean)
     .join(SPOKEN_SEPARATOR);
@@ -66,9 +70,7 @@ export function StationCard({ station, fuelType, cheapest, onPress }: Props) {
           {cheapest && (
             <StatusBadge
               icon="star"
-              label={t(
-                cheapest.detourIncluded ? "stationCard.cheapestDetour" : "stationCard.cheapest",
-              )}
+              label={t(detourIncluded ? "stationCard.cheapestDetour" : "stationCard.cheapest")}
               tone="accent"
             />
           )}
@@ -89,9 +91,7 @@ export function StationCard({ station, fuelType, cheapest, onPress }: Props) {
           <OpenBadge isOpen={station.isOpen} />
         </View>
       </View>
-      {cheapest?.savings && (
-        <SavingsLine savings={cheapest.savings} detourIncluded={cheapest.detourIncluded} />
-      )}
+      {cheapest?.savings && <SavingsLine savings={cheapest.savings} detour={cheapest.detour} />}
     </Card.Content>
   );
 
@@ -125,13 +125,10 @@ export function StationCard({ station, fuelType, cheapest, onPress }: Props) {
 /** The savings line as a screen reader says it; it is part of the one label of the card. */
 function spokenSavings(
   savings: NonNullable<StationHighlight["savings"]>,
-  detourIncluded: boolean,
+  detour: StationHighlight["detour"],
   t: TFunction,
 ): string {
-  const key = detourIncluded
-    ? "stationCard.savingsSpoken"
-    : "stationCard.savingsWithoutDetourSpoken";
-  return t(key, {
+  return t(SPOKEN_SAVINGS_KEYS[detour], {
     amount: formatEuro(savings.cents),
     name: savings.reference.name,
     distance: formatDistance(savings.reference.distanceMeters),

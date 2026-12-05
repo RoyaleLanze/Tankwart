@@ -1,5 +1,6 @@
 import { StationsFilters } from "@/components/StationsFilters";
 import { StationsList } from "@/components/StationsList";
+import type { SavingsSettings } from "@/features/stations/logic/savingsSettings";
 import type { RadiusKm, StationSortOrder } from "@/features/stations/logic/sortStations";
 import type { StationsView } from "@/features/stations/logic/stationsView";
 import type { FuelType, StationsSelection } from "@/features/stations/types";
@@ -16,6 +17,7 @@ type Props = {
   onFuelChange: (fuelType: FuelType) => void;
   onRadiusChange: (radiusKm: RadiusKm) => void;
   onSortChange: (sortOrder: StationSortOrder) => void;
+  onSavingsChange: (changes: Partial<SavingsSettings>) => void;
   onRefresh: () => void;
   onRetry: () => void;
 };
@@ -29,6 +31,7 @@ export function FilteredStationsList({
   onFuelChange,
   onRadiusChange,
   onSortChange,
+  onSavingsChange,
   ...refresh
 }: Props) {
   return (
@@ -49,6 +52,7 @@ export function FilteredStationsList({
           onFuelChange={onFuelChange}
           onRadiusChange={onRadiusChange}
           onSortChange={onSortChange}
+          onSavingsChange={onSavingsChange}
         />
       }
     />
