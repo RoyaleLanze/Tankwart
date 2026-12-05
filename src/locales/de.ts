@@ -383,7 +383,7 @@ export const de = {
     loading: "Verlauf wird geladen …",
     empty:
       "Du hast noch keine Betankung erfasst. Lege die erste an, dann erscheint hier dein Verlauf.",
-    partial: "½ Teilbetankung",
+    partial: "Teilbetankung",
     notCounted: "nicht gewertet",
     bargain: "Schnäppchen",
     trendBetter: "besser als im Schnitt",

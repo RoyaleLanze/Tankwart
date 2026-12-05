@@ -88,45 +88,51 @@ describe("RefuelingListItem", () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
-  it("shows at most two badges and drops the bargain first", async () => {
+  it("shows the consumption as text in the details line", async () => {
+    await renderRow({
+      consumption: INTERVAL,
+      insight: { trend: "better", isBest: false, averageMlPer100Km: 7000 },
+    });
+
+    expect(screen.getByText(/6,4.*100.*km/)).toBeTruthy();
+  });
+
+  it("shows no consumption text on a partial refueling and speaks it", async () => {
+    await renderRow({ consumption: { kind: "partial" } });
+
+    expect(screen.queryByText(/100.*km/)).toBeNull();
+    expect(screen.queryByText("Teilbetankung")).toBeNull();
+    const row = screen.getByRole("button", { name: /Aral Musterstadt/ });
+    expect(row.props.accessibilityLabel).toContain("Teilbetankung");
+  });
+
+  it("shows the interval that is not counted as text", async () => {
+    await renderRow({ consumption: { kind: "notCounted" } });
+
+    expect(screen.getByText("nicht gewertet")).toBeTruthy();
+  });
+
+  it("speaks consumption, trend, best value and bargain while the icons stay silent", async () => {
     await renderRow({
       consumption: INTERVAL,
       insight: { trend: "better", isBest: true, averageMlPer100Km: 7000 },
       isBargain: true,
     });
 
-    expect(screen.getByText(/6,4.*100.*km/)).toBeTruthy();
-    expect(screen.getByText("Bester Verbrauch")).toBeTruthy();
     expect(screen.queryByText("Schnäppchen")).toBeNull();
+    expect(screen.queryByText("Bester Verbrauch")).toBeNull();
+    const row = screen.getByRole("button", { name: /Aral Musterstadt/ });
+    expect(row.props.accessibilityLabel).toContain("6,4 Liter pro 100 Kilometer");
+    expect(row.props.accessibilityLabel).toContain("besser als im Schnitt");
+    expect(row.props.accessibilityLabel).toContain("Bester Verbrauch");
+    expect(row.props.accessibilityLabel).toContain("Schnäppchen");
   });
 
-  it("keeps consumption and bargain when the row is not the best", async () => {
-    await renderRow({
-      consumption: INTERVAL,
-      insight: { trend: "equal", isBest: false, averageMlPer100Km: 6400 },
-      isBargain: true,
-    });
-
-    expect(screen.getByText(/6,4.*100.*km/)).toBeTruthy();
-    expect(screen.getByText("Schnäppchen")).toBeTruthy();
-  });
-
-  it("shows the bargain alone on a row without consumption", async () => {
-    await renderRow({ consumption: { kind: "start" }, isBargain: true });
-
-    expect(screen.getByText("Schnäppchen")).toBeTruthy();
-  });
-
-  it("speaks only the badges that are shown", async () => {
-    await renderRow({
-      consumption: INTERVAL,
-      insight: { trend: "better", isBest: true, averageMlPer100Km: 7000 },
-      isBargain: true,
-    });
+  it("does not speak what is not there", async () => {
+    await renderRow({ consumption: { kind: "start" } });
 
     const row = screen.getByRole("button", { name: /Aral Musterstadt/ });
-    expect(row.props.accessibilityLabel).toContain("Bester Verbrauch");
-    expect(row.props.accessibilityLabel).not.toContain("Schnäppchen");
+    expect(row.props.accessibilityLabel).not.toMatch(/Schnäppchen|Teilbetankung|Bester|Kilometer/);
   });
 
   it("shows the day big with the month below in a date column", async () => {
