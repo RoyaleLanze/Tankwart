@@ -11,7 +11,7 @@ import {
   toSpokenText,
 } from "@/lib/format";
 import { HOME_KPI_STACK_SCALE, useIsFontScaleFrom } from "@/lib/fontScale";
-import { cardSurface, ICON_SIZE, radius, spacing, useAppTheme } from "@/lib/theme";
+import { cardSurface, ICON_SIZE, spacing, useAppTheme } from "@/lib/theme";
 
 /** design-system.md: touch targets at least 48 dp. */
 const MIN_TOUCH_HEIGHT = 48;
@@ -70,7 +70,7 @@ export function HomeLastRefuelingCard({ refueling, onPress }: Props) {
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: radius("radius-md"), overflow: "hidden" },
+  card: { overflow: "hidden" },
   row: {
     flexDirection: "row",
     alignItems: "center",

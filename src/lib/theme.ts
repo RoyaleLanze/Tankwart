@@ -217,9 +217,14 @@ export const useAppTheme = () => useTheme<AppTheme>();
 const CARD_ELEVATION = 1;
 
 /**
- * Surface of tiles and cards: `surface` with elevation-1, so they stand out from `background`.
+ * Surface of tiles and cards: `surface` with elevation-1 and radius-lg, so they stand out from
+ * `background` and share one corner radius.
  * Dark mode has no shadow (token elevation-1 is "none"); the surface tone already differs there.
  */
 export function cardSurface(theme: AppTheme): ViewStyle {
-  return { backgroundColor: theme.colors.surface, elevation: theme.dark ? 0 : CARD_ELEVATION };
+  return {
+    backgroundColor: theme.colors.surface,
+    borderRadius: radius("radius-lg"),
+    elevation: theme.dark ? 0 : CARD_ELEVATION,
+  };
 }

@@ -2,7 +2,7 @@ import { type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import { Text } from "react-native-paper";
 
 import { toSpokenText } from "@/lib/format";
-import { cardSurface, radius, spacing, typeStyle, useAppTheme } from "@/lib/theme";
+import { cardSurface, spacing, typeStyle, useAppTheme } from "@/lib/theme";
 
 type Props = {
   /** Includes the period, e.g. "Ø-Preis (Monat)". */
@@ -59,7 +59,6 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: spacing("space-2"),
     padding: spacing("space-3"),
-    borderRadius: radius("radius-md"),
   },
   value: { fontVariant: ["tabular-nums"] },
 });

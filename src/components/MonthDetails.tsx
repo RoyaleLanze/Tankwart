@@ -14,7 +14,7 @@ import type { MonthStats } from "@/features/stats/logic/period";
 import { metricValue } from "@/features/stats/logic/yearStats";
 import { formatMonthKey, joinDetails } from "@/lib/format";
 import { translate } from "@/lib/i18n";
-import { cardSurface, radius, spacing, useAppTheme } from "@/lib/theme";
+import { cardSurface, spacing, useAppTheme } from "@/lib/theme";
 
 type Props = { month: MonthStats | null };
 
@@ -58,5 +58,5 @@ export function MonthDetails({ month }: Props) {
 }
 
 const styles = StyleSheet.create({
-  card: { padding: spacing("space-4"), borderRadius: radius("radius-md") },
+  card: { padding: spacing("space-4") },
 });
