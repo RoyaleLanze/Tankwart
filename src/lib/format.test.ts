@@ -1,4 +1,5 @@
 import {
+  formatApproxKm,
   formatApproxKmParts,
   formatApproxKmSpoken,
   formatConsumption,
@@ -23,6 +24,7 @@ import {
   formatMonth,
   formatMonthKey,
   formatMonthNarrow,
+  formatMonthShort,
   formatPricePerLiter,
   formatPricePerLiterSpoken,
   formatPricePerLiterText,
@@ -219,6 +221,14 @@ describe("date formats", () => {
   });
 
   it.each([
+    ["2026-12", "Dez."],
+    ["2026-11", "Nov."],
+    ["2026-05", "Mai"],
+  ])("formatMonthShort(%s) = %s", (month, expected) => {
+    expect(formatMonthShort(month)).toBe(expected);
+  });
+
+  it.each([
     ["2026-03", "M"],
     ["2026-12", "D"],
   ])("formatMonthNarrow(%s) = %s", (month, expected) => {
@@ -228,6 +238,7 @@ describe("date formats", () => {
   it("rejects a month key that is not YYYY-MM", () => {
     expect(() => formatMonthKey("2026-13")).toThrow("Invalid ISO date");
     expect(() => formatMonthNarrow("2026-1")).toThrow("Invalid ISO date");
+    expect(() => formatMonthShort("2026-1")).toThrow("Invalid ISO date");
   });
 
   it.each([
@@ -321,6 +332,7 @@ describe("spoken forms", () => {
     expect(formatConsumptionSpoken(6_400)).toBe("6,4 Liter pro 100 Kilometer");
     expect(formatCostPerKmSpoken(128)).toBe("0,128 Euro pro Kilometer");
     expect(formatApproxKmSpoken(1_040)).toBe("circa 1.040 Kilometer");
+    expect(formatApproxKm(780)).toBe("ca.\u00A0780\u00A0km");
     expect(formatKmSpoken(84_230)).toBe("84.230 Kilometer");
   });
 
