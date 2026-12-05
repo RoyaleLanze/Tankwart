@@ -28,6 +28,7 @@ describe("YearBarChart", () => {
         bars={bars}
         metric="avgPricePerLiterTenthCents"
         selected={null}
+        average={null}
         onSelect={jest.fn()}
       />,
     );
@@ -42,6 +43,7 @@ describe("YearBarChart", () => {
         bars={bars}
         metric="consumptionMlPer100Km"
         selected={null}
+        average={null}
         onSelect={jest.fn()}
       />,
     );
