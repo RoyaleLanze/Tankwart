@@ -11,7 +11,7 @@ import {
   toSpokenText,
 } from "@/lib/format";
 import { HOME_KPI_STACK_SCALE, useIsFontScaleFrom } from "@/lib/fontScale";
-import { ICON_SIZE, radius, spacing, useAppTheme } from "@/lib/theme";
+import { cardSurface, ICON_SIZE, radius, spacing, useAppTheme } from "@/lib/theme";
 
 /** design-system.md: touch targets at least 48 dp. */
 const MIN_TOUCH_HEIGHT = 48;
@@ -24,7 +24,8 @@ type Props = {
 /** "Letzte Betankung" on the home screen: station, date · liters and total, opens the entry. */
 export function HomeLastRefuelingCard({ refueling, onPress }: Props) {
   const { t } = useTranslation();
-  const { colors } = useAppTheme();
+  const theme = useAppTheme();
+  const { colors } = theme;
   // Like the KPI tiles: at large fonts the amount moves below, so the overline stays on one line.
   const stacked = useIsFontScaleFrom(HOME_KPI_STACK_SCALE);
   const date = formatDayWithYearIfOld(refueling.refueledOn);
@@ -46,7 +47,7 @@ export function HomeLastRefuelingCard({ refueling, onPress }: Props) {
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={t("home.lastRefuelingHint")}
-      style={[styles.card, { backgroundColor: colors.surfaceVariant }]}
+      style={[styles.card, cardSurface(theme)]}
     >
       <View style={styles.row}>
         <View style={styles.texts}>
