@@ -77,10 +77,20 @@ export const ICON_SIZE = 24;
 /** Icon of the full-screen states (loading failed, nothing there). */
 export const ICON_SIZE_LARGE = 48;
 
-// Paper's M3 chips are 32 dp high; the hit slop brings the touch area to touch-min.
+/** Vertical hit slop that grows a touch area of `paperHeight` dp to touch-min. */
+function touchMinHitSlop(paperHeight: number) {
+  const slop = (sizes("touch-min") - paperHeight) / 2;
+  return { top: slop, bottom: slop };
+}
+
+// Paper's M3 chips are 32 dp high.
 const PAPER_CHIP_HEIGHT = 32;
-const CHIP_VERTICAL_SLOP = (sizes("touch-min") - PAPER_CHIP_HEIGHT) / 2;
-export const CHIP_HIT_SLOP = { top: CHIP_VERTICAL_SLOP, bottom: CHIP_VERTICAL_SLOP };
+export const CHIP_HIT_SLOP = touchMinHitSlop(PAPER_CHIP_HEIGHT);
+
+// Paper's segment pressable is 2 * 9 dp padding + one label line: about 36 dp at font scale 0.9
+// (measured), a little more at 1.0. The slop is sized for the smaller one; the segment clips it.
+const PAPER_SEGMENT_HEIGHT = 36;
+export const SEGMENT_HIT_SLOP = touchMinHitSlop(PAPER_SEGMENT_HEIGHT);
 
 // Family names and weights as embedded by the expo-font plugin in app.json.
 const FONT_FAMILIES: Record<string, string> = { display: "Manrope", sans: "Inter" };
