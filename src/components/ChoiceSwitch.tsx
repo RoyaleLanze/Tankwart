@@ -84,5 +84,7 @@ export function ChoiceSwitch<T extends string>({
 
 const styles = StyleSheet.create({
   stack: { gap: spacing("space-2") },
-  segment: { minHeight: sizes("touch-min") },
+  // Paper puts the pressable (about 36-40 dp) at the top of this box; centering keeps the label
+  // in the middle of the segment border (issue #358).
+  segment: { minHeight: sizes("touch-min"), justifyContent: "center" },
 });
