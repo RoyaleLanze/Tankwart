@@ -2,26 +2,23 @@ import { screen } from "@testing-library/react-native";
 
 import { renderWithProviders } from "@/test/renderWithProviders";
 
-import { HomeRangeTile } from "./HomeRangeTile";
+import { HomeRangeLine } from "./HomeRangeLine";
 
-describe("HomeRangeTile", () => {
-  it("shows the range as an estimate and speaks it in words", async () => {
-    await renderWithProviders(<HomeRangeTile rangeKm={780} noValueHint="Noch zu wenige Daten" />);
+describe("HomeRangeLine", () => {
+  it("shows the range as an estimate in one line and speaks it in words", async () => {
+    await renderWithProviders(<HomeRangeLine rangeKm={780} />);
 
-    expect(screen.getByText("Reichweite voller Tank (Ø 12 Monate)")).toBeOnTheScreen();
-    expect(screen.getByText("ca. 780")).toBeOnTheScreen();
+    expect(screen.getByText(/Reichweite voller Tank:/)).toBeOnTheScreen();
+    expect(screen.getByText("ca. 780 km")).toBeOnTheScreen();
     expect(
       screen.getByLabelText("Geschätzte Reichweite mit vollem Tank: circa 780 Kilometer"),
     ).toBeTruthy();
   });
 
-  it("says why there is no range", async () => {
-    await renderWithProviders(
-      <HomeRangeTile rangeKm={null} noValueHint="Keine Betankung in 12 Monaten" />,
-    );
+  it("is left out without a range", async () => {
+    await renderWithProviders(<HomeRangeLine rangeKm={null} />);
 
-    expect(
-      screen.getByLabelText("Geschätzte Reichweite mit vollem Tank: Keine Betankung in 12 Monaten"),
-    ).toBeTruthy();
+    expect(screen.queryByText(/Reichweite/)).toBeNull();
+    expect(screen.queryByLabelText(/Geschätzte Reichweite/)).toBeNull();
   });
 });

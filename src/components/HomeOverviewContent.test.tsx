@@ -84,7 +84,7 @@ describe("HomeOverviewContent", () => {
     ).toBeTruthy();
   });
 
-  it("shows the range tile with a range and says why it is missing without one", async () => {
+  it("shows the range line with a range and leaves it out without one", async () => {
     const overview = homeOverview([], 0, "2026-12-03");
     await renderWithProviders(
       <HomeOverviewContent
@@ -97,7 +97,7 @@ describe("HomeOverviewContent", () => {
     expect(
       screen.getByLabelText("Geschätzte Reichweite mit vollem Tank: circa 780 Kilometer"),
     ).toBeTruthy();
-    expect(screen.getByText("Reichweite voller Tank (Ø 12 Monate)")).toBeOnTheScreen();
+    expect(screen.getByText("ca. 780 km")).toBeOnTheScreen();
 
     await renderWithProviders(
       <HomeOverviewContent
@@ -107,9 +107,7 @@ describe("HomeOverviewContent", () => {
         onOpenRefueling={jest.fn()}
       />,
     );
-    expect(
-      screen.getByLabelText("Geschätzte Reichweite mit vollem Tank: Keine Betankung"),
-    ).toBeTruthy();
+    expect(screen.queryByLabelText(/^Geschätzte Reichweite/)).toBeNull();
   });
 
   it("says there is no refueling in 12 months when only older ones exist", async () => {
@@ -128,8 +126,6 @@ describe("HomeOverviewContent", () => {
         "Durchschnittsverbrauch der letzten 12 Monate: Keine Betankung in 12 Monaten",
       ),
     ).toBeTruthy();
-    expect(
-      screen.getByLabelText("Geschätzte Reichweite mit vollem Tank: Keine Betankung in 12 Monaten"),
-    ).toBeTruthy();
+    expect(screen.queryByLabelText(/^Geschätzte Reichweite/)).toBeNull();
   });
 });

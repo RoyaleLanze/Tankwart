@@ -1,32 +1,40 @@
 import { useTranslation } from "react-i18next";
+import { StyleSheet, View } from "react-native";
+import { Icon, Text } from "react-native-paper";
 
-import { formatApproxKmParts, formatApproxKmSpoken } from "@/lib/format";
-
-import { KpiTile } from "./KpiTile";
-import { NoValueTile } from "./NoValueTile";
+import { formatApproxKm, formatApproxKmSpoken } from "@/lib/format";
+import { ICON_SIZE, spacing, typeStyle, useAppTheme } from "@/lib/theme";
 
 type Props = {
   /** Estimated range of a full tank, or null without an average consumption. */
   rangeKm: number | null;
-  /** Why there is no range, shown without one (the same reason as the consumption tile). */
-  noValueHint: string;
 };
 
-/** "Reichweite voller Tank ca. 780 km": full-width tile below the key figures, marked as an estimate. */
-export function HomeRangeTile({ rangeKm, noValueHint }: Props) {
+/** "Reichweite voller Tank: ca. 780 km" as one line with an icon; left out without a range. */
+export function HomeRangeLine({ rangeKm }: Props) {
   const { t } = useTranslation();
-  const label = t("home.range");
-  const spokenLabel = t("home.rangeSpokenLabel");
+  const { colors } = useAppTheme();
+  if (rangeKm === null) return null;
 
-  if (rangeKm === null) {
-    return <NoValueTile label={label} spokenLabel={spokenLabel} hint={noValueHint} />;
-  }
   return (
-    <KpiTile
-      label={label}
-      spokenLabel={spokenLabel}
-      {...formatApproxKmParts(rangeKm)}
-      spokenValue={formatApproxKmSpoken(rangeKm)}
-    />
+    <View
+      style={styles.line}
+      accessible
+      accessibilityLabel={`${t("home.rangeSpokenLabel")}: ${formatApproxKmSpoken(rangeKm)}`}
+    >
+      <Icon source="gas-station-outline" size={ICON_SIZE} color={colors.primary} />
+      <Text variant="bodyMedium" style={styles.text}>
+        {t("home.range")}:{" "}
+        <Text variant="bodyMedium" style={[styles.value, typeStyle("value-md")]}>
+          {formatApproxKm(rangeKm)}
+        </Text>
+      </Text>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  line: { flexDirection: "row", alignItems: "center", gap: spacing("space-2") },
+  text: { flex: 1 },
+  value: { fontVariant: ["tabular-nums"] },
+});
