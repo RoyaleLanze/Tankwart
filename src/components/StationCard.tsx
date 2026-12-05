@@ -14,6 +14,7 @@ import { formatDistance, formatEuro, formatPricePerLiterSpoken, joinDetails } fr
 import { radius, spacing, useAppTheme } from "@/lib/theme";
 
 const SPOKEN_SEPARATOR = ", ";
+const CHEAPEST_BORDER_WIDTH = 2;
 
 type Props = {
   station: Station;
@@ -57,9 +58,13 @@ export function StationCard({ station, fuelType, cheapest, onPress }: Props) {
         <View style={styles.texts}>
           {cheapest && <StatusBadge icon="star" label={t("stationCard.cheapest")} tone="accent" />}
           <Text variant="titleMedium">{station.name}</Text>
-          <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
-            {details}
-          </Text>
+          {/* Wraps: a long address pushes the badge to its own line. */}
+          <View style={styles.details}>
+            <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
+              {details}
+            </Text>
+            <OpenBadge isOpen={station.isOpen} />
+          </View>
         </View>
         {price === null ? (
           <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
@@ -69,13 +74,20 @@ export function StationCard({ station, fuelType, cheapest, onPress }: Props) {
           <PriceTag pricePerLiterTenthCents={price} />
         )}
       </View>
-      <OpenBadge isOpen={station.isOpen} />
       {cheapest?.savings && <SavingsLine savings={cheapest.savings} />}
     </Card.Content>
   );
 
   return (
-    <Card mode="elevated" style={styles.card}>
+    // The border stresses the cheapest card; badge and spoken label carry the meaning, not the color.
+    <Card
+      mode="elevated"
+      testID="station-card"
+      style={[
+        styles.card,
+        cheapest && { borderWidth: CHEAPEST_BORDER_WIDTH, borderColor: colors.primary },
+      ]}
+    >
       {onPress ? (
         <TouchableRipple
           onPress={onPress}
@@ -109,4 +121,11 @@ const styles = StyleSheet.create({
   content: { gap: spacing("space-3"), paddingVertical: spacing("space-4") },
   row: { flexDirection: "row", alignItems: "flex-start", gap: spacing("space-3") },
   texts: { flex: 1, gap: spacing("space-1") },
+  details: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    columnGap: spacing("space-2"),
+    rowGap: spacing("space-1"),
+  },
 });

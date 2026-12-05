@@ -42,6 +42,31 @@ describe("StationCard", () => {
     expect(screen.getByRole("button", { name: /^günstigste Tankstelle, Aral/ })).toBeOnTheScreen();
   });
 
+  it("shows the open state next to address and distance", async () => {
+    await renderWithProviders(<StationCard station={STATION} fuelType="e10" onPress={jest.fn()} />);
+
+    expect(screen.getByText(/Hauptstraße 12, Dortmund · 800/)).toBeOnTheScreen();
+    expect(screen.getByText("Geöffnet")).toBeOnTheScreen();
+  });
+
+  it("gives the cheapest card a border besides the badge, and only that one", async () => {
+    await renderWithProviders(
+      <StationCard
+        station={STATION}
+        fuelType="e10"
+        cheapest={{ savings: null }}
+        onPress={jest.fn()}
+      />,
+    );
+    expect(screen.getByText("Günstigste")).toBeOnTheScreen();
+    expect(screen.getByTestId("station-card-container")).toHaveStyle({ borderWidth: 2 });
+  });
+
+  it("gives other cards no border", async () => {
+    await renderWithProviders(<StationCard station={STATION} fuelType="e10" onPress={jest.fn()} />);
+    expect(screen.getByTestId("station-card-container")).not.toHaveStyle({ borderWidth: 2 });
+  });
+
   it("says that the fuel has no price", async () => {
     await renderWithProviders(
       <StationCard station={STATION} fuelType="diesel" onPress={jest.fn()} />,
