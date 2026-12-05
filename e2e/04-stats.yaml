@@ -82,7 +82,7 @@ appId: de.dhbw.tankwart
 # A bar reads "<month> <year>: 123,16 €." (the trailing dot separates it from the tiles). Bar labels
 # are spoken text without the word joiner, so "L/100 km" has no character after the slash there.
 - assertVisible: ".*: 123,16.€."
-- tapOn: "Verbrauch"
+- tapOn: "Kennzahl: Verbrauch"
 - assertNotVisible: ".*: 123,16.€."
 - assertVisible: ".*: 5,0.L/100.km."
 
