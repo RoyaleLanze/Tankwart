@@ -21,7 +21,7 @@ const MARK_ICON_SIZE = 16;
 const RULE_SECTIONS = 4;
 const LABEL_WIDTH = 24;
 const AVERAGE_LINE_THICKNESS = 2;
-const AVERAGE_DASH = 6;
+const BEHIND_BARS = -1;
 
 const MARK_ICON = { highest: "arrow-up-bold", lowest: "arrow-down-bold" } as const;
 
@@ -113,11 +113,19 @@ export function YearBarChart({ bars, metric, selected, average, onSelect }: Prop
       referenceLine1Config={{
         color: colors.onSurface,
         thickness: AVERAGE_LINE_THICKNESS,
-        dashWidth: AVERAGE_DASH,
-        dashGap: AVERAGE_DASH,
+        type: "solid",
+        // Behind the bars: no theme color has 3:1 on the bars (dark ones in light mode, light ones in
+        // dark mode) and on the background at once. In the gaps it only touches the background.
+        zIndex: BEHIND_BARS,
         // Not by color alone: the line carries its own label, the header says what it means.
         labelText: t("yearChart.averageLine"),
-        labelTextStyle: { ...labelStyle, color: colors.onSurface, top: -lineHeight, right: 0 },
+        labelTextStyle: {
+          ...labelStyle,
+          color: colors.onSurface,
+          backgroundColor: colors.background,
+          top: -lineHeight,
+          right: 0,
+        },
       }}
       disableScroll
     />
