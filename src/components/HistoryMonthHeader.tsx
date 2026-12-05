@@ -55,7 +55,7 @@ export function HistoryMonthHeader({
   const summaryInset = ROW_PADDING_LEFT + RAIL_WIDTH - HEADER_PADDING_X;
   const monthName = formatMonthKey(month);
   const total = formatEuro(totalCents);
-  // "November 2026: 66,8 Liter, 112,69 €" instead of the visible "·" separators.
+  // "November 2026: 112,69 €, 66,8 Liter" instead of the visible "·" separators.
   const label = toSpokenText(
     t("history.monthLabel", {
       month: monthName,

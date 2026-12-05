@@ -38,7 +38,7 @@ describe("HistoryMonthHeader", () => {
 
     const header = screen.getByRole("header");
     expect(header.props.accessibilityLabel).toBe(
-      "November 2026: 66,8 Liter, 112,69\u00A0€",
+      "November 2026: 112,69\u00A0€, 66,8 Liter",
     );
   });
 
