@@ -58,21 +58,21 @@ export function StationCard({ station, fuelType, cheapest, onPress }: Props) {
         <View style={styles.texts}>
           {cheapest && <StatusBadge icon="star" label={t("stationCard.cheapest")} tone="accent" />}
           <Text variant="titleMedium">{station.name}</Text>
-          {/* Wraps: a long address pushes the badge to its own line. */}
-          <View style={styles.details}>
-            <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
-              {details}
-            </Text>
-            <OpenBadge isOpen={station.isOpen} />
-          </View>
-        </View>
-        {price === null ? (
           <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
-            {t("stationCard.noPrice")}
+            {details}
           </Text>
-        ) : (
-          <PriceTag pricePerLiterTenthCents={price} />
-        )}
+        </View>
+        {/* Price and open state share the right column: the left one keeps the full width for the address. */}
+        <View style={styles.priceColumn}>
+          {price === null ? (
+            <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
+              {t("stationCard.noPrice")}
+            </Text>
+          ) : (
+            <PriceTag pricePerLiterTenthCents={price} />
+          )}
+          <OpenBadge isOpen={station.isOpen} />
+        </View>
       </View>
       {cheapest?.savings && <SavingsLine savings={cheapest.savings} />}
     </Card.Content>
@@ -121,11 +121,5 @@ const styles = StyleSheet.create({
   content: { gap: spacing("space-3"), paddingVertical: spacing("space-4") },
   row: { flexDirection: "row", alignItems: "flex-start", gap: spacing("space-3") },
   texts: { flex: 1, gap: spacing("space-1") },
-  details: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "center",
-    columnGap: spacing("space-2"),
-    rowGap: spacing("space-1"),
-  },
+  priceColumn: { alignItems: "flex-end", gap: spacing("space-1") },
 });

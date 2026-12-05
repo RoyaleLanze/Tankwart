@@ -146,7 +146,7 @@ Literpreis wie an der Preistafel: „1,74⁹ €“ in `price` (dunkles Amber), 
 ## StationCard
 Karte einer Tankstelle in der Umkreisliste (7.8) und auf Home (N-02).
 
-- Links: optionales Label (Amber), Name, Adresse · Entfernung mit dem Geöffnet/Geschlossen-Badge dahinter (bei langer Adresse in der nächsten Zeile). Rechts: PriceTag.
+- Links: optionales Label (Amber), Name, Adresse · Entfernung. Rechts: PriceTag mit dem Geöffnet/Geschlossen-Badge darunter.
 - Die günstigste Karte hat zusätzlich einen 2 dp Rahmen `primary`; Label und Ersparnis-Zeile bleiben (Farbe nie allein).
 - Fußzeile: bei der günstigsten Karte die Ersparnis-Zeile.
 - Die Kostenaufschlüsselung (Tanken/Anfahrt/Gesamt) gehört ins Tankstellen-Detail, nicht in die Liste.

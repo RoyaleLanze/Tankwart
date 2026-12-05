@@ -42,7 +42,7 @@ describe("StationCard", () => {
     expect(screen.getByRole("button", { name: /^günstigste Tankstelle, Aral/ })).toBeOnTheScreen();
   });
 
-  it("shows the open state next to address and distance", async () => {
+  it("shows address, distance and the open state", async () => {
     await renderWithProviders(<StationCard station={STATION} fuelType="e10" onPress={jest.fn()} />);
 
     expect(screen.getByText(/Hauptstraße 12, Dortmund · 800/)).toBeOnTheScreen();
