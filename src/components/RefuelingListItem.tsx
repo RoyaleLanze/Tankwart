@@ -1,29 +1,28 @@
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { Text, TouchableRipple } from "react-native-paper";
+import { TouchableRipple } from "react-native-paper";
 
-import { type Badge, bestBadge, TREND_STYLE, trendLabel } from "@/components/insightBadges";
-import { StatusBadge } from "@/components/StatusBadge";
+import { type Badge, rowBadges, trendLabel } from "@/components/insightBadges";
+import { RefuelingRowBody } from "@/components/RefuelingRowBody";
+import { TimelineDate } from "@/components/TimelineDate";
+import { type RailPosition, TimelineRail } from "@/components/TimelineRail";
 import type { RefuelingConsumption } from "@/features/refuelings/logic/consumption";
 import type { ConsumptionInsight } from "@/features/refuelings/logic/consumptionTrend";
 import type { Refueling } from "@/features/refuelings/types";
 import {
-  formatConsumption,
   formatDayShort,
   formatEuro,
   formatLiters,
   formatPricePerLiterSpoken,
-  formatPricePerLiterText,
   joinDetails,
   toSpokenText,
 } from "@/lib/format";
-import { spacing, useAppTheme } from "@/lib/theme";
+import { useIsLargeFont } from "@/lib/fontScale";
+import { spacing } from "@/lib/theme";
 
 /** Design-system.md → EntryListItem: at least 72 dp high. */
 const ROW_MIN_HEIGHT = 72;
-/** Rows stay calm: at most two badges. */
-const MAX_BADGES = 2;
-
 type Props = {
   refueling: Refueling;
   /** Result of the full-tank method for this refueling; undefined or "start" shows no badge. */
@@ -32,38 +31,25 @@ type Props = {
   insight: ConsumptionInsight | undefined;
   /** Cheaper per liter than the average of its month (M13): shows the "Schnäppchen" badge. */
   isBargain: boolean;
+  /** Place in its month, for the timeline line. */
+  position: RailPosition;
   onPress: () => void;
 };
 
-/** One refueling in the history (mockup 7.5): station, date · liters · price, total and consumption. */
-export function RefuelingListItem({ refueling, consumption, insight, isBargain, onPress }: Props) {
+/** One refueling on the history timeline: date, rail, station, total, liters · price and badges. */
+export function RefuelingListItem({
+  refueling,
+  consumption,
+  insight,
+  isBargain,
+  position,
+  onPress,
+}: Props) {
   const { t } = useTranslation();
-  const { colors } = useAppTheme();
+  const largeFont = useIsLargeFont();
   const date = formatDayShort(refueling.refueledOn);
-  const liters = formatLiters(refueling.volumeMl);
-  const total = formatEuro(refueling.totalCents);
-  const bargain: Badge | null = isBargain
-    ? { icon: "tag-outline", label: t("history.bargain"), tone: "success" }
-    : null;
-  // Priority = order: consumption > best value > bargain.
-  const badges = [consumptionBadge(consumption, insight, t), bestBadge(insight, t), bargain]
-    .filter((badge) => badge !== null)
-    .slice(0, MAX_BADGES);
-
-  // One label for the row, so TalkBack does not read its parts one by one.
-  const spokenParts = [
-    t("history.itemLabel", {
-      station: refueling.stationName,
-      date,
-      liters,
-      price: formatPricePerLiterSpoken(refueling.pricePerLiterTenthCents),
-      total,
-    }),
-    ...badges.map((badge) => badge.label),
-    // The visible trend is only an arrow on the value badge; TalkBack reads it as text.
-    insight ? trendLabel(insight.trend, t) : null,
-  ];
-  const label = toSpokenText(joinDetails(spokenParts));
+  const badges = rowBadges(consumption, insight, isBargain, t);
+  const label = spokenLabel(refueling, date, badges, insight, t);
 
   return (
     <TouchableRipple
@@ -73,65 +59,43 @@ export function RefuelingListItem({ refueling, consumption, insight, isBargain, 
       accessibilityHint={t("history.itemHint")}
     >
       <View style={styles.row}>
-        <View style={styles.texts}>
-          <Text variant="titleMedium" numberOfLines={2}>
-            {refueling.stationName}
-          </Text>
-          <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
-            {joinDetails([
-              date,
-              liters,
-              formatPricePerLiterText(refueling.pricePerLiterTenthCents),
-            ])}
-          </Text>
-          {/* Under the details, not next to the total: a wide badge would squeeze them to a second line. */}
-          {badges.length > 0 && (
-            <View style={styles.badges}>
-              {badges.map((badge) => (
-                <StatusBadge key={badge.label} {...badge} />
-              ))}
-            </View>
-          )}
-        </View>
-        <Text variant="titleMedium">{total}</Text>
+        {!largeFont && <TimelineDate isoDate={refueling.refueledOn} />}
+        <TimelineRail position={position} />
+        <RefuelingRowBody refueling={refueling} date={date} badges={badges} showDate={largeFont} />
       </View>
     </TouchableRipple>
   );
 }
 
-/**
- * The consumption badge of a row, or null where there is nothing to say (first full refueling).
- * With an insight the value badge carries the trend as arrow and tone (design-system.md → Badge).
- */
-function consumptionBadge(
-  consumption: RefuelingConsumption | undefined,
+/** One label for the row, so TalkBack does not read its parts one by one. */
+function spokenLabel(
+  refueling: Refueling,
+  date: string,
+  badges: Badge[],
   insight: ConsumptionInsight | undefined,
-  t: ReturnType<typeof useTranslation>["t"],
-): Badge | null {
-  switch (consumption?.kind) {
-    case "interval":
-      return {
-        ...(insight ? TREND_STYLE[insight.trend] : { icon: "speedometer", tone: "neutral" }),
-        label: formatConsumption(consumption.mlPer100Km),
-      };
-    case "partial":
-      return { icon: "circle-half-full", label: t("history.partial"), tone: "warning" };
-    case "notCounted":
-      return { icon: "minus-circle-outline", label: t("history.notCounted"), tone: "neutral" };
-    default:
-      return null;
-  }
+  t: TFunction,
+): string {
+  const spokenParts = [
+    t("history.itemLabel", {
+      station: refueling.stationName,
+      date,
+      liters: formatLiters(refueling.volumeMl),
+      price: formatPricePerLiterSpoken(refueling.pricePerLiterTenthCents),
+      total: formatEuro(refueling.totalCents),
+    }),
+    ...badges.map((badge) => badge.label),
+    // The visible trend is only an arrow on the value badge; TalkBack reads it as text.
+    insight ? trendLabel(insight.trend, t) : null,
+  ];
+  return toSpokenText(joinDetails(spokenParts));
 }
 
 const styles = StyleSheet.create({
+  // No vertical padding: the rail line runs through the full row height into the next row.
   row: {
     flexDirection: "row",
-    alignItems: "center",
-    gap: spacing("space-3"),
     minHeight: ROW_MIN_HEIGHT,
-    paddingHorizontal: spacing("space-4"),
-    paddingVertical: spacing("space-3"),
+    paddingLeft: spacing("space-3"),
+    paddingRight: spacing("space-4"),
   },
-  texts: { flex: 1, gap: spacing("space-1") },
-  badges: { flexDirection: "row", flexWrap: "wrap", gap: spacing("space-1") },
 });

@@ -157,8 +157,10 @@ Karte einer Tankstelle in der Umkreisliste (7.8) und auf Home (N-02).
 ## EntryListItem
 Zeile einer Betankung im Verlauf (7.5), mindestens 72 dp hoch.
 
-- Kein Avatar (er wäre in jeder Zeile gleich): links Tankstelle + Datum · Liter · €/L, darunter die Badges, rechts der Betrag.
+- Zeitleiste, kein Avatar: links eine feste Datumsspalte (44 dp, Tag groß in Manrope, Monat klein darunter), daneben Punkt (`primary`-Ring) und eine durchgehende vertikale Linie (`outline-strong`, in beiden Modi sichtbar), die beim ersten und letzten Eintrag eines Monats am Punkt endet. Ein Monat mit einem Eintrag hat nur den Punkt. Punkt und Linie sind dekorativ und für TalkBack versteckt.
+- Rechts davon: Tankstelle (Titel) und der Betrag fett in der ersten Zeile, darunter „34,4 L · 1,689 €/L“ mit dem Literpreis in `price`, dann die Badges.
+- Ab Systemschrift 1,2 (`LARGE_FONT_SCALE`) entfällt die Datumsspalte, das Datum steht als eigene Zeile über der Tankstelle, die Linie bleibt.
 - Höchstens 2 Badges je Zeile, Priorität Verbrauch > Bester Wert > Schnäppchen.
 - Teilbetankung: Badge „½ Teilbetankung“ statt Verbrauch; nicht gewertete Intervalle: „nicht gewertet“.
-- Monatsköpfe darüber auf `primary-container`, zweizeilig: „November 2026“ links und die Summe rechts, darunter „3 Betankungen · 112,5 L“. Sie bleiben beim Scrollen oben stehen (sticky).
-- Zeilen eines Monats trennt ein Divider, der mit dem Text eingerückt beginnt (16 dp).
+- Monatsköpfe darüber auf `surface`, schlank: der Monat als Pille in `primary-container` links, rechts „112,69 € · 2 Betankungen · 66,8 L“ (Summe fett). Sie bleiben beim Scrollen oben stehen (sticky). Ab Systemschrift 1,2 steht die Summe unter der Pille, die Details in einer zweiten Zeile.
+- Die Zeilen liegen ohne Divider untereinander, die Zeitleiste gliedert sie.

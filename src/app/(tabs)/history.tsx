@@ -1,7 +1,7 @@
 import { useRouter } from "expo-router";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { SectionList, StyleSheet, View } from "react-native";
-import { Divider } from "react-native-paper";
 
 import { ErrorScreen } from "@/components/ErrorScreen";
 import { HistoryMonthHeader } from "@/components/HistoryMonthHeader";
@@ -11,12 +11,13 @@ import { RefreshFailedBanner } from "@/components/RefreshFailedBanner";
 import { RefuelingFab } from "@/components/RefuelingFab";
 import { RefuelingNoticeSnackbar } from "@/components/RefuelingNoticeSnackbar";
 import { RefuelingListItem } from "@/components/RefuelingListItem";
+import { railPosition } from "@/components/TimelineRail";
 import { useHistory } from "@/features/refuelings/hooks/useHistory";
 import { useRefuelingNotice } from "@/features/refuelings/hooks/useRefuelingNotice";
 import { LOAD_ERROR_TEXT } from "@/features/refuelings/messages";
 import { useActiveVehicle } from "@/features/vehicles/hooks/useActiveVehicle";
 import type { Vehicle } from "@/features/vehicles/types";
-import { LIST_BOTTOM_PADDING } from "@/lib/theme";
+import { LIST_BOTTOM_PADDING, useAppTheme } from "@/lib/theme";
 import { useUserRetry } from "@/lib/useUserRetry";
 
 /** History of the active vehicle, grouped by month (M6). */
@@ -39,6 +40,8 @@ function History({ vehicle }: { vehicle: Vehicle }) {
   const router = useRouter();
   const { sections, bargains, insights, isError, refetch } = useHistory(vehicle);
   const { retry, retrying } = useUserRetry(refetch);
+  const { colors } = useAppTheme();
+  const listStyle = useMemo(() => ({ backgroundColor: colors.surface }), [colors.surface]);
 
   if (sections === undefined) {
     return (
@@ -86,27 +89,24 @@ function History({ vehicle }: { vehicle: Vehicle }) {
             totalCents={section.stats.totalCents}
           />
         )}
-        renderItem={({ item }) => (
+        renderItem={({ item, index, section }) => (
           <RefuelingListItem
             refueling={item.refueling}
             consumption={item.consumption}
             insight={insights?.get(item.refueling.id)}
             isBargain={bargains?.has(item.refueling.id) ?? false}
+            position={railPosition(index, section.data.length)}
             onPress={() => router.navigate(`/refuelings/${item.refueling.id}`)}
           />
         )}
-        ItemSeparatorComponent={InsetDivider}
         stickySectionHeadersEnabled
+        // Timeline sits on surface like its sticky header, as in the mockup.
+        style={listStyle}
         contentContainerStyle={styles.list}
       />
       <RefuelingFab />
     </>
   );
-}
-
-/** Between the rows of one month, aligned with the row text. */
-function InsetDivider() {
-  return <Divider leftInset />;
 }
 
 const styles = StyleSheet.create({

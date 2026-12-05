@@ -9,6 +9,7 @@ import {
   formatDate,
   formatDateNumeric,
   formatDayShort,
+  formatDayShortParts,
   formatDayWithYearIfOld,
   formatDistance,
   formatEuro,
@@ -176,6 +177,19 @@ describe("date formats", () => {
     ["2026-12-31", "31. Dez."],
   ])("formatDayShort(%s) = %s", (isoDate, expected) => {
     expect(formatDayShort(isoDate)).toBe(expected);
+  });
+
+  it.each([
+    ["2026-11-18", { day: "18", month: "Nov." }],
+    ["2026-05-03", { day: "3", month: "Mai" }],
+    ["2026-03-01", { day: "1", month: "März" }],
+    ["2026-09-22", { day: "22", month: "Sept." }],
+  ])("formatDayShortParts(%s) splits day and month", (isoDate, expected) => {
+    expect(formatDayShortParts(isoDate)).toEqual(expected);
+  });
+
+  it("formatDayShortParts rejects a day that does not exist", () => {
+    expect(() => formatDayShortParts("2026-02-30")).toThrow("Invalid ISO date");
   });
 
   it.each([
