@@ -447,10 +447,15 @@ export const de = {
     savings: "Spart {{amount}} inkl. Umweg ggü. {{name}}, {{distance}}",
     savingsSpoken: "spart {{amount}} inklusive Umweg gegenüber {{name}}, {{distance}} entfernt",
     savingsWithoutDetour: "Spart {{amount}} ggü. {{name}}, {{distance}}",
-    // Also shown while the refuelings load or failed, so it names no firmer reason.
-    detourNote: "Ohne Umweg gerechnet (Verbrauch unbekannt).",
-    savingsWithoutDetourSpoken:
+    savingsUnknownDetourSpoken:
       "spart {{amount}} gegenüber {{name}}, {{distance}} entfernt, ohne Umweg gerechnet, Verbrauch unbekannt",
+    savingsDetourOffSpoken:
+      "spart {{amount}} gegenüber {{name}}, {{distance}} entfernt, ohne Umweg gerechnet, weil Umweg einrechnen aus ist",
+  },
+  detour: {
+    // Also shown while the refuelings load or failed, so it names no firmer reason.
+    noteUnknown: "Ohne Umweg gerechnet (Verbrauch unbekannt).",
+    noteOff: "Ohne Umweg gerechnet (Umweg einrechnen ist aus).",
   },
   stationDetail: {
     title: "Tankstelle",

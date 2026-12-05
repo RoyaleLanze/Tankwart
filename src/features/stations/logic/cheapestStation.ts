@@ -3,9 +3,8 @@
 
 import type { Database } from "@/lib/database.types";
 import { compareStrings } from "@/lib/compare";
-import { ML_TENTH_CENTS_PER_CENT } from "@/lib/units";
 
-import { stationCost } from "./stationCost";
+import { costToCents, stationCost } from "./stationCost";
 
 export type FuelType = Database["public"]["Enums"]["fuel_type"];
 
@@ -17,14 +16,17 @@ export type StationPriceInput = {
   pricesTenthCents: Record<FuelType, number | null>;
 };
 
-/** The savings refer to filling this share of the tank (M10). */
-export const SAVINGS_TANK_SHARE_PERCENT = 80;
+/** The shares of the tank the user can choose to calculate the savings for (#100, ADR 0022). */
+export const TANK_SHARE_OPTIONS_PERCENT = [25, 50, 80, 100] as const;
+export type TankSharePercent = (typeof TANK_SHARE_OPTIONS_PERCENT)[number];
+/** The savings refer to filling this share of the tank unless the user chose another (M10). */
+export const SAVINGS_TANK_SHARE_PERCENT: TankSharePercent = 80;
 
 export type CheapestStationResult = {
   cheapestId: string;
   /** Reference for the savings; can be the same station as the cheapest. */
   nearestId: string;
-  /** 80 % of the tank capacity, the volume the savings are calculated for. */
+  /** The chosen share of the tank capacity, the volume the savings are calculated for. */
   volumeMl: number;
   /** Never negative; 0 if the nearest station is as cheap as the cheapest. */
   savingsCents: number;
@@ -35,7 +37,7 @@ export type CheapestStationResult = {
 type Candidate = { id: string; distanceMeters: number; priceTenthCents: number };
 
 /**
- * The open station where filling 80 % of the tank costs least, and what it saves against the
+ * The open station where filling the share of the tank costs least, and what it saves against the
  * nearest open station. With a consumption the drive there and back counts for both (ADR 0022),
  * so a far cheap station can lose against a nearer one; without one only the prices count (M10).
  * Closed stations and stations without a price for the fuel are ignored, also as reference,
@@ -46,11 +48,12 @@ export function cheapestStation(
   fuelType: FuelType,
   tankCapacityMl: number,
   consumptionMlPer100Km: number | null = null,
+  tankSharePercent: TankSharePercent = SAVINGS_TANK_SHARE_PERCENT,
 ): CheapestStationResult | null {
   const candidates = openWithPrice(stations, fuelType);
   if (candidates.length === 0) return null;
 
-  const volumeMl = savingsVolumeMl(tankCapacityMl);
+  const volumeMl = savingsVolumeMl(tankCapacityMl, tankSharePercent);
   const refill = { volumeMl, consumptionMlPer100Km };
   const cost = (c: Candidate) => stationCost(c.priceTenthCents, c.distanceMeters, refill);
   // The price breaks ties of the cost. With an unknown tank size (0) the cost is the detour
@@ -63,14 +66,18 @@ export function cheapestStation(
     cheapestId: cheapest.id,
     nearestId: nearest.id,
     volumeMl,
-    savingsCents: Math.round((cost(nearest) - cost(cheapest)) / ML_TENTH_CENTS_PER_CENT),
+    // The totals as the detail shows them, so list and detail agree to the cent (ADR 0022).
+    savingsCents: costToCents(cost(nearest)) - costToCents(cost(cheapest)),
     detourIncluded: consumptionMlPer100Km !== null,
   };
 }
 
-/** 80 % of the tank; integer math avoids float errors like 50000 * 0.8. */
-export function savingsVolumeMl(tankCapacityMl: number): number {
-  return Math.round((tankCapacityMl * SAVINGS_TANK_SHARE_PERCENT) / 100);
+/** The share of the tank in ml; integer math avoids float errors like 50000 * 0.8. */
+export function savingsVolumeMl(
+  tankCapacityMl: number,
+  tankSharePercent: TankSharePercent,
+): number {
+  return Math.round((tankCapacityMl * tankSharePercent) / 100);
 }
 
 function openWithPrice(stations: readonly StationPriceInput[], fuelType: FuelType): Candidate[] {

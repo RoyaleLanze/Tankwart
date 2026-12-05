@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { Icon, Text } from "react-native-paper";
 
+import { DetourNote } from "@/components/DetourNote";
 import type { StationHighlight } from "@/features/stations/logic/stationHighlight";
 import { formatDistance, formatEuro } from "@/lib/format";
 import { spacing, useAppTheme } from "@/lib/theme";
@@ -10,18 +11,19 @@ const SAVINGS_ICON_SIZE = 18;
 
 type Props = {
   savings: NonNullable<StationHighlight["savings"]>;
-  detourIncluded: boolean;
+  detour: StationHighlight["detour"];
 };
 
 /**
  * "↓ Spart 2,00 € inkl. Umweg ggü. Aral, 0,8 km": the arrow and the text carry the meaning, not
- * the color. Without a consumption a neutral note below says the detour is not counted
- * (ADR 0022): a limitation must not look like part of the success.
+ * the color. If the detour is not counted (consumption unknown, or switched off) a neutral note
+ * below says so and why (ADR 0022): a limitation must not look like part of the success.
  */
-export function SavingsLine({ savings, detourIncluded }: Props) {
+export function SavingsLine({ savings, detour }: Props) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   const { reference } = savings;
+  const detourIncluded = detour === "included";
 
   return (
     <View>
@@ -35,11 +37,7 @@ export function SavingsLine({ savings, detourIncluded }: Props) {
           })}
         </Text>
       </View>
-      {!detourIncluded && (
-        <Text variant="bodySmall" style={[styles.note, { color: colors.onSurfaceVariant }]}>
-          {t("stationCard.detourNote")}
-        </Text>
-      )}
+      {detour !== "included" && <DetourNote reason={detour} style={styles.note} />}
     </View>
   );
 }

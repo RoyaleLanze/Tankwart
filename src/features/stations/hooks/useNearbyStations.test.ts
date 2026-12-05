@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useActiveVehicle } from "@/features/vehicles/hooks/useActiveVehicle";
 import type { Vehicle } from "@/features/vehicles/types";
 
+import { saveSavingsSettings } from "../api/savingsSettingsStorage";
 import type { StationsError } from "../api/stationsApi";
 import type { LocationResult } from "../logic/locationResult";
 import type { FuelType, StationList, StoredPrices } from "../types";
@@ -19,6 +20,10 @@ jest.mock("./useCurrentPosition", () => ({ useCurrentPosition: jest.fn() }));
 jest.mock("./usePlaceSearch", () => ({ usePlaceSearch: jest.fn() }));
 jest.mock("./usePriceCache", () => ({ usePriceCache: jest.fn() }));
 jest.mock("./useDetourConsumption", () => ({ useDetourConsumption: () => null }));
+jest.mock("../api/savingsSettingsStorage", () => ({
+  loadSavingsSettings: () => ({ tankSharePercent: 80, detourSetting: "on" }),
+  saveSavingsSettings: jest.fn(),
+}));
 jest.mock("./useStations", () => ({
   STATIONS_KEY: ["stations"],
   refetchStations: jest.fn(),
@@ -49,7 +54,7 @@ jest.mock("react", () => ({
   },
   useState: (initial: unknown) => {
     const slot = mockSlotIndex++;
-    if (!(slot in mockSlots)) mockSlots[slot] = initial;
+    if (!(slot in mockSlots)) mockSlots[slot] = typeof initial === "function" ? initial() : initial;
     return [
       mockSlots[slot],
       (value: unknown) => {
@@ -513,9 +518,39 @@ describe("useNearbyStations", () => {
       expect(highlight).toMatchObject({ cheapestId: "cheap", savings: { cents: 200 } });
     });
 
+    it("calculates the savings for the share of the tank the user chose and stores it", () => {
+      const vehicle = { fuelType: "e10", tankCapacityMl: 50_000 } as const;
+      const { hook, render } = callHook({
+        vehicle,
+        location: LOCATED,
+        prices: { data: CHEAP_AND_NEAR },
+      });
+      hook.setSavings({ tankSharePercent: 25 });
+      const next = render();
+      expect(next.selection.tankSharePercent).toBe(25);
+      expect(saveSavingsSettings).toHaveBeenCalledWith({
+        tankSharePercent: 25,
+        detourSetting: "on",
+      });
+      if (next.view.kind !== "list") throw new Error("expected the list view");
+      // 12.5 L: 21.86 € (near) − 21.24 € (cheap), both rounded to cents first
+      expect(next.view.highlight?.savings?.cents).toBe(62);
+    });
+
+    it("keeps the other setting when only one is changed", () => {
+      const { hook, render } = callHook({ location: LOCATED });
+      hook.setSavings({ tankSharePercent: 100 });
+      render().setSavings({ detourSetting: "off" });
+      expect(saveSavingsSettings).toHaveBeenLastCalledWith({
+        tankSharePercent: 100,
+        detourSetting: "off",
+      });
+      expect(render().selection).toMatchObject({ tankSharePercent: 100, detourSetting: "off" });
+    });
+
     it("keeps the label without a vehicle, but has no savings", () => {
       const highlight = listHighlight({ prices: { data: CHEAP_AND_NEAR } });
-      expect(highlight).toEqual({ cheapestId: "cheap", detourIncluded: false, savings: null });
+      expect(highlight).toEqual({ cheapestId: "cheap", detour: "unknown", savings: null });
     });
   });
 
@@ -527,8 +562,10 @@ describe("useNearbyStations", () => {
         radiusKm: 5,
         sortOrder: "price",
         detourIncluded: false,
+        tankSharePercent: 80,
+        detourSetting: "on",
       });
-      expect(lastStationsCall().order).toEqual(hook.selection);
+      expect(lastStationsCall().order).toMatchObject(hook.selection);
     });
 
     it.each<FuelType>(["e5", "e10", "diesel"])(
@@ -551,6 +588,8 @@ describe("useNearbyStations", () => {
         radiusKm: 5,
         sortOrder: "price",
         detourIncluded: false,
+        tankSharePercent: 80,
+        detourSetting: "on",
       });
       expect(lastStationsCall().search).toEqual({ position: POSITION, radiusKm: 5 });
       expect(refetch).not.toHaveBeenCalled();
@@ -567,6 +606,8 @@ describe("useNearbyStations", () => {
         radiusKm: 5,
         sortOrder: "distance",
         detourIncluded: false,
+        tankSharePercent: 80,
+        detourSetting: "on",
       });
       expect(lastStationsCall().search).toEqual({ position: POSITION, radiusKm: 5 });
       expect(refetch).not.toHaveBeenCalled();
@@ -584,6 +625,8 @@ describe("useNearbyStations", () => {
         radiusKm: 10,
         sortOrder: "distance",
         detourIncluded: false,
+        tankSharePercent: 80,
+        detourSetting: "on",
       });
     });
 
@@ -599,6 +642,8 @@ describe("useNearbyStations", () => {
         radiusKm: 25,
         sortOrder: "distance",
         detourIncluded: false,
+        tankSharePercent: 80,
+        detourSetting: "on",
       });
     });
 
@@ -1194,7 +1239,7 @@ describe("useNearbyStations", () => {
       expect(hook.view).toEqual({
         kind: "list",
         list: LIST,
-        highlight: { cheapestId: "s", detourIncluded: false, savings: null },
+        highlight: { cheapestId: "s", detour: "unknown", savings: null },
         fromPlace: false,
         refreshing: false,
         refreshFailed: false,

@@ -47,7 +47,7 @@ describe("StationCard", () => {
       <StationCard
         station={STATION}
         fuelType="e10"
-        cheapest={{ savings: null, detourIncluded: false }}
+        cheapest={{ savings: null, detour: "unknown" }}
         onPress={jest.fn()}
       />,
     );
@@ -56,26 +56,32 @@ describe("StationCard", () => {
 
   it.each([
     [
-      true,
+      "included",
       "Günstigste inkl. Umweg",
       /^Spart 2,00 € inkl\. Umweg ggü\. Shell, 1,2 km$/,
       /^günstigste Tankstelle inklusive Umweg, .*spart 2,00 € inklusive Umweg/,
     ],
     [
-      false,
+      "unknown",
       "Günstigste",
       "Ohne Umweg gerechnet (Verbrauch unbekannt).",
       /^günstigste Tankstelle, .*entfernt, ohne Umweg gerechnet, Verbrauch unbekannt$/,
     ],
-  ])(
-    "says in text whether the detour is counted (%s)",
-    async (detourIncluded, badge, shown, spoken) => {
+    [
+      "off",
+      "Günstigste",
+      "Ohne Umweg gerechnet (Umweg einrechnen ist aus).",
+      /^günstigste Tankstelle, .*entfernt, ohne Umweg gerechnet, weil Umweg einrechnen aus ist$/,
+    ],
+  ] as const)(
+    "says in text whether and why the detour is counted (%s)",
+    async (detour, badge, shown, spoken) => {
       const reference = { name: "Shell", distanceMeters: 1_200 };
       await renderWithProviders(
         <StationCard
           station={STATION}
           fuelType="e10"
-          cheapest={{ savings: { cents: 200, reference }, detourIncluded }}
+          cheapest={{ savings: { cents: 200, reference }, detour }}
           onPress={jest.fn()}
         />,
       );
@@ -97,7 +103,7 @@ describe("StationCard", () => {
       <StationCard
         station={STATION}
         fuelType="e10"
-        cheapest={{ savings: null, detourIncluded: false }}
+        cheapest={{ savings: null, detour: "unknown" }}
         onPress={jest.fn()}
       />,
     );

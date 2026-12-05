@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 import { useActiveVehicle } from "@/features/vehicles/hooks/useActiveVehicle";
 import { useUserRetry } from "@/lib/useUserRetry";
@@ -7,8 +7,6 @@ import { useUserRetry } from "@/lib/useUserRetry";
 import { placeLocation } from "../logic/placeQuery";
 import type { PlaceResult } from "../logic/placeSearch";
 import { sortStations, type RadiusKm, type StationSortOrder } from "../logic/sortStations";
-import { savingsVolumeMl } from "../logic/cheapestStation";
-import type { Refill } from "../logic/stationCost";
 import { stationHighlight } from "../logic/stationHighlight";
 import { needsStoredPrices, withStoredPrices } from "../logic/storedPricesView";
 import {
@@ -25,9 +23,9 @@ import type {
   StationsSelection,
 } from "../types";
 import { useCurrentPosition } from "./useCurrentPosition";
-import { useDetourConsumption } from "./useDetourConsumption";
 import { usePlaceSearch } from "./usePlaceSearch";
 import { usePriceCache } from "./usePriceCache";
+import { useSavings } from "./useSavings";
 import { refetchStations, STATIONS_KEY, useStations } from "./useStations";
 
 /** The fuel chip the user tapped, tied to the vehicle that was active then (null: none). */
@@ -85,18 +83,17 @@ export function useNearbyStations() {
     : approximateBefore;
   const search: StationSearch | null =
     location?.kind === "located" ? { position: location.position, radiusKm } : null;
-  // What the order "savings" and the highlight count with: 80 % of the tank plus the detour (ADR 0022).
-  const consumption = useDetourConsumption(vehicle);
+  // What the order "savings" and the highlight count with: the chosen share of the tank plus the
+  // detour (ADR 0022).
+  const { settings, detour, refill, change: setSavings } = useSavings(vehicle);
   const tankCapacityMl = vehicle?.tankCapacityMl;
-  const refill = useMemo<Refill | undefined>(
-    () =>
-      tankCapacityMl === undefined
-        ? undefined
-        : { volumeMl: savingsVolumeMl(tankCapacityMl), consumptionMlPer100Km: consumption },
-    [tankCapacityMl, consumption],
-  );
-  const detourIncluded = refill !== undefined && refill.consumptionMlPer100Km !== null;
-  const selection: StationsSelection = { fuelType, radiusKm, sortOrder, detourIncluded };
+  const selection: StationsSelection = {
+    fuelType,
+    radiusKm,
+    sortOrder,
+    ...settings,
+    detourIncluded: detour.mode === "included",
+  };
   const prices = useStations(search, { ...selection, refill });
   const priceRetry = useUserRetry(prices.refetch);
   const list =
@@ -105,7 +102,9 @@ export function useNearbyStations() {
       ...previousList,
       stations: sortStations(previousList.stations, fuelType, sortOrder, refill),
     });
-  const highlight = list && stationHighlight(list.stations, fuelType, tankCapacityMl, consumption);
+  const highlight =
+    list &&
+    stationHighlight(list.stations, fuelType, tankCapacityMl, detour, settings.tankSharePercent);
   const listView = toStationsView({
     isLocating,
     isRefreshing,
@@ -203,6 +202,7 @@ export function useNearbyStations() {
       forgetList();
     },
     setSortOrder,
+    setSavings,
     approximate,
     placeSearch,
     locate: switchToDevice,
