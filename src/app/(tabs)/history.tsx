@@ -84,7 +84,6 @@ function History({ vehicle }: { vehicle: Vehicle }) {
         renderSectionHeader={({ section }) => (
           <HistoryMonthHeader
             month={section.month}
-            refuelingCount={section.stats.refuelingCount}
             volumeMl={section.stats.volumeMl}
             totalCents={section.stats.totalCents}
             isFirst={section === sections[0]}

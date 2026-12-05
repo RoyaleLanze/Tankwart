@@ -9,7 +9,6 @@ import {
   formatLiters,
   formatLitersSpoken,
   formatMonthKey,
-  joinDetails,
   toSpokenText,
 } from "@/lib/format";
 import { DATE_COLUMN_WIDTH } from "@/components/TimelineDate";
@@ -25,7 +24,6 @@ import { radius, spacing, useAppTheme } from "@/lib/theme";
 
 type Props = {
   month: MonthKey;
-  refuelingCount: number;
   volumeMl: number;
   totalCents: number;
   /** First month of the list: its rail line starts at the chip instead of above it. */
@@ -39,12 +37,11 @@ const FIRST_LINE_INSET = spacing("space-2");
 
 /**
  * Slim month header: the month as a pill on the timeline rail (the line runs behind it),
- * right "182,40 € · 3 Betankungen · 112,5 L". At a large font the summary sits below the pill,
+ * right "182,40 € · 112,5 L". At a large font the summary sits below the pill,
  * indented to the row texts so the line does not run through it.
  */
 export function HistoryMonthHeader({
   month,
-  refuelingCount,
   volumeMl,
   totalCents,
   isFirst,
@@ -57,13 +54,11 @@ export function HistoryMonthHeader({
   const lineLeft = ROW_PADDING_LEFT + (largeFont ? 0 : DATE_COLUMN_WIDTH) + RAIL_LINE_LEFT;
   const summaryInset = ROW_PADDING_LEFT + RAIL_WIDTH - HEADER_PADDING_X;
   const monthName = formatMonthKey(month);
-  const count = t("yearChart.refuelings", { count: refuelingCount });
   const total = formatEuro(totalCents);
-  // "November 2026: 2 Betankungen, 66,8 Liter, 112,69 €" instead of the visible "·" separators.
+  // "November 2026: 66,8 Liter, 112,69 €" instead of the visible "·" separators.
   const label = toSpokenText(
     t("history.monthLabel", {
       month: monthName,
-      refuelings: count,
       liters: formatLitersSpoken(volumeMl),
       total,
     }),
@@ -99,7 +94,7 @@ export function HistoryMonthHeader({
           {total}
         </Text>
         {largeFont ? "\n" : DETAILS_SEPARATOR}
-        {joinDetails([count, formatLiters(volumeMl)])}
+        {formatLiters(volumeMl)}
       </Text>
     </View>
   );
