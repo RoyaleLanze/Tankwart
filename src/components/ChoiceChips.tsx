@@ -3,7 +3,12 @@ import { StyleSheet, View } from "react-native";
 import { ChoiceChip } from "@/components/ChoiceChip";
 import { spacing } from "@/lib/theme";
 
-type Option<T> = { value: T; label: string };
+type Option<T> = {
+  value: T;
+  label: string;
+  /** Spoken instead of the label where it is read badly (e.g. the "Ø" sign). */
+  spokenLabel?: string;
+};
 
 type Props<T> = {
   /** Names the group for the screen reader; the chip labels alone say what is chosen. */
@@ -26,6 +31,7 @@ export function ChoiceChips<T extends string | number>({
         <ChoiceChip
           key={option.value}
           label={option.label}
+          spokenLabel={option.spokenLabel}
           groupLabel={label}
           selected={option.value === value}
           onPress={() => onChange(option.value)}
