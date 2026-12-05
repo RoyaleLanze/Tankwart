@@ -1,6 +1,7 @@
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { SectionList, StyleSheet, View } from "react-native";
+import { Divider } from "react-native-paper";
 
 import { ErrorScreen } from "@/components/ErrorScreen";
 import { HistoryMonthHeader } from "@/components/HistoryMonthHeader";
@@ -53,11 +54,7 @@ function History({ vehicle }: { vehicle: Vehicle }) {
   }
   // Reloading failed, but there is data to show: tell the user instead of hiding the failure.
   const banner = isError && (
-    <RefreshFailedBanner
-      message={t("common.refreshFailed")}
-      onRetry={retry}
-      retrying={retrying}
-    />
+    <RefreshFailedBanner message={t("common.refreshFailed")} onRetry={retry} retrying={retrying} />
   );
 
   if (sections.length === 0) {
@@ -98,11 +95,18 @@ function History({ vehicle }: { vehicle: Vehicle }) {
             onPress={() => router.navigate(`/refuelings/${item.refueling.id}`)}
           />
         )}
+        ItemSeparatorComponent={InsetDivider}
+        stickySectionHeadersEnabled
         contentContainerStyle={styles.list}
       />
       <RefuelingFab />
     </>
   );
+}
+
+/** Between the rows of one month, aligned with the row text. */
+function InsetDivider() {
+  return <Divider leftInset />;
 }
 
 const styles = StyleSheet.create({

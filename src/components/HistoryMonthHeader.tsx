@@ -13,23 +13,30 @@ type Props = {
   totalCents: number;
 };
 
-/** Month header of the history on primary-container: "November 2026 · 3 Betankungen · 112,5 L · 182,40 €". */
+/** Two-line month header on primary-container: month and total, below "3 Betankungen · 112,5 L". */
 export function HistoryMonthHeader({ month, refuelingCount, volumeMl, totalCents }: Props) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
+  const color = { color: colors.onPrimaryContainer };
 
   return (
-    <View style={[styles.header, { backgroundColor: colors.primaryContainer }]}>
-      <Text
-        variant="titleSmall"
-        style={{ color: colors.onPrimaryContainer }}
-        accessibilityRole="header"
-      >
+    <View
+      style={[styles.header, { backgroundColor: colors.primaryContainer }]}
+      accessible
+      accessibilityRole="header"
+    >
+      <View style={styles.title}>
+        <Text variant="titleSmall" style={color}>
+          {formatMonthKey(month)}
+        </Text>
+        <Text variant="titleSmall" style={color}>
+          {formatEuro(totalCents)}
+        </Text>
+      </View>
+      <Text variant="bodyMedium" style={color}>
         {joinDetails([
-          formatMonthKey(month),
           t("yearChart.refuelings", { count: refuelingCount }),
           formatLiters(volumeMl),
-          formatEuro(totalCents),
         ])}
       </Text>
     </View>
@@ -41,4 +48,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing("space-4"),
     paddingVertical: spacing("space-3"),
   },
+  title: { flexDirection: "row", justifyContent: "space-between", gap: spacing("space-2") },
 });
