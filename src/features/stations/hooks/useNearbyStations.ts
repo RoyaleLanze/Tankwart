@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 import { useActiveVehicle } from "@/features/vehicles/hooks/useActiveVehicle";
 import { useUserRetry } from "@/lib/useUserRetry";
@@ -7,6 +7,8 @@ import { useUserRetry } from "@/lib/useUserRetry";
 import { placeLocation } from "../logic/placeQuery";
 import type { PlaceResult } from "../logic/placeSearch";
 import { sortStations, type RadiusKm, type StationSortOrder } from "../logic/sortStations";
+import { savingsVolumeMl } from "../logic/cheapestStation";
+import type { Refill } from "../logic/stationCost";
 import { stationHighlight } from "../logic/stationHighlight";
 import { needsStoredPrices, withStoredPrices } from "../logic/storedPricesView";
 import {
@@ -23,6 +25,7 @@ import type {
   StationsSelection,
 } from "../types";
 import { useCurrentPosition } from "./useCurrentPosition";
+import { useDetourConsumption } from "./useDetourConsumption";
 import { usePlaceSearch } from "./usePlaceSearch";
 import { usePriceCache } from "./usePriceCache";
 import { refetchStations, STATIONS_KEY, useStations } from "./useStations";
@@ -83,15 +86,25 @@ export function useNearbyStations() {
     : approximateBefore;
   const search: StationSearch | null =
     location?.kind === "located" ? { position: location.position, radiusKm } : null;
-  const prices = useStations(search, selection);
+  // What the order "savings" and the highlight count with: 80 % of the tank plus the detour (ADR 0022).
+  const consumption = useDetourConsumption(vehicle);
+  const tankCapacityMl = vehicle?.tankCapacityMl;
+  const refill = useMemo<Refill | undefined>(
+    () =>
+      tankCapacityMl === undefined
+        ? undefined
+        : { volumeMl: savingsVolumeMl(tankCapacityMl), consumptionMlPer100Km: consumption },
+    [tankCapacityMl, consumption],
+  );
+  const prices = useStations(search, { ...selection, refill });
   const priceRetry = useUserRetry(prices.refetch);
   const list =
     prices.data ??
     (previousList && {
       ...previousList,
-      stations: sortStations(previousList.stations, fuelType, sortOrder),
+      stations: sortStations(previousList.stations, fuelType, sortOrder, refill),
     });
-  const highlight = list && stationHighlight(list.stations, fuelType, vehicle?.tankCapacityMl);
+  const highlight = list && stationHighlight(list.stations, fuelType, tankCapacityMl, consumption);
   const listView = toStationsView({
     isLocating,
     isRefreshing,
@@ -112,7 +125,7 @@ export function useNearbyStations() {
     { placeLabel: place?.label ?? null, radiusKm },
     needsStoredPrices(listView, failureShown),
   );
-  const view = withStoredPrices(listView, stored, { ...selection, failureShown });
+  const view = withStoredPrices(listView, stored, { ...selection, failureShown, refill });
   // A request that succeeded ends the carried-over failure: a later search without data (e.g.
   // another position) must not bring the stored list back. While a pull runs the flag is needed.
   const succeeded = prices.data !== undefined && !prices.isFetching && !prices.error;

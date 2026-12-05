@@ -442,8 +442,12 @@ export const de = {
     hint: "Öffnet die Tankstelle",
     cheapest: "Günstigste",
     cheapestSpoken: "günstigste Tankstelle",
-    savings: "Spart {{amount}} ggü. {{name}}, {{distance}}",
-    savingsSpoken: "spart {{amount}} gegenüber {{name}}, {{distance}} entfernt",
+    savings: "Spart {{amount}} inkl. Umweg ggü. {{name}}, {{distance}}",
+    savingsSpoken: "spart {{amount}} inklusive Umweg gegenüber {{name}}, {{distance}} entfernt",
+    savingsWithoutDetour:
+      "Spart {{amount}} ggü. {{name}}, {{distance}}. Umweg nicht eingerechnet, weil der Verbrauch fehlt.",
+    savingsWithoutDetourSpoken:
+      "spart {{amount}} gegenüber {{name}}, {{distance}} entfernt, Umweg nicht eingerechnet, weil der Verbrauch fehlt",
   },
   stationDetail: {
     title: "Tankstelle",
@@ -492,8 +496,7 @@ export const de = {
       stationNotFound: "Diese Tankstelle wurde nicht gefunden.",
       upstreamUnavailable:
         "Der Preisdienst Tankerkönig ist gerade nicht erreichbar. Versuche es gleich erneut.",
-      rateLimited:
-        "Gerade kommen zu viele Preisabfragen an. Versuche es in einer Minute erneut.",
+      rateLimited: "Gerade kommen zu viele Preisabfragen an. Versuche es in einer Minute erneut.",
     },
     intro:
       "Finde die günstigste Tankstelle an deinem Standort oder an einem Ort deiner Wahl. Der Standort wird nur für diese Suche verwendet.",
@@ -518,6 +521,7 @@ export const de = {
     orderSummary: {
       price: "Günstigste geöffnete zuerst",
       distance: "Nächste zuerst",
+      savings: "Größte Ersparnis inkl. Umweg zuerst",
     },
     filters: {
       fuel: "Kraftstoff",
@@ -527,6 +531,7 @@ export const de = {
       sortOption: {
         price: "Nach Preis",
         distance: "Nach Entfernung",
+        savings: "Nach Ersparnis",
       },
     },
     location: {

@@ -18,6 +18,7 @@ jest.mock("@/features/vehicles/hooks/useActiveVehicle", () => ({ useActiveVehicl
 jest.mock("./useCurrentPosition", () => ({ useCurrentPosition: jest.fn() }));
 jest.mock("./usePlaceSearch", () => ({ usePlaceSearch: jest.fn() }));
 jest.mock("./usePriceCache", () => ({ usePriceCache: jest.fn() }));
+jest.mock("./useDetourConsumption", () => ({ useDetourConsumption: () => null }));
 jest.mock("./useStations", () => ({
   STATIONS_KEY: ["stations"],
   refetchStations: jest.fn(),
@@ -40,6 +41,7 @@ const mockSlots: unknown[] = [];
 let mockSlotIndex = 0;
 jest.mock("react", () => ({
   ...jest.requireActual("react"),
+  useMemo: (create: () => unknown) => create(),
   useRef: (initial: unknown) => {
     const slot = mockSlotIndex++;
     if (!(slot in mockSlots)) mockSlots[slot] = { current: initial };

@@ -54,6 +54,23 @@ describe("StationCard", () => {
     expect(screen.getByRole("button", { name: /^günstigste Tankstelle, Aral/ })).toBeOnTheScreen();
   });
 
+  it.each([
+    [true, /^Spart 2,00 € inkl\. Umweg ggü\. Shell, 1,2 km$/, /spart 2,00 € inklusive Umweg/],
+    [false, /Umweg nicht eingerechnet, weil der Verbrauch fehlt\.$/, /Umweg nicht eingerechnet/],
+  ])("says in text whether the detour is counted (%s)", async (detourIncluded, shown, spoken) => {
+    const reference = { name: "Shell", distanceMeters: 1_200 };
+    await renderWithProviders(
+      <StationCard
+        station={STATION}
+        fuelType="e10"
+        cheapest={{ savings: { cents: 200, reference, detourIncluded } }}
+        onPress={jest.fn()}
+      />,
+    );
+    expect(screen.getByText(shown)).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: spoken })).toBeOnTheScreen();
+  });
+
   it("shows address, distance and the open state", async () => {
     await renderWithProviders(<StationCard station={STATION} fuelType="e10" onPress={jest.fn()} />);
 

@@ -111,7 +111,10 @@ export function StationCard({ station, fuelType, cheapest, onPress }: Props) {
 
 /** The savings line as a screen reader says it; it is part of the one label of the card. */
 function spokenSavings(savings: NonNullable<StationHighlight["savings"]>, t: TFunction): string {
-  return t("stationCard.savingsSpoken", {
+  const key = savings.detourIncluded
+    ? "stationCard.savingsSpoken"
+    : "stationCard.savingsWithoutDetourSpoken";
+  return t(key, {
     amount: formatEuro(savings.cents),
     name: savings.reference.name,
     distance: formatDistance(savings.reference.distanceMeters),
