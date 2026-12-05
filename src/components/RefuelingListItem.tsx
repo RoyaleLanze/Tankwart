@@ -31,7 +31,6 @@ type Props = {
   insight: ConsumptionInsight | undefined;
   /** Cheaper per liter than the average of its month (M13): shows the "Schnäppchen" badge. */
   isBargain: boolean;
-  /** Place in its month, for the timeline line. */
   /** Last row of the whole list: its line ends at the dot. */
   isLast: boolean;
   onPress: () => void;
