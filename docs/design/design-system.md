@@ -153,6 +153,8 @@ Karte einer Tankstelle in der Umkreisliste (7.8) und auf Home (N-02).
 ## EntryListItem
 Zeile einer Betankung im Verlauf (7.5), mindestens 72 dp hoch.
 
-- Links Icon-Avatar, Mitte Tankstelle + Datum · Liter · €/L, rechts Betrag und Verbrauchs-Badge mit Einheit.
+- Kein Avatar (er wäre in jeder Zeile gleich): links Tankstelle + Datum · Liter · €/L, darunter die Badges, rechts der Betrag.
+- Höchstens 2 Badges je Zeile, Priorität Verbrauch > Bester Wert > Schnäppchen.
 - Teilbetankung: Badge „½ Teilbetankung“ statt Verbrauch; nicht gewertete Intervalle: „nicht gewertet“.
-- Monatsköpfe darüber auf `primary-container`: „November 2026 · 3 Betankungen · 182,40 €“ in einer Zeile.
+- Monatsköpfe darüber auf `primary-container`, zweizeilig: „November 2026“ links und die Summe rechts, darunter „3 Betankungen · 112,5 L“. Sie bleiben beim Scrollen oben stehen (sticky).
+- Zeilen eines Monats trennt ein Divider, der mit dem Text eingerückt beginnt (16 dp).
