@@ -43,6 +43,16 @@ appId: de.dhbw.tankwart
     text: "Mock Autohof"
     below: "Mock Tankstelle Nord"
 
+# The filters are dropdown chips in one row; each names its group and shows the chosen value.
+- assertVisible: "Kraftstoff: Super E10"
+- assertVisible: "Umkreis: 5 km"
+- assertVisible: "Sortierung: Nach Preis"
+# Fuel only re-sorts and re-prices: pick Diesel in the menu, the card shows the diesel price.
+- tapOn: "Kraftstoff: Super E10"
+- tapOn: "Diesel"
+- assertVisible: "Kraftstoff: Diesel"
+- assertVisible: "günstigste Tankstelle, Mock Tankstelle Süd, .*1 Euro 61,9 Cent pro Liter, Geöffnet.*"
+
 # The detail of the highlighted station.
 - tapOn: "Mock Tankstelle Süd"
 - extendedWaitUntil:

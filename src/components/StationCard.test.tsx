@@ -1,6 +1,7 @@
 import { fireEvent, screen } from "@testing-library/react-native";
 
 import type { Station } from "@/features/stations/types";
+import { lightTheme } from "@/lib/theme";
 import { renderWithProviders } from "@/test/renderWithProviders";
 
 import { StationCard } from "./StationCard";
@@ -40,6 +41,37 @@ describe("StationCard", () => {
       />,
     );
     expect(screen.getByRole("button", { name: /^günstigste Tankstelle, Aral/ })).toBeOnTheScreen();
+  });
+
+  it("shows address, distance and the open state", async () => {
+    await renderWithProviders(<StationCard station={STATION} fuelType="e10" onPress={jest.fn()} />);
+
+    expect(screen.getByText(/Hauptstraße 12, Dortmund · 800/)).toBeOnTheScreen();
+    expect(screen.getByText("Geöffnet")).toBeOnTheScreen();
+  });
+
+  it("colors only the border of the cheapest card, besides the badge", async () => {
+    await renderWithProviders(
+      <StationCard
+        station={STATION}
+        fuelType="e10"
+        cheapest={{ savings: null }}
+        onPress={jest.fn()}
+      />,
+    );
+    expect(screen.getByText("Günstigste")).toBeOnTheScreen();
+    expect(screen.getByTestId("station-card-container")).toHaveStyle({
+      borderWidth: 2,
+      borderColor: lightTheme.colors.primary,
+    });
+  });
+
+  it("gives other cards the same width but a transparent border", async () => {
+    await renderWithProviders(<StationCard station={STATION} fuelType="e10" onPress={jest.fn()} />);
+    expect(screen.getByTestId("station-card-container")).toHaveStyle({
+      borderWidth: 2,
+      borderColor: "transparent",
+    });
   });
 
   it("says that the fuel has no price", async () => {

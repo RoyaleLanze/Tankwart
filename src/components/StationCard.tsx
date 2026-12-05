@@ -14,6 +14,7 @@ import { formatDistance, formatEuro, formatPricePerLiterSpoken, joinDetails } fr
 import { radius, spacing, useAppTheme } from "@/lib/theme";
 
 const SPOKEN_SEPARATOR = ", ";
+const CHEAPEST_BORDER_WIDTH = 2;
 
 type Props = {
   station: Station;
@@ -61,21 +62,30 @@ export function StationCard({ station, fuelType, cheapest, onPress }: Props) {
             {details}
           </Text>
         </View>
-        {price === null ? (
-          <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
-            {t("stationCard.noPrice")}
-          </Text>
-        ) : (
-          <PriceTag pricePerLiterTenthCents={price} />
-        )}
+        {/* Price and open state share the right column: the left one keeps the full width for the address. */}
+        <View style={styles.priceColumn}>
+          {price === null ? (
+            <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
+              {t("stationCard.noPrice")}
+            </Text>
+          ) : (
+            <PriceTag pricePerLiterTenthCents={price} />
+          )}
+          <OpenBadge isOpen={station.isOpen} />
+        </View>
       </View>
-      <OpenBadge isOpen={station.isOpen} />
       {cheapest?.savings && <SavingsLine savings={cheapest.savings} />}
     </Card.Content>
   );
 
   return (
-    <Card mode="elevated" style={styles.card}>
+    // The border stresses the cheapest card; badge and spoken label carry the meaning, not the color.
+    <Card
+      mode="elevated"
+      testID="station-card"
+      // Every card has the border width, so content lines up; only the cheapest one shows it.
+      style={[styles.card, { borderColor: cheapest ? colors.primary : "transparent" }]}
+    >
       {onPress ? (
         <TouchableRipple
           onPress={onPress}
@@ -105,8 +115,9 @@ function spokenSavings(savings: NonNullable<StationHighlight["savings"]>, t: TFu
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: radius("radius-lg") },
+  card: { borderRadius: radius("radius-lg"), borderWidth: CHEAPEST_BORDER_WIDTH },
   content: { gap: spacing("space-3"), paddingVertical: spacing("space-4") },
   row: { flexDirection: "row", alignItems: "flex-start", gap: spacing("space-3") },
   texts: { flex: 1, gap: spacing("space-1") },
+  priceColumn: { alignItems: "flex-end", gap: spacing("space-1") },
 });
