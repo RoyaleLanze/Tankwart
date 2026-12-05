@@ -21,6 +21,13 @@ export const STATIONS_HEADER_STACK_SCALE = 1.1;
  */
 export const HOME_KPI_STACK_SCALE = 1.1;
 
+/**
+ * The station card stacks price and open badge under the texts from here: at 1.15 the address
+ * already wraps and leaves the distance alone on a line (Pixel 8). Below 1.15 for the same
+ * float-rounding reason as above.
+ */
+export const STATION_CARD_STACK_SCALE = 1.1;
+
 export function isFontScaleFrom(fontScale: number, threshold: number): boolean {
   return fontScale >= threshold;
 }
