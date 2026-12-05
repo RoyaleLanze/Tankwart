@@ -471,6 +471,12 @@ export const de = {
     wholeDay: "Rund um die Uhr geöffnet",
     noHours: "Keine Öffnungszeiten bekannt",
     refuelHere: "Hier tanken",
+    costs: {
+      title: "Kosten für {{fuel}}",
+      refill: "Tanken ({{volume}})",
+      detour: "Anfahrt (+{{volume}})",
+      total: "Gesamt",
+    },
   },
   vehicleForm: {
     optionalSection: "Weitere Angaben (optional)",
