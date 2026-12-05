@@ -32,7 +32,7 @@ type Props = {
   isFirst: boolean;
 };
 
-const HEADER_PADDING_LEFT = spacing("space-4");
+const HEADER_PADDING_X = spacing("space-4");
 const HEADER_PADDING_TOP = spacing("space-3");
 /** The first line starts below the chip's top edge, so it cannot peek out of the rounded corner. */
 const FIRST_LINE_INSET = spacing("space-2");
@@ -55,7 +55,7 @@ export function HistoryMonthHeader({
   const largeFont = useIsLargeFont();
   // Same x as the rail line of the rows below: the date column is gone at a large font.
   const lineLeft = ROW_PADDING_LEFT + (largeFont ? 0 : DATE_COLUMN_WIDTH) + RAIL_LINE_LEFT;
-  const summaryInset = ROW_PADDING_LEFT + RAIL_WIDTH - HEADER_PADDING_LEFT;
+  const summaryInset = ROW_PADDING_LEFT + RAIL_WIDTH - HEADER_PADDING_X;
   const monthName = formatMonthKey(month);
   const count = t("yearChart.refuelings", { count: refuelingCount });
   const total = formatEuro(totalCents);
@@ -106,7 +106,7 @@ export function HistoryMonthHeader({
 }
 
 const header = {
-  paddingHorizontal: HEADER_PADDING_LEFT,
+  paddingHorizontal: HEADER_PADDING_X,
   paddingTop: HEADER_PADDING_TOP,
   paddingBottom: spacing("space-2"),
 } as const;
@@ -115,8 +115,12 @@ const styles = StyleSheet.create({
   inline: {
     ...header,
     flexDirection: "row",
+    // Chip and summary may not fit side by side (1.1 to 1.19 scale, a long month, a big total):
+    // the summary then drops below the chip instead of squeezing into a narrow block.
+    flexWrap: "wrap",
     alignItems: "center",
     columnGap: spacing("space-2"),
+    rowGap: spacing("space-1"),
   },
   stacked: { ...header, alignItems: "flex-start", rowGap: spacing("space-1") },
   line: { position: "absolute", top: -LINE_SEAM_OVERLAP, bottom: 0, width: LINE_WIDTH },
