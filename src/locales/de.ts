@@ -447,9 +447,9 @@ export const de = {
     savings: "Spart {{amount}} inkl. Umweg ggü. {{name}}, {{distance}}",
     savingsSpoken: "spart {{amount}} inklusive Umweg gegenüber {{name}}, {{distance}} entfernt",
     savingsWithoutDetour:
-      "Spart {{amount}} ggü. {{name}}, {{distance}}. Umweg nicht eingerechnet, weil der Verbrauch fehlt.",
+      "Spart {{amount}} ggü. {{name}}, {{distance}}. Umweg nicht eingerechnet.",
     savingsWithoutDetourSpoken:
-      "spart {{amount}} gegenüber {{name}}, {{distance}} entfernt, Umweg nicht eingerechnet, weil der Verbrauch fehlt",
+      "spart {{amount}} gegenüber {{name}}, {{distance}} entfernt, Umweg nicht eingerechnet",
   },
   stationDetail: {
     title: "Tankstelle",
@@ -498,7 +498,8 @@ export const de = {
       stationNotFound: "Diese Tankstelle wurde nicht gefunden.",
       upstreamUnavailable:
         "Der Preisdienst Tankerkönig ist gerade nicht erreichbar. Versuche es gleich erneut.",
-      rateLimited: "Gerade kommen zu viele Preisabfragen an. Versuche es in einer Minute erneut.",
+      rateLimited:
+        "Gerade kommen zu viele Preisabfragen an. Versuche es in einer Minute erneut.",
     },
     intro:
       "Finde die günstigste Tankstelle an deinem Standort oder an einem Ort deiner Wahl. Der Standort wird nur für diese Suche verwendet.",

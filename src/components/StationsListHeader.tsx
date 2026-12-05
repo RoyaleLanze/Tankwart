@@ -37,7 +37,7 @@ export function StationsListHeader({
     <View style={styles.header}>
       <View>
         <Text variant="titleMedium" accessibilityRole="header" accessibilityLiveRegion="polite">
-          {t(`stations.orderSummary.${selection.sortOrder}`)}
+          {t(`stations.orderSummary.${summaryOrder(selection)}`)}
         </Text>
         <View style={styles.fetched}>
           <Text
@@ -60,6 +60,11 @@ export function StationsListHeader({
       {approximate && <ApproximateLocationHint />}
     </View>
   );
+}
+
+/** Without the detour the order "savings" is the price order, so the header says that. */
+function summaryOrder({ sortOrder, detourIncluded }: StationsSelection) {
+  return sortOrder === "savings" && !detourIncluded ? "price" : sortOrder;
 }
 
 const styles = StyleSheet.create({

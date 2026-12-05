@@ -1,16 +1,22 @@
 import { screen, userEvent } from "@testing-library/react-native";
 
+import type { StationsSelection } from "@/features/stations/types";
 import { renderWithProviders } from "@/test/renderWithProviders";
 
 import { StationsListHeader } from "./StationsListHeader";
 
-const SELECTION = { fuelType: "diesel", radiusKm: 5, sortOrder: "price" } as const;
+const SELECTION: StationsSelection = {
+  fuelType: "diesel",
+  radiusKm: 5,
+  sortOrder: "price",
+  detourIncluded: false,
+};
 const REFRESH_LABEL = "Preise aktualisieren";
 
-function renderHeader(refreshing: boolean, onRefresh = jest.fn()) {
+function renderHeader(refreshing: boolean, onRefresh = jest.fn(), selection = SELECTION) {
   return renderWithProviders(
     <StationsListHeader
-      selection={SELECTION}
+      selection={selection}
       fetchedAt={new Date(2026, 11, 3, 9)}
       approximate={false}
       refreshing={refreshing}
@@ -41,4 +47,15 @@ describe("StationsListHeader", () => {
     expect(button).toBeDisabled();
     expect(onRefresh).not.toHaveBeenCalled();
   });
+
+  it.each([
+    [true, "Größte Ersparnis inkl. Umweg zuerst"],
+    [false, "Günstigste geöffnete zuerst"],
+  ])(
+    "names the detour in the savings order only if it counts (%s)",
+    async (detourIncluded, text) => {
+      await renderHeader(false, jest.fn(), { ...SELECTION, sortOrder: "savings", detourIncluded });
+      expect(screen.getByText(text)).toBeOnTheScreen();
+    },
+  );
 });

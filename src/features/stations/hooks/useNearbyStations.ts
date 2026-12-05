@@ -63,7 +63,6 @@ export function useNearbyStations() {
     fuelChoice && fuelChoice.vehicleId === vehicleId
       ? fuelChoice.fuelType
       : (vehicle?.fuelType ?? DEFAULT_FUEL_TYPE);
-  const selection: StationsSelection = { fuelType, radiusKm, sortOrder };
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [previousList, setPreviousList] = useState<StationList | null>(null);
   // While a refresh locates, the device has no result (`location` is undefined). The hint
@@ -96,6 +95,8 @@ export function useNearbyStations() {
         : { volumeMl: savingsVolumeMl(tankCapacityMl), consumptionMlPer100Km: consumption },
     [tankCapacityMl, consumption],
   );
+  const detourIncluded = refill !== undefined && refill.consumptionMlPer100Km !== null;
+  const selection: StationsSelection = { fuelType, radiusKm, sortOrder, detourIncluded };
   const prices = useStations(search, { ...selection, refill });
   const priceRetry = useUserRetry(prices.refetch);
   const list =
