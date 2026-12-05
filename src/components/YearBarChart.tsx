@@ -58,7 +58,8 @@ export function YearBarChart({ bars, metric, selected, average, onSelect }: Prop
     const { mark } = bar;
     const markIcon = mark
       ? () => (
-          // Background, so the average line does not run through the arrow of a bar close to it.
+          // Background, so the average line does not run through the arrow of a bar close to it. It must
+          // match the screen background: the chart sits on the screen, not on a card.
           <View style={{ backgroundColor: colors.background }}>
             <Icon source={MARK_ICON[mark]} size={MARK_ICON_SIZE} color={colors.onSurface} />
           </View>
@@ -130,6 +131,8 @@ export function YearBarChart({ bars, metric, selected, average, onSelect }: Prop
           backgroundColor: colors.background,
           top: -lineHeight,
           right: 0,
+          // The glyph of a large system font overhangs its measured width and was cut at the edge.
+          paddingHorizontal: spacing("space-1"),
         },
       }}
       disableScroll
