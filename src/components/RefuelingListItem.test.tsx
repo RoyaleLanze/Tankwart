@@ -88,36 +88,52 @@ describe("RefuelingListItem", () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
-  it("shows at most two badges and drops the bargain first", async () => {
+  it("shows the consumption as text in the details line", async () => {
+    await renderRow({
+      consumption: INTERVAL,
+      insight: { trend: "better", isBest: false, averageMlPer100Km: 7000 },
+    });
+
+    expect(screen.getByText(/6,4.*100.*km/)).toBeTruthy();
+  });
+
+  it("shows no consumption text on a partial refueling and speaks it", async () => {
+    await renderRow({ consumption: { kind: "partial" } });
+
+    expect(screen.queryByText(/100.*km/)).toBeNull();
+    expect(screen.queryByText("Teilbetankung")).toBeNull();
+    const row = screen.getByRole("button", { name: /Aral Musterstadt/ });
+    expect(row.props.accessibilityLabel).toContain("Teilbetankung");
+  });
+
+  it("shows the interval that is not counted as text", async () => {
+    await renderRow({ consumption: { kind: "notCounted" } });
+
+    expect(screen.getByText("nicht gewertet")).toBeTruthy();
+  });
+
+  it("shows the bargain word next to the station and trend and best value as icons", async () => {
     await renderRow({
       consumption: INTERVAL,
       insight: { trend: "better", isBest: true, averageMlPer100Km: 7000 },
       isBargain: true,
     });
 
-    expect(screen.getByText(/6,4.*100.*km/)).toBeTruthy();
-    expect(screen.getByText("Bester Verbrauch")).toBeTruthy();
-    expect(screen.queryByText("Schnäppchen")).toBeNull();
+    expect(screen.getByText(/Schnäppchen/)).toBeTruthy();
+    expect(screen.getByText(/Aral Musterstadt/)).toBeTruthy();
+    expect(screen.queryByText("(Teil)")).toBeNull();
+    expect(screen.getByTestId("trend-icon", { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByTestId("best-icon", { includeHiddenElements: true })).toBeTruthy();
   });
 
-  it("keeps consumption and bargain when the row is not the best", async () => {
-    await renderRow({
-      consumption: INTERVAL,
-      insight: { trend: "equal", isBest: false, averageMlPer100Km: 6400 },
-      isBargain: true,
-    });
+  it("shows the short word for a partial refueling", async () => {
+    await renderRow({ consumption: { kind: "partial" } });
 
-    expect(screen.getByText(/6,4.*100.*km/)).toBeTruthy();
-    expect(screen.getByText("Schnäppchen")).toBeTruthy();
+    expect(screen.getByText("(Teil)")).toBeTruthy();
+    expect(screen.queryByTestId("trend-icon", { includeHiddenElements: true })).toBeNull();
   });
 
-  it("shows the bargain alone on a row without consumption", async () => {
-    await renderRow({ consumption: { kind: "start" }, isBargain: true });
-
-    expect(screen.getByText("Schnäppchen")).toBeTruthy();
-  });
-
-  it("speaks only the badges that are shown", async () => {
+  it("speaks the bargain after the station, then consumption, trend and best value", async () => {
     await renderRow({
       consumption: INTERVAL,
       insight: { trend: "better", isBest: true, averageMlPer100Km: 7000 },
@@ -125,8 +141,16 @@ describe("RefuelingListItem", () => {
     });
 
     const row = screen.getByRole("button", { name: /Aral Musterstadt/ });
-    expect(row.props.accessibilityLabel).toContain("Bester Verbrauch");
-    expect(row.props.accessibilityLabel).not.toContain("Schnäppchen");
+    expect(row.props.accessibilityLabel).toMatch(
+      /Aral Musterstadt, Schnäppchen, .*6,4 Liter pro 100 Kilometer.*besser als im Schnitt.*Bester Verbrauch/,
+    );
+  });
+
+  it("does not speak what is not there", async () => {
+    await renderRow({ consumption: { kind: "start" } });
+
+    const row = screen.getByRole("button", { name: /Aral Musterstadt/ });
+    expect(row.props.accessibilityLabel).not.toMatch(/Schnäppchen|Teilbetankung|Bester|Kilometer/);
   });
 
   it("shows the day big with the month below in a date column", async () => {

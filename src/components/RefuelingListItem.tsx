@@ -3,8 +3,8 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { TouchableRipple } from "react-native-paper";
 
-import { type Badge, rowBadges, trendLabel } from "@/components/insightBadges";
 import { RefuelingRowBody } from "@/components/RefuelingRowBody";
+import { type RowDetails, rowDetails } from "@/components/rowDetails";
 import { TimelineDate } from "@/components/TimelineDate";
 import { ROW_PADDING_LEFT, TimelineRail } from "@/components/TimelineRail";
 import type { RefuelingConsumption } from "@/features/refuelings/logic/consumption";
@@ -36,7 +36,7 @@ type Props = {
   onPress: () => void;
 };
 
-/** One refueling on the history timeline: date, rail, station, total, liters · price and badges. */
+/** One refueling on the history timeline: date, rail, station, total, liters · price and consumption. */
 export function RefuelingListItem({
   refueling,
   consumption,
@@ -48,8 +48,8 @@ export function RefuelingListItem({
   const { t } = useTranslation();
   const largeFont = useIsLargeFont();
   const date = formatDayShort(refueling.refueledOn);
-  const badges = rowBadges(consumption, insight, isBargain, t);
-  const label = spokenLabel(refueling, date, badges, insight, t);
+  const details = rowDetails(consumption, insight, isBargain, t);
+  const label = spokenLabel(refueling, date, details, t);
 
   return (
     <TouchableRipple
@@ -61,7 +61,12 @@ export function RefuelingListItem({
       <View style={styles.row}>
         {!largeFont && <TimelineDate isoDate={refueling.refueledOn} />}
         <TimelineRail isLast={isLast} />
-        <RefuelingRowBody refueling={refueling} date={date} badges={badges} showDate={largeFont} />
+        <RefuelingRowBody
+          refueling={refueling}
+          date={date}
+          details={details}
+          showDate={largeFont}
+        />
       </View>
     </TouchableRipple>
   );
@@ -71,21 +76,20 @@ export function RefuelingListItem({
 function spokenLabel(
   refueling: Refueling,
   date: string,
-  badges: Badge[],
-  insight: ConsumptionInsight | undefined,
+  details: RowDetails,
   t: TFunction,
 ): string {
   const spokenParts = [
     t("history.itemLabel", {
-      station: refueling.stationName,
+      station: details.isBargain
+        ? `${refueling.stationName}, ${t("history.bargain")}`
+        : refueling.stationName,
       date,
       liters: formatLiters(refueling.volumeMl),
       price: formatPricePerLiterSpoken(refueling.pricePerLiterTenthCents),
       total: formatEuro(refueling.totalCents),
     }),
-    ...badges.map((badge) => badge.label),
-    // The visible trend is only an arrow on the value badge; TalkBack reads it as text.
-    insight ? trendLabel(insight.trend, t) : null,
+    ...details.spoken,
   ];
   return toSpokenText(joinDetails(spokenParts));
 }

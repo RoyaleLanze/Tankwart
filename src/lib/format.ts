@@ -149,8 +149,14 @@ export function formatDistance(meters: number): string {
   return `${oneDecimal().format(rounded / METERS_PER_KM)}${NBSP}${UNIT_KM}`;
 }
 
+/** Separator dot between the details of a line, on its own for layouts that place it themselves. */
+export const DETAILS_DOT = "·";
+
 // No-break space after the dot: a line may end before the separator, never right after it.
-export const DETAILS_SEPARATOR = ` ·${NBSP}`;
+export const DETAILS_SEPARATOR = ` ${DETAILS_DOT}${NBSP}`;
+
+// Between a title and a small word behind it: the dot stays at the title, the word may wrap.
+export const SUFFIX_SEPARATOR = `${NBSP}${DETAILS_DOT} `;
 
 /** Text for screen readers: drops the invisible word joiners, which only steer line breaks. */
 export function toSpokenText(text: string): string {
