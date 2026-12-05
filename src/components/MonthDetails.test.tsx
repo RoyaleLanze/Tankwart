@@ -16,6 +16,12 @@ const month: MonthStats = {
 };
 
 describe("MonthDetails", () => {
+  it("shows nothing without a selected month", async () => {
+    await renderWithProviders(<MonthDetails month={null} />);
+
+    expect(screen.queryByText(/Betankung/)).toBeNull();
+  });
+
   it("speaks a missing consumption as 'keine Daten'", async () => {
     await renderWithProviders(<MonthDetails month={month} />);
 
