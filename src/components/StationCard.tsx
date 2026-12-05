@@ -83,10 +83,8 @@ export function StationCard({ station, fuelType, cheapest, onPress }: Props) {
     <Card
       mode="elevated"
       testID="station-card"
-      style={[
-        styles.card,
-        cheapest && { borderWidth: CHEAPEST_BORDER_WIDTH, borderColor: colors.primary },
-      ]}
+      // Every card has the border width, so content lines up; only the cheapest one shows it.
+      style={[styles.card, { borderColor: cheapest ? colors.primary : "transparent" }]}
     >
       {onPress ? (
         <TouchableRipple
@@ -117,7 +115,7 @@ function spokenSavings(savings: NonNullable<StationHighlight["savings"]>, t: TFu
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: radius("radius-lg") },
+  card: { borderRadius: radius("radius-lg"), borderWidth: CHEAPEST_BORDER_WIDTH },
   content: { gap: spacing("space-3"), paddingVertical: spacing("space-4") },
   row: { flexDirection: "row", alignItems: "flex-start", gap: spacing("space-3") },
   texts: { flex: 1, gap: spacing("space-1") },

@@ -1,6 +1,7 @@
 import { fireEvent, screen } from "@testing-library/react-native";
 
 import type { Station } from "@/features/stations/types";
+import { lightTheme } from "@/lib/theme";
 import { renderWithProviders } from "@/test/renderWithProviders";
 
 import { StationCard } from "./StationCard";
@@ -49,7 +50,7 @@ describe("StationCard", () => {
     expect(screen.getByText("Geöffnet")).toBeOnTheScreen();
   });
 
-  it("gives the cheapest card a border besides the badge, and only that one", async () => {
+  it("colors only the border of the cheapest card, besides the badge", async () => {
     await renderWithProviders(
       <StationCard
         station={STATION}
@@ -59,12 +60,18 @@ describe("StationCard", () => {
       />,
     );
     expect(screen.getByText("Günstigste")).toBeOnTheScreen();
-    expect(screen.getByTestId("station-card-container")).toHaveStyle({ borderWidth: 2 });
+    expect(screen.getByTestId("station-card-container")).toHaveStyle({
+      borderWidth: 2,
+      borderColor: lightTheme.colors.primary,
+    });
   });
 
-  it("gives other cards no border", async () => {
+  it("gives other cards the same width but a transparent border", async () => {
     await renderWithProviders(<StationCard station={STATION} fuelType="e10" onPress={jest.fn()} />);
-    expect(screen.getByTestId("station-card-container")).not.toHaveStyle({ borderWidth: 2 });
+    expect(screen.getByTestId("station-card-container")).toHaveStyle({
+      borderWidth: 2,
+      borderColor: "transparent",
+    });
   });
 
   it("says that the fuel has no price", async () => {
