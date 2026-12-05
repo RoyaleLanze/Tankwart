@@ -3,9 +3,8 @@
 
 import type { Database } from "@/lib/database.types";
 import { compareStrings } from "@/lib/compare";
-import { ML_TENTH_CENTS_PER_CENT } from "@/lib/units";
 
-import { stationCost } from "./stationCost";
+import { costToCents, stationCost } from "./stationCost";
 
 export type FuelType = Database["public"]["Enums"]["fuel_type"];
 
@@ -67,7 +66,8 @@ export function cheapestStation(
     cheapestId: cheapest.id,
     nearestId: nearest.id,
     volumeMl,
-    savingsCents: Math.round((cost(nearest) - cost(cheapest)) / ML_TENTH_CENTS_PER_CENT),
+    // The totals as the detail shows them, so list and detail agree to the cent (ADR 0022).
+    savingsCents: costToCents(cost(nearest)) - costToCents(cost(cheapest)),
     detourIncluded: consumptionMlPer100Km !== null,
   };
 }
