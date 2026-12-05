@@ -384,6 +384,8 @@ export const de = {
     empty:
       "Du hast noch keine Betankung erfasst. Lege die erste an, dann erscheint hier dein Verlauf.",
     partial: "Teilbetankung",
+    // Short form of "partial" in the details line: "34,4 L (Teil)"
+    partialShort: "(Teil)",
     notCounted: "nicht gewertet",
     bargain: "Schnäppchen",
     trendBetter: "besser als im Schnitt",

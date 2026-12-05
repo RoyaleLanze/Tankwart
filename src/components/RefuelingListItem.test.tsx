@@ -112,20 +112,37 @@ describe("RefuelingListItem", () => {
     expect(screen.getByText("nicht gewertet")).toBeTruthy();
   });
 
-  it("speaks consumption, trend, best value and bargain while the icons stay silent", async () => {
+  it("shows partial fill and bargain as words and trend and best value as icons", async () => {
     await renderRow({
       consumption: INTERVAL,
       insight: { trend: "better", isBest: true, averageMlPer100Km: 7000 },
       isBargain: true,
     });
 
-    expect(screen.queryByText("Schnäppchen")).toBeNull();
-    expect(screen.queryByText("Bester Verbrauch")).toBeNull();
+    expect(screen.getByText("Schnäppchen")).toBeTruthy();
+    expect(screen.queryByText("(Teil)")).toBeNull();
+    expect(screen.getByTestId("trend-icon", { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByTestId("best-icon", { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it("shows the short word for a partial refueling", async () => {
+    await renderRow({ consumption: { kind: "partial" } });
+
+    expect(screen.getByText("(Teil)")).toBeTruthy();
+    expect(screen.queryByTestId("trend-icon", { includeHiddenElements: true })).toBeNull();
+  });
+
+  it("speaks bargain, consumption, trend and best value in the order of the screen", async () => {
+    await renderRow({
+      consumption: INTERVAL,
+      insight: { trend: "better", isBest: true, averageMlPer100Km: 7000 },
+      isBargain: true,
+    });
+
     const row = screen.getByRole("button", { name: /Aral Musterstadt/ });
-    expect(row.props.accessibilityLabel).toContain("6,4 Liter pro 100 Kilometer");
-    expect(row.props.accessibilityLabel).toContain("besser als im Schnitt");
-    expect(row.props.accessibilityLabel).toContain("Bester Verbrauch");
-    expect(row.props.accessibilityLabel).toContain("Schnäppchen");
+    expect(row.props.accessibilityLabel).toMatch(
+      /Schnäppchen.*6,4 Liter pro 100 Kilometer.*besser als im Schnitt.*Bester Verbrauch/,
+    );
   });
 
   it("does not speak what is not there", async () => {
