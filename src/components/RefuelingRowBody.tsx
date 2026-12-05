@@ -1,11 +1,12 @@
 import { StyleSheet, View } from "react-native";
 import { Text } from "react-native-paper";
+import { useTranslation } from "react-i18next";
 
 import { RefuelingDetailsLine } from "@/components/RefuelingDetailsLine";
 import type { RowDetails } from "@/components/rowDetails";
 import { ROW_VERTICAL_PADDING } from "@/components/TimelineRail";
 import type { Refueling } from "@/features/refuelings/types";
-import { formatEuro } from "@/lib/format";
+import { DETAILS_SEPARATOR, formatEuro } from "@/lib/format";
 import { spacing, typeStyle, useAppTheme } from "@/lib/theme";
 
 const TOTAL_STYLE = typeStyle("value-md");
@@ -18,9 +19,10 @@ type Props = {
   showDate: boolean;
 };
 
-/** Right of the rail: station and total, then "34,4 L · 1,689 €/L · ↓ 6,1 L/100 km". */
+/** Right of the rail: station (with the small "Schnäppchen" word) and total, then "34,4 L · 1,689 €/L · ↓ 6,1 L/100 km". */
 export function RefuelingRowBody({ refueling, date, details, showDate }: Props) {
   const { colors } = useAppTheme();
+  const { t } = useTranslation();
 
   return (
     <View style={styles.body}>
@@ -32,6 +34,11 @@ export function RefuelingRowBody({ refueling, date, details, showDate }: Props) 
       <View style={styles.top}>
         <Text variant="titleMedium" numberOfLines={2} style={styles.station}>
           {refueling.stationName}
+          {details.isBargain && (
+            <Text variant="labelMedium" style={{ color: colors.onSurfaceVariant }}>
+              {`${DETAILS_SEPARATOR}${t("history.bargain")}`}
+            </Text>
+          )}
         </Text>
         <Text style={TOTAL_STYLE}>{formatEuro(refueling.totalCents)}</Text>
       </View>

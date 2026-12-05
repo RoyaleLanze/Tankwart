@@ -63,7 +63,7 @@ function spokenInterval(
   ];
 }
 
-/** The second line of a history row: partial and bargain as words, consumption with its trend. */
+/** The second line of a history row: partial fill as a word, consumption with its trend; the bargain flag goes to the title line. */
 export function rowDetails(
   consumption: RefuelingConsumption | undefined,
   insight: ConsumptionInsight | undefined,
@@ -72,10 +72,9 @@ export function rowDetails(
 ): RowDetails {
   const isPartial = consumption?.kind === "partial";
   const detail = consumptionDetail(consumption, insight, t);
-  // Same order as on screen: liters (partial), price (bargain), consumption.
+  // Same order as on screen. The bargain is spoken right after the station name (see the row).
   const spoken = [
     isPartial ? t("history.partial") : null,
-    isBargain ? t("history.bargain") : null,
     ...(consumption?.kind === "interval"
       ? spokenInterval(consumption.mlPer100Km, insight, t)
       : [detail?.text ?? null]),

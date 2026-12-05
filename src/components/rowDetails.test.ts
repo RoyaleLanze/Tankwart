@@ -52,12 +52,11 @@ describe("rowDetails", () => {
     expect(spoken).toEqual(["6,4 Liter pro 100 Kilometer"]);
   });
 
-  it("marks the best consumption and speaks the parts in the order of the screen", () => {
+  it("marks the best consumption and speaks consumption, trend and best value", () => {
     const details = rowDetails(INTERVAL, { ...BETTER, isBest: true }, true, t);
 
     expect(details.consumption?.isBest).toBe(true);
     expect(details.spoken).toEqual([
-      "Schnäppchen",
       "6,4 Liter pro 100 Kilometer",
       "besser als im Schnitt",
       "Bester Verbrauch",
@@ -78,9 +77,9 @@ describe("rowDetails", () => {
     expect(details.spoken).toEqual(["nicht gewertet"]);
   });
 
-  it("flags a bargain on a row without consumption", () => {
+  it("flags a bargain on a row without consumption, the row speaks it after the station", () => {
     const details = rowDetails({ kind: "start" }, undefined, true, t);
 
-    expect(details).toMatchObject({ isBargain: true, consumption: null, spoken: ["Schnäppchen"] });
+    expect(details).toMatchObject({ isBargain: true, consumption: null, spoken: [] });
   });
 });

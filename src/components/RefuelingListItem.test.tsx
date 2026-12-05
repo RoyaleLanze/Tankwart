@@ -112,14 +112,15 @@ describe("RefuelingListItem", () => {
     expect(screen.getByText("nicht gewertet")).toBeTruthy();
   });
 
-  it("shows partial fill and bargain as words and trend and best value as icons", async () => {
+  it("shows the bargain word next to the station and trend and best value as icons", async () => {
     await renderRow({
       consumption: INTERVAL,
       insight: { trend: "better", isBest: true, averageMlPer100Km: 7000 },
       isBargain: true,
     });
 
-    expect(screen.getByText("Schnäppchen")).toBeTruthy();
+    expect(screen.getByText(/Schnäppchen/)).toBeTruthy();
+    expect(screen.getByText(/Aral Musterstadt/)).toBeTruthy();
     expect(screen.queryByText("(Teil)")).toBeNull();
     expect(screen.getByTestId("trend-icon", { includeHiddenElements: true })).toBeTruthy();
     expect(screen.getByTestId("best-icon", { includeHiddenElements: true })).toBeTruthy();
@@ -132,7 +133,7 @@ describe("RefuelingListItem", () => {
     expect(screen.queryByTestId("trend-icon", { includeHiddenElements: true })).toBeNull();
   });
 
-  it("speaks bargain, consumption, trend and best value in the order of the screen", async () => {
+  it("speaks the bargain after the station, then consumption, trend and best value", async () => {
     await renderRow({
       consumption: INTERVAL,
       insight: { trend: "better", isBest: true, averageMlPer100Km: 7000 },
@@ -141,7 +142,7 @@ describe("RefuelingListItem", () => {
 
     const row = screen.getByRole("button", { name: /Aral Musterstadt/ });
     expect(row.props.accessibilityLabel).toMatch(
-      /Schnäppchen.*6,4 Liter pro 100 Kilometer.*besser als im Schnitt.*Bester Verbrauch/,
+      /Aral Musterstadt, Schnäppchen, .*6,4 Liter pro 100 Kilometer.*besser als im Schnitt.*Bester Verbrauch/,
     );
   });
 

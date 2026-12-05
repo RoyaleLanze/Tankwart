@@ -81,7 +81,9 @@ function spokenLabel(
 ): string {
   const spokenParts = [
     t("history.itemLabel", {
-      station: refueling.stationName,
+      station: details.isBargain
+        ? `${refueling.stationName}, ${t("history.bargain")}`
+        : refueling.stationName,
       date,
       liters: formatLiters(refueling.volumeMl),
       price: formatPricePerLiterSpoken(refueling.pricePerLiterTenthCents),

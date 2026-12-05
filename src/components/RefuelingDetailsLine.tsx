@@ -16,8 +16,8 @@ const MAX_DETAIL_ICON_SIZE = 24;
 type Props = { refueling: Refueling; details: RowDetails };
 
 /**
- * Second line of a history row: "36,4 L · 1,688 €/L · Schnäppchen · ↓ 6,1 L/100 km". Partial
- * fill and bargain are short grey words, the trend is an arrow, the best value a trophy. The
+ * Second line of a history row: "36,4 L · 1,688 €/L · ↓ 6,1 L/100 km". Partial
+ * fill is a short grey word, the trend is an arrow, the best value a trophy. The
  * row's spoken label says all of it, so the icons are decorative. At large fonts the parts
  * wrap, each keeping the dot behind it.
  */
@@ -26,7 +26,7 @@ export function RefuelingDetailsLine({ refueling, details }: Props) {
   const { t } = useTranslation();
   const grey = { color: colors.onSurfaceVariant };
 
-  const { consumption, isBargain, isPartial } = details;
+  const { consumption, isPartial } = details;
 
   return (
     <View style={styles.line}>
@@ -45,16 +45,8 @@ export function RefuelingDetailsLine({ refueling, details }: Props) {
         <Text variant="labelLarge" style={{ color: colors.price }}>
           {formatPricePerLiterText(refueling.pricePerLiterTenthCents)}
         </Text>
-        {(isBargain || consumption) && <Dot />}
+        {consumption && <Dot />}
       </Part>
-      {isBargain && (
-        <Part>
-          <Text variant="bodyMedium" style={grey}>
-            {t("history.bargain")}
-          </Text>
-          {consumption && <Dot />}
-        </Part>
-      )}
       {consumption && (
         <Part>
           <ConsumptionPart detail={consumption} />
