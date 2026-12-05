@@ -111,9 +111,10 @@ Outlined Text Field (M3) mit Label über dem Feld, 56 dp hoch, Rahmen `outline-s
 - Jedes Feld hat ein sichtbares Label – Platzhaltertext ersetzt kein Label (Mockup 7.1: E-Mail-Feld ohne Eingabebox).
 
 ## Chip
-Filter-Chips für Kraftstoff, Radius und Sortierung; 32 dp hoch, Touch-Fläche 48 dp.
+Filter-Chips; 32 dp hoch, Touch-Fläche 48 dp.
 
-- Ausgewählt: `primary-container` + Häkchen-Icon. Nicht ausgewählt: Kontur `outline-strong`.
+- Formulare: Auswahl-Chips (einfache Auswahl). Ausgewählt: `primary-container` + Häkchen-Icon. Nicht ausgewählt: Kontur `outline-strong`.
+- Tankstellenliste: Kraftstoff, Radius und Sortierung als Dropdown-Chips in einer Zeile („Super E10 ▾“, „5 km ▾“, „Nach Preis ▾“). Antippen öffnet ein Menü wie beim Fahrzeugwechsler, die Auswahl trägt ein Häkchen. TalkBack liest „Kraftstoff: Super E10“. Im Leerzustand bleiben die Radius-Auswahl-Chips (Radius zuerst größer wählen).
 - Chip-Reihen dürfen nicht abgeschnitten werden: umbrechen oder horizontal scrollbar mit sichtbarem Anschnitt am rechten Rand (Mockup 7.4 schneidet „Diesel“ ab, 7.8 den Radius).
 - Kraftstoffliste immer vollständig: Super E5, Super E10, Diesel (nur die Sorten von Tankerkönig, Entscheidung vom 17.11.2026).
 
@@ -145,8 +146,9 @@ Literpreis wie an der Preistafel: „1,74⁹ €“ in `price` (dunkles Amber), 
 ## StationCard
 Karte einer Tankstelle in der Umkreisliste (7.8) und auf Home (N-02).
 
-- Links: optionales Label (Amber), Name, Adresse · Entfernung. Rechts: PriceTag.
-- Fußzeile: Geöffnet/Geschlossen-Badge und, bei Sortierung „Ersparnis“, die Ersparnis-Zeile.
+- Links: optionales Label (Amber), Name, Adresse · Entfernung mit dem Geöffnet/Geschlossen-Badge dahinter (bei langer Adresse in der nächsten Zeile). Rechts: PriceTag.
+- Die günstigste Karte hat zusätzlich einen 2 dp Rahmen `primary`; Label und Ersparnis-Zeile bleiben (Farbe nie allein).
+- Fußzeile: bei der günstigsten Karte die Ersparnis-Zeile.
 - Die Kostenaufschlüsselung (Tanken/Anfahrt/Gesamt) gehört ins Tankstellen-Detail, nicht in die Liste.
 - Ganze Karte antippbar → Tankstellen-Detail.
 
