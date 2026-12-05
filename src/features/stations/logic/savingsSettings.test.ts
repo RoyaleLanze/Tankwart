@@ -29,5 +29,21 @@ describe("parseSavingsSettings", () => {
       detourSetting: "on",
     });
     expect(parseSavingsSettings('{"tankSharePercent":"50"}').tankSharePercent).toBe(80);
+    expect(parseSavingsSettings('{"tankSharePercent":50,"detourSetting":"maybe"}')).toEqual({
+      tankSharePercent: 50,
+      detourSetting: "on",
+    });
+  });
+
+  it("falls back for a missing field", () => {
+    expect(parseSavingsSettings('{"detourSetting":"off"}')).toEqual({
+      tankSharePercent: 80,
+      detourSetting: "off",
+    });
+  });
+
+  it.each([0, -25, 100.5, null])("falls back for the invalid share %j", (share) => {
+    const raw = JSON.stringify({ tankSharePercent: share, detourSetting: "off" });
+    expect(parseSavingsSettings(raw).tankSharePercent).toBe(80);
   });
 });
