@@ -8,8 +8,7 @@ import type { Refueling } from "@/features/refuelings/types";
 import { DETAILS_SEPARATOR, formatEuro, formatLiters, formatPricePerLiterText } from "@/lib/format";
 import { spacing, typeStyle, useAppTheme } from "@/lib/theme";
 
-/** Display font, bold like the mockup (the type tokens only define 600). */
-const TOTAL_STYLE = { ...typeStyle("title-md"), fontWeight: "700" } as const;
+const TOTAL_STYLE = typeStyle("value-md");
 
 type Props = {
   refueling: Refueling;

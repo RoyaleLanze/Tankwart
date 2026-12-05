@@ -7,8 +7,7 @@ import { typeStyle, useAppTheme } from "@/lib/theme";
 
 /** Fixed width of the date column, so all stations start at the same x. */
 const DATE_COLUMN_WIDTH = 44;
-/** Display font, bold like the mockup (the type tokens only define 600). */
-const DAY_STYLE = { ...typeStyle("title-lg"), fontWeight: "700" } as const;
+const DAY_STYLE = typeStyle("kpi-value");
 
 /** Date column of a history row: the day big, the month small below ("18" over "Nov."). */
 export function TimelineDate({ isoDate }: { isoDate: string }) {
