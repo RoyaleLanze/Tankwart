@@ -88,17 +88,22 @@ export function resolveDetour(
 /** The refill at one station in cents; refill + detour = total, so the shown lines add up. */
 export type CostBreakdown = { refillCents: number; detourCents: number; totalCents: number };
 
+/** A cost in ml × tenths of a cent (as `stationCost`) in whole cents, as the detail shows it. */
+export function costToCents(cost: number): number {
+  return Math.round(cost / ML_TENTH_CENTS_PER_CENT);
+}
+
 /**
- * Splits `stationCost` for the detail view. The total is rounded once, like the savings (ADR
- * 0022); the detour is what is left of it after the rounded refill, so the lines add up.
+ * Splits `stationCost` for the detail view. The total is rounded once per station, and the list
+ * savings are the difference of these totals (ADR 0022); the detour is what is left of the total
+ * after the rounded refill, so the lines add up.
  */
 export function costBreakdown(
   priceTenthCents: number,
   distanceMeters: number,
   refill: Refill,
 ): CostBreakdown {
-  const toCents = (cost: number) => Math.round(cost / ML_TENTH_CENTS_PER_CENT);
-  const refillCents = toCents(priceTenthCents * refill.volumeMl);
-  const totalCents = toCents(stationCost(priceTenthCents, distanceMeters, refill));
+  const refillCents = costToCents(priceTenthCents * refill.volumeMl);
+  const totalCents = costToCents(stationCost(priceTenthCents, distanceMeters, refill));
   return { refillCents, detourCents: totalCents - refillCents, totalCents };
 }

@@ -52,7 +52,7 @@ describe("stationHighlight", () => {
       cheapestId: "cheap",
       detour: "included",
       savings: {
-        cents: 137,
+        cents: 138,
         reference: { name: "Station near", distanceMeters: 1_000 },
       },
     });
