@@ -29,10 +29,10 @@ describe("stationHighlight", () => {
     // 40 L × 5 ct/L = 2.00 €
     expect(stationHighlight(stations, "e5", TANK_ML)).toEqual({
       cheapestId: "cheap",
+      detourIncluded: false,
       savings: {
         cents: 200,
         reference: { name: "Station near", distanceMeters: 800 },
-        detourIncluded: false,
       },
     });
   });
@@ -46,10 +46,10 @@ describe("stationHighlight", () => {
     ];
     expect(stationHighlight(stations, "e5", TANK_ML, 7_000)).toEqual({
       cheapestId: "cheap",
+      detourIncluded: true,
       savings: {
         cents: 137,
         reference: { name: "Station near", distanceMeters: 1_000 },
-        detourIncluded: true,
       },
     });
   });
@@ -67,13 +67,18 @@ describe("stationHighlight", () => {
     const stations = [station("near", 300, 1749), station("far", 2500, 1799)];
     expect(stationHighlight(stations, "e5", TANK_ML)).toEqual({
       cheapestId: "near",
+      detourIncluded: false,
       savings: null,
     });
   });
 
   it("has no savings if the nearest is exactly as cheap", () => {
     const stations = [station("a", 300, 1749), station("b", 2500, 1749)];
-    expect(stationHighlight(stations, "e5", TANK_ML)).toEqual({ cheapestId: "a", savings: null });
+    expect(stationHighlight(stations, "e5", TANK_ML)).toEqual({
+      cheapestId: "a",
+      detourIncluded: false,
+      savings: null,
+    });
   });
 
   it("has no savings that round down to zero cents", () => {
@@ -85,6 +90,7 @@ describe("stationHighlight", () => {
     const stations = [station("near", 800, 1799), station("cheap", 2500, 1749)];
     expect(stationHighlight(stations, "e5", undefined)).toEqual({
       cheapestId: "cheap",
+      detourIncluded: false,
       savings: null,
     });
     // A consumption alone must not let the detour decide: the cheapest price keeps the label.

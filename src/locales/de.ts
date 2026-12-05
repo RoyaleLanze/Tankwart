@@ -442,6 +442,8 @@ export const de = {
     hint: "Öffnet die Tankstelle",
     cheapest: "Günstigste",
     cheapestSpoken: "günstigste Tankstelle",
+    cheapestDetour: "Günstigste inkl. Umweg",
+    cheapestDetourSpoken: "günstigste Tankstelle inklusive Umweg",
     savings: "Spart {{amount}} inkl. Umweg ggü. {{name}}, {{distance}}",
     savingsSpoken: "spart {{amount}} inklusive Umweg gegenüber {{name}}, {{distance}} entfernt",
     savingsWithoutDetour:

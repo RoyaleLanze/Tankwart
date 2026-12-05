@@ -47,7 +47,7 @@ describe("StationCard", () => {
       <StationCard
         station={STATION}
         fuelType="e10"
-        cheapest={{ savings: null }}
+        cheapest={{ savings: null, detourIncluded: false }}
         onPress={jest.fn()}
       />,
     );
@@ -55,21 +55,35 @@ describe("StationCard", () => {
   });
 
   it.each([
-    [true, /^Spart 2,00 € inkl\. Umweg ggü\. Shell, 1,2 km$/, /spart 2,00 € inklusive Umweg/],
-    [false, /Umweg nicht eingerechnet, weil der Verbrauch fehlt\.$/, /Umweg nicht eingerechnet/],
-  ])("says in text whether the detour is counted (%s)", async (detourIncluded, shown, spoken) => {
-    const reference = { name: "Shell", distanceMeters: 1_200 };
-    await renderWithProviders(
-      <StationCard
-        station={STATION}
-        fuelType="e10"
-        cheapest={{ savings: { cents: 200, reference, detourIncluded } }}
-        onPress={jest.fn()}
-      />,
-    );
-    expect(screen.getByText(shown)).toBeOnTheScreen();
-    expect(screen.getByRole("button", { name: spoken })).toBeOnTheScreen();
-  });
+    [
+      true,
+      "Günstigste inkl. Umweg",
+      /^Spart 2,00 € inkl\. Umweg ggü\. Shell, 1,2 km$/,
+      /^günstigste Tankstelle inklusive Umweg, .*spart 2,00 € inklusive Umweg/,
+    ],
+    [
+      false,
+      "Günstigste",
+      /Umweg nicht eingerechnet, weil der Verbrauch fehlt\.$/,
+      /^günstigste Tankstelle, .*Umweg nicht eingerechnet/,
+    ],
+  ])(
+    "says in text whether the detour is counted (%s)",
+    async (detourIncluded, badge, shown, spoken) => {
+      const reference = { name: "Shell", distanceMeters: 1_200 };
+      await renderWithProviders(
+        <StationCard
+          station={STATION}
+          fuelType="e10"
+          cheapest={{ savings: { cents: 200, reference }, detourIncluded }}
+          onPress={jest.fn()}
+        />,
+      );
+      expect(screen.getByText(badge)).toBeOnTheScreen();
+      expect(screen.getByText(shown)).toBeOnTheScreen();
+      expect(screen.getByRole("button", { name: spoken })).toBeOnTheScreen();
+    },
+  );
 
   it("shows address, distance and the open state", async () => {
     await renderWithProviders(<StationCard station={STATION} fuelType="e10" onPress={jest.fn()} />);
@@ -83,7 +97,7 @@ describe("StationCard", () => {
       <StationCard
         station={STATION}
         fuelType="e10"
-        cheapest={{ savings: null }}
+        cheapest={{ savings: null, detourIncluded: false }}
         onPress={jest.fn()}
       />,
     );

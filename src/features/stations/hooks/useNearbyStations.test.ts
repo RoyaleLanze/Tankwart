@@ -515,7 +515,7 @@ describe("useNearbyStations", () => {
 
     it("keeps the label without a vehicle, but has no savings", () => {
       const highlight = listHighlight({ prices: { data: CHEAP_AND_NEAR } });
-      expect(highlight).toEqual({ cheapestId: "cheap", savings: null });
+      expect(highlight).toEqual({ cheapestId: "cheap", detourIncluded: false, savings: null });
     });
   });
 
@@ -1173,7 +1173,7 @@ describe("useNearbyStations", () => {
       expect(hook.view).toEqual({
         kind: "list",
         list: LIST,
-        highlight: { cheapestId: "s", savings: null },
+        highlight: { cheapestId: "s", detourIncluded: false, savings: null },
         fromPlace: false,
         refreshing: false,
         refreshFailed: false,

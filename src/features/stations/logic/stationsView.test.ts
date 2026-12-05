@@ -143,7 +143,7 @@ describe("toStationsView", () => {
   });
 
   it("passes the highlight of the list through", () => {
-    const highlight = { cheapestId: "s", savings: null };
+    const highlight = { cheapestId: "s", detourIncluded: false, savings: null };
     const prices = { isFetching: false, errorCode: null, list: listOf(3) };
     expect(toStationsView(input({ highlight, prices }))).toMatchObject({ kind: "list", highlight });
   });

@@ -10,11 +10,15 @@ export type SavingsReference = { name: string; distanceMeters: number };
 export type StationHighlight = {
   cheapestId: string;
   /**
-   * Null if there is nothing to claim: the cheapest is also the nearest (or as cheap as it),
-   * or the tank size is unknown. `detourIncluded` is false without a consumption (ADR 0022):
-   * the card then says the detour is not counted.
+   * The cheapest counts the detour (ADR 0022): label "Günstigste inkl. Umweg". False without a
+   * consumption: the label stays "Günstigste" and the savings line says the detour is left out.
    */
-  savings: { cents: number; reference: SavingsReference; detourIncluded: boolean } | null;
+  detourIncluded: boolean;
+  /**
+   * Null if there is nothing to claim: the cheapest is also the nearest (or as cheap as it),
+   * or the tank size is unknown.
+   */
+  savings: { cents: number; reference: SavingsReference } | null;
 };
 
 /**
@@ -34,15 +38,16 @@ export function stationHighlight(
   const result = cheapestStation(stations, fuelType, tankCapacityMl ?? 0, consumption);
   if (!result) return null;
   const reference = stations.find((station) => station.id === result.nearestId);
+  const { cheapestId, detourIncluded } = result;
   if (tankCapacityMl === undefined || !reference || result.savingsCents <= 0) {
-    return { cheapestId: result.cheapestId, savings: null };
+    return { cheapestId, detourIncluded, savings: null };
   }
   return {
-    cheapestId: result.cheapestId,
+    cheapestId,
+    detourIncluded,
     savings: {
       cents: result.savingsCents,
       reference: { name: reference.name, distanceMeters: reference.distanceMeters },
-      detourIncluded: result.detourIncluded,
     },
   };
 }
