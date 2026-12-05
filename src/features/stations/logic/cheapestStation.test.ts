@@ -208,6 +208,7 @@ describe("cheapestStation", () => {
     it("subtracts the extra detour from the savings", () => {
       const stations = [station("near", 1_000, 1799), station("cheap", 3_000, 1749)];
       // 72 287 418 − 70 914 954 = 1 372 464 (1/10 000 ct) → 137.2 ct → 137 ct instead of 200
+      // (rounding each station's cost to cents first would give 723 − 709 = 138)
       expect(cheapestStation(stations, "e5", TANK_ML, CONSUMPTION)).toEqual({
         cheapestId: "cheap",
         nearestId: "near",

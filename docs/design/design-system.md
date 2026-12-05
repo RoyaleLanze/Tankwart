@@ -116,6 +116,7 @@ Filter-Chips; 32 dp hoch, Touch-Fläche 48 dp.
 - Formulare: Auswahl-Chips (einfache Auswahl). Ausgewählt: `primary-container` + Häkchen-Icon. Nicht ausgewählt: Kontur `outline-strong`.
 - Statistik: Die Kennzahl des Jahresdiagramms (km, Ausgaben, Ø-Preis, Verbrauch) wählt man mit Auswahl-Chips; TalkBack liest „Kennzahl: Verbrauch“.
 - Tankstellenliste: Kraftstoff, Radius und Sortierung als Dropdown-Chips in einer Zeile („Super E10 ▾“, „5 km ▾“, „Nach Preis ▾“). Sortierungen: „Nach Preis“, „Nach Entfernung“ und „Ersparnis“ (Kosten inkl. Umweg, ADR 0022; kurz, damit die Chips auf dem Pixel 8 in einer Zeile bleiben). Antippen öffnet ein Menü wie beim Fahrzeugwechsler, die Auswahl trägt ein Häkchen. TalkBack liest „Kraftstoff: Super E10“. Im Leerzustand bleiben die Radius-Auswahl-Chips (Radius zuerst größer wählen).
+- Vierter Chip „Tankmenge 80 % ▾“ (25/50/80/100 %, Menü mit Schalter „Umweg einrechnen“ darunter, ADR 0022). Ist der Umweg aus, steht „Tankmenge 80 % · ohne Umweg“ im Chip. Auf dem Pixel 8 bricht er in eine zweite Zeile um.
 - Chip-Reihen dürfen nicht abgeschnitten werden: umbrechen oder horizontal scrollbar mit sichtbarem Anschnitt am rechten Rand (Mockup 7.4 schneidet „Diesel“ ab, 7.8 den Radius).
 - Kraftstoffliste immer vollständig: Super E5, Super E10, Diesel (nur die Sorten von Tankerkönig, Entscheidung vom 17.11.2026).
 

@@ -22,6 +22,7 @@ describe("TankShareChip", () => {
 
   it("announces a switched-off detour", async () => {
     await renderChip({ tankSharePercent: 50, detourSetting: "off" });
+    expect(screen.getByText(/Tankmenge\s50\s%\s·\sohne Umweg/)).toBeOnTheScreen();
     expect(
       screen.getByRole("button", { name: "Tankmenge: 50 Prozent, Umweg wird nicht eingerechnet" }),
     ).toBeOnTheScreen();

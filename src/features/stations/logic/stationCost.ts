@@ -32,8 +32,8 @@ export function detourMl(distanceMeters: number, consumptionMlPer100Km: number):
 
 /**
  * Cost of the refill plus the detour fuel, both at this station's price, in ml × tenths of a
- * cent (a whole number from the whole ml of detourMl; callers round to cents once at the end). Without a consumption the detour
- * is not counted and the cost is the price alone.
+ * cent (a whole number from the whole ml of detourMl; callers round to cents once at the end).
+ * Without a consumption the detour is not counted and the cost is the price alone.
  */
 export function stationCost(
   priceTenthCents: number,

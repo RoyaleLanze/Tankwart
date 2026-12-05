@@ -450,7 +450,7 @@ export const de = {
     savingsUnknownDetourSpoken:
       "spart {{amount}} gegenüber {{name}}, {{distance}} entfernt, ohne Umweg gerechnet, Verbrauch unbekannt",
     savingsDetourOffSpoken:
-      "spart {{amount}} gegenüber {{name}}, {{distance}} entfernt, ohne Umweg gerechnet, Umweg einrechnen ist aus",
+      "spart {{amount}} gegenüber {{name}}, {{distance}} entfernt, ohne Umweg gerechnet, weil Umweg einrechnen aus ist",
   },
   detour: {
     // Also shown while the refuelings load or failed, so it names no firmer reason.
@@ -546,6 +546,7 @@ export const de = {
       tankShare: "Tankmenge",
       tankShareOption: "{{share}}\u00A0%",
       tankShareChip: "Tankmenge {{share}}\u00A0%",
+      tankShareChipDetourOff: "Tankmenge {{share}}\u00A0% · ohne Umweg",
       tankShareSpoken: "Tankmenge: {{share}} Prozent, {{detour}}",
       detour: "Umweg einrechnen",
       detourOnSpoken: "Umweg wird eingerechnet",
