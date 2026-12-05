@@ -34,7 +34,12 @@ export function TankShareChip({ settings, onChange }: Props) {
       value={tankSharePercent}
       onChange={(share) => onChange({ tankSharePercent: share })}
       chip={{
-        text: t("stations.filters.tankShareChip", { share: tankSharePercent }),
+        text: t(
+          detourSetting === "on"
+            ? "stations.filters.tankShareChip"
+            : "stations.filters.tankShareChipDetourOff",
+          { share: tankSharePercent },
+        ),
         spokenLabel: t("stations.filters.tankShareSpoken", {
           share: tankSharePercent,
           detour: detourState,
