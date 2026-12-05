@@ -13,7 +13,7 @@ import { FUEL_TYPES } from "@/features/vehicles/logic/vehicleSchema";
 import { FUEL_TYPE_LABELS } from "@/features/vehicles/messages";
 import { spacing } from "@/lib/theme";
 
-const SORT_ORDERS = ["price", "distance"] as const satisfies readonly StationSortOrder[];
+const SORT_ORDERS = ["price", "distance", "savings"] as const satisfies readonly StationSortOrder[];
 
 type RadiusChipsProps = { radiusKm: RadiusKm; onChange: (radiusKm: RadiusKm) => void };
 

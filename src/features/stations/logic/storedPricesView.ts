@@ -2,6 +2,7 @@
 import type { FuelType, StoredPrices } from "../types";
 import type { StationsErrorCode } from "./pricesErrors";
 import { sortStations, type StationSortOrder } from "./sortStations";
+import type { Refill } from "./stationCost";
 import type { StationsView } from "./stationsView";
 
 /** Only when the prices could not be reached: other errors (e.g. unauthorized) are shown as they are. */
@@ -43,11 +44,22 @@ function isUnavailable(view: StationsView): boolean {
 export function withStoredPrices(
   view: StationsView,
   stored: StoredPrices | null,
-  options: { fuelType: FuelType; sortOrder: StationSortOrder; failureShown: boolean },
+  options: {
+    fuelType: FuelType;
+    sortOrder: StationSortOrder;
+    failureShown: boolean;
+    /** Feeds the order "savings", as for the live list. */
+    refill?: Refill;
+  },
 ): StationsView {
   if (!stored || !needsStoredPrices(view, options.failureShown)) return view;
   if (view.kind === "error" && !CODES_WITH_STORED_LIST.includes(view.code)) return view;
-  const stations = sortStations(stored.list.stations, options.fuelType, options.sortOrder);
+  const stations = sortStations(
+    stored.list.stations,
+    options.fuelType,
+    options.sortOrder,
+    options.refill,
+  );
   return {
     kind: "storedList",
     list: { ...stored.list, stations },
