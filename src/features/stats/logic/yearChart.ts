@@ -1,6 +1,6 @@
 // What the year chart (M12) draws: one bar per month, marked when it is the highest or lowest.
 
-import { monthOf, type MonthKey } from "./period";
+import { monthOf, type MonthKey, type MonthStats } from "./period";
 import { metricValue, type MetricSummary, type YearMetric, type YearStats } from "./yearStats";
 
 export type BarMark = "highest" | "lowest" | null;
@@ -28,6 +28,33 @@ function markOf(month: MonthKey, summary: MetricSummary): BarMark {
   if (month === summary.highestMonth) return "highest";
   if (month === summary.lowestMonth) return "lowest";
   return null;
+}
+
+/** What the header above the chart shows: the big number and the average below it (M12). */
+export type HeaderFigures = {
+  value: number | null;
+  /** Null when it would only repeat `value`. */
+  average: number | null;
+  /** "month": average per month (km, spending); "year": the year's rate (price, consumption). */
+  averageScope: "month" | "year";
+};
+
+/**
+ * Without a selected month the year: the sum of km and spending, the rate of price and consumption.
+ * With one, its value; the average stays beside it for comparison, except a rate's, which is the
+ * year's value the header already showed.
+ */
+export function headerFigures(
+  summary: MetricSummary,
+  metric: YearMetric,
+  month: MonthStats | null,
+): HeaderFigures {
+  const isSum = summary.sum !== null;
+  return {
+    value: month === null ? (summary.sum ?? summary.average) : metricValue(month, metric),
+    average: month === null && !isSum ? null : summary.average,
+    averageScope: isSum ? "month" : "year",
+  };
 }
 
 /** The year of an ISO date: "2026-11-30" → 2026. Throws on anything else (developer error). */
