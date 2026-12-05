@@ -29,14 +29,14 @@ M10 vergleicht nur Literpreise: Die günstigste Tankstelle spart gegenüber der 
 
 Entschieden von @SealJonny am 05.12.2026 (Kommentar in #100):
 
-- **Verbrauch:** Option 3, Ø der letzten 12 Monate aus den Betankungen (derselbe Wert wie auf Home, `homeOverview`), sonst die Herstellerangabe. Fehlt beides, wird der Umweg nicht eingerechnet, und die Ersparnis-Zeile sagt das in Text (nicht nur über Farbe).
+- **Verbrauch:** Option 3, Ø der letzten 12 Monate aus den Betankungen (derselbe Wert wie auf Home, `homeOverview`), sonst die Herstellerangabe. Fehlt beides, wird der Umweg nicht eingerechnet, und die Ersparnis-Zeile sagt das in Text (nicht nur über Farbe). Sie nennt keinen Grund, denn auch ein Ladefehler der Betankungen führt dorthin. Die Überschrift der Sortierung „Ersparnis“ nennt den Umweg nur, wenn er eingerechnet ist.
 - **Umweg:** Option 3, `2 × Luftlinie × 1,3`. Der Faktor steht als benannte Konstante in `stations/logic/` (1,3 ist eine übliche Faustregel für das Verhältnis Straßenweg zu Luftlinie).
 - **Tankmenge:** Option 3, Auswahl 25/50/80/100 % der Tankgröße, Standard 80 % (M10), gespeichert nur auf dem Gerät.
 
 So wird gerechnet (alles in ganzen Zahlen wie in der Datenbank):
 - Kosten an einer Tankstelle = Literpreis × (Tankmenge + Umweg-Liter). Der Sprit für die Anfahrt kostet den Preis dieser Tankstelle.
-- Umweg-Liter = 2 × Entfernung × 1,3 × Verbrauch.
-- Hervorgehoben wird die geöffnete Tankstelle mit den geringsten Kosten. Die Ersparnis ist die Differenz zur nächsten geöffneten Tankstelle, deren Anfahrt ebenfalls zählt. Erst am Ende wird auf Cent gerundet.
+- Umweg-Liter = 2 × Entfernung × 1,3 × Verbrauch, einmal auf ganze ml gerundet.
+- Hervorgehoben wird die geöffnete Tankstelle mit den geringsten Kosten. Die Ersparnis ist die Differenz zur nächsten geöffneten Tankstelle, deren Anfahrt ebenfalls zählt. Die Ersparnis wird erst am Ende auf Cent gerundet.
 - Das Label heißt dann „Günstigste inkl. Umweg“ (auch im TalkBack-Label), denn die hervorgehobene Tankstelle hat nicht unbedingt den niedrigsten Literpreis. Ohne Verbrauch bleibt es bei „Günstigste“ (Nachtrag @SealJonny, 05.12.2026).
 - Sortierung „Ersparnis“ ordnet nach diesen Kosten.
 

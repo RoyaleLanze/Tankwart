@@ -28,11 +28,6 @@ describe("savingsVolumeMl", () => {
     expect(savingsVolumeMl(12_345)).toBe(9876);
     expect(savingsVolumeMl(12_346)).toBe(9877);
   });
-
-  it("takes another share of the tank if asked", () => {
-    expect(savingsVolumeMl(50_000, 25)).toBe(12_500);
-    expect(savingsVolumeMl(50_000, 100)).toBe(50_000);
-  });
 });
 
 describe("cheapestStation", () => {
@@ -167,6 +162,13 @@ describe("cheapestStation", () => {
     expect(stations.map((s) => s.id)).toEqual(["far", "near"]);
   });
 
+  it("rounds exactly half a cent up and just below it down", () => {
+    // 80 % of 6250 ml = 5000 ml × 0.1 ct/L = 0.5 ct → 1 ct; 6249 ml → 4999 ml → 0.4999 ct → 0 ct
+    const stations = [station("near", 100, 1750), station("cheap", 900, 1749)];
+    expect(cheapestStation(stations, "e5", 6_250)?.savingsCents).toBe(1);
+    expect(cheapestStation(stations, "e5", 6_249)?.savingsCents).toBe(0);
+  });
+
   it("rounds the savings to whole cents", () => {
     // 80 % of 45 L = 36 L; 36 L × 0.3 ct/L = 10.8 ct → 11 ct
     const stations = [station("near", 100, 1752), station("cheap", 900, 1749)];
@@ -208,6 +210,26 @@ describe("cheapestStation", () => {
         cheapestId: "near",
         savingsCents: 0,
       });
+    });
+
+    it("lets the detour alone decide with an unknown tank size (0)", () => {
+      // Detour only: near 1799 × 182 = 327 418, cheap 1749 × 546 = 954 954
+      const stations = [station("near", 1_000, 1799), station("cheap", 3_000, 1749)];
+      expect(cheapestStation(stations, "e5", 0, CONSUMPTION)).toEqual({
+        cheapestId: "near",
+        nearestId: "near",
+        volumeMl: 0,
+        savingsCents: 0,
+        detourIncluded: true,
+      });
+    });
+
+    it("is null if no open station has a price", () => {
+      const stations = [
+        station("closed", 100, 1749, { isOpen: false }),
+        station("none", 200, null),
+      ];
+      expect(cheapestStation(stations, "e5", TANK_ML, CONSUMPTION)).toBeNull();
     });
 
     it("ignores closed stations and stations without a price", () => {

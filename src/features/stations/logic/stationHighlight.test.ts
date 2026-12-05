@@ -102,5 +102,6 @@ describe("stationHighlight", () => {
     expect(stationHighlight(stations, "e5", TANK_ML)).toBeNull();
     expect(stationHighlight(stations, "e5", undefined)).toBeNull();
     expect(stationHighlight([], "e5", TANK_ML)).toBeNull();
+    expect(stationHighlight(stations, "e5", TANK_ML, 7_000)).toBeNull();
   });
 });

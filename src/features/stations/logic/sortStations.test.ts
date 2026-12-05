@@ -44,6 +44,11 @@ describe("sortStations by savings", () => {
     expect(ids(sortStations(stations, "e5", "savings"))).toEqual(byPrice);
   });
 
+  it("orders only closed stations by their cost as well", () => {
+    const closed = stations.map((s) => ({ ...s, isOpen: false }));
+    expect(ids(sortStations(closed, "e5", "savings", REFILL))).toEqual(["middle", "near", "far"]);
+  });
+
   it("puts closed stations after open ones and stations without a price last", () => {
     const mixed = [
       station("noPrice", 100, null),

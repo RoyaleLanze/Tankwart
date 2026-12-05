@@ -19,15 +19,20 @@ const PERCENT = 100;
 /** What is filled up and how much the car burns on the way; null: consumption unknown. */
 export type Refill = { volumeMl: number; consumptionMlPer100Km: number | null };
 
-/** Fuel burnt for the way to a station and back, in whole ml. */
+/**
+ * Fuel burnt for the way to a station and back, rounded once to whole ml (at most half a ml off,
+ * well below a tenth of a cent). Everything before the one division is a whole number.
+ */
 export function detourMl(distanceMeters: number, consumptionMlPer100Km: number): number {
-  const roadMeters = (distanceMeters * ROUND_TRIP_FACTOR * ROAD_FACTOR_PERCENT) / PERCENT;
-  return Math.round((roadMeters * consumptionMlPer100Km) / (KM_PER_100_KM * METERS_PER_KM));
+  return Math.round(
+    (distanceMeters * ROUND_TRIP_FACTOR * ROAD_FACTOR_PERCENT * consumptionMlPer100Km) /
+      (PERCENT * KM_PER_100_KM * METERS_PER_KM),
+  );
 }
 
 /**
  * Cost of the refill plus the detour fuel, both at this station's price, in ml × tenths of a
- * cent (exact; callers round to cents only once at the end). Without a consumption the detour
+ * cent (a whole number from the whole ml of detourMl; callers round to cents once at the end). Without a consumption the detour
  * is not counted and the cost is the price alone.
  */
 export function stationCost(

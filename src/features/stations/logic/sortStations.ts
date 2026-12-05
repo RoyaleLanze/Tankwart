@@ -53,7 +53,7 @@ function comparatorsFor<T extends StationPriceInput>(
   const byCost: Compare<T> = (a, b) => comparePrices(cost(a), cost(b));
   const byDistance: Compare<T> = (a, b) => a.distanceMeters - b.distanceMeters;
   if (order === "distance") return [byDistance, byPrice];
-  // The price breaks ties of the cost, which are all 0 when the tank size is unknown.
+  // The price breaks ties of the cost, and decides alone without a refill (all costs null).
   return order === "savings"
     ? [byClosed, byCost, byPrice, byDistance]
     : [byClosed, byPrice, byDistance];

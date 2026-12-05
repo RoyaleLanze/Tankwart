@@ -53,7 +53,8 @@ export function cheapestStation(
   const volumeMl = savingsVolumeMl(tankCapacityMl);
   const refill = { volumeMl, consumptionMlPer100Km };
   const cost = (c: Candidate) => stationCost(c.priceTenthCents, c.distanceMeters, refill);
-  // The price breaks ties of the cost, which are all 0 when the tank size is unknown.
+  // The price breaks ties of the cost. With an unknown tank size (0) the cost is the detour
+  // alone, so the nearest station wins; stationHighlight passes no consumption then.
   const cheapest = [...candidates].sort(
     (a, b) => cost(a) - cost(b) || byPriceThenDistance(a, b),
   )[0];
@@ -67,15 +68,9 @@ export function cheapestStation(
   };
 }
 
-/**
- * The share of the tank the savings refer to, 80 % by default (M10); integer math avoids float
- * errors like 50000 * 0.8.
- */
-export function savingsVolumeMl(
-  tankCapacityMl: number,
-  tankSharePercent: number = SAVINGS_TANK_SHARE_PERCENT,
-): number {
-  return Math.round((tankCapacityMl * tankSharePercent) / 100);
+/** 80 % of the tank; integer math avoids float errors like 50000 * 0.8. */
+export function savingsVolumeMl(tankCapacityMl: number): number {
+  return Math.round((tankCapacityMl * SAVINGS_TANK_SHARE_PERCENT) / 100);
 }
 
 function openWithPrice(stations: readonly StationPriceInput[], fuelType: FuelType): Candidate[] {
