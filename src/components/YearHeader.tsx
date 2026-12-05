@@ -56,6 +56,7 @@ export function YearHeader({ metric, year, monthLabel, figures }: Props) {
     <View
       style={styles.header}
       accessible
+      accessibilityRole="header"
       accessibilityLiveRegion="polite"
       accessibilityLabel={toSpokenText(spoken.filter(Boolean).join(". "))}
     >
