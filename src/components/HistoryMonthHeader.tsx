@@ -32,7 +32,7 @@ export function HistoryMonthHeader({ month, refuelingCount, volumeMl, totalCents
   const label = toSpokenText(
     t("history.monthLabel", {
       month: monthName,
-      count,
+      refuelings: count,
       liters: formatLitersSpoken(volumeMl),
       total,
     }),
