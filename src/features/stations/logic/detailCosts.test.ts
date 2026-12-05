@@ -15,6 +15,7 @@ describe("parseCostRoute", () => {
     [undefined, "e10"],
     ["5000", undefined],
     ["", "e10"],
+    [" ", "e10"],
     ["far", "e10"],
     ["-1", "e10"],
     ["Infinity", "e10"],
@@ -41,6 +42,17 @@ describe("detailCosts", () => {
   it.each(["off", "unknown"] as const)("has no detour when the mode is %s", (mode) => {
     const costs = detailCosts(PRICES, ROUTE, 40_000, { mode, consumptionMlPer100Km: null });
     expect(costs).toMatchObject({ detour: mode, detourMl: null, detourCents: 0, totalCents: 6996 });
+  });
+
+  it("rounds the total once, so the lines still add up", () => {
+    // refill 524.7 ct, detour 55 ml = 9.6 ct, together 534.3 ct → 534; separately 525 + 10
+    const route = { fuelType: "e10", distanceMeters: 300 } as const;
+    const prices = { e5: 1749, e10: 1749, diesel: null };
+    expect(detailCosts(prices, route, 3_000, INCLUDED)).toMatchObject({
+      refillCents: 525,
+      detourCents: 9,
+      totalCents: 534,
+    });
   });
 
   it("uses the price of the fuel the list was sorted for", () => {
