@@ -11,9 +11,9 @@ import { RefreshFailedBanner } from "@/components/RefreshFailedBanner";
 import { RefuelingFab } from "@/components/RefuelingFab";
 import { RefuelingNoticeSnackbar } from "@/components/RefuelingNoticeSnackbar";
 import { RefuelingListItem } from "@/components/RefuelingListItem";
-import { railPosition } from "@/components/TimelineRail";
 import { useHistory } from "@/features/refuelings/hooks/useHistory";
 import { useRefuelingNotice } from "@/features/refuelings/hooks/useRefuelingNotice";
+import { isLastEntry } from "@/features/refuelings/logic/history";
 import { LOAD_ERROR_TEXT } from "@/features/refuelings/messages";
 import { useActiveVehicle } from "@/features/vehicles/hooks/useActiveVehicle";
 import type { Vehicle } from "@/features/vehicles/types";
@@ -87,6 +87,7 @@ function History({ vehicle }: { vehicle: Vehicle }) {
             refuelingCount={section.stats.refuelingCount}
             volumeMl={section.stats.volumeMl}
             totalCents={section.stats.totalCents}
+            isFirst={section === sections[0]}
           />
         )}
         renderItem={({ item, index, section }) => (
@@ -95,12 +96,13 @@ function History({ vehicle }: { vehicle: Vehicle }) {
             consumption={item.consumption}
             insight={insights?.get(item.refueling.id)}
             isBargain={bargains?.has(item.refueling.id) ?? false}
-            position={railPosition(index, section.data.length)}
+            isLast={isLastEntry(sections, section, index)}
             onPress={() => router.navigate(`/refuelings/${item.refueling.id}`)}
           />
         )}
-        stickySectionHeadersEnabled
-        // Timeline sits on surface like its sticky header, as in the mockup.
+        // The month chips scroll with the rows: the rail runs through them.
+        stickySectionHeadersEnabled={false}
+        // Timeline sits on surface like the month headers, as in the mockup.
         style={listStyle}
         contentContainerStyle={styles.list}
       />

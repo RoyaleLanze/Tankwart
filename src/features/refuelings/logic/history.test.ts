@@ -1,6 +1,6 @@
 import { refueling } from "@/features/stats/__fixtures__/statsFixture";
 
-import { findEntry, historySections } from "./history";
+import { findEntry, historySections, isLastEntry } from "./history";
 
 const INITIAL_KM = 9_000;
 
@@ -208,5 +208,27 @@ describe("findEntry", () => {
   it("returns undefined for an unknown id and for no sections", () => {
     expect(findEntry(sections, "gone")).toBeUndefined();
     expect(findEntry([], "start")).toBeUndefined();
+  });
+});
+
+describe("isLastEntry", () => {
+  const sections = historySections(
+    [
+      refueling({ id: "nov", refueledOn: "2026-11-02", odometerKm: 10_800 }),
+      refueling({ id: "oct1", refueledOn: "2026-10-05", odometerKm: 10_000 }),
+      refueling({ id: "oct2", refueledOn: "2026-10-25", odometerKm: 10_400 }),
+    ],
+    INITIAL_KM,
+  );
+
+  it("is true only for the last entry of the last section", () => {
+    const flags = sections.flatMap((section) =>
+      section.data.map((_, index) => isLastEntry(sections, section, index)),
+    );
+    expect(flags).toEqual([false, false, true]);
+  });
+
+  it("does not end the line at the last entry of an earlier month", () => {
+    expect(isLastEntry(sections, sections[0], sections[0].data.length - 1)).toBe(false);
   });
 });

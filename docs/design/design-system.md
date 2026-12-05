@@ -33,7 +33,7 @@ Die Marke ist **Indigo** (`primary` #4338CA) auf ruhigen Slate-Neutraltönen (`b
 
 - **Manrope** (`--font-display`) für Kennzahlen, Preise, Überschriften und Listentitel – mit tabellarischen Ziffern, damit Beträge untereinander ruhig stehen.
 - **Inter** (`--font-sans`) für Fließtext, Labels, Buttons und Formularwerte.
-- `display-value` 44/52 für die eine große Kennzahl der Hero-Karte, `price-lg` 28/34 für Literpreise, `kpi-value` 22/28 für Kacheln.
+- `display-value` 44/52 für die eine große Kennzahl der Hero-Karte, `price-lg` 28/34 für Literpreise, `kpi-value` 22/28 für Kacheln und die Tageszahl der Verlaufszeile, `value-md` 16/24 für den Betrag in Listenzeilen (beide Manrope 700).
 - Kleinste Größe 12 px (`label-sm`); Schrift skaliert mit der Systemschriftgröße.
 
 ## Layout
@@ -159,10 +159,10 @@ Karte einer Tankstelle in der Umkreisliste (7.8) und auf Home (N-02).
 ## EntryListItem
 Zeile einer Betankung im Verlauf (7.5), mindestens 72 dp hoch.
 
-- Zeitleiste, kein Avatar: links eine feste Datumsspalte (44 dp, Tag groß in Manrope, Monat klein darunter), daneben Punkt (`primary`-Ring) und eine durchgehende vertikale Linie (`outline-strong`, in beiden Modi sichtbar), die beim ersten und letzten Eintrag eines Monats am Punkt endet. Ein Monat mit einem Eintrag hat nur den Punkt. Punkt und Linie sind dekorativ und für TalkBack versteckt.
-- Rechts davon: Tankstelle (Titel) und der Betrag fett in der ersten Zeile, darunter „34,4 L · 1,689 €/L“ mit dem Literpreis in `price`, dann die Badges.
+- Zeitleiste, kein Avatar: links eine feste Datumsspalte (44 dp, Tag groß in `kpi-value`, Monat klein darunter), daneben Punkt (`primary`-Ring, mittig auf der ersten Textzeile, auch bei großer Systemschrift) und eine vertikale Linie (`outline-strong`, in beiden Modi sichtbar). Die Linie läuft durch die ganze Liste, auch über die Monatsgrenzen; nur beim letzten Eintrag endet sie am Punkt. Punkt und Linie sind dekorativ und für TalkBack versteckt.
+- Rechts davon: Tankstelle (Titel) und der Betrag fett (`value-md`) in der ersten Zeile, darunter „34,4 L · 1,689 €/L“ mit dem Literpreis in `price`, dann die Badges.
 - Ab Systemschrift 1,2 (`LARGE_FONT_SCALE`) entfällt die Datumsspalte, das Datum steht als eigene Zeile über der Tankstelle, die Linie bleibt.
 - Höchstens 2 Badges je Zeile, Priorität Verbrauch > Bester Wert > Schnäppchen.
 - Teilbetankung: Badge „½ Teilbetankung“ statt Verbrauch; nicht gewertete Intervalle: „nicht gewertet“.
-- Monatsköpfe darüber auf `surface`, schlank: der Monat als Pille in `primary-container` links, rechts „112,69 € · 2 Betankungen · 66,8 L“ (Summe fett). Sie bleiben beim Scrollen oben stehen (sticky). Ab Systemschrift 1,2 steht die Summe unter der Pille, die Details in einer zweiten Zeile.
+- Monatsköpfe darüber, schlank: der Monat als Pille in `primary-container` links, die Zeitleisten-Linie läuft hinter ihr durch (vor dem ersten Monat beginnt sie erst an der Pille); rechts „112,69 € · 2 Betankungen · 66,8 L“ (Summe fett). Sie scrollen mit der Liste (nicht sticky). Ab Systemschrift 1,2 steht die Summe unter der Pille, eingerückt auf den Text der Zeilen, die Details in einer zweiten Zeile.
 - Die Zeilen liegen ohne Divider untereinander, die Zeitleiste gliedert sie.
