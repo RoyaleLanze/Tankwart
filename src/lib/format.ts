@@ -150,7 +150,7 @@ export function formatDistance(meters: number): string {
 }
 
 // No-break space after the dot: a line may end before the separator, never right after it.
-const DETAILS_SEPARATOR = ` ·${NBSP}`;
+export const DETAILS_SEPARATOR = ` ·${NBSP}`;
 
 /** Text for screen readers: drops the invisible word joiners, which only steer line breaks. */
 export function toSpokenText(text: string): string {

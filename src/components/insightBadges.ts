@@ -1,10 +1,12 @@
 import type { useTranslation } from "react-i18next";
 
 import type { BadgeTone } from "@/components/StatusBadge";
+import type { RefuelingConsumption } from "@/features/refuelings/logic/consumption";
 import type {
   ConsumptionInsight,
   ConsumptionTrend,
 } from "@/features/refuelings/logic/consumptionTrend";
+import { formatConsumption } from "@/lib/format";
 
 export type Badge = { icon: string; label: string; tone: BadgeTone };
 
@@ -44,4 +46,28 @@ export function insightBadges(insight: ConsumptionInsight | undefined, t: Transl
   if (!insight) return [];
   const trend: Badge = { ...TREND_STYLE[insight.trend], label: trendLabel(insight.trend, t) };
   return [trend, bestBadge(insight, t)].filter((badge) => badge !== null);
+}
+
+/**
+ * The consumption badge of a row, or null where there is nothing to say (first full refueling).
+ * With an insight the value badge carries the trend as arrow and tone (design-system.md → Badge).
+ */
+export function consumptionBadge(
+  consumption: RefuelingConsumption | undefined,
+  insight: ConsumptionInsight | undefined,
+  t: Translate,
+): Badge | null {
+  switch (consumption?.kind) {
+    case "interval":
+      return {
+        ...(insight ? TREND_STYLE[insight.trend] : { icon: "speedometer", tone: "neutral" }),
+        label: formatConsumption(consumption.mlPer100Km),
+      };
+    case "partial":
+      return { icon: "circle-half-full", label: t("history.partial"), tone: "warning" };
+    case "notCounted":
+      return { icon: "minus-circle-outline", label: t("history.notCounted"), tone: "neutral" };
+    default:
+      return null;
+  }
 }

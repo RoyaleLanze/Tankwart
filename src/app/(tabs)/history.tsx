@@ -1,7 +1,6 @@
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { SectionList, StyleSheet, View } from "react-native";
-import { Divider } from "react-native-paper";
 
 import { ErrorScreen } from "@/components/ErrorScreen";
 import { HistoryMonthHeader } from "@/components/HistoryMonthHeader";
@@ -11,6 +10,7 @@ import { RefreshFailedBanner } from "@/components/RefreshFailedBanner";
 import { RefuelingFab } from "@/components/RefuelingFab";
 import { RefuelingNoticeSnackbar } from "@/components/RefuelingNoticeSnackbar";
 import { RefuelingListItem } from "@/components/RefuelingListItem";
+import type { RailPosition } from "@/components/TimelineRail";
 import { useHistory } from "@/features/refuelings/hooks/useHistory";
 import { useRefuelingNotice } from "@/features/refuelings/hooks/useRefuelingNotice";
 import { LOAD_ERROR_TEXT } from "@/features/refuelings/messages";
@@ -86,16 +86,16 @@ function History({ vehicle }: { vehicle: Vehicle }) {
             totalCents={section.stats.totalCents}
           />
         )}
-        renderItem={({ item }) => (
+        renderItem={({ item, index, section }) => (
           <RefuelingListItem
             refueling={item.refueling}
             consumption={item.consumption}
             insight={insights?.get(item.refueling.id)}
             isBargain={bargains?.has(item.refueling.id) ?? false}
+            position={railPosition(index, section.data.length)}
             onPress={() => router.navigate(`/refuelings/${item.refueling.id}`)}
           />
         )}
-        ItemSeparatorComponent={InsetDivider}
         stickySectionHeadersEnabled
         contentContainerStyle={styles.list}
       />
@@ -104,9 +104,10 @@ function History({ vehicle }: { vehicle: Vehicle }) {
   );
 }
 
-/** Between the rows of one month, aligned with the row text. */
-function InsetDivider() {
-  return <Divider leftInset />;
+function railPosition(index: number, count: number): RailPosition {
+  if (count === 1) return "only";
+  if (index === 0) return "first";
+  return index === count - 1 ? "last" : "middle";
 }
 
 const styles = StyleSheet.create({

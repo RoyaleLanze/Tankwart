@@ -2,13 +2,14 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { Text, TouchableRipple } from "react-native-paper";
 
-import { type Badge, bestBadge, TREND_STYLE, trendLabel } from "@/components/insightBadges";
+import { type Badge, bestBadge, consumptionBadge, trendLabel } from "@/components/insightBadges";
 import { StatusBadge } from "@/components/StatusBadge";
+import { type RailPosition, TimelineRail } from "@/components/TimelineRail";
 import type { RefuelingConsumption } from "@/features/refuelings/logic/consumption";
 import type { ConsumptionInsight } from "@/features/refuelings/logic/consumptionTrend";
 import type { Refueling } from "@/features/refuelings/types";
 import {
-  formatConsumption,
+  DETAILS_SEPARATOR,
   formatDayShort,
   formatEuro,
   formatLiters,
@@ -17,10 +18,16 @@ import {
   joinDetails,
   toSpokenText,
 } from "@/lib/format";
-import { spacing, useAppTheme } from "@/lib/theme";
+import { useIsLargeFont } from "@/lib/fontScale";
+import { spacing, typeStyle, useAppTheme } from "@/lib/theme";
 
 /** Design-system.md → EntryListItem: at least 72 dp high. */
 const ROW_MIN_HEIGHT = 72;
+/** Fixed width of the date column, so all stations start at the same x. */
+const DATE_COLUMN_WIDTH = 44;
+/** Day and total in the display font, bold like the mockup (the type tokens only define 600). */
+const DAY_STYLE = { ...typeStyle("title-lg"), fontWeight: "700" } as const;
+const TOTAL_STYLE = { ...typeStyle("title-md"), fontWeight: "700" } as const;
 /** Rows stay calm: at most two badges. */
 const MAX_BADGES = 2;
 
@@ -32,13 +39,23 @@ type Props = {
   insight: ConsumptionInsight | undefined;
   /** Cheaper per liter than the average of its month (M13): shows the "Schnäppchen" badge. */
   isBargain: boolean;
+  /** Place in its month, for the timeline line. */
+  position: RailPosition;
   onPress: () => void;
 };
 
-/** One refueling in the history (mockup 7.5): station, date · liters · price, total and consumption. */
-export function RefuelingListItem({ refueling, consumption, insight, isBargain, onPress }: Props) {
+/** One refueling on the history timeline: date, rail, station, total, liters · price and badges. */
+export function RefuelingListItem({
+  refueling,
+  consumption,
+  insight,
+  isBargain,
+  position,
+  onPress,
+}: Props) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
+  const largeFont = useIsLargeFont();
   const date = formatDayShort(refueling.refueledOn);
   const liters = formatLiters(refueling.volumeMl);
   const total = formatEuro(refueling.totalCents);
@@ -73,18 +90,27 @@ export function RefuelingListItem({ refueling, consumption, insight, isBargain, 
       accessibilityHint={t("history.itemHint")}
     >
       <View style={styles.row}>
-        <View style={styles.texts}>
-          <Text variant="titleMedium" numberOfLines={2}>
-            {refueling.stationName}
-          </Text>
+        {!largeFont && <DateColumn date={date} />}
+        <TimelineRail position={position} />
+        <View style={styles.body}>
+          {largeFont && (
+            <Text variant="labelLarge" style={{ color: colors.onSurfaceVariant }}>
+              {date}
+            </Text>
+          )}
+          <View style={styles.top}>
+            <Text variant="titleMedium" numberOfLines={2} style={styles.station}>
+              {refueling.stationName}
+            </Text>
+            <Text style={TOTAL_STYLE}>{total}</Text>
+          </View>
           <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
-            {joinDetails([
-              date,
-              liters,
-              formatPricePerLiterText(refueling.pricePerLiterTenthCents),
-            ])}
+            {liters}
+            {DETAILS_SEPARATOR}
+            <Text variant="labelLarge" style={{ color: colors.price }}>
+              {formatPricePerLiterText(refueling.pricePerLiterTenthCents)}
+            </Text>
           </Text>
-          {/* Under the details, not next to the total: a wide badge would squeeze them to a second line. */}
           {badges.length > 0 && (
             <View style={styles.badges}>
               {badges.map((badge) => (
@@ -93,45 +119,41 @@ export function RefuelingListItem({ refueling, consumption, insight, isBargain, 
             </View>
           )}
         </View>
-        <Text variant="titleMedium">{total}</Text>
       </View>
     </TouchableRipple>
   );
 }
 
-/**
- * The consumption badge of a row, or null where there is nothing to say (first full refueling).
- * With an insight the value badge carries the trend as arrow and tone (design-system.md → Badge).
- */
-function consumptionBadge(
-  consumption: RefuelingConsumption | undefined,
-  insight: ConsumptionInsight | undefined,
-  t: ReturnType<typeof useTranslation>["t"],
-): Badge | null {
-  switch (consumption?.kind) {
-    case "interval":
-      return {
-        ...(insight ? TREND_STYLE[insight.trend] : { icon: "speedometer", tone: "neutral" }),
-        label: formatConsumption(consumption.mlPer100Km),
-      };
-    case "partial":
-      return { icon: "circle-half-full", label: t("history.partial"), tone: "warning" };
-    case "notCounted":
-      return { icon: "minus-circle-outline", label: t("history.notCounted"), tone: "neutral" };
-    default:
-      return null;
-  }
+/** "18. Nov." → big "18" over small "Nov.": split from the central short date, no own formatter. */
+function DateColumn({ date }: { date: string }) {
+  const { colors } = useAppTheme();
+  const [day = "", ...month] = date.split(" ");
+  return (
+    <View style={styles.dateColumn}>
+      <Text style={DAY_STYLE}>{day.replace(/\.$/, "")}</Text>
+      <Text variant="labelMedium" style={{ color: colors.onSurfaceVariant }}>
+        {month.join(" ")}
+      </Text>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
+  // No vertical padding: the rail line runs through the full row height into the next row.
   row: {
     flexDirection: "row",
-    alignItems: "center",
-    gap: spacing("space-3"),
     minHeight: ROW_MIN_HEIGHT,
-    paddingHorizontal: spacing("space-4"),
+    paddingLeft: spacing("space-3"),
+    paddingRight: spacing("space-4"),
+  },
+  dateColumn: { width: DATE_COLUMN_WIDTH, alignItems: "center", paddingTop: spacing("space-3") },
+  body: {
+    flex: 1,
+    minWidth: 0,
+    gap: spacing("space-1"),
     paddingVertical: spacing("space-3"),
   },
-  texts: { flex: 1, gap: spacing("space-1") },
+  top: { flexDirection: "row", justifyContent: "space-between", gap: spacing("space-2") },
+  station: { flex: 1 },
   badges: { flexDirection: "row", flexWrap: "wrap", gap: spacing("space-1") },
 });

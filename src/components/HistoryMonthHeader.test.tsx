@@ -5,7 +5,7 @@ import { renderWithProviders } from "@/test/renderWithProviders";
 import { HistoryMonthHeader } from "./HistoryMonthHeader";
 
 describe("HistoryMonthHeader", () => {
-  it("shows month and total on the first line, count and liters below", async () => {
+  it("shows the month as a pill, total, count and liters on the right", async () => {
     await renderWithProviders(
       <HistoryMonthHeader
         month="2026-11"
