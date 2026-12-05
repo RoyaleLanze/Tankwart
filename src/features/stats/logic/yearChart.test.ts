@@ -6,9 +6,15 @@ import {
   headerFigures,
   yearOf,
 } from "./yearChart";
-import { summarizeMetric, yearStats, type YearMetric } from "./yearStats";
+import { summarizeMetric, yearStats, type YearMetric, type YearStats } from "./yearStats";
 
 const TODAY = "2026-12-01";
+const ALL_METRICS: YearMetric[] = [
+  "distanceKm",
+  "totalCents",
+  "avgPricePerLiterTenthCents",
+  "consumptionMlPer100Km",
+];
 
 function barsOf(metric: YearMetric) {
   const stats = yearStats(
@@ -70,12 +76,18 @@ describe("headerFigures", () => {
     10_000,
     2026,
   );
-  const figures = (metric: YearMetric, month: string | null) =>
+  const figuresOf = (
+    yearData: YearStats,
+    metric: YearMetric,
+    month: string | null,
+    today = TODAY,
+  ) =>
     headerFigures(
-      summarizeMetric(stats, metric, TODAY),
+      summarizeMetric(yearData, metric, today),
       metric,
-      stats.months.find((entry) => entry.month === month) ?? null,
+      yearData.months.find((entry) => entry.month === month) ?? null,
     );
+  const figures = (metric: YearMetric, month: string | null) => figuresOf(stats, metric, month);
 
   it("shows the sum of the year and the average per month for spending", () => {
     expect(figures("totalCents", null)).toEqual({
@@ -85,8 +97,29 @@ describe("headerFigures", () => {
     });
   });
 
+  it("shows the kilometers of the year and the average per month", () => {
+    expect(figures("distanceKm", null)).toEqual({
+      value: 1800,
+      average: 150,
+      averageScope: "month",
+    });
+  });
+
+  it("averages over the months that have begun in the current year", () => {
+    // February and April: 14,000 over the four months until April 20th.
+    expect(figuresOf(stats, "totalCents", null, "2026-04-20")).toEqual({
+      value: 14_000,
+      average: 3500,
+      averageScope: "month",
+    });
+  });
+
   it("shows the value of the selected month next to the average", () => {
-    expect(figures("totalCents", "2026-04")).toMatchObject({ value: 9000, average: 1167 });
+    expect(figures("totalCents", "2026-04")).toMatchObject({
+      value: 9000,
+      average: 1167,
+      averageScope: "month",
+    });
   });
 
   it("shows no value for a selected month without refuelings", () => {
@@ -101,11 +134,57 @@ describe("headerFigures", () => {
     expect(year).toMatchObject({ average: null, averageScope: "year" });
   });
 
+  it("shows the consumption of the year as a rate", () => {
+    const year = figures("consumptionMlPer100Km", null);
+    expect(year.value).toBe(stats.total.consumptionMlPer100Km);
+    expect(year).toMatchObject({ average: null, averageScope: "year" });
+  });
+
   it("keeps the rate of the year beside a selected month", () => {
     const selected = figures("avgPricePerLiterTenthCents", "2026-04");
-    expect(selected.value).toBe(1800);
+    expect(selected).toMatchObject({ value: 1800, averageScope: "year" });
     expect(selected.average).toBe(stats.total.avgPricePerLiterTenthCents);
     expect(selected.value).not.toBe(selected.average);
+  });
+
+  it("shows no value for a rate of a selected month without refuelings", () => {
+    const empty = figures("avgPricePerLiterTenthCents", "2026-01");
+    expect(empty.value).toBeNull();
+    expect(empty.average).toBe(stats.total.avgPricePerLiterTenthCents);
+    expect(empty.averageScope).toBe("year");
+  });
+
+  it("scopes the average by the kind of metric: month for sums, year for rates", () => {
+    const scopes = ALL_METRICS.map((metric) => figures(metric, "2026-04").averageScope);
+    expect(scopes).toEqual(["month", "month", "year", "year"]);
+  });
+
+  it.each(ALL_METRICS)("shows a dash for %s in a year without refuelings", (metric) => {
+    const empty = yearStats([], 10_000, 2027);
+    expect(figuresOf(empty, metric, null)).toMatchObject({ value: null, average: null });
+  });
+
+  it("shows a dash for the year and no average when the year has not begun", () => {
+    const future = yearStats([], 10_000, 2027);
+    expect(figuresOf(future, "totalCents", null)).toEqual({
+      value: null,
+      average: null,
+      averageScope: "month",
+    });
+  });
+
+  it("hides an average of 0 like a missing average", () => {
+    // 3 km in the whole year: 0 km per month after rounding.
+    const tiny = yearStats(
+      [refueling({ refueledOn: "2025-03-01", odometerKm: 10_003 })],
+      10_000,
+      2025,
+    );
+    expect(figuresOf(tiny, "distanceKm", null)).toEqual({
+      value: 3,
+      average: null,
+      averageScope: "month",
+    });
   });
 });
 

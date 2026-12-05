@@ -89,6 +89,7 @@ describe("summarizeMetric", () => {
   it("averages additive metrics over the elapsed months of the current year", () => {
     // Empty March counts, May–December have not begun yet: 19,000 / 4.
     expect(summarizeMetric(stats, "totalCents", TODAY)).toEqual({
+      hasValues: true,
       sum: 19_000,
       average: 4_750,
       highestMonth: "2026-02",
@@ -99,6 +100,7 @@ describe("summarizeMetric", () => {
   it("never marks an empty month as the lowest", () => {
     expect(metricValue(stats.months[2], "distanceKm")).toBeNull();
     expect(summarizeMetric(stats, "distanceKm", TODAY)).toEqual({
+      hasValues: true,
       sum: 1_200,
       average: 300,
       highestMonth: "2026-02",
@@ -108,6 +110,7 @@ describe("summarizeMetric", () => {
 
   it("uses the year value for rates and has no sum", () => {
     expect(summarizeMetric(stats, "avgPricePerLiterTenthCents", TODAY)).toEqual({
+      hasValues: true,
       sum: null,
       average: stats.total.avgPricePerLiterTenthCents,
       highestMonth: "2026-01",
@@ -144,12 +147,23 @@ describe("summarizeMetric", () => {
   it("has no average and no marks for a year without refuelings", () => {
     const empty = yearStats([], INITIAL_KM, 2026);
     expect(summarizeMetric(empty, "totalCents", NEXT_YEAR)).toEqual({
+      hasValues: false,
       sum: 0,
       average: null,
       highestMonth: null,
       lowestMonth: null,
     });
     expect(summarizeMetric(empty, "consumptionMlPer100Km", NEXT_YEAR).average).toBeNull();
+  });
+
+  it("treats an average that rounds to 0 like no average", () => {
+    // 3 km over 12 months.
+    const tiny = yearStats(
+      [refueling({ refueledOn: "2025-03-01", odometerKm: INITIAL_KM + 3 })],
+      INITIAL_KM,
+      2025,
+    );
+    expect(summarizeMetric(tiny, "distanceKm", TODAY)).toMatchObject({ sum: 3, average: null });
   });
 
   it("marks no month when all valued months are equal", () => {

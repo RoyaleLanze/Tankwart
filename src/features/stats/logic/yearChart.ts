@@ -40,9 +40,10 @@ export type HeaderFigures = {
 };
 
 /**
- * Without a selected month the year: the sum of km and spending, the rate of price and consumption.
- * With one, its value; the average stays beside it for comparison, except a rate's, which is the
- * year's value the header already showed.
+ * Without a selected month the year: the sum of km and spending, the rate of price and consumption;
+ * a year without refuelings has no value at all (a dash, not "0 km"). With one, its value; the
+ * average stays beside it for comparison, except a rate's, which is the year's value the header
+ * already showed.
  */
 export function headerFigures(
   summary: MetricSummary,
@@ -51,10 +52,14 @@ export function headerFigures(
 ): HeaderFigures {
   const isSum = summary.sum !== null;
   return {
-    value: month === null ? (summary.sum ?? summary.average) : metricValue(month, metric),
+    value: month === null ? yearValue(summary) : metricValue(month, metric),
     average: month === null && !isSum ? null : summary.average,
     averageScope: isSum ? "month" : "year",
   };
+}
+
+function yearValue(summary: MetricSummary): number | null {
+  return summary.hasValues ? (summary.sum ?? summary.average) : null;
 }
 
 /** The year of an ISO date: "2026-11-30" → 2026. Throws on anything else (developer error). */
