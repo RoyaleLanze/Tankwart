@@ -19,7 +19,12 @@ jest.mock("@/components/ThemedRefreshControl", () => ({
 }));
 jest.mock("expo-router", () => ({ useRouter: () => ({ navigate: jest.fn() }) }));
 
-const selection: StationsSelection = { fuelType: "e10", radiusKm: 5, sortOrder: "price" };
+const selection: StationsSelection = {
+  fuelType: "e10",
+  radiusKm: 5,
+  sortOrder: "price",
+  detourIncluded: false,
+};
 type StoredView = Extract<StationsView, { kind: "storedList" }>;
 const storedView = (refreshing: boolean): StoredView => ({
   kind: "storedList",

@@ -24,6 +24,47 @@ function station(
 
 const ids = (stations: StationPriceInput[]) => stations.map((s) => s.id);
 
+describe("sortStations by savings", () => {
+  // 40 L at 7 L/100 km: near 1799 × 40 182, middle 1749 × 40 546, far 1749 × 41 820 (see cheapestStation)
+  const REFILL = { volumeMl: 40_000, consumptionMlPer100Km: 7_000 };
+  const stations = [
+    station("far", 10_000, 1749),
+    station("near", 1_000, 1799),
+    station("middle", 3_000, 1749),
+  ];
+
+  it("orders by the cost including the detour", () => {
+    expect(ids(sortStations(stations, "e5", "savings", REFILL))).toEqual(["middle", "near", "far"]);
+  });
+
+  it("falls back to the price order without a consumption or a vehicle", () => {
+    const byPrice = ["middle", "far", "near"];
+    const priceOnly = { ...REFILL, consumptionMlPer100Km: null };
+    expect(ids(sortStations(stations, "e5", "savings", priceOnly))).toEqual(byPrice);
+    expect(ids(sortStations(stations, "e5", "savings"))).toEqual(byPrice);
+  });
+
+  it("orders only closed stations by their cost as well", () => {
+    const closed = stations.map((s) => ({ ...s, isOpen: false }));
+    expect(ids(sortStations(closed, "e5", "savings", REFILL))).toEqual(["middle", "near", "far"]);
+  });
+
+  it("puts closed stations after open ones and stations without a price last", () => {
+    const mixed = [
+      station("noPrice", 100, null),
+      station("closed", 200, 1599, { isOpen: false }),
+      ...stations,
+    ];
+    expect(ids(sortStations(mixed, "e5", "savings", REFILL))).toEqual([
+      "middle",
+      "near",
+      "far",
+      "closed",
+      "noPrice",
+    ]);
+  });
+});
+
 describe("radius options", () => {
   it("offers 2, 5, 10 and 25 km with 5 km as default (M9)", () => {
     expect(RADIUS_OPTIONS_KM).toEqual([2, 5, 10, 25]);

@@ -29,7 +29,28 @@ describe("stationHighlight", () => {
     // 40 L × 5 ct/L = 2.00 €
     expect(stationHighlight(stations, "e5", TANK_ML)).toEqual({
       cheapestId: "cheap",
-      savings: { cents: 200, reference: { name: "Station near", distanceMeters: 800 } },
+      detourIncluded: false,
+      savings: {
+        cents: 200,
+        reference: { name: "Station near", distanceMeters: 800 },
+      },
+    });
+  });
+
+  it("highlights the lowest cost including the detour if the consumption is known", () => {
+    // 7 L/100 km: at 10 km the detour eats the 5 ct/L, at 3 km it does not (see cheapestStation)
+    const stations = [
+      station("near", 1_000, 1799),
+      station("far", 10_000, 1749),
+      station("cheap", 3_000, 1749),
+    ];
+    expect(stationHighlight(stations, "e5", TANK_ML, 7_000)).toEqual({
+      cheapestId: "cheap",
+      detourIncluded: true,
+      savings: {
+        cents: 137,
+        reference: { name: "Station near", distanceMeters: 1_000 },
+      },
     });
   });
 
@@ -46,13 +67,18 @@ describe("stationHighlight", () => {
     const stations = [station("near", 300, 1749), station("far", 2500, 1799)];
     expect(stationHighlight(stations, "e5", TANK_ML)).toEqual({
       cheapestId: "near",
+      detourIncluded: false,
       savings: null,
     });
   });
 
   it("has no savings if the nearest is exactly as cheap", () => {
     const stations = [station("a", 300, 1749), station("b", 2500, 1749)];
-    expect(stationHighlight(stations, "e5", TANK_ML)).toEqual({ cheapestId: "a", savings: null });
+    expect(stationHighlight(stations, "e5", TANK_ML)).toEqual({
+      cheapestId: "a",
+      detourIncluded: false,
+      savings: null,
+    });
   });
 
   it("has no savings that round down to zero cents", () => {
@@ -64,8 +90,11 @@ describe("stationHighlight", () => {
     const stations = [station("near", 800, 1799), station("cheap", 2500, 1749)];
     expect(stationHighlight(stations, "e5", undefined)).toEqual({
       cheapestId: "cheap",
+      detourIncluded: false,
       savings: null,
     });
+    // A consumption alone must not let the detour decide: the cheapest price keeps the label.
+    expect(stationHighlight(stations, "e5", undefined, 7_000)?.cheapestId).toBe("cheap");
   });
 
   it("is null if no open station has a price for the fuel", () => {
@@ -73,5 +102,6 @@ describe("stationHighlight", () => {
     expect(stationHighlight(stations, "e5", TANK_ML)).toBeNull();
     expect(stationHighlight(stations, "e5", undefined)).toBeNull();
     expect(stationHighlight([], "e5", TANK_ML)).toBeNull();
+    expect(stationHighlight(stations, "e5", TANK_ML, 7_000)).toBeNull();
   });
 });

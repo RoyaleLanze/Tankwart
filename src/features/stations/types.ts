@@ -42,6 +42,8 @@ export type StationsSelection = {
   fuelType: FuelType;
   radiusKm: RadiusKm;
   sortOrder: StationSortOrder;
+  /** The order "savings" counts the detour (vehicle with a consumption); else it is the price order. */
+  detourIncluded: boolean;
 };
 
 /** What the place field above the stations needs; the hook owns the state, the components render it (M9). */

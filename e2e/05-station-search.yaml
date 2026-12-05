@@ -32,7 +32,8 @@ appId: de.dhbw.tankwart
 
 # The cheapest open station is first and highlighted, with the savings against the nearest one.
 # The card is one element, so name, price, open state and savings are bound together.
-- assertVisible: "günstigste Tankstelle, Mock Tankstelle Süd, .*1 Euro 68,9 Cent pro Liter, Geöffnet, spart 1,60.€ gegenüber Mock Tankstelle Nord, 800.m entfernt"
+# The e2e vehicle has no consumption, so the detour is not counted (ADR 0022).
+- assertVisible: "günstigste Tankstelle, Mock Tankstelle Süd, .*1 Euro 68,9 Cent pro Liter, Geöffnet, spart 1,60.€ gegenüber Mock Tankstelle Nord, 800.m entfernt, ohne Umweg gerechnet, Verbrauch unbekannt"
 - assertVisible:
     text: "Mock Tankstelle Nord"
     below: "Mock Tankstelle Süd"

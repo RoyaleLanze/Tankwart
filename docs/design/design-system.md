@@ -115,7 +115,7 @@ Filter-Chips; 32 dp hoch, Touch-Fläche 48 dp.
 
 - Formulare: Auswahl-Chips (einfache Auswahl). Ausgewählt: `primary-container` + Häkchen-Icon. Nicht ausgewählt: Kontur `outline-strong`.
 - Statistik: Die Kennzahl des Jahresdiagramms (km, Ausgaben, Ø-Preis, Verbrauch) wählt man mit Auswahl-Chips; TalkBack liest „Kennzahl: Verbrauch“.
-- Tankstellenliste: Kraftstoff, Radius und Sortierung als Dropdown-Chips in einer Zeile („Super E10 ▾“, „5 km ▾“, „Nach Preis ▾“). Antippen öffnet ein Menü wie beim Fahrzeugwechsler, die Auswahl trägt ein Häkchen. TalkBack liest „Kraftstoff: Super E10“. Im Leerzustand bleiben die Radius-Auswahl-Chips (Radius zuerst größer wählen).
+- Tankstellenliste: Kraftstoff, Radius und Sortierung als Dropdown-Chips in einer Zeile („Super E10 ▾“, „5 km ▾“, „Nach Preis ▾“). Sortierungen: „Nach Preis“, „Nach Entfernung“ und „Ersparnis“ (Kosten inkl. Umweg, ADR 0022; kurz, damit die Chips auf dem Pixel 8 in einer Zeile bleiben). Antippen öffnet ein Menü wie beim Fahrzeugwechsler, die Auswahl trägt ein Häkchen. TalkBack liest „Kraftstoff: Super E10“. Im Leerzustand bleiben die Radius-Auswahl-Chips (Radius zuerst größer wählen).
 - Chip-Reihen dürfen nicht abgeschnitten werden: umbrechen oder horizontal scrollbar mit sichtbarem Anschnitt am rechten Rand (Mockup 7.4 schneidet „Diesel“ ab, 7.8 den Radius).
 - Kraftstoffliste immer vollständig: Super E5, Super E10, Diesel (nur die Sorten von Tankerkönig, Entscheidung vom 17.11.2026).
 
@@ -124,7 +124,7 @@ Kleine Pill-Labels für Zustände; Farbe trägt nie allein die Bedeutung.
 
 - **success-container**: „Geöffnet“, Verbrauch unter Ø (mit ↓).
 - **warning-container**: Verbrauch über Ø (mit ↑), „½ Teilbetankung“.
-- **accent** (Amber-Fläche, dunkler Text): „Günstigste“, „Lohnt sich am meisten“ – höchstens ein Badge je Art pro Liste.
+- **accent** (Amber-Fläche, dunkler Text): „Günstigste“ bzw. „Günstigste inkl. Umweg“ (wenn der Umweg eingerechnet ist, darf bei großer Schrift umbrechen), „Lohnt sich am meisten“ – höchstens ein Badge je Art pro Liste.
 - **neutral**: „Geschlossen“, „nicht gewertet“, „Referenz“.
 - Verbrauchswerte immer mit Einheit („6,1 L/100 km“, nicht „6,1 L“).
 
@@ -150,7 +150,8 @@ Karte einer Tankstelle in der Umkreisliste (7.8) und auf Home (N-02).
 - Links: optionales Label (Amber), Name, Adresse · Entfernung. Rechts: PriceTag mit dem Geöffnet/Geschlossen-Badge darunter.
 - Ab Systemschrift 1,1 (`STATION_CARD_STACK_SCALE`) stehen PriceTag und Badge nebeneinander in einer Zeile unter Name und Adresse, damit die Texte die volle Breite behalten. Reihenfolge und Screenreader-Label bleiben gleich.
 - Die günstigste Karte hat zusätzlich einen 2 dp Rahmen `primary`; Label und Ersparnis-Zeile bleiben (Farbe nie allein).
-- Fußzeile: bei der günstigsten Karte die Ersparnis-Zeile.
+- Fußzeile: bei der günstigsten Karte die Ersparnis-Zeile. Ist der Umweg eingerechnet, nennt das Label ihn („Günstigste inkl. Umweg“), ebenso das Screenreader-Label.
+- Ohne Verbrauch (auch während die Betankungen laden oder bei einem Ladefehler): Ersparnis-Zeile ohne „inkl. Umweg“, darunter eine eigene Hinweiszeile „Ohne Umweg gerechnet (Verbrauch unbekannt).“ in `on-surface-variant`, `bodySmall`. Die Einschränkung steht im Text, nicht in der Farbe, und sieht nicht wie ein Erfolg aus.
 - Die Kostenaufschlüsselung (Tanken/Anfahrt/Gesamt) gehört ins Tankstellen-Detail, nicht in die Liste.
 - Ganze Karte antippbar → Tankstellen-Detail.
 

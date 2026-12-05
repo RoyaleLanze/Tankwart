@@ -22,7 +22,7 @@ type Props = {
   /** The card shows only the price of this fuel; the station record carries all three. */
   fuelType: FuelType;
   /** Set on the cheapest open station of the list (M10): label, and savings if there are any. */
-  cheapest?: Pick<StationHighlight, "savings">;
+  cheapest?: Pick<StationHighlight, "savings" | "detourIncluded">;
   /** Opens the station detail. Without it the card is not pressable. */
   onPress?: () => void;
 };
@@ -49,9 +49,12 @@ export function StationCard({ station, fuelType, cheapest, onPress }: Props) {
   });
   // "Cheapest station" comes first, so TalkBack users hear at once what is special; the savings close the label.
   const label = [
-    cheapest && t("stationCard.cheapestSpoken"),
+    cheapest &&
+      t(
+        cheapest.detourIncluded ? "stationCard.cheapestDetourSpoken" : "stationCard.cheapestSpoken",
+      ),
     baseLabel,
-    cheapest?.savings && spokenSavings(cheapest.savings, t),
+    cheapest?.savings && spokenSavings(cheapest.savings, cheapest.detourIncluded, t),
   ]
     .filter(Boolean)
     .join(SPOKEN_SEPARATOR);
@@ -60,7 +63,15 @@ export function StationCard({ station, fuelType, cheapest, onPress }: Props) {
     <Card.Content style={styles.content}>
       <View style={[styles.row, stacked && styles.rowStacked]} testID="station-card-row">
         <View style={styles.texts}>
-          {cheapest && <StatusBadge icon="star" label={t("stationCard.cheapest")} tone="accent" />}
+          {cheapest && (
+            <StatusBadge
+              icon="star"
+              label={t(
+                cheapest.detourIncluded ? "stationCard.cheapestDetour" : "stationCard.cheapest",
+              )}
+              tone="accent"
+            />
+          )}
           <Text variant="titleMedium">{station.name}</Text>
           <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
             {details}
@@ -78,7 +89,9 @@ export function StationCard({ station, fuelType, cheapest, onPress }: Props) {
           <OpenBadge isOpen={station.isOpen} />
         </View>
       </View>
-      {cheapest?.savings && <SavingsLine savings={cheapest.savings} />}
+      {cheapest?.savings && (
+        <SavingsLine savings={cheapest.savings} detourIncluded={cheapest.detourIncluded} />
+      )}
     </Card.Content>
   );
 
@@ -110,8 +123,15 @@ export function StationCard({ station, fuelType, cheapest, onPress }: Props) {
 }
 
 /** The savings line as a screen reader says it; it is part of the one label of the card. */
-function spokenSavings(savings: NonNullable<StationHighlight["savings"]>, t: TFunction): string {
-  return t("stationCard.savingsSpoken", {
+function spokenSavings(
+  savings: NonNullable<StationHighlight["savings"]>,
+  detourIncluded: boolean,
+  t: TFunction,
+): string {
+  const key = detourIncluded
+    ? "stationCard.savingsSpoken"
+    : "stationCard.savingsWithoutDetourSpoken";
+  return t(key, {
     amount: formatEuro(savings.cents),
     name: savings.reference.name,
     distance: formatDistance(savings.reference.distanceMeters),

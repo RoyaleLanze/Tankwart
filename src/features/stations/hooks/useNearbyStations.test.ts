@@ -18,6 +18,7 @@ jest.mock("@/features/vehicles/hooks/useActiveVehicle", () => ({ useActiveVehicl
 jest.mock("./useCurrentPosition", () => ({ useCurrentPosition: jest.fn() }));
 jest.mock("./usePlaceSearch", () => ({ usePlaceSearch: jest.fn() }));
 jest.mock("./usePriceCache", () => ({ usePriceCache: jest.fn() }));
+jest.mock("./useDetourConsumption", () => ({ useDetourConsumption: () => null }));
 jest.mock("./useStations", () => ({
   STATIONS_KEY: ["stations"],
   refetchStations: jest.fn(),
@@ -40,6 +41,7 @@ const mockSlots: unknown[] = [];
 let mockSlotIndex = 0;
 jest.mock("react", () => ({
   ...jest.requireActual("react"),
+  useMemo: (create: () => unknown) => create(),
   useRef: (initial: unknown) => {
     const slot = mockSlotIndex++;
     if (!(slot in mockSlots)) mockSlots[slot] = { current: initial };
@@ -513,14 +515,19 @@ describe("useNearbyStations", () => {
 
     it("keeps the label without a vehicle, but has no savings", () => {
       const highlight = listHighlight({ prices: { data: CHEAP_AND_NEAR } });
-      expect(highlight).toEqual({ cheapestId: "cheap", savings: null });
+      expect(highlight).toEqual({ cheapestId: "cheap", detourIncluded: false, savings: null });
     });
   });
 
   describe("selection (chips)", () => {
     it("starts with the default fuel type, 5 km and by price without an active vehicle", () => {
       const { hook } = callHook();
-      expect(hook.selection).toEqual({ fuelType: "e10", radiusKm: 5, sortOrder: "price" });
+      expect(hook.selection).toEqual({
+        fuelType: "e10",
+        radiusKm: 5,
+        sortOrder: "price",
+        detourIncluded: false,
+      });
       expect(lastStationsCall().order).toEqual(hook.selection);
     });
 
@@ -539,7 +546,12 @@ describe("useNearbyStations", () => {
       });
       hook.setFuelType("e5");
       const next = render();
-      expect(next.selection).toEqual({ fuelType: "e5", radiusKm: 5, sortOrder: "price" });
+      expect(next.selection).toEqual({
+        fuelType: "e5",
+        radiusKm: 5,
+        sortOrder: "price",
+        detourIncluded: false,
+      });
       expect(lastStationsCall().search).toEqual({ position: POSITION, radiusKm: 5 });
       expect(refetch).not.toHaveBeenCalled();
       expect(locate).not.toHaveBeenCalled();
@@ -550,7 +562,12 @@ describe("useNearbyStations", () => {
       const { hook, render, refetch, locate, removeQueries } = callHook({ location: LOCATED });
       hook.setSortOrder("distance");
       const next = render();
-      expect(next.selection).toEqual({ fuelType: "e10", radiusKm: 5, sortOrder: "distance" });
+      expect(next.selection).toEqual({
+        fuelType: "e10",
+        radiusKm: 5,
+        sortOrder: "distance",
+        detourIncluded: false,
+      });
       expect(lastStationsCall().search).toEqual({ position: POSITION, radiusKm: 5 });
       expect(refetch).not.toHaveBeenCalled();
       expect(locate).not.toHaveBeenCalled();
@@ -562,7 +579,12 @@ describe("useNearbyStations", () => {
       hook.setFuelType("e5");
       hook.setSortOrder("distance");
       hook.setRadiusKm(10);
-      expect(render().selection).toEqual({ fuelType: "e5", radiusKm: 10, sortOrder: "distance" });
+      expect(render().selection).toEqual({
+        fuelType: "e5",
+        radiusKm: 10,
+        sortOrder: "distance",
+        detourIncluded: false,
+      });
     });
 
     it("keeps the whole selection when the user locates again", () => {
@@ -576,6 +598,7 @@ describe("useNearbyStations", () => {
         fuelType: "diesel",
         radiusKm: 25,
         sortOrder: "distance",
+        detourIncluded: false,
       });
     });
 
@@ -1171,7 +1194,7 @@ describe("useNearbyStations", () => {
       expect(hook.view).toEqual({
         kind: "list",
         list: LIST,
-        highlight: { cheapestId: "s", savings: null },
+        highlight: { cheapestId: "s", detourIncluded: false, savings: null },
         fromPlace: false,
         refreshing: false,
         refreshFailed: false,

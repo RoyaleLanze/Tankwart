@@ -74,6 +74,24 @@ describe("withStoredPrices", () => {
     ]);
   });
 
+  it("sorts the stored list by savings including the detour (offline)", () => {
+    const stations = [
+      { ...station("far", 1749), distanceMeters: 10_000 },
+      { ...station("near", 1799), distanceMeters: 1_000 },
+    ];
+    // 40 L at 7 L/100 km: the 10 km detour costs more than the 5 ct/L (see cheapestStation)
+    const refill = { volumeMl: 40_000, consumptionMlPer100Km: 7_000 };
+    const view = withStoredPrices(
+      error,
+      { ...stored, list: { ...stored.list, stations } },
+      { ...order, sortOrder: "savings", refill },
+    );
+    expect(view.kind === "storedList" && view.list.stations.map((s) => s.id)).toEqual([
+      "near",
+      "far",
+    ]);
+  });
+
   it("does not show the stored list for a plain load or a pull without a shown failure", () => {
     const loading: StationsView = { kind: "loading" };
     const unavailable: StationsView = {

@@ -442,8 +442,15 @@ export const de = {
     hint: "Öffnet die Tankstelle",
     cheapest: "Günstigste",
     cheapestSpoken: "günstigste Tankstelle",
-    savings: "Spart {{amount}} ggü. {{name}}, {{distance}}",
-    savingsSpoken: "spart {{amount}} gegenüber {{name}}, {{distance}} entfernt",
+    cheapestDetour: "Günstigste inkl. Umweg",
+    cheapestDetourSpoken: "günstigste Tankstelle inklusive Umweg",
+    savings: "Spart {{amount}} inkl. Umweg ggü. {{name}}, {{distance}}",
+    savingsSpoken: "spart {{amount}} inklusive Umweg gegenüber {{name}}, {{distance}} entfernt",
+    savingsWithoutDetour: "Spart {{amount}} ggü. {{name}}, {{distance}}",
+    // Also shown while the refuelings load or failed, so it names no firmer reason.
+    detourNote: "Ohne Umweg gerechnet (Verbrauch unbekannt).",
+    savingsWithoutDetourSpoken:
+      "spart {{amount}} gegenüber {{name}}, {{distance}} entfernt, ohne Umweg gerechnet, Verbrauch unbekannt",
   },
   stationDetail: {
     title: "Tankstelle",
@@ -518,6 +525,7 @@ export const de = {
     orderSummary: {
       price: "Günstigste geöffnete zuerst",
       distance: "Nächste zuerst",
+      savings: "Größte Ersparnis inkl. Umweg zuerst",
     },
     filters: {
       fuel: "Kraftstoff",
@@ -527,6 +535,7 @@ export const de = {
       sortOption: {
         price: "Nach Preis",
         distance: "Nach Entfernung",
+        savings: "Ersparnis",
       },
     },
     location: {
