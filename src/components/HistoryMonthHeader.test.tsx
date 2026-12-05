@@ -20,12 +20,14 @@ describe("HistoryMonthHeader", () => {
     expect(screen.getByText(/3.*Betankungen.*112,5.*L/)).toBeTruthy();
   });
 
-  it("is one header element for TalkBack", async () => {
+  it("is one header element that speaks month, count, liters and total without separators", async () => {
     await renderWithProviders(
-      <HistoryMonthHeader month="2026-12" refuelingCount={1} volumeMl={43200} totalCents={7354} />,
+      <HistoryMonthHeader month="2026-11" refuelingCount={2} volumeMl={66800} totalCents={11269} />,
     );
 
-    expect(screen.getByRole("header")).toBeTruthy();
-    expect(screen.getByText(/1.*Betankung\b/)).toBeTruthy();
+    const header = screen.getByRole("header");
+    expect(header.props.accessibilityLabel).toBe(
+      "November 2026: 2\u00A0Betankungen, 66,8 Liter, 112,69\u00A0€",
+    );
   });
 });

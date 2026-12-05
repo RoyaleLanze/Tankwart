@@ -393,6 +393,8 @@ export const de = {
     itemHint: "Öffnet die Betankung",
     // Spoken label of a row: "Shell, 18. Nov., 42,5 L, 1 Euro 74,9 Cent pro Liter, 74,10 €"
     itemLabel: "{{station}}, {{date}}, {{liters}}, {{price}}, {{total}}",
+    // Spoken label of a month header: "November 2026: 2 Betankungen, 66,8 Liter, 112,69 €"
+    monthLabel: "{{month}}: {{count}}, {{liters}}, {{total}}",
   },
   yearChart: {
     loading: "Statistik wird geladen …",
