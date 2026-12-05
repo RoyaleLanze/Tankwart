@@ -133,10 +133,14 @@ Kleine Pill-Labels für Zustände; Farbe trägt nie allein die Bedeutung.
 Kennzahl-Kachel auf `surface` mit `elevation-1` (Schatten nur im Hellmodus; im Dunkelmodus hebt der Tonwert von `surface` sie ab): Label oben (label-sm), Wert darunter (kpi-value, Manrope, tabellarische Ziffern), Einheit kleiner.
 
 - Reihe mit drei Kacheln auf Home, 2 × 2-Raster auf Statistik.
+- Auf Home mit dekorativem Icon (`primary`) oben, dann Wert, Einheit und darunter das Label (`valueFirst`); auf Statistik Label oben. Die Reichweite ist dort keine Kachel, sondern eine Textzeile mit Icon: „Reichweite voller Tank: **ca. 780 km**“ (ohne Verbrauch ausgeblendet).
 - Labels in `on-surface`, wie die Werte (17,9:1 auf `surface`).
 - Zeitraum gehört ins Label („Kosten (Nov.)“), nicht in einen Untertitel.
 - Ohne Wert: Strich, in der Einheitenzeile ein kurzer Grund (wird vorgelesen).
 - Literpreis in der Kachel als Klartext ohne Hochstellung in `on-surface`, Einheit „€/L“ in der Einheitenzeile, damit alle Kacheln gleich aussehen.
+
+## Hero-Karte (Home)
+Auf `primary-container`: Label „Ausgaben Dezember 2026“, der Betrag groß (`display-value`) mit „1 Betankung“ und Litern rechts daneben (ab Systemschrift 1,1 darunter). Darunter zwei Vergleichsbalken (Monatskürzel, Balken 8 dp mit `radius-full`, Betrag rechts): aktueller Monat in `primary`, Vormonat in `on-surface-variant`, beide im Verhältnis zum größeren Betrag. Danach die Differenzzeile. Ohne Vormonat entfallen die Balken, es bleibt „Im Vormonat hast du nicht getankt“. Die Karte ist ein Knoten für TalkBack und nennt den Vormonatsbetrag im Label; die Balken sind ausgeblendet.
 
 ## PriceTag
 Literpreis wie an der Preistafel: „1,74⁹ €“ in `price` (dunkles Amber), Manrope 700, dritte Nachkommastelle hochgestellt mit 60 % Größe.
