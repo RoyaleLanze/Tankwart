@@ -24,7 +24,7 @@ export function parseCostRoute(
   fuel: string | undefined,
 ): CostRoute | null {
   const fuelType = FUEL_TYPES.find((type) => type === fuel);
-  const distanceMeters = distance === undefined || distance === "" ? NaN : Number(distance);
+  const distanceMeters = distance === undefined || distance.trim() === "" ? NaN : Number(distance);
   if (!fuelType || !Number.isFinite(distanceMeters) || distanceMeters < 0) return null;
   return { fuelType, distanceMeters };
 }

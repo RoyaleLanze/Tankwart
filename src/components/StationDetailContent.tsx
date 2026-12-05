@@ -4,8 +4,10 @@ import { Button, Text } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { OpenBadge } from "@/components/OpenBadge";
+import { StationCosts } from "@/components/StationCosts";
 import { StationOpeningHours } from "@/components/StationOpeningHours";
 import { StationPrices } from "@/components/StationPrices";
+import type { DetailCosts } from "@/features/stations/logic/detailCosts";
 import { formatStationAddress } from "@/features/stations/logic/stationAddress";
 import { PRICE_SOURCE_TEXT } from "@/features/stations/messages";
 import type { StationDetail } from "@/features/stations/types";
@@ -14,15 +16,18 @@ import { sizes, spacing, useAppTheme } from "@/lib/theme";
 
 type Props = {
   station: StationDetail;
+  /** What a refill here costs; null if it cannot be calculated (see useStationCosts). */
+  costs: DetailCosts | null;
   /** Opens the refueling form for this station. */
   onRefuel: () => void;
 };
 
 /**
- * All facts of one station (M11) in sections: who and where, prices, opening times, source.
+ * All facts of one station (M11) in sections: who and where, prices, cost of a refill (#100),
+ * opening times, source.
  * "Hier tanken" is the one main action, fixed at the bottom like the save button of a form.
  */
-export function StationDetailContent({ station, onRefuel }: Props) {
+export function StationDetailContent({ station, costs, onRefuel }: Props) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   const subtitle = joinDetails([station.brand, formatStationAddress(station)]);
@@ -40,6 +45,7 @@ export function StationDetailContent({ station, onRefuel }: Props) {
           <OpenBadge isOpen={station.isOpen} />
         </View>
         <StationPrices prices={station.pricesTenthCents} />
+        {costs && <StationCosts costs={costs} />}
         <StationOpeningHours openingTimes={station.openingTimes} wholeDay={station.wholeDay} />
         <View>
           <Text variant="bodySmall" style={noteStyle}>
