@@ -1,7 +1,7 @@
 // How much dearer a station is than the cheapest open one (#102). Units as in the database:
 // tenths of a cent per liter.
 
-import type { FuelType, StationPriceInput } from "./cheapestStation";
+import { type FuelType, openWithPrice, type StationPriceInput } from "./cheapestStation";
 
 /**
  * The gap of each open station's price to the cheapest open price for the fuel, by station id.
@@ -14,13 +14,10 @@ export function priceGaps(
   stations: readonly StationPriceInput[],
   fuelType: FuelType,
 ): ReadonlyMap<string, number> {
-  const open: { id: string; priceTenthCents: number }[] = [];
-  for (const { id, isOpen, pricesTenthCents } of stations) {
-    const priceTenthCents = pricesTenthCents[fuelType];
-    if (isOpen && priceTenthCents !== null) open.push({ id, priceTenthCents });
-  }
-  const cheapest = Math.min(...open.map((station) => station.priceTenthCents));
+  const open = openWithPrice(stations, fuelType);
   const gaps = new Map<string, number>();
+  if (open.length === 0) return gaps;
+  const cheapest = Math.min(...open.map((station) => station.priceTenthCents));
   for (const { id, priceTenthCents } of open) {
     if (priceTenthCents > cheapest) gaps.set(id, priceTenthCents - cheapest);
   }
