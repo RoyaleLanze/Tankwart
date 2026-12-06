@@ -48,13 +48,13 @@ export function useNewRefuelingForm(
   const saveRefueling = useSaveRefueling(vehicle.id, id);
   const receipt = useReceiptPhoto(vehicle.id, id, null);
 
-  // The draft goes once the row exists in the database. "differs" counts too: the row is there.
-  // With offline saving (#107) this moves to where the mutation is handed over, not finished.
+  // The draft goes once the row exists in the database ("differs" counts too: the row is there),
+  // or once it is handed over to be sent later: from then on the waiting mutation holds it.
   async function save(input: RefuelingInput): Promise<SaveOutcome> {
     const outcome = await saveRefueling(input);
     // The form may stay open (e.g. the photo upload failed); `finish` keeps further edits from
     // bringing the draft of a saved refueling back.
-    if (isRowStored(outcome)) draft.finish();
+    if (isRowStored(outcome) || outcome.status === "queued") draft.finish();
     return outcome;
   }
 
