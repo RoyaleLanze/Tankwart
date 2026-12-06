@@ -1,8 +1,10 @@
 import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, View } from "react-native";
 
+import type { ConsumptionInsight } from "@/features/refuelings/logic/consumptionTrend";
 import type { Refueling } from "@/features/refuelings/types";
 import type { ConsumptionReason, HomeOverview } from "@/features/stats/logic/overview";
+import type { StatsEntry } from "@/features/stats/logic/period";
 import {
   formatConsumptionParts,
   formatConsumptionSpoken,
@@ -14,19 +16,22 @@ import {
 import { HOME_KPI_STACK_SCALE, useIsFontScaleFrom } from "@/lib/fontScale";
 import { LIST_BOTTOM_PADDING, spacing } from "@/lib/theme";
 
-import { HomeLastRefuelingCard } from "./HomeLastRefuelingCard";
 import { HomeRangeLine } from "./HomeRangeLine";
+import { HomeRecentRefuelings } from "./HomeRecentRefuelings";
 import { HomeSummaryCard } from "./HomeSummaryCard";
 import { KpiTile } from "./KpiTile";
 import { NoValueTile } from "./NoValueTile";
 
 type Props = {
   overview: HomeOverview;
-  /** The latest refueling; its card is left out without one. */
-  latest: Refueling | undefined;
   /** Estimated range of a full tank, null without an average consumption. */
   rangeKm: number | null;
+  /** The newest refuelings for the "Zuletzt getankt" rows, newest first. */
+  recent: readonly StatsEntry<Refueling>[];
+  insights: ReadonlyMap<string, ConsumptionInsight> | undefined;
+  bargains: ReadonlySet<string> | undefined;
   onOpenRefueling: (id: string) => void;
+  onOpenHistory: () => void;
 };
 
 const CONSUMPTION_REASON_KEYS = {
@@ -35,8 +40,16 @@ const CONSUMPTION_REASON_KEYS = {
   tooFewData: "common.tooFewData",
 } as const satisfies Record<ConsumptionReason, string>;
 
-/** Hero card, the three key figures, the range line and the last refueling of the home screen (M8). */
-export function HomeOverviewContent({ overview, latest, rangeKm, onOpenRefueling }: Props) {
+/** Hero card, the three key figures, the range line and the latest refuelings of the home screen (M8). */
+export function HomeOverviewContent({
+  overview,
+  rangeKm,
+  recent,
+  insights,
+  bargains,
+  onOpenRefueling,
+  onOpenHistory,
+}: Props) {
   const { t } = useTranslation();
   const { current, previous, averageConsumptionMlPer100Km: consumption } = overview;
   const price = current.avgPricePerLiterTenthCents;
@@ -99,8 +112,16 @@ export function HomeOverviewContent({ overview, latest, rangeKm, onOpenRefueling
         )}
       </View>
       <HomeRangeLine rangeKm={rangeKm} />
-      {latest && (
-        <HomeLastRefuelingCard refueling={latest} onPress={() => onOpenRefueling(latest.id)} />
+      {recent.length > 0 && (
+        <View style={styles.fullWidth}>
+          <HomeRecentRefuelings
+            entries={recent}
+            insights={insights}
+            bargains={bargains}
+            onOpenRefueling={onOpenRefueling}
+            onOpenHistory={onOpenHistory}
+          />
+        </View>
       )}
     </ScrollView>
   );
@@ -112,6 +133,8 @@ const styles = StyleSheet.create({
     padding: spacing("space-4"),
     paddingBottom: LIST_BOTTOM_PADDING,
   },
+  // The timeline rows bring their own side padding, so they reach out of the 16 dp content padding.
+  fullWidth: { marginHorizontal: -spacing("space-4") },
   kpisRow: { flexDirection: "row", gap: spacing("space-3") },
   kpisStacked: { gap: spacing("space-3") },
   tile: { flex: 1 },

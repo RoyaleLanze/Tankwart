@@ -342,9 +342,8 @@ export const de = {
     priceSpokenLabel: "Durchschnittlicher Literpreis in diesem Monat",
     range: "Reichweite voller Tank",
     rangeSpokenLabel: "Geschätzte Reichweite mit vollem Tank",
-    lastRefueling: "Letzte Betankung",
-    lastRefuelingLabel: "Letzte Betankung: {{station}}, {{date}}, {{liters}}, {{total}}",
-    lastRefuelingHint: "Öffnet die Betankung",
+    recent: "Zuletzt getankt",
+    recentHistory: "Verlauf",
   },
   comparison: {
     title: "Monatsvergleich",

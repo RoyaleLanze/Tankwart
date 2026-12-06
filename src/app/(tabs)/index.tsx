@@ -9,7 +9,9 @@ import { MessageScreen } from "@/components/MessageScreen";
 import { RefreshFailedBanner } from "@/components/RefreshFailedBanner";
 import { RefuelingFab } from "@/components/RefuelingFab";
 import { RefuelingNoticeSnackbar } from "@/components/RefuelingNoticeSnackbar";
+import { useHistory } from "@/features/refuelings/hooks/useHistory";
 import { useRefuelingNotice } from "@/features/refuelings/hooks/useRefuelingNotice";
+import { HOME_RECENT_COUNT, latestEntries } from "@/features/refuelings/logic/history";
 import { LOAD_ERROR_TEXT } from "@/features/refuelings/messages";
 import { useHomeOverview } from "@/features/stats/hooks/useHomeOverview";
 import { useActiveVehicle } from "@/features/vehicles/hooks/useActiveVehicle";
@@ -34,8 +36,9 @@ export default function HomeScreen() {
 function Home({ vehicle }: { vehicle: Vehicle }) {
   const { t } = useTranslation();
   const router = useRouter();
-  const { overview, latest, rangeKm, isEmpty, isError, refetch } =
-    useHomeOverview(vehicle);
+  const { overview, rangeKm, isEmpty, isError, refetch } = useHomeOverview(vehicle);
+  // Same cached list as the overview: the history hook only adds the rows' consumption and badges.
+  const { sections, insights, bargains } = useHistory(vehicle);
   const { retry, retrying } = useUserRetry(refetch);
 
   if (overview === undefined) {
@@ -53,11 +56,7 @@ function Home({ vehicle }: { vehicle: Vehicle }) {
 
   // Reloading failed, but there is data to show: tell the user instead of hiding the failure.
   const banner = isError && (
-    <RefreshFailedBanner
-      message={t("common.refreshFailed")}
-      onRetry={retry}
-      retrying={retrying}
-    />
+    <RefreshFailedBanner message={t("common.refreshFailed")} onRetry={retry} retrying={retrying} />
   );
 
   if (isEmpty) {
@@ -80,9 +79,12 @@ function Home({ vehicle }: { vehicle: Vehicle }) {
       {banner}
       <HomeOverviewContent
         overview={overview}
-        latest={latest}
         rangeKm={rangeKm}
+        recent={sections ? latestEntries(sections, HOME_RECENT_COUNT) : []}
+        insights={insights}
+        bargains={bargains}
         onOpenRefueling={(id) => router.navigate(`/refuelings/${id}`)}
+        onOpenHistory={() => router.navigate("/history")}
       />
       <RefuelingFab />
     </>

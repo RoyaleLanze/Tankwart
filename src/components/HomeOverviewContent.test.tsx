@@ -23,9 +23,12 @@ describe("HomeOverviewContent", () => {
     await renderWithProviders(
       <HomeOverviewContent
         overview={overview}
-        latest={undefined}
         rangeKm={null}
+        recent={[]}
+        insights={undefined}
+        bargains={undefined}
         onOpenRefueling={jest.fn()}
+        onOpenHistory={jest.fn()}
       />,
     );
 
@@ -49,9 +52,12 @@ describe("HomeOverviewContent", () => {
     await renderWithProviders(
       <HomeOverviewContent
         overview={overview}
-        latest={undefined}
         rangeKm={null}
+        recent={[]}
+        insights={undefined}
+        bargains={undefined}
         onOpenRefueling={jest.fn()}
+        onOpenHistory={jest.fn()}
       />,
     );
 
@@ -73,9 +79,12 @@ describe("HomeOverviewContent", () => {
     await renderWithProviders(
       <HomeOverviewContent
         overview={overview}
-        latest={undefined}
         rangeKm={null}
+        recent={[]}
+        insights={undefined}
+        bargains={undefined}
         onOpenRefueling={jest.fn()}
+        onOpenHistory={jest.fn()}
       />,
     );
 
@@ -89,9 +98,12 @@ describe("HomeOverviewContent", () => {
     await renderWithProviders(
       <HomeOverviewContent
         overview={overview}
-        latest={undefined}
         rangeKm={780}
+        recent={[]}
+        insights={undefined}
+        bargains={undefined}
         onOpenRefueling={jest.fn()}
+        onOpenHistory={jest.fn()}
       />,
     );
     expect(
@@ -102,9 +114,12 @@ describe("HomeOverviewContent", () => {
     await renderWithProviders(
       <HomeOverviewContent
         overview={overview}
-        latest={undefined}
         rangeKm={null}
+        recent={[]}
+        insights={undefined}
+        bargains={undefined}
         onOpenRefueling={jest.fn()}
+        onOpenHistory={jest.fn()}
       />,
     );
     expect(screen.queryByLabelText(/^Geschätzte Reichweite/)).toBeNull();
@@ -115,9 +130,12 @@ describe("HomeOverviewContent", () => {
     await renderWithProviders(
       <HomeOverviewContent
         overview={overview}
-        latest={undefined}
         rangeKm={null}
+        recent={[]}
+        insights={undefined}
+        bargains={undefined}
         onOpenRefueling={jest.fn()}
+        onOpenHistory={jest.fn()}
       />,
     );
 
@@ -127,5 +145,21 @@ describe("HomeOverviewContent", () => {
       ),
     ).toBeTruthy();
     expect(screen.queryByLabelText(/^Geschätzte Reichweite/)).toBeNull();
+  });
+
+  it('leaves the "Zuletzt getankt" section out without refuelings', async () => {
+    await renderWithProviders(
+      <HomeOverviewContent
+        overview={homeOverview([], 0, "2026-12-03")}
+        rangeKm={null}
+        recent={[]}
+        insights={undefined}
+        bargains={undefined}
+        onOpenRefueling={jest.fn()}
+        onOpenHistory={jest.fn()}
+      />,
+    );
+
+    expect(screen.queryByText("Zuletzt getankt")).toBeNull();
   });
 });
