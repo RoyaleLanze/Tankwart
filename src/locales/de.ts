@@ -445,6 +445,9 @@ export const de = {
     hint: "Öffnet die Tankstelle",
     cheapest: "Günstigste",
     cheapestSpoken: "günstigste Tankstelle",
+    // "+4 ct zum günstigsten Preis": the gap to the cheapest open station for the fuel (#102)
+    priceGap: "+{{amount}} ct zum günstigsten Preis",
+    priceGapSpoken: "{{amount}} Cent teurer als der günstigste Preis",
     cheapestDetour: "Günstigste inkl. Umweg",
     cheapestDetourSpoken: "günstigste Tankstelle inklusive Umweg",
     savings: "Spart {{amount}} inkl. Umweg ggü. {{name}}, {{distance}}",

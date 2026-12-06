@@ -2,7 +2,7 @@ import { formatFetchedAt } from "@/lib/format";
 
 import { PRICES_ERROR_CODES, type StationsErrorCode } from "./logic/pricesErrors";
 import type { StationSuggestion } from "./logic/stationSuggestion";
-import { stationsErrorText, suggestionHint } from "./messages";
+import { priceGapSpoken, priceGapText, stationsErrorText, suggestionHint } from "./messages";
 import type { Station } from "./types";
 
 const ALL_CODES: StationsErrorCode[] = [...PRICES_ERROR_CODES, "network", "unknown"];
@@ -22,6 +22,18 @@ describe("stationsErrorText", () => {
 
   it("does not reveal setup details like the API key", () => {
     expect(stationsErrorText("missingApiKey")).toBe(stationsErrorText("unknown"));
+  });
+});
+
+describe("price gap texts", () => {
+  it("writes whole cents without a decimal", () => {
+    expect(priceGapText(40)).toBe("+4\u00A0ct zum günstigsten Preis");
+    expect(priceGapSpoken(40)).toBe("4 Cent teurer als der günstigste Preis");
+  });
+
+  it("keeps the tenth of a cent with a comma", () => {
+    expect(priceGapText(45)).toBe("+4,5\u00A0ct zum günstigsten Preis");
+    expect(priceGapSpoken(5)).toBe("0,5 Cent teurer als der günstigste Preis");
   });
 });
 

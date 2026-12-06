@@ -1,6 +1,6 @@
 // Texts of the stations feature (ADR 0014, 0016). The API only knows codes; they map to i18n
 // keys here and the wording lives in src/locales.
-import { formatDistance, formatFetchedAt } from "@/lib/format";
+import { formatCentsValue, formatDistance, formatFetchedAt } from "@/lib/format";
 import { i18n, translate, type TextKey } from "@/lib/i18n";
 import { FUEL_TYPE_LABELS } from "@/features/vehicles/messages";
 import type { FuelType } from "@/features/vehicles/types";
@@ -35,6 +35,16 @@ const ERROR_KEYS: Record<StationsErrorCode, TextKey> = {
 
 export function stationsErrorText(code: StationsErrorCode): string {
   return translate(ERROR_KEYS[code]);
+}
+
+/** 40 → "+4 ct zum günstigsten Preis": how much dearer a station is than the cheapest open one (#102). */
+export function priceGapText(gapTenthCents: number): string {
+  return translate("stationCard.priceGap", { amount: formatCentsValue(gapTenthCents) });
+}
+
+/** The same for a screen reader: "4 Cent teurer als der günstigste Preis". */
+export function priceGapSpoken(gapTenthCents: number): string {
+  return translate("stationCard.priceGapSpoken", { amount: formatCentsValue(gapTenthCents) });
 }
 
 /** The hint under the station field of the refueling form; a warning gets color and icon. */
