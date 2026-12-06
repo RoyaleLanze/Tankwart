@@ -37,12 +37,15 @@ export function stationsErrorText(code: StationsErrorCode): string {
   return translate(ERROR_KEYS[code]);
 }
 
-/** 40 → "+4 ct zum günstigsten Preis": how much dearer a station is than the cheapest open one (#102). */
+/**
+ * 40 → "+4 ct zum günstigsten geöffneten Preis": how much dearer a station is than the cheapest
+ * open one (#102).
+ */
 export function priceGapText(gapTenthCents: number): string {
   return translate("stationCard.priceGap", { amount: formatCentsValue(gapTenthCents) });
 }
 
-/** The same for a screen reader: "4 Cent teurer als der günstigste Preis". */
+/** The same for a screen reader: "4 Cent teurer als die günstigste geöffnete Tankstelle". */
 export function priceGapSpoken(gapTenthCents: number): string {
   return translate("stationCard.priceGapSpoken", { amount: formatCentsValue(gapTenthCents) });
 }

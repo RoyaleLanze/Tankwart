@@ -9,7 +9,7 @@ type Props = {
 };
 
 /**
- * "+4 ct zum günstigsten Preis": secondary text under the price row of a station card (#102).
+ * "+4 ct zum günstigsten geöffneten Preis": secondary text under the price row of a station card (#102).
  * The words carry the meaning, so it needs no color; the card's spoken label repeats it.
  */
 export function PriceGapLine({ gapTenthCents }: Props) {
