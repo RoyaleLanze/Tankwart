@@ -27,7 +27,7 @@ export const ROW_VERTICAL_PADDING = spacing("space-3");
  * text of the same variant gives that height, so the dot follows the system font size exactly
  * (Android scales large fonts non-linearly, so a calculated height drifts from it).
  */
-export function TimelineRail({ isFirst, isLast }: { isFirst: boolean; isLast: boolean }) {
+export function TimelineRail({ isFirst = false, isLast }: { isFirst?: boolean; isLast: boolean }) {
   const { colors } = useAppTheme();
   // At a large font the date line is the first one, otherwise the station title. The probe must
   // use the same variant and font scaling as that line (no maxFontSizeMultiplier on only one of

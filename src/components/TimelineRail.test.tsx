@@ -13,14 +13,14 @@ function hasLine(side: "above" | "below"): boolean {
 
 describe("TimelineRail", () => {
   it("runs the line through the row up to the month chip and on to the next row", async () => {
-    await renderWithProviders(<TimelineRail isFirst={false} isLast={false} />);
+    await renderWithProviders(<TimelineRail isLast={false} />);
 
     expect(hasLine("above")).toBe(true);
     expect(hasLine("below")).toBe(true);
   });
 
   it("ends the line of the last row of the list at its dot", async () => {
-    await renderWithProviders(<TimelineRail isFirst={false} isLast />);
+    await renderWithProviders(<TimelineRail isLast />);
 
     expect(hasLine("above")).toBe(true);
     expect(hasLine("below")).toBe(false);
@@ -42,7 +42,7 @@ describe("TimelineRail", () => {
   });
 
   it("hides the whole rail, probe included, from screen readers", async () => {
-    await renderWithProviders(<TimelineRail isFirst={false} isLast={false} />);
+    await renderWithProviders(<TimelineRail isLast={false} />);
 
     expect(screen.queryByTestId("timeline-rail")).toBeNull();
   });

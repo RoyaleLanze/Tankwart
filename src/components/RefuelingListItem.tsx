@@ -32,7 +32,7 @@ type Props = {
   /** Cheaper per liter than the average of its month (M13): shows the "Schnäppchen" badge. */
   isBargain: boolean;
   /** First row without a month chip above it (home): its line starts at the dot. */
-  isFirst: boolean;
+  isFirst?: boolean;
   /** Last row of the whole list: its line ends at the dot. */
   isLast: boolean;
   onPress: () => void;
@@ -44,7 +44,7 @@ export function RefuelingListItem({
   consumption,
   insight,
   isBargain,
-  isFirst,
+  isFirst = false,
   isLast,
   onPress,
 }: Props) {
