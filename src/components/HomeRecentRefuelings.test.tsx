@@ -46,10 +46,14 @@ const ENTRIES = latestEntries(
   HOME_RECENT_COUNT,
 );
 
-async function renderRecent(onOpenRefueling = jest.fn(), onOpenHistory = jest.fn()) {
+async function renderRecent(
+  onOpenRefueling = jest.fn(),
+  onOpenHistory = jest.fn(),
+  entries = ENTRIES,
+) {
   await renderWithProviders(
     <HomeRecentRefuelings
-      entries={ENTRIES}
+      entries={entries}
       insights={undefined}
       bargains={undefined}
       onOpenRefueling={onOpenRefueling}
@@ -66,6 +70,11 @@ describe("HomeRecentRefuelings", () => {
     expect(screen.getByText("Esso")).toBeOnTheScreen();
     expect(screen.getByText("Shell")).toBeOnTheScreen();
     expect(screen.queryByText("Aral")).toBeNull();
+
+    const rows = screen.getAllByRole("button", { name: /Esso|Shell/ });
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toHaveAccessibleName(/Esso/);
+    expect(rows[1]).toHaveAccessibleName(/Shell/);
   });
 
   it("connects the rail between the rows: the line starts at the first dot and ends at the last", async () => {
@@ -74,6 +83,14 @@ describe("HomeRecentRefuelings", () => {
     // Only the second row has a line above its dot; only the first one has a line below it.
     expect(screen.getAllByTestId("timeline-line-above", HIDDEN)).toHaveLength(1);
     expect(screen.getAllByTestId("timeline-line-below", HIDDEN)).toHaveLength(1);
+  });
+
+  it("draws no line at all for a single refueling", async () => {
+    await renderRecent(jest.fn(), jest.fn(), ENTRIES.slice(0, 1));
+
+    expect(screen.getByText("Esso")).toBeOnTheScreen();
+    expect(screen.queryByTestId("timeline-line-above", HIDDEN)).toBeNull();
+    expect(screen.queryByTestId("timeline-line-below", HIDDEN)).toBeNull();
   });
 
   it("opens the history with the text button", async () => {
