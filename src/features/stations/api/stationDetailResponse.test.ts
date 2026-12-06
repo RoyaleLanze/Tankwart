@@ -38,6 +38,7 @@ describe("parseStationDetail", () => {
       houseNumber: "1",
       place: "Stuttgart",
       isOpen: true,
+      coordinates: { lat: 48.78, lng: 9.18 },
       pricesTenthCents: { e5: 1789, e10: 1729, diesel: 1659 },
       openingTimes: [{ text: "Mo-Fr", start: "06:00:00", end: "22:00:00" }],
       wholeDay: false,
@@ -95,6 +96,14 @@ describe("parseStationDetail", () => {
   it("rejects a station without isOpen: the open state is required", () => {
     const { isOpen: _isOpen, ...station } = detailBody().station;
     expect(() => parseStationDetail({ station, fetchedAt: FETCHED_AT })).toThrow();
+  });
+
+  it.each([
+    ["missing", undefined],
+    ["out of range", 91],
+    ["not a number", "48.78"],
+  ])("rejects a station whose latitude is %s", (_name, lat) => {
+    expect(() => parseStationDetail(detailBody({ lat }))).toThrow();
   });
 
   it("reads wholeDay", () => {

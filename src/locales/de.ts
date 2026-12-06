@@ -445,6 +445,10 @@ export const de = {
     hint: "Öffnet die Tankstelle",
     cheapest: "Günstigste",
     cheapestSpoken: "günstigste Tankstelle",
+    // "+4 ct zum günstigsten geöffneten Preis": the gap to the cheapest open station (#102).
+    // "geöffneten" because closed stations, which may be cheaper, are in the list as well.
+    priceGap: "+{{amount}}\u00A0ct zum günstigsten geöffneten Preis",
+    priceGapSpoken: "{{amount}} Cent teurer als die günstigste geöffnete Tankstelle",
     cheapestDetour: "Günstigste inkl. Umweg",
     cheapestDetourSpoken: "günstigste Tankstelle inklusive Umweg",
     savings: "Spart {{amount}} inkl. Umweg ggü. {{name}}, {{distance}}",
@@ -474,6 +478,13 @@ export const de = {
     wholeDay: "Rund um die Uhr geöffnet",
     noHours: "Keine Öffnungszeiten bekannt",
     refuelHere: "Hier tanken",
+    route: "In Karten öffnen",
+    // Starts with the visible label (WCAG 2.5.3, label in name), then names the station.
+    routeSpoken: "In Karten öffnen, {{name}}",
+    routeHint: "Öffnet die Karten-App",
+    routeDismiss: "OK",
+    routeFailed:
+      "Die Route konnte nicht geöffnet werden. Installiere eine Karten-App und versuche es erneut.",
     costs: {
       title: "Kosten für {{fuel}}",
       refill: "Tanken ({{volume}})",

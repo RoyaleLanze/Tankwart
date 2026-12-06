@@ -34,7 +34,7 @@ export type CheapestStationResult = {
   detourIncluded: boolean;
 };
 
-type Candidate = { id: string; distanceMeters: number; priceTenthCents: number };
+export type Candidate = { id: string; distanceMeters: number; priceTenthCents: number };
 
 /**
  * The open station where filling the share of the tank costs least, and what it saves against the
@@ -80,7 +80,11 @@ export function savingsVolumeMl(
   return Math.round((tankCapacityMl * tankSharePercent) / 100);
 }
 
-function openWithPrice(stations: readonly StationPriceInput[], fuelType: FuelType): Candidate[] {
+/** The open stations that sell the fuel, with the price for it; closed ones cannot be refueled at. */
+export function openWithPrice(
+  stations: readonly StationPriceInput[],
+  fuelType: FuelType,
+): Candidate[] {
   const candidates: Candidate[] = [];
   for (const station of stations) {
     const priceTenthCents = station.pricesTenthCents[fuelType];

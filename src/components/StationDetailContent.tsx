@@ -7,6 +7,7 @@ import { OpenBadge } from "@/components/OpenBadge";
 import { StationCosts } from "@/components/StationCosts";
 import { StationOpeningHours } from "@/components/StationOpeningHours";
 import { StationPrices } from "@/components/StationPrices";
+import { StationRouteButton } from "@/components/StationRouteButton";
 import type { DetailCosts } from "@/features/stations/logic/detailCosts";
 import { formatStationAddress } from "@/features/stations/logic/stationAddress";
 import { PRICE_SOURCE_TEXT } from "@/features/stations/messages";
@@ -20,6 +21,8 @@ type Props = {
   costs: DetailCosts | null;
   /** Opens the refueling form for this station. */
   onRefuel: () => void;
+  /** The route to the station in a map app; `failed` if none could open it (#102). */
+  route: { onPress: () => void; failed: boolean; onDismissFailure: () => void };
 };
 
 /**
@@ -27,7 +30,7 @@ type Props = {
  * opening times, source.
  * "Hier tanken" is the one main action, fixed at the bottom like the save button of a form.
  */
-export function StationDetailContent({ station, costs, onRefuel }: Props) {
+export function StationDetailContent({ station, costs, onRefuel, route }: Props) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   const subtitle = joinDetails([station.brand, formatStationAddress(station)]);
@@ -43,6 +46,7 @@ export function StationDetailContent({ station, costs, onRefuel }: Props) {
             </Text>
           ) : null}
           <OpenBadge isOpen={station.isOpen} />
+          <StationRouteButton stationName={station.name} {...route} />
         </View>
         <StationPrices prices={station.pricesTenthCents} />
         {costs && <StationCosts costs={costs} />}
