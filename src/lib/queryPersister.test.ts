@@ -3,11 +3,12 @@ import Storage from "expo-sqlite/kv-store";
 
 import {
   clearPersistedCache,
-  createPersistOptions,
   PERSISTED_CACHE_MAX_AGE_MS,
   PERSISTED_CACHE_VERSION,
+  persistQueries,
   shouldPersistQuery,
 } from "./queryPersister";
+import { createQueryClient } from "./queryClient";
 
 jest.mock("expo-sqlite/kv-store", () => ({
   __esModule: true,
@@ -42,18 +43,41 @@ describe("shouldPersistQuery", () => {
   });
 });
 
-describe("createPersistOptions", () => {
+describe("persistQueries", () => {
   it("never discards by age and uses the cache version as buster", () => {
-    const options = createPersistOptions(ROOTS);
+    const options = persistQueries(createQueryClient(), ROOTS);
     expect(PERSISTED_CACHE_MAX_AGE_MS).toBe(Number.POSITIVE_INFINITY);
     expect(options.maxAge).toBe(PERSISTED_CACHE_MAX_AGE_MS);
     expect(options.buster).toBe(PERSISTED_CACHE_VERSION);
   });
 
   it("stores no mutations yet, not even paused ones", () => {
-    const { dehydrateOptions } = createPersistOptions(ROOTS);
+    const { dehydrateOptions } = persistQueries(createQueryClient(), ROOTS);
     const paused = { state: { isPaused: true } } as Mutation;
     expect(dehydrateOptions?.shouldDehydrateMutation?.(paused)).toBe(false);
+  });
+
+  describe("garbage collection", () => {
+    const AN_HOUR_MS = 60 * 60 * 1000;
+
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    it("keeps unused stored queries in memory, so they stay stored", () => {
+      const queryClient = createQueryClient();
+      persistQueries(queryClient, ROOTS);
+      queryClient.setQueryData(["refuelings", "other-vehicle"], []);
+      jest.advanceTimersByTime(AN_HOUR_MS);
+      expect(queryClient.getQueryData(["refuelings", "other-vehicle"])).toEqual([]);
+    });
+
+    it("still removes unused queries that are not stored", () => {
+      const queryClient = createQueryClient();
+      persistQueries(queryClient, ROOTS);
+      queryClient.setQueryData(["stations", "search"], []);
+      jest.advanceTimersByTime(AN_HOUR_MS);
+      expect(queryClient.getQueryData(["stations", "search"])).toBeUndefined();
+    });
   });
 });
 

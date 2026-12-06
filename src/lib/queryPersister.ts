@@ -1,5 +1,5 @@
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
-import type { QueryKey } from "@tanstack/react-query";
+import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import type { PersistQueryClientProviderProps } from "@tanstack/react-query-persist-client";
 import Storage from "expo-sqlite/kv-store";
 
@@ -18,8 +18,11 @@ const PERSISTED_CACHE_KEY = "tankwart.queryCache";
 export const PERSISTED_CACHE_VERSION = "1";
 
 /**
- * Never discard by age. TanStack's default of 24 h would drop waiting refuelings if the app is
- * not opened for two days. Old lists are replaced by the next fetch with network.
+ * The stored cache is never discarded by age as a whole. TanStack's default of 24 h would drop
+ * waiting refuelings if the app is not opened for two days. Old lists are replaced by the next
+ * fetch with network. The stored queries also stay in memory (gcTime, see persistQueries):
+ * otherwise one unused for 5 minutes, e.g. the list of another vehicle, would be removed from
+ * memory and with the next save from the device too.
  */
 export const PERSISTED_CACHE_MAX_AGE_MS = Number.POSITIVE_INFINITY;
 
@@ -37,11 +40,16 @@ export function shouldPersistQuery(roots: readonly string[]) {
 }
 
 /**
- * Options for PersistQueryClientProvider. Only the queries under `roots` are stored, everything
- * else (prices, stations, photo links) is loaded fresh. No mutations yet: none pauses offline
- * until #107 part 2 makes saving a refueling wait for the network.
+ * Sets up storing the queries under `roots` and returns the options for
+ * PersistQueryClientProvider. Everything else (prices, stations, photo links) is loaded fresh
+ * and garbage collected as before. Must run before the provider restores the cache, so the
+ * restored queries get the gcTime too. No mutations yet: none pauses offline until #107 part 2
+ * makes saving a refueling wait for the network.
  */
-export function createPersistOptions(roots: readonly string[]): PersistOptions {
+export function persistQueries(queryClient: QueryClient, roots: readonly string[]): PersistOptions {
+  for (const root of roots) {
+    queryClient.setQueryDefaults([root], { gcTime: PERSISTED_CACHE_MAX_AGE_MS });
+  }
   return {
     persister,
     buster: PERSISTED_CACHE_VERSION,

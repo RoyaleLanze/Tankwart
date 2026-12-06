@@ -30,7 +30,7 @@ import { LOAD_ERROR_TEXT } from "@/features/vehicles/messages";
 import "@/lib/i18n";
 import { connectOnlineManager } from "@/lib/onlineManager";
 import { createQueryClient } from "@/lib/queryClient";
-import { clearPersistedCache, createPersistOptions } from "@/lib/queryPersister";
+import { clearPersistedCache, persistQueries } from "@/lib/queryPersister";
 import { darkTheme, lightTheme, type AppTheme } from "@/lib/theme";
 
 // Gives the navigation containers (screen backgrounds, headers) the same colors as Paper.
@@ -66,7 +66,7 @@ registerCreateRefuelingDefaults(queryClient);
 
 // What a restart without network needs (ADR 0023): the vehicles and the active one decide which
 // screens are reachable, the refuelings fill home, history and statistics.
-const persistOptions = createPersistOptions([
+const persistOptions = persistQueries(queryClient, [
   VEHICLES_KEY[0],
   ACTIVE_VEHICLE_ID_KEY[0],
   refuelingsKey(undefined)[0],
