@@ -31,6 +31,8 @@ type Props = {
   insight: ConsumptionInsight | undefined;
   /** Cheaper per liter than the average of its month (M13): shows the "Schnäppchen" badge. */
   isBargain: boolean;
+  /** First row without a month chip above it (home): its line starts at the dot. */
+  isFirst?: boolean;
   /** Last row of the whole list: its line ends at the dot. */
   isLast: boolean;
   onPress: () => void;
@@ -42,6 +44,7 @@ export function RefuelingListItem({
   consumption,
   insight,
   isBargain,
+  isFirst = false,
   isLast,
   onPress,
 }: Props) {
@@ -60,7 +63,7 @@ export function RefuelingListItem({
     >
       <View style={styles.row}>
         {!largeFont && <TimelineDate isoDate={refueling.refueledOn} />}
-        <TimelineRail isLast={isLast} />
+        <TimelineRail isFirst={isFirst} isLast={isLast} />
         <RefuelingRowBody
           refueling={refueling}
           date={date}

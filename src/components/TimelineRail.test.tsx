@@ -27,6 +27,20 @@ describe("TimelineRail", () => {
     expect(screen.getByTestId("timeline-rail", HIDDEN)).toBeTruthy();
   });
 
+  it("starts the line of the first row without a month chip at its dot", async () => {
+    await renderWithProviders(<TimelineRail isFirst isLast={false} />);
+
+    expect(hasLine("above")).toBe(false);
+    expect(hasLine("below")).toBe(true);
+  });
+
+  it("draws no line at all for a list of a single row", async () => {
+    await renderWithProviders(<TimelineRail isFirst isLast />);
+
+    expect(hasLine("above")).toBe(false);
+    expect(hasLine("below")).toBe(false);
+  });
+
   it("hides the whole rail, probe included, from screen readers", async () => {
     await renderWithProviders(<TimelineRail isLast={false} />);
 

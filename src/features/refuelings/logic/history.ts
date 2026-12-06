@@ -56,3 +56,14 @@ export function isLastEntry<T extends StatsInput>(
 ): boolean {
   return section === sections[sections.length - 1] && index === section.data.length - 1;
 }
+
+/** How many of the newest refuelings the home screen lists. */
+export const HOME_RECENT_COUNT = 2;
+
+/** The newest `count` entries over all months, newest first (the sections are already sorted). */
+export function latestEntries<T extends StatsInput>(
+  sections: readonly HistorySection<T>[],
+  count: number,
+): StatsEntry<T>[] {
+  return sections.flatMap((section) => section.data).slice(0, Math.max(0, count));
+}

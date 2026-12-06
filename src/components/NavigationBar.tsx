@@ -66,6 +66,8 @@ export function NavigationBar({
       }
       getLabelText={({ route }) => descriptors[route.key].options.title}
       // Without an explicit label, Android merges the icon glyph into what TalkBack reads.
+      // Stable id for the Maestro flows: the visible text "Verlauf" also labels a button on home.
+      getTestID={({ route }) => `tab-${route.name}`}
       getAccessibilityLabel={({ route }) => descriptors[route.key].options.title}
     />
   );

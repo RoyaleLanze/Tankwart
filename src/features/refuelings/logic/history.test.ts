@@ -1,6 +1,6 @@
 import { refueling } from "@/features/stats/__fixtures__/statsFixture";
 
-import { findEntry, historySections, isLastEntry } from "./history";
+import { findEntry, historySections, isLastEntry, latestEntries } from "./history";
 
 const INITIAL_KM = 9_000;
 
@@ -230,5 +230,51 @@ describe("isLastEntry", () => {
 
   it("does not end the line at the last entry of an earlier month", () => {
     expect(isLastEntry(sections, sections[0], sections[0].data.length - 1)).toBe(false);
+  });
+});
+
+describe("latestEntries", () => {
+  const sections = historySections(
+    [
+      refueling({ id: "oct", refueledOn: "2026-10-05", odometerKm: 10_000 }),
+      refueling({ id: "nov1", refueledOn: "2026-11-02", odometerKm: 10_400 }),
+      refueling({ id: "nov2", refueledOn: "2026-11-20", odometerKm: 10_800 }),
+    ],
+    INITIAL_KM,
+  );
+
+  it("takes the newest entries across the month boundary", () => {
+    expect(latestEntries(sections, 3).map((entry) => entry.refueling.id)).toEqual([
+      "nov2",
+      "nov1",
+      "oct",
+    ]);
+    expect(latestEntries(sections, 2).map((entry) => entry.refueling.id)).toEqual(["nov2", "nov1"]);
+  });
+
+  it("returns all entries when the count equals the number of entries", () => {
+    expect(latestEntries(sections, 3).map((entry) => entry.refueling.id)).toEqual([
+      "nov2",
+      "nov1",
+      "oct",
+    ]);
+  });
+
+  it("returns the only entry of a single-entry history", () => {
+    const single = historySections(
+      [refueling({ id: "solo", refueledOn: "2026-11-02", odometerKm: 10_400 })],
+      INITIAL_KM,
+    );
+    expect(latestEntries(single, 2).map((entry) => entry.refueling.id)).toEqual(["solo"]);
+  });
+
+  it("returns nothing for a count of zero or less", () => {
+    expect(latestEntries(sections, 0)).toEqual([]);
+    expect(latestEntries(sections, -1)).toEqual([]);
+  });
+
+  it("returns fewer entries when the history is shorter, and none for an empty one", () => {
+    expect(latestEntries(sections, 10)).toHaveLength(3);
+    expect(latestEntries([], 2)).toEqual([]);
   });
 });
