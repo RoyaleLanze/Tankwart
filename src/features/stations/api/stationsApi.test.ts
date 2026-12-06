@@ -87,6 +87,8 @@ describe("fetchStationDetail", () => {
         station: {
           id: STATION_ID,
           name: "Mock",
+          lat: 48.78,
+          lng: 9.18,
           isOpen: true,
           e5: 1.789,
           e10: 1.729,
@@ -97,6 +99,7 @@ describe("fetchStationDetail", () => {
       error: null,
     });
     const detail = await fetchStationDetail(STATION_ID);
+    expect(detail.coordinates).toEqual({ lat: 48.78, lng: 9.18 });
     expect(detail.pricesTenthCents).toEqual({ e5: 1789, e10: 1729, diesel: null });
     expect(detail.fetchedAt).toEqual(new Date("2026-11-30T09:52:00.000Z"));
     expect(invoke).toHaveBeenLastCalledWith("prices", {
