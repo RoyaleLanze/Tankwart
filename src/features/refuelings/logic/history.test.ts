@@ -252,6 +252,27 @@ describe("latestEntries", () => {
     expect(latestEntries(sections, 2).map((entry) => entry.refueling.id)).toEqual(["nov2", "nov1"]);
   });
 
+  it("returns all entries when the count equals the number of entries", () => {
+    expect(latestEntries(sections, 3).map((entry) => entry.refueling.id)).toEqual([
+      "nov2",
+      "nov1",
+      "oct",
+    ]);
+  });
+
+  it("returns the only entry of a single-entry history", () => {
+    const single = historySections(
+      [refueling({ id: "solo", refueledOn: "2026-11-02", odometerKm: 10_400 })],
+      INITIAL_KM,
+    );
+    expect(latestEntries(single, 2).map((entry) => entry.refueling.id)).toEqual(["solo"]);
+  });
+
+  it("returns nothing for a count of zero or less", () => {
+    expect(latestEntries(sections, 0)).toEqual([]);
+    expect(latestEntries(sections, -1)).toEqual([]);
+  });
+
   it("returns fewer entries when the history is shorter, and none for an empty one", () => {
     expect(latestEntries(sections, 10)).toHaveLength(3);
     expect(latestEntries([], 2)).toEqual([]);

@@ -65,5 +65,5 @@ export function latestEntries<T extends StatsInput>(
   sections: readonly HistorySection<T>[],
   count: number,
 ): StatsEntry<T>[] {
-  return sections.flatMap((section) => section.data).slice(0, count);
+  return sections.flatMap((section) => section.data).slice(0, Math.max(0, count));
 }
