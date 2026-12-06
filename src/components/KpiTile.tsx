@@ -1,10 +1,13 @@
 import { type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
-import { Text } from "react-native-paper";
+import { Icon, Text } from "react-native-paper";
 
 import { toSpokenText } from "@/lib/format";
-import { cardSurface, spacing, typeStyle, useAppTheme } from "@/lib/theme";
+import { cardSurface, ICON_SIZE, spacing, typeStyle, useAppTheme } from "@/lib/theme";
 
-type Props = {
+/** Where the label stands: above the value (default), or below it as on the home screen. */
+export type KpiTileLayout = "labelFirst" | "valueFirst";
+
+export type KpiTileProps = {
   /** Includes the period, e.g. "Ø-Preis (Monat)". */
   label: string;
   /** Spoken instead of the label where it is read badly (e.g. the "Ø" sign); default: the label. */
@@ -15,6 +18,9 @@ type Props = {
   unit?: string;
   /** Spoken instead of the value and unit, e.g. when there is none. */
   spokenValue?: string;
+  /** Decorative icon above the content (name from the Paper icon set); not spoken. */
+  icon?: string;
+  layout?: KpiTileLayout;
   /** Placement in the parent, e.g. equal widths in a row. */
   style?: StyleProp<ViewStyle>;
 };
@@ -26,21 +32,33 @@ export function KpiTile({
   value,
   unit,
   spokenValue = `${value} ${unit ?? ""}`.trim(),
+  icon,
+  layout = "labelFirst",
   style,
-}: Props) {
+}: KpiTileProps) {
   const theme = useAppTheme();
   // Label in on-surface as well (design-system.md → KpiTile).
   const color = { color: theme.colors.onSurface };
 
+  const labelText = (
+    <Text variant="labelSmall" style={color}>
+      {label}
+    </Text>
+  );
+
   return (
     <View
-      style={[styles.tile, cardSurface(theme), style]}
+      style={[
+        styles.tile,
+        layout === "valueFirst" && styles.tileValueFirst,
+        cardSurface(theme),
+        style,
+      ]}
       accessible
       accessibilityLabel={toSpokenText(`${spokenLabel}: ${spokenValue}`)}
     >
-      <Text variant="labelSmall" style={color}>
-        {label}
-      </Text>
+      {icon !== undefined && <Icon source={icon} size={ICON_SIZE} color={theme.colors.primary} />}
+      {layout === "labelFirst" && labelText}
       <View>
         <Text style={[styles.value, typeStyle("kpi-value"), color]}>{value}</Text>
         {unit !== undefined && (
@@ -49,6 +67,7 @@ export function KpiTile({
           </Text>
         )}
       </View>
+      {layout === "valueFirst" && labelText}
     </View>
   );
 }
@@ -60,5 +79,7 @@ const styles = StyleSheet.create({
     gap: spacing("space-2"),
     padding: spacing("space-3"),
   },
+  // Icon, value and unit start at the top, so they line up across tiles with a one- or two-line label.
+  tileValueFirst: { justifyContent: "flex-start" },
   value: { fontVariant: ["tabular-nums"] },
 });

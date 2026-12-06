@@ -1,4 +1,5 @@
 import {
+  formatApproxKm,
   formatApproxKmParts,
   formatApproxKmSpoken,
   formatConsumption,
@@ -23,6 +24,7 @@ import {
   formatMonth,
   formatMonthKey,
   formatMonthNarrow,
+  formatMonthShort,
   formatPricePerLiter,
   formatPricePerLiterSpoken,
   formatPricePerLiterText,
@@ -219,6 +221,23 @@ describe("date formats", () => {
   });
 
   it.each([
+    ["2026-01", "Jan."],
+    ["2026-02", "Feb."],
+    ["2026-03", "März"],
+    ["2026-04", "Apr."],
+    ["2026-05", "Mai"],
+    ["2026-06", "Juni"],
+    ["2026-07", "Juli"],
+    ["2026-08", "Aug."],
+    ["2026-09", "Sept."],
+    ["2026-10", "Okt."],
+    ["2026-11", "Nov."],
+    ["2026-12", "Dez."],
+  ])("formatMonthShort(%s) = %s", (month, expected) => {
+    expect(formatMonthShort(month)).toBe(expected);
+  });
+
+  it.each([
     ["2026-03", "M"],
     ["2026-12", "D"],
   ])("formatMonthNarrow(%s) = %s", (month, expected) => {
@@ -228,6 +247,7 @@ describe("date formats", () => {
   it("rejects a month key that is not YYYY-MM", () => {
     expect(() => formatMonthKey("2026-13")).toThrow("Invalid ISO date");
     expect(() => formatMonthNarrow("2026-1")).toThrow("Invalid ISO date");
+    expect(() => formatMonthShort("2026-1")).toThrow("Invalid ISO date");
   });
 
   it.each([
@@ -340,5 +360,22 @@ describe("formatApproxKmParts", () => {
     expect(formatApproxKmParts(780)).toEqual({ value: "ca.\u00A0780", unit: "km" });
     expect(formatApproxKmParts(1_000).value).toBe("ca.\u00A01.000");
     expect(formatApproxKmParts(7_500).value).toBe("ca.\u00A07.500");
+  });
+});
+
+describe("formatApproxKm", () => {
+  it("joins the approximate value and the unit with non-breaking spaces", () => {
+    expect(formatApproxKm(780)).toBe("ca.\u00A0780\u00A0km");
+  });
+
+  it("groups thousands", () => {
+    expect(formatApproxKm(1_000)).toBe("ca.\u00A01.000\u00A0km");
+    expect(formatApproxKm(12_345)).toBe("ca.\u00A012.345\u00A0km");
+  });
+
+  it("rounds to whole kilometers", () => {
+    expect(formatApproxKm(780.4)).toBe("ca.\u00A0780\u00A0km");
+    expect(formatApproxKm(780.6)).toBe("ca.\u00A0781\u00A0km");
+    expect(formatApproxKm(999.5)).toBe("ca.\u00A01.000\u00A0km");
   });
 });

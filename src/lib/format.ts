@@ -134,6 +134,11 @@ export function formatApproxKmParts(km: number): ValueWithUnit {
   };
 }
 
+/** 780 → "ca. 780 km", for a line of text */
+export function formatApproxKm(km: number): string {
+  return joinValueUnit(formatApproxKmParts(km));
+}
+
 /** 780 → "circa 780 Kilometer" */
 export function formatApproxKmSpoken(km: number): string {
   return i18n.t("format.approxKmSpoken", { value: wholeNumber().format(km) });
@@ -330,6 +335,11 @@ export function formatMonth(isoDate: string): string {
 /** "2026-11" → "November 2026" */
 export function formatMonthKey(month: MonthKey): string {
   return formatMonth(firstDayOf(month));
+}
+
+/** "2026-12" → "Dez.", for bar labels with little room; the month part of formatDayShort, so both agree. */
+export function formatMonthShort(month: MonthKey): string {
+  return formatDayShortParts(firstDayOf(month)).month;
 }
 
 /** "2026-03" → "M", for axis labels with little room */

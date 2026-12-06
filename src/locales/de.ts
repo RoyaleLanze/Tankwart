@@ -324,9 +324,10 @@ export const de = {
     empty:
       "Du hast noch keine Betankung erfasst. Lege die erste an, dann siehst du hier deine Ausgaben.",
     spending: "Ausgaben {{month}}",
-    // "3 Betankungen · 112,5 L"
-    summary_one: "{{count}}\u00A0Betankung · {{liters}}",
-    summary_other: "{{count}}\u00A0Betankungen · {{liters}}",
+    refuelingCount_one: "{{count}}\u00A0Betankung",
+    refuelingCount_other: "{{count}}\u00A0Betankungen",
+    // Spoken part of the hero for the bars, which TalkBack skips: "Vormonat November 2026: 182,40 €"
+    previousMonthSpoken: "Vormonat {{month}}: {{amount}}",
     moreThanPreviousMonth: "{{amount}} mehr als im Vormonat",
     lessThanPreviousMonth: "{{amount}} weniger als im Vormonat",
     sameAsPreviousMonth: "Genauso viel wie im Vormonat",
@@ -335,11 +336,11 @@ export const de = {
     noRefuelingInWindow: "Keine Betankung in 12 Monaten",
     // TalkBack reads "Ø" as "Durchmesser" or not at all, so the tiles are spoken in full
     consumptionSpokenLabel: "Durchschnittsverbrauch der letzten 12 Monate",
-    distance: "km (Monat)",
+    distance: "Strecke (Monat)",
     distanceSpokenLabel: "Gefahrene Kilometer in diesem Monat",
     price: "Ø-Preis (Monat)",
     priceSpokenLabel: "Durchschnittlicher Literpreis in diesem Monat",
-    range: "Reichweite voller Tank (Ø 12 Monate)",
+    range: "Reichweite voller Tank",
     rangeSpokenLabel: "Geschätzte Reichweite mit vollem Tank",
     lastRefueling: "Letzte Betankung",
     lastRefuelingLabel: "Letzte Betankung: {{station}}, {{date}}, {{liters}}, {{total}}",
