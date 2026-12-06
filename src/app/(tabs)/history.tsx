@@ -96,6 +96,7 @@ function History({ vehicle }: { vehicle: Vehicle }) {
             consumption={item.consumption}
             insight={insights?.get(item.refueling.id)}
             isBargain={bargains?.has(item.refueling.id) ?? false}
+            isFirst={false}
             isLast={isLastEntry(sections, section, index)}
             onPress={() => router.navigate(`/refuelings/${item.refueling.id}`)}
           />

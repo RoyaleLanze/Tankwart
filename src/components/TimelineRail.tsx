@@ -20,13 +20,14 @@ export const ROW_VERTICAL_PADDING = spacing("space-3");
 /**
  * Dot and vertical line of a history row. Decorative: hidden from screen readers.
  * The line is continuous: it reaches up to the previous row or the month chip and runs on
- * down to the next row; only the last row of the whole list ends at its dot.
+ * down to the next row; only the last row of the whole list ends at its dot. A list without a
+ * month chip above (the home screen) starts at the dot of its first row (`isFirst`).
  *
  * The dot is centered in a box that is as high as the first text line of the row. An invisible
  * text of the same variant gives that height, so the dot follows the system font size exactly
  * (Android scales large fonts non-linearly, so a calculated height drifts from it).
  */
-export function TimelineRail({ isLast }: { isLast: boolean }) {
+export function TimelineRail({ isFirst, isLast }: { isFirst: boolean; isLast: boolean }) {
   const { colors } = useAppTheme();
   // At a large font the date line is the first one, otherwise the station title. The probe must
   // use the same variant and font scaling as that line (no maxFontSizeMultiplier on only one of
@@ -45,7 +46,7 @@ export function TimelineRail({ isLast }: { isLast: boolean }) {
         <Text variant={firstLineVariant} style={styles.probe}>
           {" "}
         </Text>
-        <View testID="timeline-line-above" style={[line, styles.above]} />
+        {!isFirst && <View testID="timeline-line-above" style={[line, styles.above]} />}
         {!isLast && <View testID="timeline-line-below" style={[line, styles.belowFirstLine]} />}
         <View
           style={[styles.dot, { backgroundColor: colors.surface, borderColor: colors.primary }]}

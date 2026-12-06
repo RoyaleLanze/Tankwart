@@ -55,6 +55,7 @@ async function renderRow({
       consumption={consumption}
       insight={insight}
       isBargain={isBargain}
+      isFirst={false}
       isLast={isLast}
       onPress={onPress ?? jest.fn()}
     />,
