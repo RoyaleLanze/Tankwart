@@ -2,6 +2,9 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
 import { ChoiceChips } from "@/components/ChoiceChips";
+import { FilterMenuChip } from "@/components/FilterMenuChip";
+import { TankShareChip } from "@/components/TankShareChip";
+import type { SavingsSettings } from "@/features/stations/logic/savingsSettings";
 import {
   RADIUS_OPTIONS_KM,
   type RadiusKm,
@@ -12,17 +15,22 @@ import { FUEL_TYPES } from "@/features/vehicles/logic/vehicleSchema";
 import { FUEL_TYPE_LABELS } from "@/features/vehicles/messages";
 import { spacing } from "@/lib/theme";
 
-const SORT_ORDERS = ["price", "distance"] as const satisfies readonly StationSortOrder[];
+const SORT_ORDERS = ["price", "distance", "savings"] as const satisfies readonly StationSortOrder[];
 
 type RadiusChipsProps = { radiusKm: RadiusKm; onChange: (radiusKm: RadiusKm) => void };
 
-/** The radius steps of M9 (2, 5, 10, 25 km); also used alone in the empty state. */
-export function RadiusChips({ radiusKm, onChange }: RadiusChipsProps) {
+function useRadiusOptions() {
   const { t } = useTranslation();
-  const options = RADIUS_OPTIONS_KM.map((value) => ({
+  return RADIUS_OPTIONS_KM.map((value) => ({
     value,
     label: t("stations.filters.radiusOption", { radius: value }),
   }));
+}
+
+/** The radius steps of M9 (2, 5, 10, 25 km) as visible choices; used alone in the empty state. */
+export function RadiusChips({ radiusKm, onChange }: RadiusChipsProps) {
+  const { t } = useTranslation();
+  const options = useRadiusOptions();
   return (
     <ChoiceChips
       label={t("stations.filters.radius")}
@@ -38,11 +46,22 @@ type Props = {
   onFuelChange: (fuelType: StationsSelection["fuelType"]) => void;
   onRadiusChange: (radiusKm: RadiusKm) => void;
   onSortChange: (sortOrder: StationsSelection["sortOrder"]) => void;
+  onSavingsChange: (changes: Partial<SavingsSettings>) => void;
 };
 
-/** Chips for fuel, radius and order above the list. Fuel and order only re-sort, radius searches anew. */
-export function StationsFilters({ selection, onFuelChange, onRadiusChange, onSortChange }: Props) {
+/**
+ * Dropdown chips for fuel, radius, order and tank share in one row. Fuel, order and tank share
+ * only re-sort or recalculate, radius searches anew.
+ */
+export function StationsFilters({
+  selection,
+  onFuelChange,
+  onRadiusChange,
+  onSortChange,
+  onSavingsChange,
+}: Props) {
   const { t } = useTranslation();
+  const radiusOptions = useRadiusOptions();
   const fuelOptions = FUEL_TYPES.map((value) => ({ value, label: FUEL_TYPE_LABELS[value] }));
   const sortOptions = SORT_ORDERS.map((value) => ({
     value,
@@ -50,24 +69,36 @@ export function StationsFilters({ selection, onFuelChange, onRadiusChange, onSor
   }));
   return (
     <View style={styles.filters}>
-      <ChoiceChips
-        label={t("stations.filters.fuel")}
+      <FilterMenuChip
+        groupLabel={t("stations.filters.fuel")}
         options={fuelOptions}
         value={selection.fuelType}
         onChange={onFuelChange}
       />
-      <RadiusChips radiusKm={selection.radiusKm} onChange={onRadiusChange} />
-      <ChoiceChips
-        label={t("stations.filters.sort")}
+      <FilterMenuChip
+        groupLabel={t("stations.filters.radius")}
+        options={radiusOptions}
+        value={selection.radiusKm}
+        onChange={onRadiusChange}
+      />
+      <FilterMenuChip
+        groupLabel={t("stations.filters.sort")}
         options={sortOptions}
         value={selection.sortOrder}
         onChange={onSortChange}
       />
+      <TankShareChip settings={selection} onChange={onSavingsChange} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  // 32 dp chips with 8 dp hit slop each: 16 dp apart keeps the 48 dp touch areas of two rows apart.
-  filters: { gap: spacing("space-4") },
+  // Wraps at a large font. 32 dp chips with 8 dp hit slop each: 16 dp between rows keeps the
+  // 48 dp touch areas apart.
+  filters: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    columnGap: spacing("space-2"),
+    rowGap: spacing("space-4"),
+  },
 });

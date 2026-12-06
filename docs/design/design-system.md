@@ -33,7 +33,7 @@ Die Marke ist **Indigo** (`primary` #4338CA) auf ruhigen Slate-Neutraltönen (`b
 
 - **Manrope** (`--font-display`) für Kennzahlen, Preise, Überschriften und Listentitel – mit tabellarischen Ziffern, damit Beträge untereinander ruhig stehen.
 - **Inter** (`--font-sans`) für Fließtext, Labels, Buttons und Formularwerte.
-- `display-value` 44/52 für die eine große Kennzahl der Hero-Karte, `price-lg` 28/34 für Literpreise, `kpi-value` 22/28 für Kacheln.
+- `display-value` 44/52 für die eine große Kennzahl der Hero-Karte, `price-lg` 28/34 für Literpreise, `kpi-value` 22/28 für Kacheln und die Tageszahl der Verlaufszeile, `value-md` 16/24 für den Betrag in Listenzeilen (beide Manrope 700).
 - Kleinste Größe 12 px (`label-sm`); Schrift skaliert mit der Systemschriftgröße.
 
 ## Layout
@@ -46,8 +46,8 @@ Die Marke ist **Indigo** (`primary` #4338CA) auf ruhigen Slate-Neutraltönen (`b
 
 ## Form und Tiefe
 
-- Radien: Karten `radius-lg` (16), Hero und Bottom Sheet `radius-xl` (28), KPI-Kacheln `radius-md` (12), Chips `radius-sm` (8), Textfelder `radius-xs` (4), Buttons und Badges `radius-full`.
-- Hierarchie über Tonwerte (surface, surface-variant, primary-container), Schatten nur dezent: `elevation-1` für Karten, `elevation-3` für FAB, Sheets und Dialoge. Keine Verläufe.
+- Radien: Karten und KPI-Kacheln `radius-lg` (16), Hero und Bottom Sheet `radius-xl` (28), Chips `radius-sm` (8), Textfelder `radius-xs` (4), Buttons und Badges `radius-full`.
+- Hierarchie über Tonwerte (surface, surface-variant, primary-container), Schatten nur dezent: `elevation-1` für Karten und KpiTiles, `elevation-3` für FAB, Sheets und Dialoge. Keine Verläufe.
 
 ## Ikonografie
 
@@ -111,9 +111,12 @@ Outlined Text Field (M3) mit Label über dem Feld, 56 dp hoch, Rahmen `outline-s
 - Jedes Feld hat ein sichtbares Label – Platzhaltertext ersetzt kein Label (Mockup 7.1: E-Mail-Feld ohne Eingabebox).
 
 ## Chip
-Filter-Chips für Kraftstoff, Radius und Sortierung; 32 dp hoch, Touch-Fläche 48 dp.
+Filter-Chips; 32 dp hoch, Touch-Fläche 48 dp.
 
-- Ausgewählt: `primary-container` + Häkchen-Icon. Nicht ausgewählt: Kontur `outline-strong`.
+- Formulare: Auswahl-Chips (einfache Auswahl). Ausgewählt: `primary-container` + Häkchen-Icon. Nicht ausgewählt: Kontur `outline-strong`.
+- Statistik: Die Kennzahl des Jahresdiagramms (km, Ausgaben, Ø-Preis, Verbrauch) wählt man mit Auswahl-Chips; TalkBack liest „Kennzahl: Verbrauch“.
+- Tankstellenliste: Kraftstoff, Radius und Sortierung als Dropdown-Chips in einer Zeile („Super E10 ▾“, „5 km ▾“, „Nach Preis ▾“). Sortierungen: „Nach Preis“, „Nach Entfernung“ und „Ersparnis“ (Kosten inkl. Umweg, ADR 0022; kurz, damit die Chips auf dem Pixel 8 in einer Zeile bleiben). Antippen öffnet ein Menü wie beim Fahrzeugwechsler, die Auswahl trägt ein Häkchen. TalkBack liest „Kraftstoff: Super E10“. Im Leerzustand bleiben die Radius-Auswahl-Chips (Radius zuerst größer wählen).
+- Vierter Chip „Tankmenge 80 % ▾“ (25/50/80/100 %, Menü mit Schalter „Umweg einrechnen“ darunter, ADR 0022). Ist der Umweg aus, steht „Tankmenge 80 % · ohne Umweg“ im Chip. Auf dem Pixel 8 bricht er in eine zweite Zeile um.
 - Chip-Reihen dürfen nicht abgeschnitten werden: umbrechen oder horizontal scrollbar mit sichtbarem Anschnitt am rechten Rand (Mockup 7.4 schneidet „Diesel“ ab, 7.8 den Radius).
 - Kraftstoffliste immer vollständig: Super E5, Super E10, Diesel (nur die Sorten von Tankerkönig, Entscheidung vom 17.11.2026).
 
@@ -121,19 +124,23 @@ Filter-Chips für Kraftstoff, Radius und Sortierung; 32 dp hoch, Touch-Fläche 4
 Kleine Pill-Labels für Zustände; Farbe trägt nie allein die Bedeutung.
 
 - **success-container**: „Geöffnet“, Verbrauch unter Ø (mit ↓).
-- **warning-container**: Verbrauch über Ø (mit ↑), „½ Teilbetankung“.
-- **accent** (Amber-Fläche, dunkler Text): „Günstigste“, „Lohnt sich am meisten“ – höchstens ein Badge je Art pro Liste.
+- **warning-container**: Verbrauch über Ø (mit ↑) in der Betankungsansicht. Die Verlaufszeilen haben keine Badges (siehe EntryListItem).
+- **accent** (Amber-Fläche, dunkler Text): „Günstigste“ bzw. „Günstigste inkl. Umweg“ (wenn der Umweg eingerechnet ist, darf bei großer Schrift umbrechen), „Lohnt sich am meisten“ – höchstens ein Badge je Art pro Liste.
 - **neutral**: „Geschlossen“, „nicht gewertet“, „Referenz“.
 - Verbrauchswerte immer mit Einheit („6,1 L/100 km“, nicht „6,1 L“).
 
 ## KpiTile
-Kennzahl-Kachel auf `surface-variant`: Label oben (label-sm), Wert darunter (kpi-value, Manrope, tabellarische Ziffern), Einheit kleiner.
+Kennzahl-Kachel auf `surface` mit `elevation-1` (Schatten nur im Hellmodus; im Dunkelmodus hebt der Tonwert von `surface` sie ab): Label oben (label-sm), Wert darunter (kpi-value, Manrope, tabellarische Ziffern), Einheit kleiner.
 
 - Reihe mit drei Kacheln auf Home, 2 × 2-Raster auf Statistik.
-- Labels in `on-surface` (auf surface-variant reicht on-surface-variant nicht für 4,5:1).
+- Auf Home mit dekorativem Icon (`primary`) oben, dann Wert, Einheit und darunter das Label (`valueFirst`); auf Statistik Label oben. Die Reichweite ist dort keine Kachel, sondern eine Textzeile mit Icon: „Reichweite voller Tank: **ca. 780 km**“ (ohne Verbrauch ausgeblendet).
+- Labels in `on-surface`, wie die Werte (17,9:1 auf `surface`).
 - Zeitraum gehört ins Label („Kosten (Nov.)“), nicht in einen Untertitel.
 - Ohne Wert: Strich, in der Einheitenzeile ein kurzer Grund (wird vorgelesen).
-- Literpreis in der Kachel als Klartext ohne Hochstellung in `on-surface`, Einheit „€/L“ in der Einheitenzeile. PriceTag nicht auf `surface-variant` (siehe YearKpiTiles).
+- Literpreis in der Kachel als Klartext ohne Hochstellung in `on-surface`, Einheit „€/L“ in der Einheitenzeile, damit alle Kacheln gleich aussehen.
+
+## Hero-Karte (Home)
+Auf `primary-container`: Label „Ausgaben Dezember 2026“, der Betrag groß (`display-value`) mit „1 Betankung“ und Litern rechts daneben (ab Systemschrift 1,1 darunter). Darunter zwei Vergleichsbalken (Monatskürzel, Balken 8 dp mit `radius-full`, Betrag rechts): aktueller Monat in `primary`, Vormonat in `on-surface-variant`, beide im Verhältnis zum größeren Betrag. Danach die Differenzzeile. Ohne Vormonat entfallen die Balken, es bleibt „Im Vormonat hast du nicht getankt“. Die Karte ist ein Knoten für TalkBack und nennt den Vormonatsbetrag im Label; die Balken sind ausgeblendet.
 
 ## PriceTag
 Literpreis wie an der Preistafel: „1,74⁹ €“ in `price` (dunkles Amber), Manrope 700, dritte Nachkommastelle hochgestellt mit 60 % Größe.
@@ -145,14 +152,25 @@ Literpreis wie an der Preistafel: „1,74⁹ €“ in `price` (dunkles Amber), 
 ## StationCard
 Karte einer Tankstelle in der Umkreisliste (7.8) und auf Home (N-02).
 
-- Links: optionales Label (Amber), Name, Adresse · Entfernung. Rechts: PriceTag.
-- Fußzeile: Geöffnet/Geschlossen-Badge und, bei Sortierung „Ersparnis“, die Ersparnis-Zeile.
+- Links: optionales Label (Amber), Name, Adresse · Entfernung. Rechts: PriceTag mit dem Geöffnet/Geschlossen-Badge darunter.
+- Ab Systemschrift 1,1 (`STATION_CARD_STACK_SCALE`) stehen PriceTag und Badge nebeneinander in einer Zeile unter Name und Adresse, damit die Texte die volle Breite behalten. Reihenfolge und Screenreader-Label bleiben gleich.
+- Die günstigste Karte hat zusätzlich einen 2 dp Rahmen `primary`; Label und Ersparnis-Zeile bleiben (Farbe nie allein).
+- Fußzeile: bei der günstigsten Karte die Ersparnis-Zeile. Ist der Umweg eingerechnet, nennt das Label ihn („Günstigste inkl. Umweg“), ebenso das Screenreader-Label.
+- Ohne Verbrauch (auch während die Betankungen laden oder bei einem Ladefehler): Ersparnis-Zeile ohne „inkl. Umweg“, darunter eine eigene Hinweiszeile „Ohne Umweg gerechnet (Verbrauch unbekannt).“ in `on-surface-variant`, `bodySmall`. Die Einschränkung steht im Text, nicht in der Farbe, und sieht nicht wie ein Erfolg aus.
 - Die Kostenaufschlüsselung (Tanken/Anfahrt/Gesamt) gehört ins Tankstellen-Detail, nicht in die Liste.
 - Ganze Karte antippbar → Tankstellen-Detail.
 
 ## EntryListItem
 Zeile einer Betankung im Verlauf (7.5), mindestens 72 dp hoch.
 
-- Links Icon-Avatar, Mitte Tankstelle + Datum · Liter · €/L, rechts Betrag und Verbrauchs-Badge mit Einheit.
-- Teilbetankung: Badge „½ Teilbetankung“ statt Verbrauch; nicht gewertete Intervalle: „nicht gewertet“.
-- Monatsköpfe darüber auf `primary-container`: „November 2026 · 3 Betankungen · 182,40 €“ in einer Zeile.
+- Zeitleiste, kein Avatar: links eine feste Datumsspalte (44 dp, Tag groß in `kpi-value`, Monat klein darunter), daneben Punkt (`primary`-Ring, mittig auf der ersten Textzeile, auch bei großer Systemschrift) und eine vertikale Linie (`outline-strong`, in beiden Modi sichtbar). Die Linie läuft durch die ganze Liste, auch über die Monatsgrenzen; nur beim letzten Eintrag endet sie am Punkt. Punkt und Linie sind dekorativ und für TalkBack versteckt.
+- Rechts davon: Tankstelle (Titel) und der Betrag fett (`value-md`) in der ersten Zeile, darunter die Detailzeile ohne Chips: „34,4 L · 1,689 €/L · ↓ 6,1 L/100 km“ mit dem Literpreis in `price`.
+- Ab Systemschrift 1,2 (`LARGE_FONT_SCALE`) entfällt die Datumsspalte, das Datum steht als eigene Zeile über der Tankstelle, die Linie bleibt.
+- Der Verbrauch steht als Text mit Trendpfeil (↓ besser in `success-strong`, ↑ schlechter in `warning-strong`, = wie im Schnitt neutral); die Farbe unterstützt nur, Pfeil und Text tragen die Bedeutung. Bester Verbrauch: kleiner gefüllter Pokal hinter dem Verbrauch. Nicht gewertete Intervalle: „nicht gewertet“ statt des Werts. Pfeil und Pokal wachsen mit der Systemschrift (bis 24 dp).
+- Teilbetankung: das Wort „(Teil)“ hinter den Litern in `on-surface-variant`, kein Verbrauch.
+- Schnäppchen: das Wort „· Schnäppchen“ klein (`labelMedium`) und grau (`on-surface-variant`) direkt hinter dem Tankstellennamen in der Titelzeile, im selben Textblock wie der Name. Der Betrag rechts wird nie verdrängt: lange Namen brechen auf zwei Zeilen um und werden dann gekürzt, bei großer Schrift bricht das Wort mit um.
+- Das Screenreader-Label der Zeile nennt in Bildschirmreihenfolge Tankstelle, Schnäppchen, Datum, Liter, Preis, Betrag, Teilbetankung, Verbrauch mit Trend und „Bester Verbrauch“ als Text; die Icons sind dekorativ.
+- Die Zeile hat zwei Textzeilen (Titel, Details). Die Detailzeile passt bei Schrift 1,0 und 1,3 auf eine Zeile, bei sehr großer Schrift bricht sie zwischen den Teilen um, der Trenner „·“ bleibt am Ende des vorherigen Teils.
+- Monatsköpfe darüber, schlank: der Monat als Pille in `primary-container` links, die Zeitleisten-Linie läuft hinter ihr durch (vor dem ersten Monat beginnt sie erst an der Pille); rechts „112,69 € · 2 Betankungen · 66,8 L“ (Summe fett). Sie scrollen mit der Liste (nicht sticky). Ab Systemschrift 1,2 steht die Summe unter der Pille, eingerückt auf den Text der Zeilen, die Details in einer zweiten Zeile.
+- Die Zeilen liegen ohne Divider untereinander, die Zeitleiste gliedert sie.
+- Auf Home unter „Zuletzt getankt“: die letzten zwei Betankungen als dieselben Zeilen, ohne Karte, mit Textbutton „Verlauf“ rechts in der Überschrift (wechselt zum Verlauf-Tab, kein Pfeil-Icon). Die Linie verbindet beide Zeilen, über der ersten Zeile beginnt sie erst am Punkt (kein Monatskopf).

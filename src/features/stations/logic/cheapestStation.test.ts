@@ -18,15 +18,21 @@ function station(
 }
 
 describe("savingsVolumeMl", () => {
-  it("takes 80 % of the tank", () => {
-    expect(savingsVolumeMl(50_000)).toBe(40_000);
-    expect(savingsVolumeMl(45_000)).toBe(36_000);
+  it.each([
+    [25, 12_500],
+    [50, 25_000],
+    [80, 40_000],
+    [100, 50_000],
+  ] as const)("takes %i %% of a 50 L tank", (share, expectedMl) => {
+    expect(savingsVolumeMl(50_000, share)).toBe(expectedMl);
   });
 
   it("rounds to whole ml", () => {
     // 80 % of 12 345 ml = 9876 ml exactly, of 12 346 ml = 9876.8 ml → 9877 ml
-    expect(savingsVolumeMl(12_345)).toBe(9876);
-    expect(savingsVolumeMl(12_346)).toBe(9877);
+    expect(savingsVolumeMl(12_345, 80)).toBe(9876);
+    expect(savingsVolumeMl(12_346, 80)).toBe(9877);
+    // 25 % of 12 346 ml = 3086.5 ml → 3087 ml
+    expect(savingsVolumeMl(12_346, 25)).toBe(3087);
   });
 });
 
@@ -39,7 +45,26 @@ describe("cheapestStation", () => {
       nearestId: "near",
       volumeMl: 40_000,
       savingsCents: 200,
+      detourIncluded: false,
     });
+  });
+
+  it("scales volume and savings with the chosen share of the tank", () => {
+    const stations = [station("near", 300, 1799), station("cheap", 2500, 1749)];
+    // 25 L × 5 ct/L = 1.25 €
+    expect(cheapestStation(stations, "e5", TANK_ML, null, 50)).toMatchObject({
+      volumeMl: 25_000,
+      savingsCents: 125,
+    });
+  });
+
+  it("lets a smaller share tip the choice towards the nearer station", () => {
+    // 7 L/100 km, 5 km away: the detour costs 0.91 L × 1.749 € = 1.59 €. It eats the saving on
+    // 12.5 L (0.63 €) but not the one on a full 50 L tank (2.50 €).
+    const stations = [station("near", 500, 1799), station("far", 5_000, 1749)];
+    const consumption = 7_000;
+    expect(cheapestStation(stations, "e5", TANK_ML, consumption, 25)?.cheapestId).toBe("near");
+    expect(cheapestStation(stations, "e5", TANK_ML, consumption, 100)?.cheapestId).toBe("far");
   });
 
   it("saves nothing when the nearest station is the cheapest", () => {
@@ -161,6 +186,14 @@ describe("cheapestStation", () => {
     expect(stations.map((s) => s.id)).toEqual(["far", "near"]);
   });
 
+  it("subtracts the totals rounded to cents, like the detail shows them", () => {
+    // 80 % of 6250 ml = 5000 ml: 875.0 ct − 874.5 ct → 875 − 875 = 0 ct (raw difference 0.5 ct)
+    const stations = [station("near", 100, 1750), station("cheap", 900, 1749)];
+    expect(cheapestStation(stations, "e5", 6_250)?.savingsCents).toBe(0);
+    // 4999 ml: 874.825 ct − 874.325 ct → 875 − 874 = 1 ct (raw difference 0.5 ct)
+    expect(cheapestStation(stations, "e5", 6_249)?.savingsCents).toBe(1);
+  });
+
   it("rounds the savings to whole cents", () => {
     // 80 % of 45 L = 36 L; 36 L × 0.3 ct/L = 10.8 ct → 11 ct
     const stations = [station("near", 100, 1752), station("cheap", 900, 1749)];
@@ -168,5 +201,75 @@ describe("cheapestStation", () => {
     // 80 % of 52.5 L = 42 L; 42 L × 0.1 ct/L = 4.2 ct → 4 ct
     const tenth = [station("near", 100, 1750), station("cheap", 900, 1749)];
     expect(cheapestStation(tenth, "e5", 52_500)?.savingsCents).toBe(4);
+  });
+
+  describe("with the detour (7 L/100 km)", () => {
+    const CONSUMPTION = 7_000;
+    // Costs for 40 L: near (1 km) 1799 × (40 000 + 182) ml, cheap at 3 km 1749 × (40 000 + 546) ml.
+    it("subtracts the extra detour from the savings", () => {
+      const stations = [station("near", 1_000, 1799), station("cheap", 3_000, 1749)];
+      // 7 228.74 ct → 7 229 and 7 091.50 ct → 7 091: the difference of the rounded totals, as in
+      // the detail, is 138 ct (the raw difference is 137.2 ct); without the detour it is 200 ct
+      expect(cheapestStation(stations, "e5", TANK_ML, CONSUMPTION)).toEqual({
+        cheapestId: "cheap",
+        nearestId: "near",
+        volumeMl: 40_000,
+        savingsCents: 138,
+        detourIncluded: true,
+      });
+    });
+
+    it("lets a far cheap station lose against a nearer one", () => {
+      // At 10 km the detour burns 1.82 L: 1749 × 41 820 = 73 143 180 > 72 287 418
+      const stations = [station("near", 1_000, 1799), station("far", 10_000, 1749)];
+      expect(cheapestStation(stations, "e5", TANK_ML)?.cheapestId).toBe("far");
+      expect(cheapestStation(stations, "e5", TANK_ML, CONSUMPTION)).toMatchObject({
+        cheapestId: "near",
+        nearestId: "near",
+        savingsCents: 0,
+      });
+    });
+
+    it("prefers the nearer of two equal prices and saves nothing", () => {
+      const stations = [station("far", 3_000, 1749), station("near", 500, 1749)];
+      expect(cheapestStation(stations, "e5", TANK_ML, CONSUMPTION)).toMatchObject({
+        cheapestId: "near",
+        savingsCents: 0,
+      });
+    });
+
+    it("lets the detour alone decide with an unknown tank size (0)", () => {
+      // Detour only: near 1799 × 182 = 327 418, cheap 1749 × 546 = 954 954
+      const stations = [station("near", 1_000, 1799), station("cheap", 3_000, 1749)];
+      expect(cheapestStation(stations, "e5", 0, CONSUMPTION)).toEqual({
+        cheapestId: "near",
+        nearestId: "near",
+        volumeMl: 0,
+        savingsCents: 0,
+        detourIncluded: true,
+      });
+    });
+
+    it("is null if no open station has a price", () => {
+      const stations = [
+        station("closed", 100, 1749, { isOpen: false }),
+        station("none", 200, null),
+      ];
+      expect(cheapestStation(stations, "e5", TANK_ML, CONSUMPTION)).toBeNull();
+    });
+
+    it("ignores closed stations and stations without a price", () => {
+      const stations = [
+        station("closed", 100, 1599, { isOpen: false }),
+        station("noPrice", 200, null),
+        station("near", 1_000, 1799),
+        station("cheap", 3_000, 1749),
+      ];
+      expect(cheapestStation(stations, "e5", TANK_ML, CONSUMPTION)).toMatchObject({
+        cheapestId: "cheap",
+        nearestId: "near",
+        savingsCents: 138,
+      });
+    });
   });
 });

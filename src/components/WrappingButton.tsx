@@ -9,8 +9,10 @@ type Mode = "contained" | "tonal" | "outlined" | "text";
 type Props = {
   mode: Mode;
   label: string;
-  /** Spoken instead of the label; default: the label. */
+  /** Spoken name when the visible label alone is ambiguous, e.g. a short "Verlauf" next to a tab. */
   accessibilityLabel?: string;
+  /** What the button does, spoken after its name, e.g. "Öffnet die Karten-App". */
+  accessibilityHint?: string;
   icon?: ComponentProps<typeof Icon>["source"];
   /** Part of a single-choice group: announced as a radio button with this state. */
   selected?: boolean;
@@ -29,6 +31,7 @@ export function WrappingButton({
   mode,
   label,
   accessibilityLabel,
+  accessibilityHint,
   icon,
   selected,
   disabled,
@@ -52,6 +55,7 @@ export function WrappingButton({
       onPress={onPress}
       disabled={disabled}
       accessibilityLabel={accessibilityLabel}
+      accessibilityHint={accessibilityHint}
       accessibilityRole={selected === undefined ? "button" : "radio"}
       accessibilityState={{
         disabled,

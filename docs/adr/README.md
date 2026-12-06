@@ -29,3 +29,5 @@ Kurze, nummerierte Entscheidungen im Format von [MADR](https://adr.github.io/mad
 | 0019 | Belegfoto vor dem Upload neu kodieren (expo-image-manipulator) | Accepted |
 | 0020 | expo-file-system zum Löschen lokaler Belegfotos | Accepted |
 | 0021 | Datumsauswahl (@react-native-community/datetimepicker) | Accepted |
+| 0022 | Ersparnis inklusive Umweg | Accepted |
+| 0023 | Betankungen offline erfassen (TanStack-Persistenz, expo-network) | Accepted |

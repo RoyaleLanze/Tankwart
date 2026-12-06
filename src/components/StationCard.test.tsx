@@ -1,6 +1,9 @@
 import { fireEvent, screen } from "@testing-library/react-native";
+import { Dimensions } from "react-native";
 
 import type { Station } from "@/features/stations/types";
+import { STATION_CARD_STACK_SCALE } from "@/lib/fontScale";
+import { lightTheme } from "@/lib/theme";
 import { renderWithProviders } from "@/test/renderWithProviders";
 
 import { StationCard } from "./StationCard";
@@ -17,7 +20,16 @@ const STATION: Station = {
   pricesTenthCents: { e5: 1799, e10: 1749, diesel: null },
 };
 
+const DEFAULT_WINDOW = Dimensions.get("window");
+
+/** Jest's default font scale is 2, so layout tests set the scale they need. */
+function setFontScale(fontScale: number) {
+  Dimensions.set({ window: { ...DEFAULT_WINDOW, fontScale } });
+}
+
 describe("StationCard", () => {
+  afterEach(() => Dimensions.set({ window: DEFAULT_WINDOW }));
+
   it("is one button that speaks name, place, price and open state", async () => {
     const onPress = jest.fn();
     await renderWithProviders(<StationCard station={STATION} fuelType="e10" onPress={onPress} />);
@@ -35,11 +47,117 @@ describe("StationCard", () => {
       <StationCard
         station={STATION}
         fuelType="e10"
-        cheapest={{ savings: null }}
+        cheapest={{ savings: null, detour: "unknown" }}
         onPress={jest.fn()}
       />,
     );
     expect(screen.getByRole("button", { name: /^günstigste Tankstelle, Aral/ })).toBeOnTheScreen();
+  });
+
+  it.each([
+    [
+      "included",
+      "Günstigste inkl. Umweg",
+      /^Spart 2,00 € inkl\. Umweg ggü\. Shell, 1,2 km$/,
+      /^günstigste Tankstelle inklusive Umweg, .*spart 2,00 € inklusive Umweg/,
+    ],
+    [
+      "unknown",
+      "Günstigste",
+      "Ohne Umweg gerechnet (Verbrauch unbekannt).",
+      /^günstigste Tankstelle, .*entfernt, ohne Umweg gerechnet, Verbrauch unbekannt$/,
+    ],
+    [
+      "off",
+      "Günstigste",
+      "Ohne Umweg gerechnet (Umweg einrechnen ist aus).",
+      /^günstigste Tankstelle, .*entfernt, ohne Umweg gerechnet, weil Umweg einrechnen aus ist$/,
+    ],
+  ] as const)(
+    "says in text whether and why the detour is counted (%s)",
+    async (detour, badge, shown, spoken) => {
+      const reference = { name: "Shell", distanceMeters: 1_200 };
+      await renderWithProviders(
+        <StationCard
+          station={STATION}
+          fuelType="e10"
+          cheapest={{ savings: { cents: 200, reference }, detour }}
+          onPress={jest.fn()}
+        />,
+      );
+      expect(screen.getByText(badge)).toBeOnTheScreen();
+      expect(screen.getByText(shown)).toBeOnTheScreen();
+      expect(screen.getByRole("button", { name: spoken })).toBeOnTheScreen();
+    },
+  );
+
+  it("shows the gap to the cheapest price as text and in the spoken label", async () => {
+    await renderWithProviders(
+      <StationCard station={STATION} fuelType="e10" priceGap={40} onPress={jest.fn()} />,
+    );
+
+    expect(screen.getByText("+4\u00A0ct zum günstigsten geöffneten Preis")).toBeOnTheScreen();
+    expect(
+      screen.getByRole("button", {
+        name: /Geöffnet, 4 Cent teurer als die günstigste geöffnete Tankstelle$/,
+      }),
+    ).toBeOnTheScreen();
+  });
+
+  it("shows no gap line without a gap", async () => {
+    await renderWithProviders(<StationCard station={STATION} fuelType="e10" onPress={jest.fn()} />);
+
+    expect(screen.queryByText(/zum günstigsten geöffneten Preis/)).not.toBeOnTheScreen();
+  });
+
+  it("shows no gap on the highlighted card, even if its litre price is higher", async () => {
+    // The winner including the detour can have a higher litre price than another open station.
+    await renderWithProviders(
+      <StationCard
+        station={STATION}
+        fuelType="e10"
+        cheapest={{ savings: null, detour: "included" }}
+        priceGap={40}
+        onPress={jest.fn()}
+      />,
+    );
+
+    expect(screen.getByText("Günstigste inkl. Umweg")).toBeOnTheScreen();
+    expect(screen.queryByText(/zum günstigsten geöffneten Preis/)).not.toBeOnTheScreen();
+    expect(
+      screen.getByRole("button", { name: /^günstigste Tankstelle inklusive Umweg/ }),
+    ).not.toHaveProp("accessibilityLabel", expect.stringContaining("teurer als"));
+  });
+
+  it("shows address, distance and the open state", async () => {
+    await renderWithProviders(<StationCard station={STATION} fuelType="e10" onPress={jest.fn()} />);
+
+    expect(screen.getByText(/Hauptstraße 12, Dortmund · 800/)).toBeOnTheScreen();
+    expect(screen.getByText("Geöffnet")).toBeOnTheScreen();
+  });
+
+  it("colors only the border of the cheapest card, besides the badge", async () => {
+    await renderWithProviders(
+      <StationCard
+        station={STATION}
+        fuelType="e10"
+        cheapest={{ savings: null, detour: "unknown" }}
+        onPress={jest.fn()}
+      />,
+    );
+    expect(screen.getByText("Günstigste")).toBeOnTheScreen();
+    expect(screen.getByTestId("station-card-container")).toHaveStyle({
+      borderWidth: 2,
+      borderColor: lightTheme.colors.primary,
+    });
+  });
+
+  it("gives other cards the same width but a transparent border", async () => {
+    await renderWithProviders(<StationCard station={STATION} fuelType="e10" onPress={jest.fn()} />);
+    expect(screen.getByTestId("station-card-container")).toHaveStyle({
+      borderWidth: 2,
+      borderColor: "transparent",
+    });
   });
 
   it("says that the fuel has no price", async () => {
@@ -48,6 +166,26 @@ describe("StationCard", () => {
     );
     expect(
       screen.getByRole("button", { name: /kein Preis für diesen Kraftstoff/ }),
+    ).toBeOnTheScreen();
+  });
+
+  it("puts the texts beside price and open state at a normal font", async () => {
+    setFontScale(1);
+    await renderWithProviders(<StationCard station={STATION} fuelType="e10" onPress={jest.fn()} />);
+
+    expect(screen.getByTestId("station-card-row")).toHaveStyle({ flexDirection: "row" });
+  });
+
+  it("stacks price and open state under the texts at a large font, label unchanged", async () => {
+    setFontScale(STATION_CARD_STACK_SCALE);
+    await renderWithProviders(<StationCard station={STATION} fuelType="e10" onPress={jest.fn()} />);
+
+    expect(screen.getByTestId("station-card-row")).toHaveStyle({ flexDirection: "column" });
+    expect(screen.getByText("Geöffnet")).toBeOnTheScreen();
+    expect(
+      screen.getByRole("button", {
+        name: /Aral Musterstadt.*Hauptstraße 12, Dortmund.*800.*1 Euro 74,9 Cent pro Liter, Geöffnet/,
+      }),
     ).toBeOnTheScreen();
   });
 });

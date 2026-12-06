@@ -75,6 +75,8 @@ const stationDetailSchema = z.object({
   station: z
     .object({
       ...stationFields,
+      lat: z.number().min(-90).max(90),
+      lng: z.number().min(-180).max(180),
       // Missing or null: no times known, not around the clock.
       openingTimes: z
         .array(z.unknown())
@@ -85,8 +87,9 @@ const stationDetailSchema = z.object({
         .nullish()
         .transform((whole) => whole ?? false),
     })
-    .transform(({ e5, e10, diesel, openingTimes, ...station }) => ({
+    .transform(({ e5, e10, diesel, openingTimes, lat, lng, ...station }) => ({
       ...station,
+      coordinates: { lat, lng },
       pricesTenthCents: { e5, e10, diesel },
       // Like a station of the list: a malformed period is skipped, the rest stays visible.
       openingTimes: openingTimes.flatMap((time): OpeningTime[] => {

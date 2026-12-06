@@ -3,6 +3,7 @@ import { useCallback } from "react";
 
 import { searchStations, type StationsError } from "../api/stationsApi";
 import { sortStations, type StationSortOrder } from "../logic/sortStations";
+import type { Refill } from "../logic/stationCost";
 import type { FuelType, StationList, StationSearch } from "../types";
 
 /** Prefix of every station list in the cache (ADR 0008). */
@@ -14,7 +15,8 @@ export function stationsKey(search: StationSearch | null) {
   return [...STATIONS_KEY, search.position.lat, search.position.lng, search.radiusKm] as const;
 }
 
-type ListOrder = { fuelType: FuelType; sortOrder: StationSortOrder };
+/** `refill` feeds the order "savings"; keep it stable (useMemo), it is a dependency of `select`. */
+type ListOrder = { fuelType: FuelType; sortOrder: StationSortOrder; refill?: Refill };
 
 /** Asks for the prices although the cache is fresh: the one request of a pull-to-refresh. */
 export function refetchStations(queryClient: QueryClient, search: StationSearch) {
@@ -45,14 +47,17 @@ export const NO_AUTOMATIC_REQUESTS = {
  * own. A new search (position, radius) or `refetch()` asks again.
  * `refetch()` is only valid while `search` is set: with `skipToken` it rejects.
  */
-export function useStations(search: StationSearch | null, { fuelType, sortOrder }: ListOrder) {
+export function useStations(
+  search: StationSearch | null,
+  { fuelType, sortOrder, refill }: ListOrder,
+) {
   // Sorting in `select` runs on the cached list, so switching fuel or order needs no request.
   const sortList = useCallback(
     (list: StationList): StationList => ({
       ...list,
-      stations: sortStations(list.stations, fuelType, sortOrder),
+      stations: sortStations(list.stations, fuelType, sortOrder, refill),
     }),
-    [fuelType, sortOrder],
+    [fuelType, sortOrder, refill],
   );
   return useQuery<StationList, StationsError>({
     queryKey: stationsKey(search),

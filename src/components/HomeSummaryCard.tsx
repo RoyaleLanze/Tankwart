@@ -4,15 +4,17 @@ import { StyleSheet, View } from "react-native";
 import { Icon, Text } from "react-native-paper";
 
 import type { MonthStats } from "@/features/stats/logic/period";
-import { formatEuro, formatLiters, formatMonthKey } from "@/lib/format";
+import { HOME_KPI_STACK_SCALE, useIsFontScaleFrom } from "@/lib/fontScale";
+import { formatEuro, formatLiters, formatLitersSpoken, formatMonthKey } from "@/lib/format";
 import { radius, spacing, useAppTheme } from "@/lib/theme";
+
+import { HomeComparisonBars } from "./HomeComparisonBars";
 
 type Props = {
   current: MonthStats;
+  previous: MonthStats;
   /** current − previous in cents. */
   costDifferenceCents: number;
-  /** False without a refueling last month: then the difference would only repeat the total. */
-  hasPreviousMonth: boolean;
 };
 
 const ARROW_SIZE = 20;
@@ -28,27 +30,52 @@ function describeDifference(t: TFunction, costDifferenceCents: number, hasPrevio
 }
 
 /** Hero card of the home screen: this month's spending large, with count, liters and the previous month (M8). */
-export function HomeSummaryCard({ current, costDifferenceCents, hasPreviousMonth }: Props) {
+export function HomeSummaryCard({ current, previous, costDifferenceCents }: Props) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
+  // At a large system font the count and liters move below the amount instead of squeezing it.
+  const stacked = useIsFontScaleFrom(HOME_KPI_STACK_SCALE);
   const color = { color: colors.onPrimaryContainer };
+  // No refueling last month: the difference would only repeat the total, and a bar would be empty.
+  const hasPreviousMonth = previous.refuelingCount > 0;
   const difference = describeDifference(t, costDifferenceCents, hasPreviousMonth);
+  const spending = t("home.spending", { month: formatMonthKey(current.month) });
+  const count = t("home.refuelingCount", { count: current.refuelingCount });
+  const spoken = [
+    `${spending}: ${formatEuro(current.totalCents)}`,
+    `${count}, ${formatLitersSpoken(current.volumeMl)}`,
+    hasPreviousMonth &&
+      t("home.previousMonthSpoken", {
+        month: formatMonthKey(previous.month),
+        amount: formatEuro(previous.totalCents),
+      }),
+    difference.text,
+  ];
 
   return (
     // One TalkBack node: the card is read as a whole instead of line by line.
-    <View style={[styles.card, { backgroundColor: colors.primaryContainer }]} accessible>
+    <View
+      style={[styles.card, { backgroundColor: colors.primaryContainer }]}
+      accessible
+      accessibilityLabel={spoken.filter(Boolean).join(". ")}
+    >
       <Text variant="labelLarge" style={color}>
-        {t("home.spending", { month: formatMonthKey(current.month) })}
+        {spending}
       </Text>
-      <Text variant="displayMedium" style={[styles.total, color]}>
-        {formatEuro(current.totalCents)}
-      </Text>
-      <Text variant="bodyMedium" style={color}>
-        {t("home.summary", {
-          count: current.refuelingCount,
-          liters: formatLiters(current.volumeMl),
-        })}
-      </Text>
+      <View style={stacked ? styles.amountStacked : styles.amountRow}>
+        <Text variant="displayMedium" style={[styles.total, color]}>
+          {formatEuro(current.totalCents)}
+        </Text>
+        <View style={stacked ? undefined : styles.counts}>
+          <Text variant="bodyMedium" style={color}>
+            {count}
+          </Text>
+          <Text variant="bodyMedium" style={color}>
+            {formatLiters(current.volumeMl)}
+          </Text>
+        </View>
+      </View>
+      {hasPreviousMonth && <HomeComparisonBars current={current} previous={previous} />}
       <View style={styles.difference}>
         {difference.icon && (
           <Icon source={difference.icon} size={ARROW_SIZE} color={colors.onPrimaryContainer} />
@@ -67,6 +94,9 @@ const styles = StyleSheet.create({
     padding: spacing("space-4"),
     borderRadius: radius("radius-xl"),
   },
+  amountRow: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between" },
+  amountStacked: { gap: spacing("space-1") },
+  counts: { alignItems: "flex-end", paddingBottom: spacing("space-2") },
   total: { fontVariant: ["tabular-nums"] },
   difference: {
     flexDirection: "row",

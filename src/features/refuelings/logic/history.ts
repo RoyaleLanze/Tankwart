@@ -47,3 +47,23 @@ export function findEntry<T extends StatsInput>(
     .flatMap((section) => section.data)
     .find((entry) => entry.refueling.id === refuelingId);
 }
+
+/** True for the very last entry of the whole history: the timeline line ends there. */
+export function isLastEntry<T extends StatsInput>(
+  sections: readonly HistorySection<T>[],
+  section: HistorySection<T>,
+  index: number,
+): boolean {
+  return section === sections[sections.length - 1] && index === section.data.length - 1;
+}
+
+/** How many of the newest refuelings the home screen lists. */
+export const HOME_RECENT_COUNT = 2;
+
+/** The newest `count` entries over all months, newest first (the sections are already sorted). */
+export function latestEntries<T extends StatsInput>(
+  sections: readonly HistorySection<T>[],
+  count: number,
+): StatsEntry<T>[] {
+  return sections.flatMap((section) => section.data).slice(0, Math.max(0, count));
+}

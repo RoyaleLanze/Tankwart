@@ -24,8 +24,11 @@ export type YearStats = { year: number; months: MonthStats[]; total: PeriodStats
 
 /** Sum, average and the marked months for the chosen metric (M12). */
 export type MetricSummary = {
+  /** False when no month has a refueling (empty or future year): then there is nothing to sum. */
+  hasValues: boolean;
   /** Only for km and spending; a sum of prices or consumptions means nothing. */
   sum: number | null;
+  /** Null without values; an average of 0 counts as none, since the chart line would lie on the axis. */
   average: number | null;
   highestMonth: MonthKey | null;
   lowestMonth: MonthKey | null;
@@ -83,13 +86,14 @@ export function summarizeMetric(
     return value === null ? [] : [{ month: month.month, value }];
   });
   const extremes = extremeMonths(valued);
+  const hasValues = valued.length > 0;
   if (!ADDITIVE_METRICS.has(metric)) {
-    return { sum: null, average: stats.total[metric], ...extremes };
+    return { hasValues, sum: null, average: stats.total[metric], ...extremes };
   }
   const total = valued.reduce((sum, month) => sum + month.value, 0);
   const elapsed = elapsedMonths(stats.year, today);
-  const hasAverage = valued.length > 0 && elapsed > 0;
-  return { sum: total, average: hasAverage ? Math.round(total / elapsed) : null, ...extremes };
+  const average = hasValues && elapsed > 0 ? Math.round(total / elapsed) : null;
+  return { hasValues, sum: total, average: average || null, ...extremes };
 }
 
 /**

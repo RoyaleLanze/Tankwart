@@ -17,4 +17,18 @@ describe("KpiTile", () => {
     expect(screen.getByLabelText("Durchschnittlicher Literpreis: 1,74")).toBeTruthy();
     expect(screen.getByText("Ø-Preis (Monat)")).toBeOnTheScreen();
   });
+
+  it("shows the label below the value in the valueFirst layout, with the icon not spoken", async () => {
+    await renderWithProviders(
+      <KpiTile
+        layout="valueFirst"
+        icon="speedometer"
+        label="Strecke (Monat)"
+        value="517"
+        unit="km"
+      />,
+    );
+    expect(screen.getByLabelText("Strecke (Monat): 517 km")).toBeTruthy();
+    expect(screen.getByText("Strecke (Monat)")).toBeOnTheScreen();
+  });
 });

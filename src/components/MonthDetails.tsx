@@ -14,55 +14,49 @@ import type { MonthStats } from "@/features/stats/logic/period";
 import { metricValue } from "@/features/stats/logic/yearStats";
 import { formatMonthKey, joinDetails } from "@/lib/format";
 import { translate } from "@/lib/i18n";
-import { radius, spacing, useAppTheme } from "@/lib/theme";
+import { cardSurface, spacing, useAppTheme } from "@/lib/theme";
 
 type Props = { month: MonthStats | null };
 
 /**
  * The values of the tapped month as text (M12), so a screen reader gets them too. Without a
- * selection it says how to select one.
+ * selection there is nothing to show; the header above the chart says what the chart shows. The
+ * header is the live region, so the figures are not announced twice.
  */
 export function MonthDetails({ month }: Props) {
   const { t } = useTranslation();
-  const { colors } = useAppTheme();
-  const color = { color: colors.onSurface };
+  const theme = useAppTheme();
+  if (month === null) return null;
 
   return (
-    <View
-      style={[styles.card, { backgroundColor: colors.surface }]}
-      accessibilityLiveRegion="polite"
-    >
-      {month === null ? (
-        <Text variant="bodyMedium" style={color}>
-          {t("yearChart.selectHint")}
-        </Text>
-      ) : (
-        <>
-          <Text variant="titleSmall" accessibilityRole="header" style={color}>
-            {joinDetails([
-              formatMonthKey(month.month),
-              t("yearChart.refuelings", { count: month.refuelingCount }),
-            ])}
-          </Text>
-          {YEAR_METRICS.map((metric) => {
-            const value = metricValue(month, metric);
-            const spokenKey = METRIC_SPOKEN_LABEL_KEY[metric];
-            return (
-              <DetailRow
-                key={metric}
-                label={translate(METRIC_LABEL_KEY[metric])}
-                spokenLabel={spokenKey && translate(spokenKey)}
-                value={formatMetric(metric, value)}
-                valueLabel={speakMetric(metric, value)}
-              />
-            );
-          })}
-        </>
-      )}
+    <View style={[styles.card, cardSurface(theme)]}>
+      <Text
+        variant="titleSmall"
+        accessibilityRole="header"
+        style={{ color: theme.colors.onSurface }}
+      >
+        {joinDetails([
+          formatMonthKey(month.month),
+          t("yearChart.refuelings", { count: month.refuelingCount }),
+        ])}
+      </Text>
+      {YEAR_METRICS.map((metric) => {
+        const value = metricValue(month, metric);
+        const spokenKey = METRIC_SPOKEN_LABEL_KEY[metric];
+        return (
+          <DetailRow
+            key={metric}
+            label={translate(METRIC_LABEL_KEY[metric])}
+            spokenLabel={spokenKey && translate(spokenKey)}
+            value={formatMetric(metric, value)}
+            valueLabel={speakMetric(metric, value)}
+          />
+        );
+      })}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { padding: spacing("space-4"), borderRadius: radius("radius-md") },
+  card: { padding: spacing("space-4") },
 });

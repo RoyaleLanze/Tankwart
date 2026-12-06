@@ -1,4 +1,5 @@
 // Paper themes built from docs/design/tokens.json, the single source for design values (ADR 0013).
+import type { ViewStyle } from "react-native";
 import {
   configureFonts,
   MD3DarkTheme,
@@ -70,16 +71,29 @@ export const sizes = scale(tokens.size, ["touch-min", "top-app-bar", "navigation
 /** design-system.md: scrolling content keeps 88 dp free at the bottom, so the FAB hides nothing. */
 export const LIST_BOTTOM_PADDING = 88;
 
+/** A message above a fixed full-width button at the bottom of a screen must not cover it. */
+export const ABOVE_FIXED_BUTTON_OFFSET = sizes("touch-min") + 2 * spacing("space-4");
+
 /** Material 3 standard icon size in dp. */
 export const ICON_SIZE = 24;
 
 /** Icon of the full-screen states (loading failed, nothing there). */
 export const ICON_SIZE_LARGE = 48;
 
-// Paper's M3 chips are 32 dp high; the hit slop brings the touch area to touch-min.
+/** Vertical hit slop that grows a touch area of `paperHeight` dp to touch-min. */
+function touchMinHitSlop(paperHeight: number) {
+  const slop = (sizes("touch-min") - paperHeight) / 2;
+  return { top: slop, bottom: slop };
+}
+
+// Paper's M3 chips are 32 dp high.
 const PAPER_CHIP_HEIGHT = 32;
-const CHIP_VERTICAL_SLOP = (sizes("touch-min") - PAPER_CHIP_HEIGHT) / 2;
-export const CHIP_HIT_SLOP = { top: CHIP_VERTICAL_SLOP, bottom: CHIP_VERTICAL_SLOP };
+export const CHIP_HIT_SLOP = touchMinHitSlop(PAPER_CHIP_HEIGHT);
+
+// Paper's segment pressable is 2 * 9 dp padding + one label line: about 36 dp at font scale 0.9
+// (measured), a little more at 1.0. The slop is sized for the smaller one; the segment clips it.
+const PAPER_SEGMENT_HEIGHT = 36;
+export const SEGMENT_HIT_SLOP = touchMinHitSlop(PAPER_SEGMENT_HEIGHT);
 
 // Family names and weights as embedded by the expo-font plugin in app.json.
 const FONT_FAMILIES: Record<string, string> = { display: "Manrope", sans: "Inter" };
@@ -211,3 +225,19 @@ export type AppTheme = typeof lightTheme;
 
 /** Typed access to the theme, including the app-specific colors. */
 export const useAppTheme = () => useTheme<AppTheme>();
+
+/** Android elevation for cards (token elevation-1: a subtle shadow). */
+const CARD_ELEVATION = 1;
+
+/**
+ * Surface of tiles and cards: `surface` with elevation-1 and radius-lg, so they stand out from
+ * `background` and share one corner radius.
+ * Dark mode has no shadow (token elevation-1 is "none"); the surface tone already differs there.
+ */
+export function cardSurface(theme: AppTheme): ViewStyle {
+  return {
+    backgroundColor: theme.colors.surface,
+    borderRadius: radius("radius-lg"),
+    elevation: theme.dark ? 0 : CARD_ELEVATION,
+  };
+}

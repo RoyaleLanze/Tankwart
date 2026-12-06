@@ -1,4 +1,5 @@
 import {
+  formatApproxKm,
   formatApproxKmParts,
   formatApproxKmSpoken,
   formatConsumption,
@@ -9,6 +10,7 @@ import {
   formatDate,
   formatDateNumeric,
   formatDayShort,
+  formatDayShortParts,
   formatDayWithYearIfOld,
   formatDistance,
   formatEuro,
@@ -22,6 +24,8 @@ import {
   formatMonth,
   formatMonthKey,
   formatMonthNarrow,
+  formatMonthShort,
+  formatCentsValue,
   formatPricePerLiter,
   formatPricePerLiterSpoken,
   formatPricePerLiterText,
@@ -147,6 +151,18 @@ describe("formatCostPerKm", () => {
   });
 });
 
+describe("formatCentsValue", () => {
+  it.each([
+    [40, "4"],
+    [45, "4,5"],
+    [5, "0,5"],
+    [100, "10"],
+    [1, "0,1"],
+  ])("writes %i tenths of a cent as %s", (tenthCents, expected) => {
+    expect(formatCentsValue(tenthCents)).toBe(expected);
+  });
+});
+
 describe("formatPricePerLiter", () => {
   it.each([
     [1749, "1,74", "9", "1 Euro 74,9 Cent pro Liter"],
@@ -179,6 +195,19 @@ describe("date formats", () => {
   });
 
   it.each([
+    ["2026-11-18", { day: "18", month: "Nov." }],
+    ["2026-05-03", { day: "3", month: "Mai" }],
+    ["2026-03-01", { day: "1", month: "März" }],
+    ["2026-09-22", { day: "22", month: "Sept." }],
+  ])("formatDayShortParts(%s) splits day and month", (isoDate, expected) => {
+    expect(formatDayShortParts(isoDate)).toEqual(expected);
+  });
+
+  it("formatDayShortParts rejects a day that does not exist", () => {
+    expect(() => formatDayShortParts("2026-02-30")).toThrow("Invalid ISO date");
+  });
+
+  it.each([
     ["2026-01-10", "2026-12-03", "10. Jan."],
     ["2026-12-31", "2026-01-01", "31. Dez."],
     ["2025-12-31", "2026-01-01", "31. Dezember 2025"],
@@ -205,6 +234,23 @@ describe("date formats", () => {
   });
 
   it.each([
+    ["2026-01", "Jan."],
+    ["2026-02", "Feb."],
+    ["2026-03", "März"],
+    ["2026-04", "Apr."],
+    ["2026-05", "Mai"],
+    ["2026-06", "Juni"],
+    ["2026-07", "Juli"],
+    ["2026-08", "Aug."],
+    ["2026-09", "Sept."],
+    ["2026-10", "Okt."],
+    ["2026-11", "Nov."],
+    ["2026-12", "Dez."],
+  ])("formatMonthShort(%s) = %s", (month, expected) => {
+    expect(formatMonthShort(month)).toBe(expected);
+  });
+
+  it.each([
     ["2026-03", "M"],
     ["2026-12", "D"],
   ])("formatMonthNarrow(%s) = %s", (month, expected) => {
@@ -214,6 +260,7 @@ describe("date formats", () => {
   it("rejects a month key that is not YYYY-MM", () => {
     expect(() => formatMonthKey("2026-13")).toThrow("Invalid ISO date");
     expect(() => formatMonthNarrow("2026-1")).toThrow("Invalid ISO date");
+    expect(() => formatMonthShort("2026-1")).toThrow("Invalid ISO date");
   });
 
   it.each([
@@ -326,5 +373,22 @@ describe("formatApproxKmParts", () => {
     expect(formatApproxKmParts(780)).toEqual({ value: "ca.\u00A0780", unit: "km" });
     expect(formatApproxKmParts(1_000).value).toBe("ca.\u00A01.000");
     expect(formatApproxKmParts(7_500).value).toBe("ca.\u00A07.500");
+  });
+});
+
+describe("formatApproxKm", () => {
+  it("joins the approximate value and the unit with non-breaking spaces", () => {
+    expect(formatApproxKm(780)).toBe("ca.\u00A0780\u00A0km");
+  });
+
+  it("groups thousands", () => {
+    expect(formatApproxKm(1_000)).toBe("ca.\u00A01.000\u00A0km");
+    expect(formatApproxKm(12_345)).toBe("ca.\u00A012.345\u00A0km");
+  });
+
+  it("rounds to whole kilometers", () => {
+    expect(formatApproxKm(780.4)).toBe("ca.\u00A0780\u00A0km");
+    expect(formatApproxKm(780.6)).toBe("ca.\u00A0781\u00A0km");
+    expect(formatApproxKm(999.5)).toBe("ca.\u00A01.000\u00A0km");
   });
 });

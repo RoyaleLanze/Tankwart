@@ -32,7 +32,8 @@ appId: de.dhbw.tankwart
 
 # The cheapest open station is first and highlighted, with the savings against the nearest one.
 # The card is one element, so name, price, open state and savings are bound together.
-- assertVisible: "günstigste Tankstelle, Mock Tankstelle Süd, .*1 Euro 68,9 Cent pro Liter, Geöffnet, spart 1,60.€ gegenüber Mock Tankstelle Nord, 800.m entfernt"
+# The e2e vehicle has no consumption, so the detour is not counted (ADR 0022).
+- assertVisible: "günstigste Tankstelle, Mock Tankstelle Süd, .*1 Euro 68,9 Cent pro Liter, Geöffnet, spart 1,60.€ gegenüber Mock Tankstelle Nord, 800.m entfernt, ohne Umweg gerechnet, Verbrauch unbekannt"
 - assertVisible:
     text: "Mock Tankstelle Nord"
     below: "Mock Tankstelle Süd"
@@ -42,6 +43,16 @@ appId: de.dhbw.tankwart
 - assertVisible:
     text: "Mock Autohof"
     below: "Mock Tankstelle Nord"
+
+# The filters are dropdown chips in one row; each names its group and shows the chosen value.
+- assertVisible: "Kraftstoff: Super E10"
+- assertVisible: "Umkreis: 5 km"
+- assertVisible: "Sortierung: Nach Preis"
+# Fuel only re-sorts and re-prices: pick Diesel in the menu, the card shows the diesel price.
+- tapOn: "Kraftstoff: Super E10"
+- tapOn: "Diesel"
+- assertVisible: "Kraftstoff: Diesel"
+- assertVisible: "günstigste Tankstelle, Mock Tankstelle Süd, .*1 Euro 61,9 Cent pro Liter, Geöffnet.*"
 
 # The detail of the highlighted station.
 - tapOn: "Mock Tankstelle Süd"

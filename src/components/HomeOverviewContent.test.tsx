@@ -1,7 +1,9 @@
-import { screen } from "@testing-library/react-native";
+import { fireEvent, screen } from "@testing-library/react-native";
 
+import { historySections } from "@/features/refuelings/logic/history";
 import { homeOverview, type HomeOverview } from "@/features/stats/logic/overview";
 import type { MonthStats } from "@/features/stats/logic/period";
+import type { Refueling } from "@/features/refuelings/types";
 import { refueling } from "@/features/stats/__fixtures__/statsFixture";
 import { renderWithProviders } from "@/test/renderWithProviders";
 
@@ -17,15 +19,32 @@ const month: MonthStats = {
   consumptionMlPer100Km: 5900,
 };
 
+function stationRefueling(id: string, refueledOn: string, odometerKm: number, stationName: string) {
+  const entry: Refueling = {
+    ...refueling({ id, refueledOn, odometerKm }),
+    vehicleId: "v1",
+    createdAt: `${refueledOn}T10:00:00Z`,
+    receiptPath: null,
+    stationName,
+    stationId: null,
+    stationAddress: null,
+    note: null,
+  };
+  return entry;
+}
+
 describe("HomeOverviewContent", () => {
   it("says why the consumption and price tiles have no value", async () => {
     const overview = homeOverview([], 0, "2026-12-03");
     await renderWithProviders(
       <HomeOverviewContent
         overview={overview}
-        latest={undefined}
         rangeKm={null}
+        recent={[]}
+        insights={undefined}
+        bargains={undefined}
         onOpenRefueling={jest.fn()}
+        onOpenHistory={jest.fn()}
       />,
     );
 
@@ -49,16 +68,19 @@ describe("HomeOverviewContent", () => {
     await renderWithProviders(
       <HomeOverviewContent
         overview={overview}
-        latest={undefined}
         rangeKm={null}
+        recent={[]}
+        insights={undefined}
+        bargains={undefined}
         onOpenRefueling={jest.fn()}
+        onOpenHistory={jest.fn()}
       />,
     );
 
     expect(screen.getByLabelText(/^Durchschnittsverbrauch der letzten 12 Monate: /)).toBeTruthy();
     expect(screen.getByLabelText(/^Durchschnittlicher Literpreis in diesem Monat: /)).toBeTruthy();
     expect(screen.getByText("Ø-Verbrauch (12 Monate)")).toBeOnTheScreen();
-    expect(screen.getByText("km (Monat)")).toBeOnTheScreen();
+    expect(screen.getByText("Strecke (Monat)")).toBeOnTheScreen();
     expect(
       screen.getByLabelText("Gefahrene Kilometer in diesem Monat: 517 Kilometer"),
     ).toBeTruthy();
@@ -73,9 +95,12 @@ describe("HomeOverviewContent", () => {
     await renderWithProviders(
       <HomeOverviewContent
         overview={overview}
-        latest={undefined}
         rangeKm={null}
+        recent={[]}
+        insights={undefined}
+        bargains={undefined}
         onOpenRefueling={jest.fn()}
+        onOpenHistory={jest.fn()}
       />,
     );
 
@@ -84,32 +109,36 @@ describe("HomeOverviewContent", () => {
     ).toBeTruthy();
   });
 
-  it("shows the range tile with a range and says why it is missing without one", async () => {
+  it("shows the range line with a range and leaves it out without one", async () => {
     const overview = homeOverview([], 0, "2026-12-03");
     await renderWithProviders(
       <HomeOverviewContent
         overview={overview}
-        latest={undefined}
         rangeKm={780}
+        recent={[]}
+        insights={undefined}
+        bargains={undefined}
         onOpenRefueling={jest.fn()}
+        onOpenHistory={jest.fn()}
       />,
     );
     expect(
       screen.getByLabelText("Geschätzte Reichweite mit vollem Tank: circa 780 Kilometer"),
     ).toBeTruthy();
-    expect(screen.getByText("Reichweite voller Tank (Ø 12 Monate)")).toBeOnTheScreen();
+    expect(screen.getByText("ca. 780 km")).toBeOnTheScreen();
 
     await renderWithProviders(
       <HomeOverviewContent
         overview={overview}
-        latest={undefined}
         rangeKm={null}
+        recent={[]}
+        insights={undefined}
+        bargains={undefined}
         onOpenRefueling={jest.fn()}
+        onOpenHistory={jest.fn()}
       />,
     );
-    expect(
-      screen.getByLabelText("Geschätzte Reichweite mit vollem Tank: Keine Betankung"),
-    ).toBeTruthy();
+    expect(screen.queryByLabelText(/^Geschätzte Reichweite/)).toBeNull();
   });
 
   it("says there is no refueling in 12 months when only older ones exist", async () => {
@@ -117,9 +146,12 @@ describe("HomeOverviewContent", () => {
     await renderWithProviders(
       <HomeOverviewContent
         overview={overview}
-        latest={undefined}
         rangeKm={null}
+        recent={[]}
+        insights={undefined}
+        bargains={undefined}
         onOpenRefueling={jest.fn()}
+        onOpenHistory={jest.fn()}
       />,
     );
 
@@ -128,8 +160,54 @@ describe("HomeOverviewContent", () => {
         "Durchschnittsverbrauch der letzten 12 Monate: Keine Betankung in 12 Monaten",
       ),
     ).toBeTruthy();
-    expect(
-      screen.getByLabelText("Geschätzte Reichweite mit vollem Tank: Keine Betankung in 12 Monaten"),
-    ).toBeTruthy();
+    expect(screen.queryByLabelText(/^Geschätzte Reichweite/)).toBeNull();
+  });
+
+  it('leaves the "Zuletzt getankt" section out without refuelings', async () => {
+    await renderWithProviders(
+      <HomeOverviewContent
+        overview={homeOverview([], 0, "2026-12-03")}
+        rangeKm={null}
+        recent={[]}
+        insights={undefined}
+        bargains={undefined}
+        onOpenRefueling={jest.fn()}
+        onOpenHistory={jest.fn()}
+      />,
+    );
+
+    expect(screen.queryByText("Zuletzt getankt")).toBeNull();
+  });
+
+  it('shows "Zuletzt getankt" with its rows and passes the callbacks through', async () => {
+    const entries = historySections(
+      [
+        stationRefueling("a", "2026-11-20", 10_500, "Shell"),
+        stationRefueling("b", "2026-12-02", 11_000, "Esso"),
+      ],
+      10_000,
+    ).flatMap((section) => section.data);
+    const onOpenRefueling = jest.fn();
+    const onOpenHistory = jest.fn();
+    await renderWithProviders(
+      <HomeOverviewContent
+        overview={homeOverview([], 0, "2026-12-03")}
+        rangeKm={null}
+        recent={entries}
+        insights={undefined}
+        bargains={undefined}
+        onOpenRefueling={onOpenRefueling}
+        onOpenHistory={onOpenHistory}
+      />,
+    );
+
+    expect(screen.getByRole("header", { name: "Zuletzt getankt" })).toBeOnTheScreen();
+    expect(screen.getByText("Esso")).toBeOnTheScreen();
+    expect(screen.getByText("Shell")).toBeOnTheScreen();
+
+    fireEvent.press(screen.getByRole("button", { name: "Gesamten Verlauf anzeigen" }));
+    expect(onOpenHistory).toHaveBeenCalledTimes(1);
+    fireEvent.press(screen.getByRole("button", { name: /Esso/ }));
+    expect(onOpenRefueling).toHaveBeenCalledWith("b");
   });
 });

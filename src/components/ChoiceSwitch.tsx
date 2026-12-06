@@ -1,17 +1,15 @@
-import { type StyleProp, StyleSheet, type TextStyle, View } from "react-native";
+import { StyleSheet, type TextStyle, View } from "react-native";
 import { SegmentedButtons } from "react-native-paper";
 
 import { findOptionValue } from "@/lib/choice";
-import { LARGE_FONT_SCALE, useIsFontScaleFrom } from "@/lib/fontScale";
-import { sizes, spacing, useAppTheme } from "@/lib/theme";
+import { useIsLargeFont } from "@/lib/fontScale";
+import { SEGMENT_HIT_SLOP, sizes, spacing, useAppTheme } from "@/lib/theme";
 
 import { WrappingButton } from "./WrappingButton";
 
 export type ChoiceOption<T extends string> = {
   value: T;
   label: string;
-  /** Spoken instead of the label where it is read badly (e.g. the "Ø" sign); default: the label. */
-  spokenLabel?: string;
 };
 
 type Props<T extends string> = {
@@ -21,10 +19,6 @@ type Props<T extends string> = {
   disabled?: boolean;
   /** Names the group for TalkBack. */
   groupLabel: string;
-  /** System font scale from which the options stack (default: the general large-font threshold). */
-  stackFromScale?: number;
-  /** Label style of the segments, for long labels in a narrow row. */
-  segmentLabelStyle?: StyleProp<TextStyle>;
 };
 
 /**
@@ -37,10 +31,8 @@ export function ChoiceSwitch<T extends string>({
   onChange,
   disabled,
   groupLabel,
-  stackFromScale = LARGE_FONT_SCALE,
-  segmentLabelStyle,
 }: Props<T>) {
-  const large = useIsFontScaleFrom(stackFromScale);
+  const large = useIsLargeFont();
   const { fonts } = useAppTheme();
   // The selected option is shown by its bolder label, not by color alone. Both weights are
   // theme fonts (label-lg is semi-bold, body-md regular), so no weight is hard-coded.
@@ -60,7 +52,6 @@ export function ChoiceSwitch<T extends string>({
             selected={option.value === value}
             disabled={disabled}
             label={option.label}
-            accessibilityLabel={option.spokenLabel}
             onPress={() => onChange(option.value)}
           />
         ))}
@@ -81,11 +72,11 @@ export function ChoiceSwitch<T extends string>({
         buttons={options.map((option) => ({
           value: option.value,
           label: option.label,
-          accessibilityLabel: option.spokenLabel,
           showSelectedCheck: false,
           disabled,
           style: styles.segment,
-          labelStyle: [segmentLabelStyle, weightOf(option.value === value)],
+          hitSlop: SEGMENT_HIT_SLOP,
+          labelStyle: weightOf(option.value === value),
         }))}
       />
     </View>
@@ -94,5 +85,8 @@ export function ChoiceSwitch<T extends string>({
 
 const styles = StyleSheet.create({
   stack: { gap: spacing("space-2") },
-  segment: { minHeight: sizes("touch-min") },
+  // Paper's pressable (about 36 dp) is only as high as its content and sits at the top of this
+  // 48 dp box. Centering keeps the label in the middle of the border (issue #358); the
+  // pressable's touch area is extended to the full box by SEGMENT_HIT_SLOP.
+  segment: { minHeight: sizes("touch-min"), justifyContent: "center" },
 });

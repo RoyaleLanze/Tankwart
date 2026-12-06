@@ -71,6 +71,9 @@ const twoDecimals = perLocale(
 const oneDecimal = perLocale(
   (locale) => new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
 );
+const centsUpToOneDecimal = perLocale(
+  (locale) => new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }),
+);
 const liters = perLocale(
   (locale) =>
     new Intl.NumberFormat(locale, {
@@ -134,6 +137,11 @@ export function formatApproxKmParts(km: number): ValueWithUnit {
   };
 }
 
+/** 780 → "ca. 780 km", for a line of text */
+export function formatApproxKm(km: number): string {
+  return joinValueUnit(formatApproxKmParts(km));
+}
+
 /** 780 → "circa 780 Kilometer" */
 export function formatApproxKmSpoken(km: number): string {
   return i18n.t("format.approxKmSpoken", { value: wholeNumber().format(km) });
@@ -149,8 +157,14 @@ export function formatDistance(meters: number): string {
   return `${oneDecimal().format(rounded / METERS_PER_KM)}${NBSP}${UNIT_KM}`;
 }
 
+/** Separator dot between the details of a line, on its own for layouts that place it themselves. */
+export const DETAILS_DOT = "·";
+
 // No-break space after the dot: a line may end before the separator, never right after it.
-const DETAILS_SEPARATOR = ` ·${NBSP}`;
+export const DETAILS_SEPARATOR = ` ${DETAILS_DOT}${NBSP}`;
+
+// Between a title and a small word behind it: the dot stays at the title, the word may wrap.
+export const SUFFIX_SEPARATOR = `${NBSP}${DETAILS_DOT} `;
 
 /** Text for screen readers: drops the invisible word joiners, which only steer line breaks. */
 export function toSpokenText(text: string): string {
@@ -229,6 +243,14 @@ export function formatPricePerLiterText(tenthCents: number): string {
   return joinValueUnit(formatPricePerLiterTextParts(tenthCents));
 }
 
+/**
+ * A price difference in tenths of a cent as cents, with a decimal only if there is one:
+ * 40 → "4", 45 → "4,5". The caller adds the unit ("ct" or "Cent").
+ */
+export function formatCentsValue(tenthCents: number): string {
+  return centsUpToOneDecimal().format(tenthCents / TENTH_CENTS_PER_CENT);
+}
+
 function costPerKmValue(tenthCents: number): string {
   return costPerKm().format(tenthCents / TENTH_CENTS_PER_EURO);
 }
@@ -290,6 +312,13 @@ export function formatDayShort(isoDate: string): string {
   return dayShort().format(parseIsoDate(isoDate));
 }
 
+/** "2026-11-18" → { day: "18", month: "Nov." }: the parts of formatDayShort, e.g. for a date column. */
+export function formatDayShortParts(isoDate: string): { day: string; month: string } {
+  const parts = dayShort().formatToParts(parseIsoDate(isoDate));
+  const part = (type: "day" | "month") => parts.find((p) => p.type === type)?.value ?? "";
+  return { day: part("day"), month: part("month") };
+}
+
 /** "2026-11-18" → "18. November 2026" */
 export function formatDate(isoDate: string): string {
   return dayLong().format(parseIsoDate(isoDate));
@@ -317,6 +346,11 @@ export function formatMonth(isoDate: string): string {
 /** "2026-11" → "November 2026" */
 export function formatMonthKey(month: MonthKey): string {
   return formatMonth(firstDayOf(month));
+}
+
+/** "2026-12" → "Dez.", for bar labels with little room; the month part of formatDayShort, so both agree. */
+export function formatMonthShort(month: MonthKey): string {
+  return formatDayShortParts(firstDayOf(month)).month;
 }
 
 /** "2026-03" → "M", for axis labels with little room */

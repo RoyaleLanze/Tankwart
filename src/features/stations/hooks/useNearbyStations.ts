@@ -25,6 +25,7 @@ import type {
 import { useCurrentPosition } from "./useCurrentPosition";
 import { usePlaceSearch } from "./usePlaceSearch";
 import { usePriceCache } from "./usePriceCache";
+import { useSavings } from "./useSavings";
 import { refetchStations, STATIONS_KEY, useStations } from "./useStations";
 
 /** The fuel chip the user tapped, tied to the vehicle that was active then (null: none). */
@@ -60,7 +61,6 @@ export function useNearbyStations() {
     fuelChoice && fuelChoice.vehicleId === vehicleId
       ? fuelChoice.fuelType
       : (vehicle?.fuelType ?? DEFAULT_FUEL_TYPE);
-  const selection: StationsSelection = { fuelType, radiusKm, sortOrder };
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [previousList, setPreviousList] = useState<StationList | null>(null);
   // While a refresh locates, the device has no result (`location` is undefined). The hint
@@ -83,15 +83,28 @@ export function useNearbyStations() {
     : approximateBefore;
   const search: StationSearch | null =
     location?.kind === "located" ? { position: location.position, radiusKm } : null;
-  const prices = useStations(search, selection);
+  // What the order "savings" and the highlight count with: the chosen share of the tank plus the
+  // detour (ADR 0022).
+  const { settings, detour, refill, change: setSavings } = useSavings(vehicle);
+  const tankCapacityMl = vehicle?.tankCapacityMl;
+  const selection: StationsSelection = {
+    fuelType,
+    radiusKm,
+    sortOrder,
+    ...settings,
+    detourIncluded: detour.mode === "included",
+  };
+  const prices = useStations(search, { ...selection, refill });
   const priceRetry = useUserRetry(prices.refetch);
   const list =
     prices.data ??
     (previousList && {
       ...previousList,
-      stations: sortStations(previousList.stations, fuelType, sortOrder),
+      stations: sortStations(previousList.stations, fuelType, sortOrder, refill),
     });
-  const highlight = list && stationHighlight(list.stations, fuelType, vehicle?.tankCapacityMl);
+  const highlight =
+    list &&
+    stationHighlight(list.stations, fuelType, tankCapacityMl, detour, settings.tankSharePercent);
   const listView = toStationsView({
     isLocating,
     isRefreshing,
@@ -112,7 +125,7 @@ export function useNearbyStations() {
     { placeLabel: place?.label ?? null, radiusKm },
     needsStoredPrices(listView, failureShown),
   );
-  const view = withStoredPrices(listView, stored, { ...selection, failureShown });
+  const view = withStoredPrices(listView, stored, { ...selection, failureShown, refill });
   // A request that succeeded ends the carried-over failure: a later search without data (e.g.
   // another position) must not bring the stored list back. While a pull runs the flag is needed.
   const succeeded = prices.data !== undefined && !prices.isFetching && !prices.error;
@@ -189,6 +202,7 @@ export function useNearbyStations() {
       forgetList();
     },
     setSortOrder,
+    setSavings,
     approximate,
     placeSearch,
     locate: switchToDevice,

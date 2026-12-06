@@ -328,9 +328,10 @@ export const de = {
     empty:
       "Du hast noch keine Betankung erfasst. Lege die erste an, dann siehst du hier deine Ausgaben.",
     spending: "Ausgaben {{month}}",
-    // "3 Betankungen · 112,5 L"
-    summary_one: "{{count}}\u00A0Betankung · {{liters}}",
-    summary_other: "{{count}}\u00A0Betankungen · {{liters}}",
+    refuelingCount_one: "{{count}}\u00A0Betankung",
+    refuelingCount_other: "{{count}}\u00A0Betankungen",
+    // Spoken part of the hero for the bars, which TalkBack skips: "Vormonat November 2026: 182,40 €"
+    previousMonthSpoken: "Vormonat {{month}}: {{amount}}",
     moreThanPreviousMonth: "{{amount}} mehr als im Vormonat",
     lessThanPreviousMonth: "{{amount}} weniger als im Vormonat",
     sameAsPreviousMonth: "Genauso viel wie im Vormonat",
@@ -339,15 +340,15 @@ export const de = {
     noRefuelingInWindow: "Keine Betankung in 12 Monaten",
     // TalkBack reads "Ø" as "Durchmesser" or not at all, so the tiles are spoken in full
     consumptionSpokenLabel: "Durchschnittsverbrauch der letzten 12 Monate",
-    distance: "km (Monat)",
+    distance: "Strecke (Monat)",
     distanceSpokenLabel: "Gefahrene Kilometer in diesem Monat",
     price: "Ø-Preis (Monat)",
     priceSpokenLabel: "Durchschnittlicher Literpreis in diesem Monat",
-    range: "Reichweite voller Tank (Ø 12 Monate)",
+    range: "Reichweite voller Tank",
     rangeSpokenLabel: "Geschätzte Reichweite mit vollem Tank",
-    lastRefueling: "Letzte Betankung",
-    lastRefuelingLabel: "Letzte Betankung: {{station}}, {{date}}, {{liters}}, {{total}}",
-    lastRefuelingHint: "Öffnet die Betankung",
+    recent: "Zuletzt getankt",
+    recentHistory: "Verlauf",
+    recentHistoryLabel: "Gesamten Verlauf anzeigen",
   },
   comparison: {
     title: "Monatsvergleich",
@@ -387,7 +388,9 @@ export const de = {
     loading: "Verlauf wird geladen …",
     empty:
       "Du hast noch keine Betankung erfasst. Lege die erste an, dann erscheint hier dein Verlauf.",
-    partial: "½ Teilbetankung",
+    partial: "Teilbetankung",
+    // Short form of "partial" in the details line: "34,4 L (Teil)"
+    partialShort: "(Teil)",
     notCounted: "nicht gewertet",
     bargain: "Schnäppchen",
     trendBetter: "besser als im Schnitt",
@@ -397,6 +400,8 @@ export const de = {
     itemHint: "Öffnet die Betankung",
     // Spoken label of a row: "Shell, 18. Nov., 42,5 L, 1 Euro 74,9 Cent pro Liter, 74,10 €"
     itemLabel: "{{station}}, {{date}}, {{liters}}, {{price}}, {{total}}",
+    // Spoken label of a month header: "November 2026: 2 Betankungen, 66,8 Liter, 112,69 €"
+    monthLabel: "{{month}}: {{refuelings}}, {{liters}}, {{total}}",
   },
   yearChart: {
     loading: "Statistik wird geladen …",
@@ -413,7 +418,14 @@ export const de = {
     barLabel: "{{month}}: {{value}}.",
     highest: "Höchster Monat: {{month}}",
     lowest: "Niedrigster Monat: {{month}}",
-    selectHint: "Tippe auf einen Balken, um die Werte des Monats zu sehen.",
+    // Header above the chart: "Ausgaben · 2026" or "Ausgaben · März 2026"
+    headerTitle: "{{metric}} · {{period}}",
+    averagePerMonth: "Ø {{value}} pro Monat",
+    averagePerMonthSpoken: "Durchschnitt {{value}} pro Monat",
+    averageOfYear: "Ø {{value}} im Jahr {{year}}",
+    averageOfYearSpoken: "Durchschnitt {{value}} im Jahr {{year}}",
+    // Label of the average line in the chart
+    averageLine: "Ø",
     earlierYear: "Früheres Jahr",
     laterYear: "Späteres Jahr",
     // Labels of the year tiles carry the period (design-system.md → KpiTile)
@@ -437,8 +449,24 @@ export const de = {
     hint: "Öffnet die Tankstelle",
     cheapest: "Günstigste",
     cheapestSpoken: "günstigste Tankstelle",
-    savings: "Spart {{amount}} ggü. {{name}}, {{distance}}",
-    savingsSpoken: "spart {{amount}} gegenüber {{name}}, {{distance}} entfernt",
+    // "+4 ct zum günstigsten geöffneten Preis": the gap to the cheapest open station (#102).
+    // "geöffneten" because closed stations, which may be cheaper, are in the list as well.
+    priceGap: "+{{amount}}\u00A0ct zum günstigsten geöffneten Preis",
+    priceGapSpoken: "{{amount}} Cent teurer als die günstigste geöffnete Tankstelle",
+    cheapestDetour: "Günstigste inkl. Umweg",
+    cheapestDetourSpoken: "günstigste Tankstelle inklusive Umweg",
+    savings: "Spart {{amount}} inkl. Umweg ggü. {{name}}, {{distance}}",
+    savingsSpoken: "spart {{amount}} inklusive Umweg gegenüber {{name}}, {{distance}} entfernt",
+    savingsWithoutDetour: "Spart {{amount}} ggü. {{name}}, {{distance}}",
+    savingsUnknownDetourSpoken:
+      "spart {{amount}} gegenüber {{name}}, {{distance}} entfernt, ohne Umweg gerechnet, Verbrauch unbekannt",
+    savingsDetourOffSpoken:
+      "spart {{amount}} gegenüber {{name}}, {{distance}} entfernt, ohne Umweg gerechnet, weil Umweg einrechnen aus ist",
+  },
+  detour: {
+    // Also shown while the refuelings load or failed, so it names no firmer reason.
+    noteUnknown: "Ohne Umweg gerechnet (Verbrauch unbekannt).",
+    noteOff: "Ohne Umweg gerechnet (Umweg einrechnen ist aus).",
   },
   stationDetail: {
     title: "Tankstelle",
@@ -454,6 +482,19 @@ export const de = {
     wholeDay: "Rund um die Uhr geöffnet",
     noHours: "Keine Öffnungszeiten bekannt",
     refuelHere: "Hier tanken",
+    route: "In Karten öffnen",
+    // Starts with the visible label (WCAG 2.5.3, label in name), then names the station.
+    routeSpoken: "In Karten öffnen, {{name}}",
+    routeHint: "Öffnet die Karten-App",
+    routeDismiss: "OK",
+    routeFailed:
+      "Die Route konnte nicht geöffnet werden. Installiere eine Karten-App und versuche es erneut.",
+    costs: {
+      title: "Kosten für {{fuel}}",
+      refill: "Tanken ({{volume}})",
+      detour: "Anfahrt (+{{volume}})",
+      total: "Gesamt",
+    },
   },
   vehicleForm: {
     optionalSection: "Weitere Angaben (optional)",
@@ -513,15 +554,25 @@ export const de = {
     orderSummary: {
       price: "Günstigste geöffnete zuerst",
       distance: "Nächste zuerst",
+      savings: "Größte Ersparnis inkl. Umweg zuerst",
     },
     filters: {
       fuel: "Kraftstoff",
       radius: "Umkreis",
       sort: "Sortierung",
       radiusOption: "{{radius}} km",
+      tankShare: "Tankmenge",
+      tankShareOption: "{{share}}\u00A0%",
+      tankShareChip: "Tankmenge {{share}}\u00A0%",
+      tankShareChipDetourOff: "Tankmenge {{share}}\u00A0% · ohne Umweg",
+      tankShareSpoken: "Tankmenge: {{share}} Prozent, {{detour}}",
+      detour: "Umweg einrechnen",
+      detourOnSpoken: "Umweg wird eingerechnet",
+      detourOffSpoken: "Umweg wird nicht eingerechnet",
       sortOption: {
         price: "Nach Preis",
         distance: "Nach Entfernung",
+        savings: "Ersparnis",
       },
     },
     location: {

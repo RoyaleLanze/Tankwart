@@ -19,7 +19,14 @@ jest.mock("@/components/ThemedRefreshControl", () => ({
 }));
 jest.mock("expo-router", () => ({ useRouter: () => ({ navigate: jest.fn() }) }));
 
-const selection: StationsSelection = { fuelType: "e10", radiusKm: 5, sortOrder: "price" };
+const selection: StationsSelection = {
+  fuelType: "e10",
+  radiusKm: 5,
+  sortOrder: "price",
+  detourIncluded: false,
+  tankSharePercent: 80,
+  detourSetting: "on",
+};
 type StoredView = Extract<StationsView, { kind: "storedList" }>;
 const storedView = (refreshing: boolean): StoredView => ({
   kind: "storedList",
@@ -36,6 +43,7 @@ async function renderList(refreshing: boolean) {
       onFuelChange={jest.fn()}
       onRadiusChange={jest.fn()}
       onSortChange={jest.fn()}
+      onSavingsChange={jest.fn()}
       onRefresh={jest.fn()}
       onRetry={jest.fn()}
     />,

@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import type { ReactNode } from "react";
+import { type ReactNode, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, StyleSheet, View } from "react-native";
 import { Text } from "react-native-paper";
@@ -8,6 +8,7 @@ import { RefreshFailedBanner } from "@/components/RefreshFailedBanner";
 import { StationCard } from "@/components/StationCard";
 import { StationsListHeader } from "@/components/StationsListHeader";
 import { ThemedRefreshControl } from "@/components/ThemedRefreshControl";
+import { priceGaps } from "@/features/stations/logic/priceGap";
 import { PLACE_SOURCE_TEXT, PRICE_SOURCE_TEXT } from "@/features/stations/messages";
 import type { StationHighlight } from "@/features/stations/logic/stationHighlight";
 import type { Station, StationsSelection } from "@/features/stations/types";
@@ -57,6 +58,10 @@ export function StationsList({
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   const router = useRouter();
+  const gaps = useMemo(
+    () => priceGaps(stations, selection.fuelType),
+    [stations, selection.fuelType],
+  );
 
   return (
     <View style={styles.screen}>
@@ -78,8 +83,19 @@ export function StationsList({
             station={item}
             fuelType={selection.fuelType}
             cheapest={highlight?.cheapestId === item.id ? highlight : undefined}
+            priceGap={gaps.get(item.id)}
             // navigate, not push: a second tap while the detail opens must not stack another one.
-            onPress={() => router.navigate(`/stations/${item.id}`)}
+            onPress={() =>
+              router.navigate({
+                pathname: "/stations/[id]",
+                // The detail shows the cost of a refill there: it needs what the list knows.
+                params: {
+                  id: item.id,
+                  distance: String(item.distanceMeters),
+                  fuel: selection.fuelType,
+                },
+              })
+            }
           />
         )}
         refreshControl={<ThemedRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}

@@ -1,5 +1,6 @@
 import type { FuelType, StationPriceInput } from "./logic/cheapestStation";
 import type { PlaceResult } from "./logic/placeSearch";
+import type { SavingsSettings } from "./logic/savingsSettings";
 import type { RadiusKm, StationSortOrder } from "./logic/sortStations";
 
 export type { FuelType };
@@ -26,9 +27,11 @@ export type OpeningTime = { text: string; start: string; end: string };
 
 /**
  * A station of the detail screen (M11): the facts of the list except the distance, plus the
- * opening times. `wholeDay` means open around the clock; then the list of times is empty.
+ * position (for the route, #102) and the opening times. `wholeDay` means open around the clock;
+ * then the list of times is empty.
  */
 export type StationDetail = Omit<Station, "distanceMeters"> & {
+  coordinates: Coordinates;
   openingTimes: OpeningTime[];
   wholeDay: boolean;
   fetchedAt: Date;
@@ -37,11 +40,13 @@ export type StationDetail = Omit<Station, "distanceMeters"> & {
 /** The result of one search; `fetchedAt` is shown as "abgerufen um …" (M9, M15). */
 export type StationList = { stations: Station[]; fetchedAt: Date };
 
-/** What the chips of the list show; screen state, not server data. */
-export type StationsSelection = {
+/** What the chips of the list show; screen state, not server data. The savings settings are stored on the device. */
+export type StationsSelection = SavingsSettings & {
   fuelType: FuelType;
   radiusKm: RadiusKm;
   sortOrder: StationSortOrder;
+  /** The order "savings" counts the detour (vehicle with a consumption); else it is the price order. */
+  detourIncluded: boolean;
 };
 
 /** What the place field above the stations needs; the hook owns the state, the components render it (M9). */

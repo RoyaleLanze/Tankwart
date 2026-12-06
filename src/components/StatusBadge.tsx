@@ -28,7 +28,9 @@ export function StatusBadge({ icon, label, tone }: Props) {
   return (
     <View style={[styles.badge, { backgroundColor: palette.background }]}>
       <Icon source={icon} size={BADGE_ICON_SIZE} color={palette.foreground} />
-      <Text style={[typeStyle("label-sm"), { color: palette.foreground }]}>{label}</Text>
+      <Text style={[typeStyle("label-sm"), styles.label, { color: palette.foreground }]}>
+        {label}
+      </Text>
     </View>
   );
 }
@@ -38,9 +40,12 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     alignSelf: "flex-start",
+    // Keep the pill inside its parent so long labels wrap at large font scales.
+    maxWidth: "100%",
     gap: spacing("space-1"),
     paddingVertical: spacing("space-1"),
     paddingHorizontal: spacing("space-2"),
     borderRadius: radius("radius-full"),
   },
+  label: { flexShrink: 1 },
 });

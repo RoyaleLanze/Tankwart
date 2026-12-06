@@ -12,6 +12,7 @@ import { useAuthForm } from "@/features/auth/hooks/useAuthForm";
 import { authFieldErrorText } from "@/features/auth/messages";
 import type { AuthMode } from "@/features/auth/types";
 import { radius, sizes, spacing, useAppTheme } from "@/lib/theme";
+import { useRemountAfterTransition } from "@/lib/useRemountAfterTransition";
 
 // App logo as in mockup 7.1.
 const LOGO_SIZE = 64;
@@ -24,6 +25,8 @@ export default function LoginScreen() {
   const { colors } = useAppTheme();
   const [mode, setMode] = useState<AuthMode>("signIn");
   const { control, setFocus, submit, isSubmitting, submitError } = useAuthForm(mode);
+  // Fresh native fields once the screen is attached, so autofill can start (#365).
+  const fieldsKey = useRemountAfterTransition();
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
@@ -43,7 +46,7 @@ export default function LoginScreen() {
 
           <AuthModeSwitch mode={mode} onChange={setMode} disabled={isSubmitting} />
 
-          <View style={styles.form}>
+          <View key={fieldsKey} style={styles.form}>
             <FormTextField
               control={control}
               name="email"

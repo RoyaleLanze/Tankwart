@@ -20,6 +20,8 @@ const SELECTED_BORDER_WIDTH = 2;
 const MARK_ICON_SIZE = 16;
 const RULE_SECTIONS = 4;
 const LABEL_WIDTH = 24;
+const AVERAGE_LINE_THICKNESS = 2;
+const BEHIND_BARS = -1;
 
 const MARK_ICON = { highest: "arrow-up-bold", lowest: "arrow-down-bold" } as const;
 
@@ -27,6 +29,8 @@ type Props = {
   bars: readonly ChartBar[];
   metric: YearMetric;
   selected: MonthKey | null;
+  /** Drawn as a solid line behind the bars, labelled "Ø", or not at all. */
+  average: number | null;
   onSelect: (month: MonthKey) => void;
 };
 
@@ -34,12 +38,13 @@ type Props = {
  * One bar per month (M12). Not by color alone: the highest and lowest month have an arrow above
  * the bar, the selected one a border (bar) and a highlighted axis letter. A bar is read as "March 2026: 182,40 €".
  */
-export function YearBarChart({ bars, metric, selected, onSelect }: Props) {
+export function YearBarChart({ bars, metric, selected, average, onSelect }: Props) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   const { width, fontScale } = useWindowDimensions();
   // The axis letters are label-sm text, so their row grows with the system font.
-  const { lineHeight = DEFAULT_AXIS_LABEL_HEIGHT } = typeStyle("label-sm");
+  const labelStyle = typeStyle("label-sm");
+  const { lineHeight = DEFAULT_AXIS_LABEL_HEIGHT } = labelStyle;
   const labelHeight = axisLabelHeight(lineHeight, fontScale);
   const slot = (width - 2 * spacing("space-4")) / bars.length;
 
@@ -52,7 +57,13 @@ export function YearBarChart({ bars, metric, selected, onSelect }: Props) {
     );
     const { mark } = bar;
     const markIcon = mark
-      ? () => <Icon source={MARK_ICON[mark]} size={MARK_ICON_SIZE} color={colors.onSurface} />
+      ? () => (
+          // Background, so the average line does not run through the arrow of a bar close to it. It must
+          // match the screen background: the chart sits on the screen, not on a card.
+          <View style={{ backgroundColor: colors.background }}>
+            <Icon source={MARK_ICON[mark]} size={MARK_ICON_SIZE} color={colors.onSurface} />
+          </View>
+        )
       : undefined;
     return {
       value: bar.value ?? 0,
@@ -103,6 +114,27 @@ export function YearBarChart({ bars, metric, selected, onSelect }: Props) {
       xAxisColor={colors.outline}
       barBorderTopLeftRadius={radius("radius-xs")}
       barBorderTopRightRadius={radius("radius-xs")}
+      showReferenceLine1={average !== null}
+      referenceLine1Position={average ?? 0}
+      referenceLine1Config={{
+        color: colors.onSurface,
+        thickness: AVERAGE_LINE_THICKNESS,
+        type: "solid",
+        // Behind the bars: no theme color has 3:1 on the bars (dark ones in light mode, light ones in
+        // dark mode) and on the background at once. In the gaps it only touches the background.
+        zIndex: BEHIND_BARS,
+        // Not by color alone: the line carries its own label, the header says what it means.
+        labelText: t("yearChart.averageLine"),
+        labelTextStyle: {
+          ...labelStyle,
+          color: colors.onSurface,
+          backgroundColor: colors.background,
+          top: -lineHeight,
+          right: 0,
+          // The glyph of a large system font overhangs its measured width and was cut at the edge.
+          paddingHorizontal: spacing("space-1"),
+        },
+      }}
       disableScroll
     />
   );
