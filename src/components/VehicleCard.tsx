@@ -111,7 +111,7 @@ export function VehicleCard({
           <View
             accessible
             accessibilityLabel={t("vehicles.activeFor", { name: vehicle.name })}
-            style={styles.setActive}
+            style={styles.activeStatus}
           >
             <StatusBadge icon="check-circle-outline" label={t("vehicles.active")} tone="success" />
           </View>
@@ -140,6 +140,12 @@ const styles = StyleSheet.create({
     paddingBottom: spacing("space-4"),
   },
   setActive: { alignSelf: "flex-start" },
+  // As tall as the 48 dp switch button, so the card keeps its height when the active one changes.
+  activeStatus: {
+    alignSelf: "flex-start",
+    minHeight: sizes("touch-min"),
+    justifyContent: "center",
+  },
   // Paper reserves 40 dp for the left element; the mockup's avatar is 44 dp.
   avatar: {
     width: AVATAR_SIZE,
