@@ -160,6 +160,11 @@ function RootNavigator({ isSignedIn }: { isSignedIn: boolean }) {
     clearAllLocalPhotos();
   }, [isSignedIn, isRestoring, queryClient]);
 
+  // No screen until the stored cache is restored, also when signed out: the stored cache belongs to
+  // the previous user, and only the effect above (which waits for the restore) removes it. If the
+  // login were usable meanwhile, someone signing in fast would skip that effect and see that data.
+  if (isRestoring) return <LoadingScreen label={t("auth.checking")} />;
+
   // Like the session, the vehicles decide which screens are reachable, so the navigator waits
   // for them. Otherwise the onboarding would flash up on every start. It also waits for the
   // stored choice (M2), so the vehicle switcher does not show the fallback vehicle first.
