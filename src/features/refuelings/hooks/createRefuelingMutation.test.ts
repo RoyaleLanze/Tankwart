@@ -1,4 +1,4 @@
-import { MutationObserver, QueryClient } from "@tanstack/react-query";
+import { hydrate, type MutationKey, MutationObserver, QueryClient } from "@tanstack/react-query";
 
 import { loadUserId } from "@/features/auth/api/authApi";
 
@@ -8,7 +8,10 @@ import type { Refueling, RefuelingInput } from "../types";
 import {
   CREATE_REFUELING_MUTATION_KEY,
   type CreateRefuelingVariables,
+  QUEUE_REFUELING_MUTATION_KEY,
   registerCreateRefuelingDefaults,
+  resumeQueuedRefuelings,
+  shouldPersistMutation,
 } from "./createRefuelingMutation";
 import { refuelingsKey } from "./useRefuelings";
 
@@ -43,11 +46,17 @@ const stored: Refueling = {
 const networkError = { code: "", message: "TypeError: Network request failed" };
 const pkeyError = { code: "23505", message: 'duplicate key value violates "refuelings_pkey"' };
 
-/** Runs the mutation the way useMutation does: by key only, without a mutationFn of its own. */
-function run(queryClient: QueryClient) {
+/** Runs a mutation the way useMutation does: by key only, without a mutationFn of its own. */
+function run(
+  queryClient: QueryClient,
+  mutationKey: MutationKey = CREATE_REFUELING_MUTATION_KEY,
+  sent: CreateRefuelingVariables = variables,
+) {
+  // No wait between retries, so the test does not need fake timers.
   return new MutationObserver<Refueling, Error, CreateRefuelingVariables>(queryClient, {
-    mutationKey: CREATE_REFUELING_MUTATION_KEY,
-  }).mutate(variables);
+    mutationKey,
+    retryDelay: 0,
+  }).mutate(sent);
 }
 
 let queryClient: QueryClient;
@@ -106,5 +115,78 @@ describe("sending", () => {
     createMock.mockRejectedValue(networkError);
     await expect(run(queryClient)).rejects.toEqual(new SendError("network"));
     expect(createMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("queued refuelings", () => {
+  it("retries network errors three times", async () => {
+    createMock.mockRejectedValue(networkError);
+    await expect(run(queryClient, QUEUE_REFUELING_MUTATION_KEY)).rejects.toEqual(
+      new SendError("network"),
+    );
+    expect(createMock).toHaveBeenCalledTimes(4);
+  });
+
+  it("never retries an answer of the server", async () => {
+    createMock.mockRejectedValue({ code: "23514", message: "check" });
+    await expect(run(queryClient, QUEUE_REFUELING_MUTATION_KEY)).rejects.toBeInstanceOf(SendError);
+    expect(createMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a failed one, but removes one of another user", async () => {
+    createMock.mockRejectedValue({ code: "23514", message: "check" });
+    await run(queryClient, QUEUE_REFUELING_MUTATION_KEY).catch(() => undefined);
+    expect(queryClient.getMutationCache().getAll()).toHaveLength(1);
+    userIdMock.mockResolvedValue("u2");
+    const other = { ...variables, id: "other-uuid" };
+    await run(queryClient, QUEUE_REFUELING_MUTATION_KEY, other).catch(() => undefined);
+    const left = queryClient.getMutationCache().getAll();
+    expect(left.map((mutation) => mutation.state.variables)).toEqual([variables]);
+  });
+
+  it("continues a restored one that was waiting or being sent", async () => {
+    createMock.mockResolvedValue(stored);
+    hydrate(queryClient, {
+      queries: [],
+      mutations: [
+        {
+          mutationKey: QUEUE_REFUELING_MUTATION_KEY,
+          state: {
+            status: "pending",
+            variables,
+            isPaused: false,
+            context: undefined,
+            data: undefined,
+            error: null,
+            failureCount: 0,
+            failureReason: null,
+            submittedAt: 0,
+          },
+        },
+      ],
+    });
+    resumeQueuedRefuelings(queryClient);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(createMock).toHaveBeenCalledWith("r-uuid", "v1", input);
+  });
+});
+
+describe("shouldPersistMutation", () => {
+  function mutationOf(mutationKey: MutationKey, status: "pending" | "error" | "success") {
+    const mutation = queryClient
+      .getMutationCache()
+      .build<unknown, Error, unknown, unknown>(queryClient, { mutationKey });
+    mutation.state.status = status;
+    return mutation;
+  }
+
+  it("stores queued refuelings that wait or failed", () => {
+    expect(shouldPersistMutation(mutationOf(QUEUE_REFUELING_MUTATION_KEY, "pending"))).toBe(true);
+    expect(shouldPersistMutation(mutationOf(QUEUE_REFUELING_MUTATION_KEY, "error"))).toBe(true);
+  });
+
+  it("stores neither sent ones nor saves from the open form", () => {
+    expect(shouldPersistMutation(mutationOf(QUEUE_REFUELING_MUTATION_KEY, "success"))).toBe(false);
+    expect(shouldPersistMutation(mutationOf(CREATE_REFUELING_MUTATION_KEY, "error"))).toBe(false);
   });
 });
