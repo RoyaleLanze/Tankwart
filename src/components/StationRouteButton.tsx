@@ -3,7 +3,7 @@ import { StyleSheet } from "react-native";
 import { Portal, Snackbar } from "react-native-paper";
 
 import { WrappingButton } from "@/components/WrappingButton";
-import { sizes, spacing } from "@/lib/theme";
+import { ABOVE_FIXED_BUTTON_OFFSET, sizes } from "@/lib/theme";
 
 type Props = {
   stationName: string;
@@ -13,20 +13,31 @@ type Props = {
   onDismissFailure: () => void;
 };
 
-/** "Route planen": opens the map app with the station as destination (#102). */
+/** "In Karten öffnen": opens the map app with the station as destination (#102). */
 export function StationRouteButton({ stationName, onPress, failed, onDismissFailure }: Props) {
   const { t } = useTranslation();
   return (
     <>
       <WrappingButton
         mode="outlined"
-        icon="directions"
+        icon="map-marker"
         label={t("stationDetail.route")}
         accessibilityLabel={t("stationDetail.routeSpoken", { name: stationName })}
+        accessibilityHint={t("stationDetail.routeHint")}
         onPress={onPress}
       />
       <Portal>
-        <Snackbar visible={failed} onDismiss={onDismissFailure} wrapperStyle={styles.snackbar}>
+        <Snackbar
+          visible={failed}
+          onDismiss={onDismissFailure}
+          action={{
+            label: t("stationDetail.routeDismiss"),
+            onPress: onDismissFailure,
+            style: styles.action,
+            contentStyle: styles.action,
+          }}
+          wrapperStyle={styles.snackbar}
+        >
           {t("stationDetail.routeFailed")}
         </Snackbar>
       </Portal>
@@ -34,7 +45,8 @@ export function StationRouteButton({ stationName, onPress, failed, onDismissFail
   );
 }
 
-// Above the fixed "Hier tanken" button at the bottom, so the message does not cover it.
 const styles = StyleSheet.create({
-  snackbar: { bottom: sizes("touch-min") + 2 * spacing("space-4") },
+  // Paper's text button is 40 dp high; the touch target must be at least touch-min.
+  action: { minHeight: sizes("touch-min") },
+  snackbar: { bottom: ABOVE_FIXED_BUTTON_OFFSET },
 });

@@ -474,8 +474,11 @@ export const de = {
     wholeDay: "Rund um die Uhr geöffnet",
     noHours: "Keine Öffnungszeiten bekannt",
     refuelHere: "Hier tanken",
-    route: "Route planen",
-    routeSpoken: "Route zu {{name}} planen",
+    route: "In Karten öffnen",
+    // Starts with the visible label (WCAG 2.5.3, label in name), then names the station.
+    routeSpoken: "In Karten öffnen, {{name}}",
+    routeHint: "Öffnet die Karten-App",
+    routeDismiss: "OK",
     routeFailed:
       "Die Route konnte nicht geöffnet werden. Installiere eine Karten-App und versuche es erneut.",
     costs: {

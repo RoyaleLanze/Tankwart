@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet } from "react-native";
 import { Portal, Snackbar } from "react-native-paper";
 
-import { sizes, spacing } from "@/lib/theme";
+import { ABOVE_FIXED_BUTTON_OFFSET, sizes } from "@/lib/theme";
 
 type Props = {
   visible: boolean;
@@ -36,5 +36,5 @@ const styles = StyleSheet.create({
   // Paper's text button is 40 dp high; the touch target must be at least touch-min.
   action: { minHeight: sizes("touch-min") },
   // Above the save button at the bottom of the form, so the message does not cover it.
-  snackbar: { bottom: sizes("touch-min") + 2 * spacing("space-4") },
+  snackbar: { bottom: ABOVE_FIXED_BUTTON_OFFSET },
 });
