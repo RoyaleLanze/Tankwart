@@ -81,7 +81,8 @@ appId: de.dhbw.tankwart
 - extendedWaitUntil:
     notVisible: "Datum"
     timeout: 20000
-- tapOn: "Verlauf"
+- tapOn:
+    id: "tab-history"
 - extendedWaitUntil:
     visible: "Freie Tankstelle.*"
     timeout: 20000
