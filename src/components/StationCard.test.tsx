@@ -91,6 +91,25 @@ describe("StationCard", () => {
     },
   );
 
+  it("shows the gap to the cheapest price as text and in the spoken label", async () => {
+    await renderWithProviders(
+      <StationCard station={STATION} fuelType="e10" priceGap={40} onPress={jest.fn()} />,
+    );
+
+    expect(screen.getByText("+4 ct zum günstigsten Preis")).toBeOnTheScreen();
+    expect(
+      screen.getByRole("button", {
+        name: /Geöffnet, 4 Cent teurer als der günstigste Preis$/,
+      }),
+    ).toBeOnTheScreen();
+  });
+
+  it("shows no gap line without a gap", async () => {
+    await renderWithProviders(<StationCard station={STATION} fuelType="e10" onPress={jest.fn()} />);
+
+    expect(screen.queryByText(/zum günstigsten Preis/)).not.toBeOnTheScreen();
+  });
+
   it("shows address, distance and the open state", async () => {
     await renderWithProviders(<StationCard station={STATION} fuelType="e10" onPress={jest.fn()} />);
 
