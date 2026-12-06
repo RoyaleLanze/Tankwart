@@ -56,7 +56,11 @@ function Home({ vehicle }: { vehicle: Vehicle }) {
 
   // Reloading failed, but there is data to show: tell the user instead of hiding the failure.
   const banner = isError && (
-    <RefreshFailedBanner message={t("common.refreshFailed")} onRetry={retry} retrying={retrying} />
+    <RefreshFailedBanner
+      message={t("common.refreshFailed")}
+      onRetry={retry}
+      retrying={retrying}
+    />
   );
 
   if (isEmpty) {
