@@ -1,7 +1,9 @@
-import { screen } from "@testing-library/react-native";
+import { fireEvent, screen } from "@testing-library/react-native";
 
+import { historySections } from "@/features/refuelings/logic/history";
 import { homeOverview, type HomeOverview } from "@/features/stats/logic/overview";
 import type { MonthStats } from "@/features/stats/logic/period";
+import type { Refueling } from "@/features/refuelings/types";
 import { refueling } from "@/features/stats/__fixtures__/statsFixture";
 import { renderWithProviders } from "@/test/renderWithProviders";
 
@@ -16,6 +18,20 @@ const month: MonthStats = {
   avgPricePerLiterTenthCents: 1825,
   consumptionMlPer100Km: 5900,
 };
+
+function stationRefueling(id: string, refueledOn: string, odometerKm: number, stationName: string) {
+  const entry: Refueling = {
+    ...refueling({ id, refueledOn, odometerKm }),
+    vehicleId: "v1",
+    createdAt: `${refueledOn}T10:00:00Z`,
+    receiptPath: null,
+    stationName,
+    stationId: null,
+    stationAddress: null,
+    note: null,
+  };
+  return entry;
+}
 
 describe("HomeOverviewContent", () => {
   it("says why the consumption and price tiles have no value", async () => {
@@ -161,5 +177,37 @@ describe("HomeOverviewContent", () => {
     );
 
     expect(screen.queryByText("Zuletzt getankt")).toBeNull();
+  });
+
+  it('shows "Zuletzt getankt" with its rows and passes the callbacks through', async () => {
+    const entries = historySections(
+      [
+        stationRefueling("a", "2026-11-20", 10_500, "Shell"),
+        stationRefueling("b", "2026-12-02", 11_000, "Esso"),
+      ],
+      10_000,
+    ).flatMap((section) => section.data);
+    const onOpenRefueling = jest.fn();
+    const onOpenHistory = jest.fn();
+    await renderWithProviders(
+      <HomeOverviewContent
+        overview={homeOverview([], 0, "2026-12-03")}
+        rangeKm={null}
+        recent={entries}
+        insights={undefined}
+        bargains={undefined}
+        onOpenRefueling={onOpenRefueling}
+        onOpenHistory={onOpenHistory}
+      />,
+    );
+
+    expect(screen.getByRole("header", { name: "Zuletzt getankt" })).toBeOnTheScreen();
+    expect(screen.getByText("Esso")).toBeOnTheScreen();
+    expect(screen.getByText("Shell")).toBeOnTheScreen();
+
+    fireEvent.press(screen.getByRole("button", { name: "Verlauf" }));
+    expect(onOpenHistory).toHaveBeenCalledTimes(1);
+    fireEvent.press(screen.getByRole("button", { name: /Esso/ }));
+    expect(onOpenRefueling).toHaveBeenCalledWith("b");
   });
 });
