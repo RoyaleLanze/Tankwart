@@ -48,3 +48,14 @@ export function sendErrorCodeOf(error: unknown): SendErrorCode | null {
   const code = SEND_ERROR_CODES.find((known) => known === error.code);
   return code ?? null;
 }
+
+/** At most this many automatic retries of a waiting refueling, only after network errors. */
+export const MAX_SEND_RETRIES = 3;
+
+/**
+ * Whether TanStack retries a send: only a lost request, never an answer of the server. Safe,
+ * because a retry sends the same id and an existing row is read back instead of inserted twice.
+ */
+export function shouldRetrySend(failureCount: number, error: unknown): boolean {
+  return failureCount < MAX_SEND_RETRIES && sendErrorCodeOf(error) === "network";
+}

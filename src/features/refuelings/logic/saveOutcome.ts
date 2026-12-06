@@ -12,6 +12,8 @@ import type { SendErrorCode } from "./sendError";
 /** How one save attempt ended; the form turns it into what the user sees. */
 export type SaveOutcome =
   | { status: "saved" }
+  // Offline: handed over to be sent once the device is online (ADR 0023), not stored yet.
+  | { status: "queued" }
   | { status: "fieldError"; error: SaveFieldError }
   // An earlier attempt saved other values; the user edits that refueling in the list.
   | { status: "differs"; message: string }
@@ -59,7 +61,7 @@ export type FormError = {
 };
 
 export type SaveFormState = {
-  /** True if the refueling is stored, so the caller can leave. */
+  /** True if the refueling is stored or queued, so the caller can leave. */
   saved: boolean;
   /** Null if there is nothing to show. */
   error: FormError | null;
@@ -72,6 +74,7 @@ export type SaveFormState = {
 export function formStateOf(outcome: SaveOutcome): SaveFormState {
   switch (outcome.status) {
     case "saved":
+    case "queued":
       return { saved: true, error: null };
     case "fieldError":
       return {

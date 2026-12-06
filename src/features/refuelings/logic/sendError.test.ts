@@ -1,4 +1,10 @@
-import { SendError, sendErrorCodeOf, toSendErrorCode } from "./sendError";
+import {
+  MAX_SEND_RETRIES,
+  SendError,
+  sendErrorCodeOf,
+  shouldRetrySend,
+  toSendErrorCode,
+} from "./sendError";
 
 describe("toSendErrorCode", () => {
   it.each([
@@ -34,4 +40,20 @@ describe("sendErrorCodeOf", () => {
     expect(sendErrorCodeOf(new Error("x"))).toBeNull();
     expect(sendErrorCodeOf(null)).toBeNull();
   });
+});
+
+describe("shouldRetrySend", () => {
+  it("retries a lost request up to the limit", () => {
+    const network = new SendError("network");
+    expect(shouldRetrySend(0, network)).toBe(true);
+    expect(shouldRetrySend(MAX_SEND_RETRIES - 1, network)).toBe(true);
+    expect(shouldRetrySend(MAX_SEND_RETRIES, network)).toBe(false);
+  });
+
+  it.each(["rejected", "gone", "odometerDuplicateSameDay", "foreignUser"] as const)(
+    "never retries %s",
+    (code) => {
+      expect(shouldRetrySend(0, new SendError(code))).toBe(false);
+    },
+  );
 });

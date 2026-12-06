@@ -17,6 +17,7 @@ describe("isRowStored", () => {
       false,
     ],
     ["failed", { status: "failed", message: "x" }, false],
+    ["queued", { status: "queued" }, false],
   ] satisfies [string, SaveOutcome, boolean][])("%s -> %s", (_name, outcome, expected) => {
     expect(isRowStored(outcome)).toBe(expected);
   });
@@ -25,6 +26,10 @@ describe("isRowStored", () => {
 describe("formStateOf", () => {
   it("leaves with no error after a save", () => {
     expect(formStateOf({ status: "saved" })).toEqual({ saved: true, error: null });
+  });
+
+  it("leaves with no error once handed over to be sent later", () => {
+    expect(formStateOf({ status: "queued" })).toEqual({ saved: true, error: null });
   });
 
   it("puts a field error at the field and focuses it", () => {
