@@ -1,4 +1,5 @@
-import { QueryClientProvider, useQueryClient } from "@tanstack/react-query";
+import { useIsRestoring, useQueryClient } from "@tanstack/react-query";
+import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { DarkTheme, DefaultTheme, SplashScreen, Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
@@ -13,17 +14,23 @@ import { UserIdProvider } from "@/features/auth/hooks/sessionContext";
 import { useSession, type SessionState } from "@/features/auth/hooks/useSession";
 import { useSignOut } from "@/features/auth/hooks/useSignOut";
 import { registerCreateRefuelingDefaults } from "@/features/refuelings/hooks/createRefuelingMutation";
+import { refuelingsKey } from "@/features/refuelings/hooks/useRefuelings";
 import { clearAllRefuelingDrafts } from "@/features/refuelings/hooks/useClearDraft";
 import {
   clearAllLocalPhotos,
   clearUnsentLocalPhotos,
 } from "@/features/refuelings/hooks/useClearLocalPhotos";
 import { clearAllStoredPrices } from "@/features/stations/hooks/useClearPriceCache";
-import { useActiveVehicleId } from "@/features/vehicles/hooks/useActiveVehicle";
-import { useVehicles } from "@/features/vehicles/hooks/useVehicles";
+import {
+  ACTIVE_VEHICLE_ID_KEY,
+  useActiveVehicleId,
+} from "@/features/vehicles/hooks/useActiveVehicle";
+import { useVehicles, VEHICLES_KEY } from "@/features/vehicles/hooks/useVehicles";
 import { LOAD_ERROR_TEXT } from "@/features/vehicles/messages";
 import "@/lib/i18n";
+import { connectOnlineManager } from "@/lib/onlineManager";
 import { createQueryClient } from "@/lib/queryClient";
+import { clearPersistedCache, persistQueries } from "@/lib/queryPersister";
 import { darkTheme, lightTheme, type AppTheme } from "@/lib/theme";
 
 // Gives the navigation containers (screen backgrounds, headers) the same colors as Paper.
@@ -53,8 +60,17 @@ const navigationThemes = {
 // the tabs are guarded, so the link still ends on login or onboarding (M14).
 export const unstable_settings = { anchor: "(tabs)" };
 
+connectOnlineManager();
 const queryClient = createQueryClient();
 registerCreateRefuelingDefaults(queryClient);
+
+// What a restart without network needs (ADR 0023): the vehicles and the active one decide which
+// screens are reachable, the refuelings fill home, history and statistics.
+const persistOptions = persistQueries(queryClient, [
+  VEHICLES_KEY[0],
+  ACTIVE_VEHICLE_ID_KEY[0],
+  refuelingsKey(undefined)[0],
+]);
 
 // Keeps the splash screen visible until the stored session has been read.
 SplashScreen.preventAutoHideAsync();
@@ -83,14 +99,14 @@ export default function RootLayout() {
   }, [isLoading]);
 
   return (
-    <QueryClientProvider client={queryClient}>
+    <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
       <PaperProvider theme={isDark ? darkTheme : lightTheme}>
         <ThemeProvider value={isDark ? navigationThemes.dark : navigationThemes.light}>
           <StatusBar style="auto" />
           <SessionGate {...session} />
         </ThemeProvider>
       </PaperProvider>
-    </QueryClientProvider>
+    </PersistQueryClientProvider>
   );
 }
 
@@ -124,21 +140,30 @@ function SessionGate({ status, userId, retry }: SessionState) {
 function RootNavigator({ isSignedIn }: { isSignedIn: boolean }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  const isRestoring = useIsRestoring();
   const vehicles = useVehicles({ enabled: isSignedIn });
   const activeVehicleId = useActiveVehicleId({ enabled: isSignedIn });
   const { signOut, error: signOutError } = useSignOut();
 
   // The cache holds the data of the signed-in user. The next user must not see it. The same goes
-  // for what is stored on the device (drafts, last prices, ADR 0010). Here and not in the sign-out
-  // action, so it also happens if the session ends otherwise (revoked token, failed sign-out). The
-  // screens that close with the session may still flush a draft; this runs after they unmounted.
+  // for what is stored on the device (drafts, last prices, ADR 0010; the stored cache, ADR 0023).
+  // Here and not in the sign-out action, so it also happens if the session ends otherwise (revoked
+  // token, failed sign-out). The screens that close with the session may still flush a draft;
+  // this runs after they unmounted. It waits until the stored cache is restored: restoring after
+  // clearing would bring the previous user's data back.
   useEffect(() => {
-    if (isSignedIn) return;
+    if (isSignedIn || isRestoring) return;
     queryClient.clear();
+    clearPersistedCache();
     clearAllRefuelingDrafts();
     clearAllStoredPrices();
     clearAllLocalPhotos();
-  }, [isSignedIn, queryClient]);
+  }, [isSignedIn, isRestoring, queryClient]);
+
+  // No screen until the stored cache is restored, also when signed out: the stored cache belongs to
+  // the previous user, and only the effect above (which waits for the restore) removes it. If the
+  // login were usable meanwhile, someone signing in fast would skip that effect and see that data.
+  if (isRestoring) return <LoadingScreen label={t("auth.checking")} />;
 
   // Like the session, the vehicles decide which screens are reachable, so the navigator waits
   // for them. Otherwise the onboarding would flash up on every start. It also waits for the
