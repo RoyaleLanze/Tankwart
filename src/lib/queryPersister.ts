@@ -1,5 +1,5 @@
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
-import type { QueryClient, QueryKey } from "@tanstack/react-query";
+import type { Mutation, QueryClient, QueryKey } from "@tanstack/react-query";
 import type { PersistQueryClientProviderProps } from "@tanstack/react-query-persist-client";
 import Storage from "expo-sqlite/kv-store";
 
@@ -43,10 +43,14 @@ export function shouldPersistQuery(roots: readonly string[]) {
  * Sets up storing the queries under `roots` and returns the options for
  * PersistQueryClientProvider. Everything else (prices, stations, photo links) is loaded fresh
  * and garbage collected as before. Must run before the provider restores the cache, so the
- * restored queries get the gcTime too. No mutations yet: none pauses offline until #107 part 2
- * makes saving a refueling wait for the network.
+ * restored queries get the gcTime too. Mutations are stored if `shouldPersistMutation` says so
+ * (refuelings waiting to be sent); the feature decides, it knows its keys.
  */
-export function persistQueries(queryClient: QueryClient, roots: readonly string[]): PersistOptions {
+export function persistQueries(
+  queryClient: QueryClient,
+  roots: readonly string[],
+  shouldPersistMutation: (mutation: Mutation) => boolean,
+): PersistOptions {
   for (const root of roots) {
     queryClient.setQueryDefaults([root], { gcTime: PERSISTED_CACHE_MAX_AGE_MS });
   }
@@ -56,7 +60,7 @@ export function persistQueries(queryClient: QueryClient, roots: readonly string[
     maxAge: PERSISTED_CACHE_MAX_AGE_MS,
     dehydrateOptions: {
       shouldDehydrateQuery: shouldPersistQuery(roots),
-      shouldDehydrateMutation: () => false,
+      shouldDehydrateMutation: shouldPersistMutation,
     },
   };
 }
