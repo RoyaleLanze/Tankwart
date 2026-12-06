@@ -25,6 +25,7 @@ import {
   formatMonthKey,
   formatMonthNarrow,
   formatMonthShort,
+  formatCentsValue,
   formatPricePerLiter,
   formatPricePerLiterSpoken,
   formatPricePerLiterText,
@@ -147,6 +148,18 @@ describe("formatCostPerKm", () => {
     [1500, "1,500 €/km"],
   ])("%i → %s", (tenthCents, expected) => {
     expect(readable(formatCostPerKm(tenthCents))).toBe(expected);
+  });
+});
+
+describe("formatCentsValue", () => {
+  it.each([
+    [40, "4"],
+    [45, "4,5"],
+    [5, "0,5"],
+    [100, "10"],
+    [1, "0,1"],
+  ])("writes %i tenths of a cent as %s", (tenthCents, expected) => {
+    expect(formatCentsValue(tenthCents)).toBe(expected);
   });
 });
 

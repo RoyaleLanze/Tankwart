@@ -91,6 +91,44 @@ describe("StationCard", () => {
     },
   );
 
+  it("shows the gap to the cheapest price as text and in the spoken label", async () => {
+    await renderWithProviders(
+      <StationCard station={STATION} fuelType="e10" priceGap={40} onPress={jest.fn()} />,
+    );
+
+    expect(screen.getByText("+4\u00A0ct zum günstigsten geöffneten Preis")).toBeOnTheScreen();
+    expect(
+      screen.getByRole("button", {
+        name: /Geöffnet, 4 Cent teurer als die günstigste geöffnete Tankstelle$/,
+      }),
+    ).toBeOnTheScreen();
+  });
+
+  it("shows no gap line without a gap", async () => {
+    await renderWithProviders(<StationCard station={STATION} fuelType="e10" onPress={jest.fn()} />);
+
+    expect(screen.queryByText(/zum günstigsten geöffneten Preis/)).not.toBeOnTheScreen();
+  });
+
+  it("shows no gap on the highlighted card, even if its litre price is higher", async () => {
+    // The winner including the detour can have a higher litre price than another open station.
+    await renderWithProviders(
+      <StationCard
+        station={STATION}
+        fuelType="e10"
+        cheapest={{ savings: null, detour: "included" }}
+        priceGap={40}
+        onPress={jest.fn()}
+      />,
+    );
+
+    expect(screen.getByText("Günstigste inkl. Umweg")).toBeOnTheScreen();
+    expect(screen.queryByText(/zum günstigsten geöffneten Preis/)).not.toBeOnTheScreen();
+    expect(
+      screen.getByRole("button", { name: /^günstigste Tankstelle inklusive Umweg/ }),
+    ).not.toHaveProp("accessibilityLabel", expect.stringContaining("teurer als"));
+  });
+
   it("shows address, distance and the open state", async () => {
     await renderWithProviders(<StationCard station={STATION} fuelType="e10" onPress={jest.fn()} />);
 

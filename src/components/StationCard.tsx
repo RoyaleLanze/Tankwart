@@ -4,9 +4,11 @@ import { StyleSheet, View } from "react-native";
 import { Card, Text, TouchableRipple } from "react-native-paper";
 
 import { OpenBadge } from "@/components/OpenBadge";
+import { PriceGapLine } from "@/components/PriceGapLine";
 import { PriceTag } from "@/components/PriceTag";
 import { SavingsLine } from "@/components/SavingsLine";
 import { StatusBadge } from "@/components/StatusBadge";
+import { priceGapSpoken } from "@/features/stations/messages";
 import { formatStationAddress } from "@/features/stations/logic/stationAddress";
 import type { StationHighlight } from "@/features/stations/logic/stationHighlight";
 import type { FuelType, Station } from "@/features/stations/types";
@@ -28,15 +30,21 @@ type Props = {
   fuelType: FuelType;
   /** Set on the cheapest open station of the list (M10): label, and savings if there are any. */
   cheapest?: Pick<StationHighlight, "savings" | "detour">;
+  /**
+   * Tenths of a cent this station is dearer than the cheapest open one; undefined: nothing to
+   * show. Ignored on the highlighted card: its label and savings already say why it is the pick.
+   */
+  priceGap?: number;
   /** Opens the station detail. Without it the card is not pressable. */
   onPress?: () => void;
 };
 
 /** One station of the list (mockup 7.8): name, address · distance, price and open state. */
-export function StationCard({ station, fuelType, cheapest, onPress }: Props) {
+export function StationCard({ station, fuelType, cheapest, priceGap, onPress }: Props) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   const price = station.pricesTenthCents[fuelType];
+  const gap = cheapest ? undefined : priceGap;
   const distance = formatDistance(station.distanceMeters);
   const address = formatStationAddress(station);
   const details = joinDetails([address, distance]);
@@ -58,6 +66,7 @@ export function StationCard({ station, fuelType, cheapest, onPress }: Props) {
     cheapest &&
       t(detourIncluded ? "stationCard.cheapestDetourSpoken" : "stationCard.cheapestSpoken"),
     baseLabel,
+    gap !== undefined && priceGapSpoken(gap),
     cheapest?.savings && spokenSavings(cheapest.savings, cheapest.detour, t),
   ]
     .filter(Boolean)
@@ -91,6 +100,7 @@ export function StationCard({ station, fuelType, cheapest, onPress }: Props) {
           <OpenBadge isOpen={station.isOpen} />
         </View>
       </View>
+      {gap !== undefined && <PriceGapLine gapTenthCents={gap} />}
       {cheapest?.savings && <SavingsLine savings={cheapest.savings} detour={cheapest.detour} />}
     </Card.Content>
   );

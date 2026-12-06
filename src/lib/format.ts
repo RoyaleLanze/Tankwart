@@ -71,6 +71,9 @@ const twoDecimals = perLocale(
 const oneDecimal = perLocale(
   (locale) => new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
 );
+const centsUpToOneDecimal = perLocale(
+  (locale) => new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }),
+);
 const liters = perLocale(
   (locale) =>
     new Intl.NumberFormat(locale, {
@@ -238,6 +241,14 @@ export function formatPricePerLiterSpoken(tenthCents: number): string {
 /** 1749 → "1,749 €/L": the whole price as plain text, e.g. in a hint (no superscript). */
 export function formatPricePerLiterText(tenthCents: number): string {
   return joinValueUnit(formatPricePerLiterTextParts(tenthCents));
+}
+
+/**
+ * A price difference in tenths of a cent as cents, with a decimal only if there is one:
+ * 40 → "4", 45 → "4,5". The caller adds the unit ("ct" or "Cent").
+ */
+export function formatCentsValue(tenthCents: number): string {
+  return centsUpToOneDecimal().format(tenthCents / TENTH_CENTS_PER_CENT);
 }
 
 function costPerKmValue(tenthCents: number): string {
