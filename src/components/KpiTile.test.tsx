@@ -20,9 +20,15 @@ describe("KpiTile", () => {
 
   it("shows the label below the value in the valueFirst layout, with the icon not spoken", async () => {
     await renderWithProviders(
-      <KpiTile layout="valueFirst" icon="speedometer" label="km (Monat)" value="517" unit="km" />,
+      <KpiTile
+        layout="valueFirst"
+        icon="speedometer"
+        label="Strecke (Monat)"
+        value="517"
+        unit="km"
+      />,
     );
-    expect(screen.getByLabelText("km (Monat): 517 km")).toBeTruthy();
-    expect(screen.getByText("km (Monat)")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Strecke (Monat): 517 km")).toBeTruthy();
+    expect(screen.getByText("Strecke (Monat)")).toBeOnTheScreen();
   });
 });
