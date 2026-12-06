@@ -35,7 +35,12 @@ export function HomeRecentRefuelings({
         <Text variant="titleMedium" accessibilityRole="header" style={styles.title}>
           {t("home.recent")}
         </Text>
-        <WrappingButton mode="text" label={t("home.recentHistory")} onPress={onOpenHistory} />
+        <WrappingButton
+          mode="text"
+          label={t("home.recentHistory")}
+          accessibilityLabel={t("home.recentHistoryLabel")}
+          onPress={onOpenHistory}
+        />
       </View>
       {entries.map(({ refueling, consumption }, index) => (
         <RefuelingListItem

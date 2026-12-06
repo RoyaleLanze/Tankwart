@@ -97,7 +97,7 @@ describe("HomeRecentRefuelings", () => {
     const onOpenHistory = jest.fn();
     await renderRecent(jest.fn(), onOpenHistory);
 
-    fireEvent.press(screen.getByRole("button", { name: "Verlauf" }));
+    fireEvent.press(screen.getByRole("button", { name: "Gesamten Verlauf anzeigen" }));
     expect(onOpenHistory).toHaveBeenCalledTimes(1);
   });
 

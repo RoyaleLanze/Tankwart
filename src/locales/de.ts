@@ -344,6 +344,7 @@ export const de = {
     rangeSpokenLabel: "Geschätzte Reichweite mit vollem Tank",
     recent: "Zuletzt getankt",
     recentHistory: "Verlauf",
+    recentHistoryLabel: "Gesamten Verlauf anzeigen",
   },
   comparison: {
     title: "Monatsvergleich",

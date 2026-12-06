@@ -205,7 +205,7 @@ describe("HomeOverviewContent", () => {
     expect(screen.getByText("Esso")).toBeOnTheScreen();
     expect(screen.getByText("Shell")).toBeOnTheScreen();
 
-    fireEvent.press(screen.getByRole("button", { name: "Verlauf" }));
+    fireEvent.press(screen.getByRole("button", { name: "Gesamten Verlauf anzeigen" }));
     expect(onOpenHistory).toHaveBeenCalledTimes(1);
     fireEvent.press(screen.getByRole("button", { name: /Esso/ }));
     expect(onOpenRefueling).toHaveBeenCalledWith("b");
