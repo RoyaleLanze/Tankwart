@@ -474,6 +474,10 @@ export const de = {
     wholeDay: "Rund um die Uhr geöffnet",
     noHours: "Keine Öffnungszeiten bekannt",
     refuelHere: "Hier tanken",
+    route: "Route planen",
+    routeSpoken: "Route zu {{name}} planen",
+    routeFailed:
+      "Die Route konnte nicht geöffnet werden. Installiere eine Karten-App und versuche es erneut.",
     costs: {
       title: "Kosten für {{fuel}}",
       refill: "Tanken ({{volume}})",

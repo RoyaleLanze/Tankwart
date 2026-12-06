@@ -9,6 +9,7 @@ import { RefreshFailedBanner } from "@/components/RefreshFailedBanner";
 import { StationDetailContent } from "@/components/StationDetailContent";
 import { useStationCosts } from "@/features/stations/hooks/useStationCosts";
 import { useStationDetail } from "@/features/stations/hooks/useStationDetail";
+import { useStationRoute } from "@/features/stations/hooks/useStationRoute";
 import { parseCostRoute } from "@/features/stations/logic/detailCosts";
 import { stationsErrorText } from "@/features/stations/messages";
 import { formatTimeOfDay } from "@/lib/format";
@@ -29,6 +30,7 @@ export default function StationDetailScreen() {
   const { data, error, isError, refetch } = useStationDetail(id);
   const { retry, retrying } = useUserRetry(refetch);
   const costs = useStationCosts(data, parseCostRoute(distance, fuel));
+  const route = useStationRoute(data);
 
   if (data) {
     return (
@@ -45,6 +47,11 @@ export default function StationDetailScreen() {
         <StationDetailContent
           station={data}
           costs={costs}
+          route={{
+            onPress: route.open,
+            failed: route.failed,
+            onDismissFailure: route.dismissFailure,
+          }}
           // navigate, not push: a second tap while the form opens must not stack another form.
           onRefuel={() =>
             router.navigate({ pathname: "/refuelings/new", params: { stationId: data.id } })

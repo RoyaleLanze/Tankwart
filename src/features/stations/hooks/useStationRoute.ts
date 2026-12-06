@@ -1,0 +1,24 @@
+import { useCallback, useState } from "react";
+import { Linking } from "react-native";
+
+import { stationRouteUrl } from "../logic/routeUrl";
+import type { StationDetail } from "../types";
+
+/**
+ * Opens the map app with the station as destination (#102). `openURL` rejects if no app can
+ * handle the link; then `failed` is true until the message is dismissed or the user tries again.
+ */
+export function useStationRoute(station: StationDetail | undefined) {
+  const [failed, setFailed] = useState(false);
+
+  const open = useCallback(() => {
+    if (!station) return;
+    setFailed(false);
+    Linking.openURL(stationRouteUrl(station.coordinates, station.name)).catch(() =>
+      setFailed(true),
+    );
+  }, [station]);
+
+  const dismissFailure = useCallback(() => setFailed(false), []);
+  return { open, failed, dismissFailure };
+}

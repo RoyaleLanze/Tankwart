@@ -1,0 +1,40 @@
+import { screen, userEvent } from "@testing-library/react-native";
+
+import { renderWithProviders } from "@/test/renderWithProviders";
+
+import { StationRouteButton } from "./StationRouteButton";
+
+function renderButton(failed: boolean, onPress = jest.fn()) {
+  return renderWithProviders(
+    <StationRouteButton
+      stationName="ARAL"
+      onPress={onPress}
+      failed={failed}
+      onDismissFailure={jest.fn()}
+    />,
+  );
+}
+
+describe("StationRouteButton", () => {
+  it("is spoken with the station name and calls onPress", async () => {
+    const onPress = jest.fn();
+    await renderButton(false, onPress);
+
+    await userEvent.press(screen.getByRole("button", { name: "Route zu ARAL planen" }));
+
+    expect(screen.getByText("Route planen")).toBeOnTheScreen();
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it("tells the user if no map app could open the route", async () => {
+    await renderButton(true);
+
+    expect(screen.getByText(/Route konnte nicht geöffnet werden/)).toBeOnTheScreen();
+  });
+
+  it("shows no message while nothing failed", async () => {
+    await renderButton(false);
+
+    expect(screen.queryByText(/Route konnte nicht geöffnet werden/)).not.toBeOnTheScreen();
+  });
+});
