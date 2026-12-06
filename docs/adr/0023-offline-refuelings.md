@@ -1,8 +1,8 @@
 # 0023 – Betankungen offline erfassen (TanStack-Persistenz, expo-network)
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Datum:** 2026-12-06
-- **Entscheider:** @SealJonny, @RoyaleLanze
+- **Entscheider:** @SealJonny
 
 ## Kontext
 
@@ -71,9 +71,9 @@ npx expo install @tanstack/react-query@^5.108.5 @tanstack/react-query-persist-cl
 
 Ergibt `@tanstack/react-query` 5.108.5 (angehoben von 5.108.4), `@tanstack/react-query-persist-client` 5.108.5, `@tanstack/query-async-storage-persister` 5.108.5 und `expo-network` ~58.0.6. Nicht `@tanstack/query-sync-storage-persister` (deprecated).
 
-## Vorgeschlagene Umsetzung
+## Umsetzung
 
-**1. Netzquelle (`src/lib/onlineManager.ts`).** `onlineManager.setEventListener` mit `addNetworkStateListener` und einmal `getNetworkStateAsync`, wie im TanStack-Beispiel. Online heißt: `isConnected` und `isInternetReachable` ist nicht `false` (offene Frage 2).
+**1. Netzquelle (`src/lib/onlineManager.ts`).** `onlineManager.setEventListener` mit `addNetworkStateListener` und einmal `getNetworkStateAsync`, wie im TanStack-Beispiel. Online heißt: `isConnected` und `isInternetReachable` ist nicht `false` (Detailfrage 2).
 
 **2. Queries bleiben, wie sie sind.** Mit angebundenem `onlineManager` würden Queries offline pausieren statt scheitern. Dann zeigte ein Screen ohne Cache weder Laden noch Fehler, ein Rückschritt für M15. Deshalb `networkMode: "offlineFirst"` als Standard für Queries: Sie laufen einmal und scheitern offline wie heute (`retry: false`). Mutationen bleiben bei `online` und pausieren offline.
 
@@ -90,7 +90,7 @@ Ergibt `@tanstack/react-query` 5.108.5 (angehoben von 5.108.4), `@tanstack/react
 - Die `mutationFn` prüft zuerst die Sitzung (`getSession`, kein Request). Gehört die Mutation einem anderen Nutzer oder gibt es keine Sitzung, sendet sie nicht und schlägt mit einem eigenen Code fehl. Die Mutation wird dann verworfen. Das ist nötig, weil TanStack pausierte Mutationen bei jedem Wechsel auf online fortsetzt, auch bevor das Root-Layout die Sitzung kennt.
 - Das Zurücklesen bei `23505` auf `refuelings_pkey` zieht aus `useSaveRefueling` in die `mutationFn`. Nur wenn `getRefueling(id)` (RLS-gefiltert) eine Zeile findet, gilt der Insert als erfolgreich. „Gleiche Werte“ und „andere Werte“ (`decideRetry`) gelten dann beide als gespeichert, offline gibt es keine zweite Fassung. Findet das Zurücklesen nichts, bleibt es ein Fehler („vom Server abgelehnt“). Schlägt es mangels Netz fehl, ist es ein Netzfehler.
 - Fehler werden in der `mutationFn` auf einen Code abgebildet (`odometerDuplicateSameDay`, `rejected`, `network`, `foreignUser`). Grund: Der Persister speichert JSON. Bei einem `Error` geht `message` verloren, und daraus liest `saveFieldError` heute die Constraint. Gespeichert wird also nur `{ code }`, den Text liefert `messages.ts` (ADR 0014).
-- Kein `retry` bei Antworten des Servers. Bei Netzfehlern bis zu 3 Wiederholungen (offene Frage 3). Ist das Gerät zwischendurch offline, pausiert TanStack die Wiederholung von selbst. Das ist sicher, weil die ID gleich bleibt und ein Duplikat beim Zurücklesen erkannt wird.
+- Kein `retry` bei Antworten des Servers. Bei Netzfehlern bis zu 3 Wiederholungen (Detailfrage 3). Ist das Gerät zwischendurch offline, pausiert TanStack die Wiederholung von selbst. Das ist sicher, weil die ID gleich bleibt und ein Duplikat beim Zurücklesen erkannt wird.
 - `gcTime: Infinity` für diese Mutation, damit eine fehlgeschlagene Betankung nicht nach 5 Minuten verschwindet. Entfernt wird sie nur durch Erfolg, „Verwerfen“, „Korrigieren“ oder Abmelden.
 - Erfolg lädt die Liste wie heute neu (`invalidateQueries`).
 
@@ -113,10 +113,10 @@ Ergibt `@tanstack/react-query` 5.108.5 (angehoben von 5.108.4), `@tanstack/react
 
 **9. Abmelden und Nutzerwechsel.**
 - Das Root-Layout leert beim Abmelden schon `queryClient.clear()`, das leert auch den Mutation-Cache. Zusätzlich wird der gespeicherte Cache gelöscht (`persister.removeClient()`), denn das gedrosselte Speichern könnte sonst den alten Stand noch einmal schreiben.
-- Warten noch Betankungen, nennt der Abmelde-Dialog die Anzahl: „2 Betankungen sind noch nicht synchronisiert und gehen beim Abmelden verloren.“ (offene Frage 4).
-- Läuft die Sitzung offline ab, zeigt die App beim Kaltstart heute „Server nicht erreichbar“ (#111) und lässt nicht in die App. Die wartenden Einträge bleiben erhalten und werden gesendet, sobald die Sitzung erneuert ist. Erfassen geht in diesem Fall aber nicht (offene Frage 1).
+- Warten noch Betankungen, nennt der Abmelde-Dialog die Anzahl: „2 Betankungen sind noch nicht synchronisiert und gehen beim Abmelden verloren.“ (Detailfrage 4).
+- Läuft die Sitzung offline ab, zeigt die App beim Kaltstart heute „Server nicht erreichbar“ (#111) und lässt nicht in die App. Die wartenden Einträge bleiben erhalten und werden gesendet, sobald die Sitzung erneuert ist. Erfassen geht in diesem Fall aber nicht (Detailfrage 1).
 
-## Offene Fragen an die Entscheider
+## Detailfragen
 
 1. **Kaltstart offline mit abgelaufener Sitzung** (Access-Token älter als 1 h): (a) wie heute Fehlerbildschirm, Offline-Erfassen geht dann nur, wenn die App zuletzt vor weniger als einer Stunde mit Netz lief oder im Hintergrund weiterlief, **oder** (b) die App lässt mit gespeicherter Sitzung und gespeichertem Cache trotzdem hinein. (b) ist eine Änderung an der Auth-Logik (#111) und mehr Code. **Empfehlung: (a)** für #107, (b) bei Bedarf als eigenes Issue.
 2. **Wann gilt das Gerät als online?** (a) nur `isConnected` (wie im TanStack-Beispiel), **oder** (b) zusätzlich `isInternetReachable !== false`. (b) erkennt WLAN ohne Internet (z. B. Hotspot mit Anmeldeseite) als offline. Ein Netz, das Android fälschlich nicht als geprüft meldet, gälte dann aber dauerhaft als offline. **Empfehlung: (b).**
@@ -127,7 +127,16 @@ Ergibt `@tanstack/react-query` 5.108.5 (angehoben von 5.108.4), `@tanstack/react
 
 ## Entscheidung
 
-Noch offen. Wird nach der Wahl durch einen der Entscheider mit Status `Accepted` eingetragen.
+Entschieden von @SealJonny am 06.12.2026: **Option 1**, TanStack-Persistenz mit `createAsyncStoragePersister` auf `expo-sqlite/kv-store` und `expo-network` als Netzquelle, umgesetzt wie unter „Umsetzung“ beschrieben. Bei allen Detailfragen gilt die Empfehlung:
+
+1. **Kaltstart offline mit abgelaufener Sitzung:** Der Fehlerbildschirm bleibt wie heute (#111). Wartende Einträge bleiben erhalten und werden gesendet, sobald die Sitzung erneuert ist.
+2. **Online** heißt `isConnected` und `isInternetReachable !== false`.
+3. **Bis zu 3 automatische Wiederholungen, nur bei Netzfehlern.** Das weicht bewusst vom Hinweis „kein stilles `retry`“ aus dem Review von #119 ab. Der Hinweis galt der damaligen Mutation, bei der das Zurücklesen nach `23505` im Formular-Hook lag: Eine Wiederholung innerhalb der Mutation wäre am Primärschlüssel gescheitert und als „abgelehnt“ gemeldet worden. Jetzt liest die `mutationFn` selbst zurück, eine Wiederholung mit derselben ID ist also idempotent. Antworten des Servers werden weiterhin nie wiederholt.
+4. **Abmelden mit wartenden Einträgen:** Der Dialog warnt mit der Anzahl, danach werden sie verworfen.
+5. **Belegfoto:** ohne Netz deaktiviert, nach dem Synchronisieren über „Bearbeiten“.
+6. **`vehicles` und `activeVehicleId`** werden mitgespeichert. Fahrzeug anlegen und wechseln bleibt online.
+
+Umgesetzt in vier PRs wie unter „Konsequenzen“ beschrieben.
 
 ## Konsequenzen
 
