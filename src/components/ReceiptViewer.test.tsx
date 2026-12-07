@@ -1,5 +1,7 @@
 import { fireEvent, screen } from "@testing-library/react-native";
+import { PaperProvider } from "react-native-paper";
 
+import { lightTheme } from "@/lib/theme";
 import { renderWithProviders } from "@/test/renderWithProviders";
 
 import { ReceiptViewer } from "./ReceiptViewer";
@@ -18,6 +20,30 @@ describe("ReceiptViewer", () => {
     await fireEvent.press(screen.getByRole("button", { name: CLOSE_LABEL }));
 
     expect(screen.queryByRole("button", { name: CLOSE_LABEL })).toBeNull();
+  });
+
+  it("closes on the Android back button (onRequestClose)", async () => {
+    await renderWithProviders(<ReceiptViewer uri={URI} isLoading={false} loadFailed={false} />);
+    await fireEvent(screen.getByRole("image", { name: "Foto des Belegs" }), "load");
+    await fireEvent.press(screen.getByRole("button", { name: OPEN_LABEL }));
+
+    await fireEvent(screen.getByTestId("receipt-fullscreen"), "requestClose");
+
+    expect(screen.queryByRole("button", { name: CLOSE_LABEL })).toBeNull();
+  });
+
+  it("stays open when a refetch brings a new link", async () => {
+    await renderWithProviders(<ReceiptViewer uri={URI} isLoading={false} loadFailed={false} />);
+    await fireEvent(screen.getByRole("image", { name: "Foto des Belegs" }), "load");
+    await fireEvent.press(screen.getByRole("button", { name: OPEN_LABEL }));
+
+    await screen.rerender(
+      <PaperProvider theme={lightTheme}>
+        <ReceiptViewer uri={`${URI}?token=2`} isLoading={false} loadFailed={false} />
+      </PaperProvider>,
+    );
+
+    expect(screen.getByRole("button", { name: CLOSE_LABEL })).toBeTruthy();
   });
 
   it("is not openable while the photo is still drawing", async () => {

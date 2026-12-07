@@ -22,20 +22,24 @@ type Props = {
  */
 export function ReceiptViewer({ uri, isLoading, loadFailed }: Props) {
   const { t } = useTranslation();
-  const { colors } = useAppTheme();
+  // The button is light on the black background in both modes.
+  const { colors, dark } = useAppTheme();
   // The Modal is its own window and reports no insets there, so they are read here.
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
 
   return (
     <>
+      {/* The key restarts only the thumbnail on a new link, `open` survives a refetch. */}
       <ReceiptPreview
+        key={uri ?? "none"}
         uri={uri}
         isLoading={isLoading}
         loadFailed={loadFailed}
         onPress={() => setOpen(true)}
       />
       <Modal
+        testID="receipt-fullscreen"
         visible={open && uri !== null}
         animationType="fade"
         statusBarTranslucent
@@ -43,15 +47,26 @@ export function ReceiptViewer({ uri, isLoading, loadFailed }: Props) {
       >
         <StatusBar style="light" />
         <View
+          accessibilityViewIsModal
           style={[
             styles.screen,
             {
+              // Opaque black: `scrim` is translucent and would let the screen behind shine through.
               backgroundColor: colors.shadow,
               paddingTop: insets.top,
               paddingBottom: insets.bottom,
             },
           ]}
         >
+          {/* First in the tree, so TalkBack focuses it first; zIndex keeps it above the image. */}
+          <IconButton
+            icon="close"
+            style={[styles.close, { top: insets.top + spacing("space-2") }]}
+            containerColor={dark ? colors.onSurface : colors.surface}
+            iconColor={dark ? colors.surface : colors.onSurface}
+            accessibilityLabel={t("receipt.closeFullscreen")}
+            onPress={() => setOpen(false)}
+          />
           {uri !== null && (
             <Image
               source={{ uri }}
@@ -62,15 +77,6 @@ export function ReceiptViewer({ uri, isLoading, loadFailed }: Props) {
               accessibilityLabel={t("receipt.photoLabel")}
             />
           )}
-          {/* Own container color: readable on the black background in light and dark mode. */}
-          <IconButton
-            icon="close"
-            style={[styles.close, { top: insets.top + spacing("space-2") }]}
-            containerColor={colors.surface}
-            iconColor={colors.onSurface}
-            accessibilityLabel={t("receipt.closeFullscreen")}
-            onPress={() => setOpen(false)}
-          />
         </View>
       </Modal>
     </>
@@ -83,6 +89,7 @@ const styles = StyleSheet.create({
   // Paper's icon button is 40 dp: sized to touch-min.
   close: {
     position: "absolute",
+    zIndex: 1,
     right: spacing("space-2"),
     margin: 0,
     width: sizes("touch-min"),

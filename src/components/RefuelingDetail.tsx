@@ -85,7 +85,7 @@ export function RefuelingDetail({ refueling, consumption, insight, receipt }: Pr
             <Text variant="titleSmall" accessibilityRole="header">
               {t("refuelingDetail.receipt")}
             </Text>
-            <ReceiptViewer key={receipt.uri ?? "none"} {...receipt} />
+            <ReceiptViewer {...receipt} />
           </View>
         ) : null}
       </ScrollView>

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Image, Pressable, StyleSheet } from "react-native";
+import { Image, Pressable, StyleSheet, View } from "react-native";
 import { ActivityIndicator, Text } from "react-native-paper";
 
 import { radius, spacing, useAppTheme } from "@/lib/theme";
@@ -32,16 +32,10 @@ export function ReceiptPreview({ uri, isLoading, loadFailed, onPress }: Props) {
   const loading = !failed && (isLoading || (uri !== null && imageState === "loading"));
 
   const canPress = onPress !== undefined && uri !== null && !failed && imageState === "loaded";
+  const containerStyle = [styles.preview, { backgroundColor: colors.surfaceVariant }];
 
-  return (
-    <Pressable
-      disabled={!canPress}
-      onPress={onPress}
-      accessible={canPress}
-      accessibilityRole={canPress ? "button" : undefined}
-      accessibilityLabel={canPress ? t("receipt.openFullscreen") : undefined}
-      style={[styles.preview, { backgroundColor: colors.surfaceVariant }]}
-    >
+  const content = (
+    <>
       {uri !== null && !failed && (
         <Image
           source={{ uri }}
@@ -61,6 +55,21 @@ export function ReceiptPreview({ uri, isLoading, loadFailed, onPress }: Props) {
           {t("receipt.loadFailed")}
         </Text>
       )}
+    </>
+  );
+
+  if (onPress === undefined) return <View style={containerStyle}>{content}</View>;
+  return (
+    <Pressable
+      disabled={!canPress}
+      onPress={onPress}
+      android_ripple={{ color: colors.onSurfaceVariant, foreground: true }}
+      accessible={canPress}
+      accessibilityRole={canPress ? "button" : undefined}
+      accessibilityLabel={canPress ? t("receipt.openFullscreen") : undefined}
+      style={containerStyle}
+    >
+      {content}
     </Pressable>
   );
 }
