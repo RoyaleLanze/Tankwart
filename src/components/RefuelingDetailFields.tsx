@@ -100,8 +100,8 @@ export function RefuelingDetailFields({
 }
 
 const styles = StyleSheet.create({
-  // TextInput.Icon applies this style to its container, not to the IconButton, so it is not
-  // ICON_BUTTON_TOUCH. The field is 56 dp high, so the 48 dp container fits inside.
+  // TextInput.Icon passes this style to its IconButton, replacing Paper's adornment margin 0, so the
+  // button keeps IconButton's default 6 dp margin as before. ICON_BUTTON_TOUCH (margin 0) would move it.
   suggestionButton: {
     width: sizes("touch-min"),
     height: sizes("touch-min"),
