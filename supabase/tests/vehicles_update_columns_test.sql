@@ -19,11 +19,11 @@ insert into public.vehicles (id, user_id, name, fuel_type, initial_odometer_km, 
 select ok(not has_table_privilege('authenticated', 'public.vehicles', 'UPDATE'),
   'authenticated has no table-wide UPDATE on vehicles');
 select results_eq(
-  $$select attname::text from pg_attribute
+  $$select attname from pg_attribute
     where attrelid = 'public.vehicles'::regclass and attnum > 0 and not attisdropped
       and has_column_privilege('authenticated', attrelid, attnum, 'UPDATE')
-    order by attname::text collate "C"$$,
-  $$values ('fuel_type'), ('initial_odometer_km'), ('license_plate'), ('make_model'),
+    order by attname$$,
+  $$values ('fuel_type'::name), ('initial_odometer_km'), ('license_plate'), ('make_model'),
     ('manufacturer_consumption_ml_per_100km'), ('name'), ('tank_capacity_ml')$$,
   'authenticated may update exactly the columns the app edits');
 select ok(not has_any_column_privilege('anon', 'public.vehicles', 'UPDATE'),
