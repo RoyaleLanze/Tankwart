@@ -31,7 +31,7 @@ export default function RefuelingDetailScreen() {
       <MessageScreen
         icon="car-off"
         message={t("refuelingForm.noVehicleFound")}
-        actionLabel={t("refuelingForm.toHome")}
+        actionLabel={t("common.toHome")}
         onAction={() => router.replace("/")}
       />
     );
@@ -143,7 +143,7 @@ function NoEntry({ isLoaded, isError, isDeleting, onRetry }: NoEntryProps) {
     <MessageScreen
       icon="gas-station-off-outline"
       message={t("refuelingForm.notFound")}
-      actionLabel={t("refuelingForm.toHome")}
+      actionLabel={t("common.toHome")}
       onAction={() => router.replace("/")}
     />
   );
