@@ -1,3 +1,4 @@
+import appJson from "./app.json";
 import { AndroidConfig } from "expo/config-plugins";
 import {
   allowCleartext,
@@ -72,5 +73,11 @@ describe("data extraction rules", () => {
     expect(result.manifest.application?.[0].$["android:dataExtractionRules"]).toBe(
       "@xml/data_extraction_rules",
     );
+  });
+});
+
+describe("expo-router sitemap", () => {
+  it("is disabled so tankwart://_sitemap is not reachable", () => {
+    expect(appJson.expo.plugins).toContainEqual(["expo-router", { sitemap: false }]);
   });
 });
