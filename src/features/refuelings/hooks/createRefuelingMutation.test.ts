@@ -3,12 +3,13 @@ import { MutationObserver, QueryClient } from "@tanstack/react-query";
 import { loadUserId } from "@/features/auth/api/authApi";
 
 import { createRefueling, getRefueling } from "../api/refuelingsApi";
-import { SendError } from "../logic/sendError";
+import { SendError, type SendErrorCode } from "../logic/sendError";
 import type { Refueling, RefuelingInput } from "../types";
 import {
   CREATE_REFUELING_MUTATION_KEY,
   type CreateRefuelingVariables,
   registerCreateRefuelingDefaults,
+  type SentRefueling,
 } from "./createRefuelingMutation";
 import { refuelingsKey } from "./useRefuelings";
 
@@ -42,15 +43,23 @@ const stored: Refueling = {
 };
 const networkError = { code: "", message: "TypeError: Network request failed" };
 const pkeyError = { code: "23505", message: 'duplicate key value violates "refuelings_pkey"' };
+const odometerError = { code: "23505", message: 'violates "refuelings_vehicle_day_odometer_key"' };
+const otherUniqueError = { code: "23505", message: 'violates "refuelings_other_key"' };
 
 /** Runs the mutation the way useMutation does: by key only, without a mutationFn of its own. */
 function run(queryClient: QueryClient) {
-  return new MutationObserver<Refueling, Error, CreateRefuelingVariables>(queryClient, {
+  return new MutationObserver<SentRefueling, SendError, CreateRefuelingVariables>(queryClient, {
     mutationKey: CREATE_REFUELING_MUTATION_KEY,
   }).mutate(variables);
 }
 
+async function expectSendError(promise: Promise<unknown>, code: SendErrorCode) {
+  await expect(promise).rejects.toBeInstanceOf(SendError);
+  await expect(promise).rejects.toMatchObject({ code });
+}
+
 let queryClient: QueryClient;
+let invalidate: jest.SpyInstance;
 
 beforeEach(() => {
   createMock.mockReset();
@@ -58,53 +67,99 @@ beforeEach(() => {
   userIdMock.mockReset().mockResolvedValue("u1");
   queryClient = new QueryClient();
   registerCreateRefuelingDefaults(queryClient);
+  invalidate = jest.spyOn(queryClient, "invalidateQueries");
 });
 
 // Ends the garbage collection timers, which would keep Jest running for 5 minutes.
 afterEach(() => queryClient.clear());
 
 describe("sending", () => {
-  it("saves with the id, vehicle and input and loads that vehicle's list again", async () => {
+  it("saves with the id, vehicle and input, without reading back", async () => {
     createMock.mockResolvedValue(stored);
-    const invalidate = jest.spyOn(queryClient, "invalidateQueries");
-    await expect(run(queryClient)).resolves.toBe(stored);
+    await expect(run(queryClient)).resolves.toEqual({ row: stored, wasReadBack: false });
     expect(createMock).toHaveBeenCalledWith("r-uuid", "v1", input);
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: refuelingsKey("v1") });
+    expect(getMock).not.toHaveBeenCalled();
   });
 
   it.each([
     ["another user is signed in", "u2"],
     ["nobody is signed in", null],
-  ])("never inserts when %s", async (_case, currentUser) => {
+  ])("never inserts or reads when %s", async (_case, currentUser) => {
     userIdMock.mockResolvedValue(currentUser);
-    await expect(run(queryClient)).rejects.toEqual(new SendError("foreignUser"));
+    await expectSendError(run(queryClient), "foreignUser");
+    expect(createMock).not.toHaveBeenCalled();
+    expect(getMock).not.toHaveBeenCalled();
+  });
+
+  it("does not insert when the session cannot be loaded", async () => {
+    userIdMock.mockRejectedValue(new TypeError("Network request failed"));
+    await expectSendError(run(queryClient), "network");
     expect(createMock).not.toHaveBeenCalled();
   });
 
-  it("takes an existing own row with this id as saved (lost response)", async () => {
-    createMock.mockRejectedValue(pkeyError);
+  it.each<[string, object, SendErrorCode]>([
+    ["a duplicate odometer", odometerError, "odometerDuplicateSameDay"],
+    ["a lost request", networkError, "network"],
+    ["another unique constraint", otherUniqueError, "rejected"],
+  ])("turns %s into its code without reading back", async (_case, error, code) => {
+    createMock.mockRejectedValue(error);
+    await expectSendError(run(queryClient), code);
+    expect(createMock).toHaveBeenCalledTimes(1); // no silent retry, the form shows the error
+    expect(getMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("reading back after the id existed", () => {
+  beforeEach(() => createMock.mockRejectedValue(pkeyError));
+
+  it("takes an own row with this id as sent (lost response)", async () => {
     getMock.mockResolvedValue(stored);
-    await expect(run(queryClient)).resolves.toBe(stored);
+    await expect(run(queryClient)).resolves.toEqual({ row: stored, wasReadBack: true });
     expect(getMock).toHaveBeenCalledWith("r-uuid");
   });
 
-  it("rejects when the id exists but RLS hides the row (someone else's)", async () => {
-    createMock.mockRejectedValue(pkeyError);
+  it("rejects when RLS hides the row (someone else's id)", async () => {
     getMock.mockResolvedValue(null);
-    await expect(run(queryClient)).rejects.toEqual(new SendError("rejected"));
+    await expectSendError(run(queryClient), "rejected");
   });
 
-  it("turns a duplicate odometer into its code", async () => {
-    createMock.mockRejectedValue({
-      code: "23505",
-      message: 'violates "refuelings_vehicle_day_odometer_key"',
-    });
-    await expect(run(queryClient)).rejects.toEqual(new SendError("odometerDuplicateSameDay"));
+  it.each([
+    ["a lost request", networkError],
+    ["a server answer", { code: "42501", message: "rls" }],
+  ])("treats a failed read (%s) as network, so the user can retry", async (_case, error) => {
+    getMock.mockRejectedValue(error);
+    await expectSendError(run(queryClient), "network");
+  });
+});
+
+describe("loading the list again", () => {
+  it("invalidates only this vehicle's list, once", async () => {
+    createMock.mockResolvedValue(stored);
+    await run(queryClient);
+    expect(invalidate).toHaveBeenCalledTimes(1);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: refuelingsKey("v1") });
   });
 
-  it("does not retry from the form, the form shows the error", async () => {
+  it("does not invalidate when sending fails", async () => {
     createMock.mockRejectedValue(networkError);
-    await expect(run(queryClient)).rejects.toEqual(new SendError("network"));
-    expect(createMock).toHaveBeenCalledTimes(1);
+    await expect(run(queryClient)).rejects.toBeInstanceOf(SendError);
+    expect(invalidate).not.toHaveBeenCalled();
+  });
+
+  it("stays pending until the list is loaded again", async () => {
+    createMock.mockResolvedValue(stored);
+    let finishInvalidation: () => void = () => {};
+    invalidate.mockReturnValue(
+      new Promise<void>((resolve) => {
+        finishInvalidation = resolve;
+      }),
+    );
+    const onSettled = jest.fn();
+    run(queryClient).then(onSettled);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(onSettled).not.toHaveBeenCalled();
+    finishInvalidation();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(onSettled).toHaveBeenCalledWith({ row: stored, wasReadBack: false });
   });
 });

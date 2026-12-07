@@ -43,6 +43,7 @@ function sameInput(row: Refueling, input: RefuelingInput): boolean {
   return COMPARED_FIELDS.every((key) => blankToNull(row[key]) === blankToNull(input[key]));
 }
 
+// The form only passes "found"; notFound and failed stay for the offline queue (#107 part 3).
 export function decideRetry(
   readBack: ReadBack,
   vehicleId: string,
