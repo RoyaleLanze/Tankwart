@@ -10,7 +10,7 @@ Siehe `CLAUDE.md` → Merge-Regeln. Nicht zutreffende Punkte mit „entfällt“
 - [ ] CI grün (lint, typecheck, Jest)
 - [ ] `supabase/` geändert: `npx supabase test db` und Deno-Tests lokal grün (Ausgabe unten)
 - [ ] UI geändert: auf dem Emulator geprüft (Screenshot unten)
-- [ ] UI-Texte, Labels oder Abläufe geändert, die ein Maestro-Flow in `e2e/` prüft: betroffene Flows lokal gelaufen (Ergebnis unten)
+- [ ] UI-Texte, Labels oder Abläufe geändert, die ein Maestro-Flow in `e2e/` prüft: betroffene Flows lokal gelaufen (Ablauf: `e2e/README.md`, Ergebnis unten)
 - [ ] Neue Logik hat Tests (Jest / pgTAP / Deno / Maestro)
 - [ ] Neue Abhängigkeit oder Datenmodell-Änderung: `Accepted`-ADR verlinkt
 - [ ] Diff ≤ ~300 Zeilen ohne Lockfiles und generierte Dateien
