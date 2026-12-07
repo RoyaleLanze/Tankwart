@@ -306,6 +306,8 @@ export const de = {
     removeLabel: "Beleg entfernen",
     pendingHint: "Wird beim Speichern übernommen.",
     photoLabel: "Foto des Belegs",
+    openFullscreen: "Beleg im Vollbild anzeigen",
+    closeFullscreen: "Vollbild schließen",
     loading: "Foto wird geladen …",
     loadFailed: "Das Foto konnte nicht geladen werden.",
     cameraDenied:

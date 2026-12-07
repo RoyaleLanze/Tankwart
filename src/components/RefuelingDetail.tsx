@@ -19,7 +19,7 @@ import { spacing, useAppTheme } from "@/lib/theme";
 import { ConsumptionSummary } from "./ConsumptionSummary";
 import { DetailRow } from "./DetailRow";
 import { PriceTag } from "./PriceTag";
-import { ReceiptPreview } from "./ReceiptPreview";
+import { ReceiptViewer } from "./ReceiptViewer";
 
 type Props = {
   refueling: Refueling;
@@ -85,7 +85,7 @@ export function RefuelingDetail({ refueling, consumption, insight, receipt }: Pr
             <Text variant="titleSmall" accessibilityRole="header">
               {t("refuelingDetail.receipt")}
             </Text>
-            <ReceiptPreview key={receipt.uri ?? "none"} {...receipt} />
+            <ReceiptViewer key={receipt.uri ?? "none"} {...receipt} />
           </View>
         ) : null}
       </ScrollView>

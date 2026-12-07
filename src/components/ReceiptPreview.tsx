@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Image, StyleSheet, View } from "react-native";
+import { Image, Pressable, StyleSheet } from "react-native";
 import { ActivityIndicator, Text } from "react-native-paper";
 
 import { radius, spacing, useAppTheme } from "@/lib/theme";
@@ -14,22 +14,34 @@ type Props = {
   isLoading: boolean;
   /** The link could not be fetched. */
   loadFailed: boolean;
+  /** Makes the loaded photo tappable, e.g. to show it fullscreen. */
+  onPress?: () => void;
 };
 
 /**
  * Thumbnail of the receipt photo. It also reports its own image: the spinner shows until the
  * image is drawn, and an image that cannot be loaded shows the same text as a failed link.
- * The caller sets `key={uri}`, so a new image starts in the loading state.
+ * The caller sets `key={uri}`, so a new image starts in the loading state. `onPress` is only
+ * active once the image is drawn.
  */
-export function ReceiptPreview({ uri, isLoading, loadFailed }: Props) {
+export function ReceiptPreview({ uri, isLoading, loadFailed, onPress }: Props) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   const [imageState, setImageState] = useState<"loading" | "loaded" | "failed">("loading");
   const failed = loadFailed || imageState === "failed";
   const loading = !failed && (isLoading || (uri !== null && imageState === "loading"));
 
+  const canPress = onPress !== undefined && uri !== null && !failed && imageState === "loaded";
+
   return (
-    <View style={[styles.preview, { backgroundColor: colors.surfaceVariant }]}>
+    <Pressable
+      disabled={!canPress}
+      onPress={onPress}
+      accessible={canPress}
+      accessibilityRole={canPress ? "button" : undefined}
+      accessibilityLabel={canPress ? t("receipt.openFullscreen") : undefined}
+      style={[styles.preview, { backgroundColor: colors.surfaceVariant }]}
+    >
       {uri !== null && !failed && (
         <Image
           source={{ uri }}
@@ -49,7 +61,7 @@ export function ReceiptPreview({ uri, isLoading, loadFailed }: Props) {
           {t("receipt.loadFailed")}
         </Text>
       )}
-    </View>
+    </Pressable>
   );
 }
 
