@@ -10,7 +10,14 @@ import { FUEL_TYPE_LABELS } from "@/features/vehicles/messages";
 import type { VehicleFiguresState } from "@/features/vehicles/logic/vehicleFigures";
 import type { Vehicle } from "@/features/vehicles/types";
 import { joinDetails } from "@/lib/format";
-import { radius, sizes, spacing, useAppTheme } from "@/lib/theme";
+import {
+  ICON_BUTTON_TOUCH,
+  PAPER_ICON_BUTTON_MARGIN,
+  radius,
+  sizes,
+  spacing,
+  useAppTheme,
+} from "@/lib/theme";
 import { useCloseOnBack } from "@/lib/useCloseOnBack";
 
 import { VehicleCardFigures } from "./VehicleCardFigures";
@@ -153,11 +160,6 @@ const styles = StyleSheet.create({
   avatar: {
     width: AVATAR_SIZE,
   },
-  // Paper's icon button is 40 dp. Its hitSlop does not work on Android, because the button
-  // clips its content (overflow hidden), so the button itself gets touch-min (tested on device).
-  menuButton: {
-    width: sizes("touch-min"),
-    height: sizes("touch-min"),
-    borderRadius: radius("radius-full"),
-  },
+  // Keeps Paper's default margin around the button, so the card layout stays as it was.
+  menuButton: { ...ICON_BUTTON_TOUCH, margin: PAPER_ICON_BUTTON_MARGIN },
 });

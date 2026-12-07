@@ -1,10 +1,9 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { FieldValues } from "react-hook-form";
-import { StyleSheet } from "react-native";
 import { TextInput } from "react-native-paper";
 
-import { radius, sizes } from "@/lib/theme";
+import { ICON_BUTTON_TOUCH } from "@/lib/theme";
 
 import { FormTextField, type FormTextFieldProps } from "./FormTextField";
 
@@ -20,7 +19,7 @@ export function PasswordField<T extends FieldValues>(props: FormTextFieldProps<T
       right={
         <TextInput.Icon
           icon={isVisible ? "eye-off-outline" : "eye-outline"}
-          style={styles.toggle}
+          style={ICON_BUTTON_TOUCH}
           onPress={() => setIsVisible((visible) => !visible)}
           accessibilityLabel={t(isVisible ? "auth.hidePassword" : "auth.showPassword")}
         />
@@ -33,13 +32,3 @@ export function PasswordField<T extends FieldValues>(props: FormTextFieldProps<T
     />
   );
 }
-
-const styles = StyleSheet.create({
-  // Paper's icon button is 40 dp and its hitSlop does not work on Android (see AppBar).
-  toggle: {
-    margin: 0,
-    width: sizes("touch-min"),
-    height: sizes("touch-min"),
-    borderRadius: radius("radius-full"),
-  },
-});

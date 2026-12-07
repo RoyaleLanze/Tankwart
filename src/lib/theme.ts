@@ -80,6 +80,20 @@ export const ICON_SIZE = 24;
 /** Icon of the full-screen states (loading failed, nothing there). */
 export const ICON_SIZE_LARGE = 48;
 
+/**
+ * Paper's icon button is 40 dp and its hitSlop does not work on Android (the button clips its
+ * content), so the button itself is sized to touch-min. Paper's default margin is dropped.
+ */
+export const ICON_BUTTON_TOUCH: ViewStyle = {
+  margin: 0,
+  width: sizes("touch-min"),
+  height: sizes("touch-min"),
+  borderRadius: radius("radius-full"),
+};
+
+/** Paper's default margin around an icon button, for places that rely on it. */
+export const PAPER_ICON_BUTTON_MARGIN = 6;
+
 /** Vertical hit slop that grows a touch area of `paperHeight` dp to touch-min. */
 function touchMinHitSlop(paperHeight: number) {
   const slop = (sizes("touch-min") - paperHeight) / 2;

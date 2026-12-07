@@ -6,7 +6,7 @@ import { HelperText, Text, TextInput } from "react-native-paper";
 import { MIN_PLACE_QUERY_LENGTH } from "@/features/stations/logic/placeQuery";
 import type { PlaceSearchModel } from "@/features/stations/types";
 import { useIsStationsHeaderStacked } from "@/lib/fontScale";
-import { radius, sizes, spacing, useAppTheme } from "@/lib/theme";
+import { ICON_BUTTON_TOUCH, spacing, useAppTheme } from "@/lib/theme";
 
 import { WrappingButton } from "./WrappingButton";
 
@@ -50,7 +50,7 @@ export function PlaceSearchPanel({ placeSearch, fieldRef }: Props) {
               Keyboard.dismiss();
               placeSearch.onSubmit();
             }}
-            style={styles.searchIcon}
+            style={ICON_BUTTON_TOUCH}
             accessibilityLabel={t("stations.place.search")}
           />
         }
@@ -88,13 +88,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing("space-4"),
     paddingTop: spacing("space-3"),
     paddingBottom: spacing("space-2"),
-  },
-  // Paper's icon button is 40 dp and its hitSlop does not work on Android (see StationsListHeader).
-  searchIcon: {
-    margin: 0,
-    width: sizes("touch-min"),
-    height: sizes("touch-min"),
-    borderRadius: radius("radius-full"),
   },
   origin: { flexDirection: "row", alignItems: "center", gap: spacing("space-2") },
   // At a large system font the text next to the button would get a few words wide.
