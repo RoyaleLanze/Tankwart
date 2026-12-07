@@ -16,8 +16,8 @@ insert into public.vehicles (id, user_id, name, fuel_type, initial_odometer_km, 
   ('bbbbbbbb-0000-0000-0000-00000000000b', 'bbbbbbbb-0000-0000-0000-000000000000', 'Passat', 'diesel', 2000, 60000,
    '2026-01-02 08:00:00+00');
 
-create function pg_temp.granted_columns(privilege text) returns setof name language sql as $$
-  select attname from pg_attribute
+create function pg_temp.granted_columns(privilege text) returns setof text language sql as $$
+  select attname::text from pg_attribute
   where attrelid = 'public.vehicles'::regclass and attnum > 0 and not attisdropped
     and has_column_privilege('authenticated', attrelid, attnum, privilege)
   order by attname;
@@ -29,14 +29,14 @@ select ok(not has_table_privilege('authenticated', 'public.vehicles', 'INSERT'),
   'authenticated has no table-wide INSERT on vehicles');
 select results_eq(
   $$select pg_temp.granted_columns('INSERT')$$,
-  $$values ('fuel_type'::name), ('id'), ('initial_odometer_km'), ('license_plate'), ('make_model'),
+  $$values ('fuel_type'), ('id'), ('initial_odometer_km'), ('license_plate'), ('make_model'),
     ('manufacturer_consumption_ml_per_100km'), ('name'), ('tank_capacity_ml')$$,
   'authenticated may insert exactly the columns the app sends');
 select ok(not has_table_privilege('authenticated', 'public.vehicles', 'UPDATE'),
   'authenticated has no table-wide UPDATE on vehicles');
 select results_eq(
   $$select pg_temp.granted_columns('UPDATE')$$,
-  $$values ('fuel_type'::name), ('initial_odometer_km'), ('license_plate'), ('make_model'),
+  $$values ('fuel_type'), ('initial_odometer_km'), ('license_plate'), ('make_model'),
     ('manufacturer_consumption_ml_per_100km'), ('name'), ('tank_capacity_ml')$$,
   'authenticated may update exactly the columns the app edits');
 select ok(not has_any_column_privilege('anon', 'public.vehicles', 'INSERT, UPDATE'),
