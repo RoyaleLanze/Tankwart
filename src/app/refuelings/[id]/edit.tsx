@@ -31,7 +31,7 @@ export default function EditRefuelingScreen() {
       <MessageScreen
         icon="car-off"
         message={t("refuelingForm.noVehicleFound")}
-        actionLabel={t("refuelingForm.toHome")}
+        actionLabel={t("common.toHome")}
         onAction={() => router.replace("/")}
       />
     );
@@ -75,7 +75,7 @@ function EditRefueling({ vehicle, id }: { vehicle: Vehicle; id: string }) {
         <MessageScreen
           icon="gas-station-off-outline"
           message={t("refuelingForm.notFound")}
-          actionLabel={t("refuelingForm.toHome")}
+          actionLabel={t("common.toHome")}
           onAction={() => router.replace("/")}
         />
       </>

@@ -12,7 +12,7 @@ export default function NotFoundScreen() {
   const router = useRouter();
   return (
     <MessageScreen
-      icon="map-marker-question-outline"
+      icon="link-variant-off"
       message={t("common.pageNotFound")}
       actionLabel={t("common.toHome")}
       onAction={() => router.replace("/")}

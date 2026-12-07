@@ -270,7 +270,6 @@ export const de = {
       "Die Betankung wurde schon gespeichert, deine letzten Änderungen nicht. Bearbeite sie in der Liste.",
     notFound: "Diese Betankung gibt es nicht mehr.",
     noVehicleFound: "Es wurde kein Fahrzeug gefunden.",
-    toHome: "Zur Startseite",
     fabLabel: "Betankung erfassen",
   },
   refuelingDetail: {
