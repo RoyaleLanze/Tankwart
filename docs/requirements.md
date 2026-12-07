@@ -63,43 +63,14 @@ Quelle: Projektvorstellung vom 05.11.2026. M1–M15 sind die projektspezifischen
 | Fahrzeuge | Verwalten, aktives wählen | M1, M2 |
 | Einstellungen | Konto, Standortfreigabe, Datenschutz | M14 |
 
-## NICE-TO-HAVEs (erst nach allen MUST-HAVEs)
+## NICE-TO-HAVEs
 
-Planung vom 26.11.2026 (Entscheidungen @SealJonny). Jedes NICE hat ein Issue, die Reihenfolge ergibt sich aus den Meilensteinen.
-
-**Vorgezogen**, weil sie die Architektur betreffen und später teurer würden:
-- **i18n-Fundament** (#97, Woche 2): Ab dann nutzen alle UI-Texte Schlüssel statt fester deutscher Texte. #97 legt in seiner ADR auch fest, wie die `messages.ts` aus ADR 0014 auf Schlüssel umgestellt werden, und ergänzt ADR 0014. Die englischen Texte selbst kommen in #59 (Woche 5).
-- **Offline-Erfassung** (#107, Woche 4): nur neue Betankungen, über pausierte TanStack-Mutationen mit Persistenz (ADR folgt). Bearbeiten und Löschen brauchen weiter Netz.
-- **Konto löschen** (#99, Woche 4): Edge Function mit Service-Role (ADR folgt, Sicherheitsentscheidung). Sie löscht auch die Belegfotos unter `receipts/<uid>/`.
-
-**Woche 5:**
-1. Ersparnis inklusive Umweg (Anfahrtskosten, Sortierung „Ersparnis“, einstellbare Tankmenge), #100. In den Mockups: Sortier-Chip „Ersparnis“, Karte „Kosten mit Anfahrt“
-2. Favoriten-Tankstellen, Navigation, Abstand zum günstigsten Preis, #102
-3. Home: Karte „Günstig tanken in der Nähe“ (lädt keine Preise von selbst), Prognose der Monatsausgaben, #101
-4. Verbrauch gegen Herstellerangabe, Filter im Verlauf, #103
-5. Texterkennung auf dem Belegfoto, auf dem Gerät mit ML Kit (keine Cloud-OCR, ADR für die native Abhängigkeit folgt), #106
-6. Passwort zurücksetzen und ändern, #104
-7. CSV-Export (Download-Icon im Monatsvergleich), #105
-8. Englische Texte, #59
-
-**Nachträglich aufgenommen** (Feature-Ideenrunde vom 03.12.2026, Entscheidung @SealJonny), erst nach allen offenen MUST-Issues:
-9. Verbrauchs-Trend und Bestwert-Badge im Verlauf, #298
-10. Letzte Tankstellen als Schnellauswahl im Betankungsformular, #300
-11. Restreichweite schätzen (was genau angezeigt wird, wird vor der Umsetzung entschieden), #299
-
-**Schon umgesetzt:** Dunkelmodus (ADR 0013).
-
-**Auswirkungen auf MUST-Issues** (stehen als Hinweis im jeweiligen Issue):
-- #12: Die Mutation zum Erfassen bekommt einen festen `mutationKey`, die ID der Betankung erzeugt der Client (für #107).
-- #13: Belegfotos nur unter `receipts/<uid>/`, beim Löschen oder Ersetzen wird das Storage-Objekt mitgelöscht (für #99).
-- #14: Der Entwurf wird gelöscht, sobald die Mutation angenommen ist, auch wenn sie noch auf Netz wartet (für #107).
-- #17, #18: so bauen, dass der Umweg aus #100 später dazukommen kann.
-- #23: Home lädt nie automatisch Preise (für #101).
+Was Tankwart über die MUST-HAVEs hinaus umsetzt, beschreibt `docs/nice-to-haves.md`.
 
 Bewusst nicht geplant:
 - Preisalarm, weil Tankerkönig Abfragen nur auf Nutzeraktion erlaubt.
 - Kartenansicht mit Preis-Markern: Google Maps braucht auf Android einen API-Key mit Abrechnungskonto (widerspricht „nichts Kostenpflichtiges“), MapLibre wäre eine neue native Abhängigkeit für ein NICE.
-- iOS: wird vor der Abgabe nicht umgesetzt und ist ohne Mac nicht testbar (#108).
+- iOS: wird vor der Abgabe nicht umgesetzt und ist ohne Mac nicht testbar.
 
 ## Entscheidungen aus dem Mockup-Abgleich (17.11.2026)
 
