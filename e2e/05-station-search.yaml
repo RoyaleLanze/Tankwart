@@ -37,7 +37,8 @@ appId: de.dhbw.tankwart
 - assertVisible:
     text: "Mock Tankstelle Nord"
     below: "Mock Tankstelle Süd"
-- assertVisible: "Mock Tankstelle Nord, .*1 Euro 72,9 Cent pro Liter, Geöffnet"
+# A card that is not the cheapest names its price gap to the cheapest open station.
+- assertVisible: "Mock Tankstelle Nord, .*1 Euro 72,9 Cent pro Liter, Geöffnet, 4 Cent teurer als die günstigste geöffnete Tankstelle"
 # The closed station is the cheapest by price, but neither highlighted nor first.
 - assertVisible: "Mock Autohof, .*1 Euro 63,9 Cent pro Liter, Geschlossen"
 - assertVisible:

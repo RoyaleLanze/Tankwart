@@ -101,7 +101,7 @@ Muster, die wir bewusst nutzen (im Gespräch erklärbar):
 Der Orchestrator (Claude in der Hauptsitzung) merged eine PR selbst und ohne menschlichen Review, wenn **alle** Punkte erfüllt sind:
 
 1. **Eigenes Issue:** Die PR schließt ein Issue, das dem Menschen der aktuellen Sitzung zugewiesen ist.
-2. **Checks grün:** CI (lint, typecheck, Jest). Neue Logik hat Tests in derselben PR. Bei Änderungen in `supabase/` zusätzlich `npx supabase test db` und die Deno-Tests lokal, mit Ausgabe in der PR. Bei UI-Änderungen auf dem Emulator geprüft, mit Screenshot in der PR.
+2. **Checks grün:** CI (lint, typecheck, Jest). Neue Logik hat Tests in derselben PR. Bei Änderungen in `supabase/` zusätzlich `npx supabase test db` und die Deno-Tests lokal, mit Ausgabe in der PR. Bei UI-Änderungen auf dem Emulator geprüft, mit Screenshot in der PR. Ändert die PR Texte, Labels oder Abläufe, die ein Maestro-Flow prüft: betroffene Flows lokal gelaufen (`e2e/README.md`), mit Ergebnis in der PR.
 3. **Entscheidungen gedeckt:** Eine neue Abhängigkeit oder eine Änderung am Datenmodell braucht eine `Accepted`-ADR, die in der PR verlinkt ist. Sonst kein Auto-Merge.
 4. **Reviews durch Subagents** (frischer Kontext, parallel, alle nur lesend). Fehlende Tests schreibt `qa-tester` vorher als eigenen Schritt, im Review meldet er nur Befunde.
    - `code-reviewer` bei jeder PR
