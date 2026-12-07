@@ -1,7 +1,7 @@
 import { StyleSheet, View } from "react-native";
 import { IconButton, Text } from "react-native-paper";
 
-import { radius, sizes, spacing, useAppTheme } from "@/lib/theme";
+import { ICON_BUTTON_TOUCH, spacing, useAppTheme } from "@/lib/theme";
 
 type Props = {
   /** Optional caption above the arrows, e.g. the role of a month: "Vergleichsmonat". */
@@ -38,7 +38,7 @@ export function Stepper({
       <View style={styles.row}>
         <IconButton
           icon="chevron-left"
-          style={styles.button}
+          style={ICON_BUTTON_TOUCH}
           disabled={!canMoveEarlier}
           accessibilityLabel={earlierLabel}
           onPress={() => onMove(-1)}
@@ -48,7 +48,7 @@ export function Stepper({
         </Text>
         <IconButton
           icon="chevron-right"
-          style={styles.button}
+          style={ICON_BUTTON_TOUCH}
           disabled={!canMoveLater}
           accessibilityLabel={laterLabel}
           onPress={() => onMove(1)}
@@ -62,11 +62,4 @@ const styles = StyleSheet.create({
   stepper: { gap: spacing("space-1") },
   row: { flexDirection: "row", alignItems: "center" },
   value: { flex: 1, textAlign: "center" },
-  // Paper's icon button is 40 dp: sized to touch-min like the buttons of the app bar.
-  button: {
-    margin: 0,
-    width: sizes("touch-min"),
-    height: sizes("touch-min"),
-    borderRadius: radius("radius-full"),
-  },
 });

@@ -4,7 +4,7 @@ import { StyleSheet, View } from "react-native";
 import { Appbar, Text } from "react-native-paper";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { radius, sizes, spacing, useAppTheme } from "@/lib/theme";
+import { ICON_BUTTON_TOUCH, sizes, spacing, useAppTheme } from "@/lib/theme";
 
 export type AppBarAction = {
   /** Material Community icon name. */
@@ -53,7 +53,7 @@ export function AppBar({ title, start, onBack, onSettings, actions = [] }: Props
             onPress={onBack}
             iconColor={colors.onSurface}
             accessibilityLabel={t("common.back")}
-            style={styles.iconButton}
+            style={ICON_BUTTON_TOUCH}
           />
         )}
         {start ? (
@@ -78,7 +78,7 @@ export function AppBar({ title, start, onBack, onSettings, actions = [] }: Props
             icon={action.icon}
             onPress={action.onPress}
             accessibilityLabel={action.label}
-            style={styles.iconButton}
+            style={ICON_BUTTON_TOUCH}
           />
         ))}
         {onSettings && (
@@ -86,7 +86,7 @@ export function AppBar({ title, start, onBack, onSettings, actions = [] }: Props
             icon="cog-outline"
             onPress={onSettings}
             accessibilityLabel={t("common.settings")}
-            style={styles.iconButton}
+            style={ICON_BUTTON_TOUCH}
           />
         )}
       </View>
@@ -101,15 +101,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", minHeight: sizes("top-app-bar") },
   // Wraps instead of being cut off; the padding keeps the lines off the bar edge.
   title: { flex: 1, paddingHorizontal: spacing("space-3"), paddingVertical: spacing("space-2") },
-  // Paper's icon button is 40 dp and its hitSlop does not work on Android (overflow hidden),
-  // so the button itself gets touch-min, like the menu button in VehicleCard. Paper's IconButton
-  // has margin 6, which is dropped so the 48 dp button sits at the bar padding (M3).
-  iconButton: {
-    marginHorizontal: 0,
-    width: sizes("touch-min"),
-    height: sizes("touch-min"),
-    borderRadius: radius("radius-full"),
-  },
   spacer: { flex: 1 },
   // Takes the free width like the title, so the gear stays at the end.
   start: {

@@ -6,7 +6,7 @@ import { IconButton, Text } from "react-native-paper";
 import { ApproximateLocationHint } from "@/components/ApproximateLocationHint";
 import type { StationsSelection } from "@/features/stations/types";
 import { formatFetchedAt } from "@/lib/format";
-import { radius, sizes, spacing, useAppTheme } from "@/lib/theme";
+import { ICON_BUTTON_TOUCH, spacing, useAppTheme } from "@/lib/theme";
 
 type Props = {
   selection: StationsSelection;
@@ -52,7 +52,7 @@ export function StationsListHeader({
             onPress={onRefresh}
             disabled={refreshing}
             accessibilityLabel={t("stations.refresh")}
-            style={styles.refresh}
+            style={ICON_BUTTON_TOUCH}
           />
         </View>
       </View>
@@ -71,12 +71,4 @@ const styles = StyleSheet.create({
   header: { gap: spacing("space-3") },
   fetched: { flexDirection: "row", alignItems: "center" },
   fetchedText: { flex: 1 },
-  // Paper's icon button is 40 dp and its hitSlop does not work on Android: the button gets
-  // touch-min itself; Paper's default margin is dropped so the button sits at the row's end.
-  refresh: {
-    margin: 0,
-    width: sizes("touch-min"),
-    height: sizes("touch-min"),
-    borderRadius: radius("radius-full"),
-  },
 });
