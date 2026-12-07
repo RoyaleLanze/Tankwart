@@ -17,9 +17,9 @@ M10 vergleicht nur Literpreise. Wer für 3 Cent weniger 8 km weiter fährt, spar
 
 Issue #100 · ADR 0022 · Code: `src/features/stations/logic/stationCost.ts`, `cheapestStation.ts`, `detailCosts.ts`, `savingsSettings.ts`
 
-### 2. Mehrsprachigkeit
+### 2. Mehrsprachigkeit (Fundament)
 
-Alle Texte der Oberfläche stehen nicht im Code, sondern als typisierte Schlüssel in `src/locales/` (i18next). Ein falscher Schlüssel ist ein Typfehler. Die Sprache folgt dem Gerät, Zahlen, Beträge und Datum werden passend zur Sprache formatiert. Fehler aus der Logik bleiben Codes (ADR 0014), erst die Oberfläche übersetzt sie.
+Alle Texte der Oberfläche stehen nicht im Code, sondern als typisierte Schlüssel in `src/locales/` (i18next). Ein falscher Schlüssel ist ein Typfehler. Die App wählt die erste unterstützte Gerätesprache und formatiert Zahlen, Beträge und Datum passend dazu. Bisher gibt es nur Deutsch. Fehler aus der Logik bleiben Codes (ADR 0014), erst die Oberfläche übersetzt sie.
 
 Die englischen Texte kommen mit #59, danach ist dieser Punkt vollständig.
 
@@ -27,7 +27,7 @@ Issue #97 · ADR 0016 · Code: `src/lib/i18n.ts`, `src/lib/language.ts`, `src/lo
 
 ### 3. Dunkelmodus
 
-Die App hat ein helles und ein dunkles Theme und folgt der Systemeinstellung. Beide entstehen aus denselben Design-Tokens (`docs/design/tokens.json`), keine Farbe ist fest verdrahtet. Der Kontrast von mindestens 4,5:1 gilt in beiden Varianten.
+Die App hat ein helles und ein dunkles Theme und folgt der Systemeinstellung. Beide entstehen aus denselben Design-Tokens (`docs/design/tokens.json`), keine Farbe ist fest verdrahtet. Die Textfarben sind in beiden Varianten auf einen Kontrast von 4,5:1 ausgelegt (Regeln und Ausnahmen in ADR 0013).
 
 ADR 0013 · Code: `src/lib/theme.ts`
 
@@ -52,7 +52,7 @@ Issue #300 · Code: `src/features/refuelings/logic/recentStations.ts`
 ### 7. Navigation und Preisabstand
 
 - „In Karten öffnen“ im Tankstellen-Detail startet die Karten-App des Geräts mit der Route (über eine `geo:`-URL, ohne neue Abhängigkeit).
-- Jede Tankstelle zeigt den Abstand zum günstigsten geöffneten Preis („+4 ct“).
+- Jede teurere geöffnete Tankstelle zeigt den Abstand zum günstigsten geöffneten Preis („+4 ct“).
 
 Issue #102 (Teil 1 und 2) · Code: `src/features/stations/logic/routeUrl.ts`, `priceGap.ts`
 
@@ -60,20 +60,20 @@ Issue #102 (Teil 1 und 2) · Code: `src/features/stations/logic/routeUrl.ts`, `p
 
 Diese Punkte sieht man in der App nicht direkt. Sie machen sie aber sicherer oder unabhängiger von externen Diensten.
 
-### 8. Preis-Cache und Abfragelimit
+### 8. Abfragelimit für die Preis-API
 
-Die App fragt Tankerkönig nie selbst an, sondern immer über die Edge Function `prices` (ADR 0005). Gleiche Abfragen (auf etwa 100 m genau) werden 5 Minuten lang aus einem Cache in Postgres beantwortet. Echte Abfragen sind auf 10 pro Minute und Nutzer und auf 10 pro Minute insgesamt begrenzt. Ist das Limit erreicht, liefert die Function bis zu einer Stunde alte Preise aus dem Cache statt eines Fehlers. So hält die App die Nutzungsbedingungen von Tankerkönig auch dann ein, wenn jemand die Liste ständig neu lädt.
+Die App fragt Tankerkönig nie selbst an, sondern über die Edge Function `prices`, die Ergebnisse 5 Minuten lang zwischenspeichert (ADR 0005, das gehört zur Pflicht). Zusätzlich sind echte Abfragen auf 10 pro Minute und Nutzer und auf 10 pro Minute insgesamt begrenzt. Ist das Limit erreicht, liefert die Function bis zu einer Stunde alte Preise aus dem Cache, falls für den Ort ein Eintrag vorliegt, sonst eine Meldung mit Wartezeit. Das schützt den gemeinsamen API-Key, auch wenn jemand die Liste ständig neu lädt oder viele Konten gleichzeitig suchen.
 
-Issues #15, #75 · ADR 0015 · Code: `supabase/functions/prices/handler.ts`, Tests in `prices_test.ts`
+Issues #75, #278 · ADR 0015 · Code: `supabase/functions/prices/handler.ts`, Tests in `prices_test.ts`
 
 ### 9. Kein doppeltes Speichern
 
-Die ID einer neuen Betankung erzeugt das Gerät (`expo-crypto`), nicht die Datenbank. Bricht die Verbindung nach dem Senden ab und wiederholt man das Speichern, erkennt die App den schon angelegten Eintrag an derselben ID und legt keinen zweiten an. Darauf baut auch die Offline-Erfassung auf.
+Die ID einer neuen Betankung erzeugt das Gerät (`expo-crypto`), nicht die Datenbank. Bricht die Verbindung nach dem Senden ab und wiederholt man das Speichern, erkennt die App den schon angelegten Eintrag an derselben ID und legt keinen zweiten an. Darauf soll die Offline-Erfassung (#107, ADR 0023) aufbauen.
 
 ADR 0017 · Code: `src/lib/id.ts`, `src/features/refuelings/logic/retryDecision.ts`
 
 ### 10. Ortssuche ohne externen Dienst
 
-Die Ortssuche selbst verlangt M9. Statt eines Online-Geocoders liegen alle deutschen Postleitzahlen und Orte (GeoNames, CC BY 4.0) in der App. Die Suche funktioniert deshalb auch ohne Netz, kostet nichts und gibt keine Suchbegriffe an Dritte weiter. Mehrdeutige Ortsnamen erscheinen als Auswahl mit Bundesland.
+Die Ortssuche selbst verlangen M9 und M15. Statt eines Online-Geocoders liegt die GeoNames-Liste der deutschen Postleitzahlen und Orte (CC BY 4.0) in der App. Die Suche funktioniert deshalb auch ohne Netz, kostet nichts und gibt keine Suchbegriffe an Dritte weiter. Mehrdeutige Ortsnamen erscheinen als Auswahl mit Bundesland.
 
 Issue #16 · ADR 0018 · Code: `scripts/build-places.mjs`, `src/features/stations/logic/placeSearch.ts`
