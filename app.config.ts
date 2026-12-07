@@ -52,24 +52,20 @@ const EXCLUDED_DOMAINS = ["root", "file", "database", "sharedpref", "external"];
 // allowBackup="false" alone does not stop device-to-device transfer on Android 12+,
 // which would copy the SQLite storage (Supabase session, query cache). These rules
 // exclude every domain from both cloud backup and device transfer.
+function rulesSection(tag: string): string {
+  const excludes = EXCLUDED_DOMAINS.map((domain) => `    <exclude domain="${domain}" path="." />`);
+  return [`  <${tag}>`, ...excludes, `  </${tag}>`].join("\n");
+}
+
 export function buildDataExtractionRules(): string {
-  const excludes = EXCLUDED_DOMAINS.map(
-    (domain) => `    <exclude domain="${domain}" path="." />`,
-  ).join("
-");
   return [
     '<?xml version="1.0" encoding="utf-8"?>',
     "<data-extraction-rules>",
-    `  <cloud-backup>
-${excludes}
-  </cloud-backup>`,
-    `  <device-transfer>
-${excludes}
-  </device-transfer>`,
+    rulesSection("cloud-backup"),
+    rulesSection("device-transfer"),
     "</data-extraction-rules>",
     "",
-  ].join("
-");
+  ].join("\n");
 }
 
 export function referenceExtractionRules(manifest: Manifest): Manifest {
