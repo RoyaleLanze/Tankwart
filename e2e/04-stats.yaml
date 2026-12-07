@@ -5,9 +5,9 @@
 #   30 L at 1,80 EUR/L  (54,00 EUR, 600 km later)
 #   total 123,16 EUR, 1.100 km, price (40 * 1,729 + 30 * 1,80) / 70 = 1,759 EUR/L,
 #   consumption of the one interval 30 L / 600 km = 5,0 L/100 km.
-# Amounts and units are joined by a no-break space in the app, so the patterns use "." there;
-# "€/L" and "L/100 km" carry an invisible word joiner (U+2060) after the slash, which "." matches
-# as well. Both refuelings are dated today, so the figures sit in the current month and year;
+# Amounts and units are joined by a no-break space in the app, so the patterns use "." there.
+# The figures are matched by their spoken label (tiles, bars and month rows read "Liter pro 100
+# Kilometer" and so on, without word joiner), which binds each value to its name. Both refuelings are dated today, so the figures sit in the current month and year;
 # month names and the year are therefore matched loosely (".*", "20..") and the flow does not
 # depend on the date it runs on.
 # Not proven: other years (the year stepper has no earlier year with a single month of data),
@@ -69,28 +69,28 @@ appId: de.dhbw.tankwart
 # The year figures. Each tile is one element with label and value, so the value is bound to its
 # label (the tile reads "Ausgaben 2026: 123,16 €").
 - tapOn: "Statistik"
+# The compare button is below the fold since the chart got a header, so the first tile is the anchor.
 - extendedWaitUntil:
-    visible: "Monate vergleichen"
+    visible: "Ausgaben 20..: 123,16.€"
     timeout: 20000
 - assertNotVisible: ".*dann erscheint hier deine Statistik.*"
-- assertVisible: "Ausgaben 20..: 123,16.€"
-- assertVisible: "Gefahrene km 20..: 1.100 km"
-- assertVisible: "Ø-Literpreis 20..: 1 Euro 75,9 Cent pro Liter"
-- assertVisible: "Ø-Verbrauch 20..: 5,0 Liter pro 100 Kilometer"
+- assertVisible: "Gefahrene Kilometer 20..: 1.100 Kilometer"
+- assertVisible: "Durchschnittlicher Literpreis 20..: 1 Euro 75,9 Cent pro Liter"
+- assertVisible: "Durchschnittsverbrauch 20..: 5,0 Liter pro 100 Kilometer"
 
 # The chart shows the spending of the current month as a bar; the other months are empty.
 # A bar reads "<month> <year>: 123,16 €." (the trailing dot separates it from the tiles). Bar labels
-# are spoken text without the word joiner, so "L/100 km" has no character after the slash there.
+# are spoken text with spelled-out units ("5,0 Liter pro 100 Kilometer"), without word joiner.
 - assertVisible: ".*: 123,16.€."
 - tapOn: "Kennzahl: Verbrauch"
 - assertNotVisible: ".*: 123,16.€."
-- assertVisible: ".*: 5,0.L/100.km."
+- assertVisible: ".*: 5,0 Liter pro 100 Kilometer."
 
-# A tap on the bar shows the values of that month, each bound to its label. The row label is
-# spoken text (no word joiner), so "/.?" accepts both.
-- tapOn: ".*: 5,0.L/100.km."
+# A tap on the bar shows the values of that month. Each row is one element whose spoken label
+# binds the value to its name (the visible texts of label and value are separate elements).
+- tapOn: ".*: 5,0 Liter pro 100 Kilometer."
 - assertVisible: ".* 20.. ·.2.Betankungen"
-- assertVisible: "km: 1.100.km"
+- assertVisible: "Gefahrene Kilometer: 1.100 Kilometer"
 - assertVisible: "Ausgaben: 123,16.€"
-- assertVisible: "Ø-Preis: 1,759.€/.?L"
-- assertVisible: "Verbrauch: 5,0.L/.?100.km"
+- assertVisible: "Durchschnittlicher Literpreis: 1 Euro 75,9 Cent pro Liter"
+- assertVisible: "Verbrauch: 5,0 Liter pro 100 Kilometer"
