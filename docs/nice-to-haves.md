@@ -15,15 +15,15 @@ M10 vergleicht nur Literpreise. Wer für 3 Cent weniger 8 km weiter fährt, spar
 
 ADR 0022 · Code: `src/features/stations/logic/stationCost.ts`, `cheapestStation.ts`, `detailCosts.ts`, `savingsSettings.ts`
 
-### 2. Mehrsprachigkeit
+### 2. Texte über Schlüssel, bereit für weitere Sprachen
 
-Kein Text der Oberfläche steht fest im Code. Alle Texte liegen als Schlüssel in `src/locales/` (i18next), und die Schlüssel sind typisiert: Ein falscher Schlüssel ist ein Typfehler. Die App wählt die erste unterstützte Gerätesprache und formatiert Zahlen, Beträge und Datum passend dazu. Fehler aus der Logik bleiben Codes (ADR 0014), erst die Oberfläche übersetzt sie in Text.
+Kein Text der Oberfläche steht fest im Code. Alle Texte liegen als Schlüssel in `src/locales/` (i18next), und die Schlüssel sind typisiert: Ein falscher Schlüssel ist ein Typfehler. Ausgeliefert wird Deutsch. Eine weitere Sprache braucht nur eine Übersetzungsdatei in `src/locales/` mit derselben Struktur, die App wählt dann die passende Gerätesprache und formatiert Zahlen, Beträge und Datum dazu. Fehler aus der Logik bleiben Codes (ADR 0014), erst die Oberfläche übersetzt sie in Text.
 
 ADR 0016 · Code: `src/lib/i18n.ts`, `src/lib/language.ts`, `src/locales/`
 
 ### 3. Dunkelmodus
 
-Die App hat ein helles und ein dunkles Theme und folgt der Systemeinstellung. Beide entstehen aus denselben Design-Tokens (`docs/design/tokens.json`), keine Farbe ist fest verdrahtet. Die Textfarben sind in beiden Varianten auf einen Kontrast von 4,5:1 ausgelegt.
+Die App hat ein helles und ein dunkles Theme und folgt der Systemeinstellung. Beide entstehen aus denselben Design-Tokens (`docs/design/tokens.json`), keine Farbe ist fest verdrahtet. Textfarben werden in beiden Varianten so eingesetzt, dass ein Kontrast von 4,5:1 erreicht wird (Regeln in ADR 0013).
 
 ADR 0013 · Code: `src/lib/theme.ts`
 
