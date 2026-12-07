@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Image, Modal, StyleSheet } from "react-native";
+import { Image, Modal, StyleSheet, View } from "react-native";
+import { StatusBar } from "expo-status-bar";
 import { IconButton } from "react-native-paper";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { radius, sizes, spacing, useAppTheme } from "@/lib/theme";
 
@@ -22,6 +23,8 @@ type Props = {
 export function ReceiptViewer({ uri, isLoading, loadFailed }: Props) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
+  // The Modal is its own window and reports no insets there, so they are read here.
+  const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
 
   return (
@@ -38,7 +41,17 @@ export function ReceiptViewer({ uri, isLoading, loadFailed }: Props) {
         statusBarTranslucent
         onRequestClose={() => setOpen(false)}
       >
-        <SafeAreaView style={[styles.screen, { backgroundColor: colors.shadow }]}>
+        <StatusBar style="light" />
+        <View
+          style={[
+            styles.screen,
+            {
+              backgroundColor: colors.shadow,
+              paddingTop: insets.top,
+              paddingBottom: insets.bottom,
+            },
+          ]}
+        >
           {uri !== null && (
             <Image
               source={{ uri }}
@@ -52,13 +65,13 @@ export function ReceiptViewer({ uri, isLoading, loadFailed }: Props) {
           {/* Own container color: readable on the black background in light and dark mode. */}
           <IconButton
             icon="close"
-            style={styles.close}
+            style={[styles.close, { top: insets.top + spacing("space-2") }]}
             containerColor={colors.surface}
             iconColor={colors.onSurface}
             accessibilityLabel={t("receipt.closeFullscreen")}
             onPress={() => setOpen(false)}
           />
-        </SafeAreaView>
+        </View>
       </Modal>
     </>
   );
@@ -70,7 +83,6 @@ const styles = StyleSheet.create({
   // Paper's icon button is 40 dp: sized to touch-min.
   close: {
     position: "absolute",
-    top: spacing("space-2"),
     right: spacing("space-2"),
     margin: 0,
     width: sizes("touch-min"),
