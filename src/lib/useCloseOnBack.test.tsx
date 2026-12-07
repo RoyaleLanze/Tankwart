@@ -39,6 +39,16 @@ describe("useCloseOnBack", () => {
     isOpen = false;
     await rerender({});
 
-    expect(remove).toHaveBeenCalled();
+    expect(remove).toHaveBeenCalledTimes(1);
+    expect(handlers).toHaveLength(1);
+  });
+
+  it("removes the listener when unmounted while the menu is open", async () => {
+    const { unmount } = await renderHook(() => useCloseOnBack(true, jest.fn()));
+
+    expect(remove).not.toHaveBeenCalled();
+    await unmount();
+
+    expect(remove).toHaveBeenCalledTimes(1);
   });
 });
