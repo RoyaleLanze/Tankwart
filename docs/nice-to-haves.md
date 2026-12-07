@@ -1,0 +1,75 @@
+# Umgesetzte NICE-TO-HAVEs
+
+Dieses Dokument zeigt, was Tankwart über die MUST-HAVEs M1–M15 (`docs/requirements.md`) hinaus kann. Aufgeführt sind nur Erweiterungen mit eigenem Mehraufwand, also eigene Logik, eine eigene Architekturentscheidung oder neue Infrastruktur. Reine Verbesserungen an der Oberfläche fehlen bewusst. Zu jedem Punkt ist die zugehörige Entscheidung (ADR in `docs/adr/`) und die Stelle im Code genannt, an der man mit dem Lesen anfängt.
+
+## Funktionen
+
+### 1. Ersparnis inklusive Umweg
+
+M10 vergleicht nur Literpreise. Wer für 3 Cent weniger 8 km weiter fährt, spart aber unter Umständen gar nichts. Deshalb rechnet die App die Anfahrt mit ein:
+
+- Umweg in Litern = 2 × Entfernung × 1,3 (Faustregel Straße zu Luftlinie) × Ø-Verbrauch der letzten 12 Monate, ersatzweise die Herstellerangabe.
+- Kosten pro Tankstelle = Literpreis × (Tankmenge + Umweg-Liter). Hervorgehoben wird die geöffnete Tankstelle mit den geringsten Kosten, sie heißt dann „Günstigste inkl. Umweg“.
+- Zusätzliche Sortierung „Ersparnis“, wählbare Tankmenge (25/50/80/100 % der Tankgröße, Standard 80 % wie in M10) und ein Schalter „Umweg einrechnen“. Beide Einstellungen speichert das Gerät.
+- Das Tankstellen-Detail schlüsselt die Kosten in Tanken, Anfahrt und Gesamt auf.
+
+ADR 0022 · Code: `src/features/stations/logic/stationCost.ts`, `cheapestStation.ts`, `detailCosts.ts`, `savingsSettings.ts`
+
+### 2. Texte über Schlüssel, bereit für weitere Sprachen
+
+Kein Text der Oberfläche steht fest im Code. Alle Texte liegen als Schlüssel in `src/locales/` (i18next), und die Schlüssel sind typisiert: Ein falscher Schlüssel ist ein Typfehler. Ausgeliefert wird Deutsch. Eine weitere Sprache braucht nur eine Übersetzungsdatei in `src/locales/` mit derselben Struktur, die App wählt dann die passende Gerätesprache und formatiert Zahlen, Beträge und Datum dazu. Fehler aus der Logik bleiben Codes (ADR 0014), erst die Oberfläche übersetzt sie in Text.
+
+ADR 0016 · Code: `src/lib/i18n.ts`, `src/lib/language.ts`, `src/locales/`
+
+### 3. Dunkelmodus
+
+Die App hat ein helles und ein dunkles Theme und folgt der Systemeinstellung. Beide entstehen aus denselben Design-Tokens (`docs/design/tokens.json`), keine Farbe ist fest verdrahtet. Textfarben werden in beiden Varianten so eingesetzt, dass ein Kontrast von 4,5:1 erreicht wird (Regeln in ADR 0013).
+
+ADR 0013 · Code: `src/lib/theme.ts`
+
+### 4. Verbrauchs-Trend und Bestwert
+
+Im Verlauf und im Detail einer Betankung steht, ob der Verbrauch dieses Intervalls besser oder schlechter als der Durchschnitt des Fahrzeugs war, als Pfeil und als Text (nicht nur über Farbe). Das sparsamste Intervall bekommt ein Badge. Grundlage ist die Volltank-Methode aus M7.
+
+Code: `src/features/refuelings/logic/consumptionTrend.ts`
+
+### 5. Reichweite einer vollen Tankfüllung
+
+Home zeigt, wie weit das aktive Fahrzeug mit vollem Tank ungefähr kommt: Tankgröße ÷ Ø-Verbrauch der letzten 12 Monate, auf 10 km gerundet. Eine Restreichweite („noch 120 km“) zeigt die App bewusst nicht, denn den Kilometerstand kennt sie nur beim Tanken.
+
+Code: `src/features/stats/logic/fullTankRange.ts`
+
+### 6. Letzte Tankstellen als Schnellauswahl
+
+Im Betankungsformular stehen die Tankstellen der letzten Betankungen als Auswahl bereit. Das hilft vor allem ohne Standort oder Netz, wenn M5 keinen Vorschlag liefern kann. Die Daten kommen aus dem vorhandenen Cache, es gibt keine zusätzliche Abfrage.
+
+Code: `src/features/refuelings/logic/recentStations.ts`
+
+### 7. Navigation und Preisabstand
+
+- „In Karten öffnen“ im Tankstellen-Detail startet die Karten-App des Geräts mit der Route (über eine `geo:`-URL, ohne zusätzliche Bibliothek).
+- Jede teurere geöffnete Tankstelle zeigt den Abstand zum günstigsten geöffneten Preis („+4 ct“).
+
+Code: `src/features/stations/logic/routeUrl.ts`, `priceGap.ts`
+
+## Technische Erweiterungen
+
+Diese Punkte sieht man in der App nicht direkt. Sie machen sie sicherer und unabhängiger von externen Diensten.
+
+### 8. Abfragelimit für die Preis-API
+
+Die App fragt Tankerkönig nie selbst an, sondern über die Edge Function `prices`, die Ergebnisse 5 Minuten lang zwischenspeichert (ADR 0005). Darüber hinaus sind echte Abfragen auf 10 pro Minute und Nutzer und auf 10 pro Minute insgesamt begrenzt. Ist das Limit erreicht, liefert die Function bis zu einer Stunde alte Preise aus dem Cache, falls für den Ort ein Eintrag vorliegt, sonst eine Meldung mit Wartezeit. Das schützt den gemeinsamen API-Key, auch wenn jemand die Liste ständig neu lädt oder viele Konten gleichzeitig suchen.
+
+ADR 0015 · Code: `supabase/functions/prices/handler.ts`, Tests in `prices_test.ts`
+
+### 9. Kein doppeltes Speichern
+
+Die ID einer neuen Betankung erzeugt das Gerät (`expo-crypto`), nicht die Datenbank. Bricht die Verbindung nach dem Senden ab und wiederholt man das Speichern, erkennt die App den schon angelegten Eintrag an derselben ID und legt keinen zweiten an.
+
+ADR 0017 · Code: `src/lib/id.ts`, `src/features/refuelings/logic/retryDecision.ts`
+
+### 10. Ortssuche ohne externen Dienst
+
+Die Ortssuche selbst verlangen M9 und M15. Statt eines Online-Geocoders liegt die GeoNames-Liste der deutschen Postleitzahlen und Orte (CC BY 4.0) in der App. Die Suche funktioniert deshalb auch ohne Netz, kostet nichts und gibt keine Suchbegriffe an Dritte weiter. Mehrdeutige Ortsnamen erscheinen als Auswahl mit Bundesland.
+
+ADR 0018 · Code: `scripts/build-places.mjs`, `src/features/stations/logic/placeSearch.ts`

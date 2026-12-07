@@ -40,7 +40,8 @@ export function failedOutcome(
 
 /**
  * The outcome for a failed send of a new refueling (see sendError.ts). `code` is null for an
- * error that is no send error. foreignUser means the form's session has ended meanwhile.
+ * error that is no send error. foreignUser and sessionExpired mean the form's session has ended
+ * or could not be renewed meanwhile; differs only comes from the queue.
  */
 export function failedSendOutcome(
   code: SendErrorCode | null,
@@ -49,7 +50,7 @@ export function failedSendOutcome(
   if (code === "odometerDuplicateSameDay") {
     return { status: "fieldError", error: { field: "odometerKm", code } };
   }
-  const kind = code === null || code === "foreignUser" ? "rejected" : code;
+  const kind = code === "network" || code === "gone" ? code : "rejected";
   return { status: "failed", message: textOf(kind) };
 }
 

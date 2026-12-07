@@ -13,11 +13,12 @@ import { LoadingScreen } from "@/components/LoadingScreen";
 import { UserIdProvider } from "@/features/auth/hooks/sessionContext";
 import { useSession, type SessionState } from "@/features/auth/hooks/useSession";
 import { useSignOut } from "@/features/auth/hooks/useSignOut";
+import { registerCreateRefuelingDefaults } from "@/features/refuelings/hooks/createRefuelingMutation";
 import {
-  registerCreateRefuelingDefaults,
+  registerQueueRefuelingDefaults,
   resumeQueuedRefuelings,
   shouldPersistMutation,
-} from "@/features/refuelings/hooks/createRefuelingMutation";
+} from "@/features/refuelings/hooks/queueRefuelingMutation";
 import { refuelingsKey } from "@/features/refuelings/hooks/useRefuelings";
 import { clearAllRefuelingDrafts } from "@/features/refuelings/hooks/useClearDraft";
 import {
@@ -67,6 +68,7 @@ export const unstable_settings = { anchor: "(tabs)" };
 connectOnlineManager();
 const queryClient = createQueryClient();
 registerCreateRefuelingDefaults(queryClient);
+registerQueueRefuelingDefaults(queryClient);
 
 // What a restart without network needs (ADR 0023): the vehicles and the active one decide which
 // screens are reachable, the refuelings fill home, history and statistics. Refuelings recorded

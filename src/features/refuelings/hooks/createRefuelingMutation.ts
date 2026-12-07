@@ -1,21 +1,15 @@
-import { type Mutation, type QueryClient, useMutation } from "@tanstack/react-query";
+import { type QueryClient, useMutation } from "@tanstack/react-query";
 
 import { loadUserId } from "@/features/auth/api/authApi";
 
 import { createRefueling, getRefueling } from "../api/refuelingsApi";
 import { isAlreadySaved } from "../logic/saveError";
-import { SendError, sendErrorCodeOf, shouldRetrySend, toSendErrorCode } from "../logic/sendError";
+import { SendError, toSendErrorCode } from "../logic/sendError";
 import type { Refueling, RefuelingInput } from "../types";
 import { refuelingsKey } from "./useRefuelings";
 
 /** Saving from the open form: runs at once, no retry, the form shows the result. */
 export const CREATE_REFUELING_MUTATION_KEY = ["refuelings", "create"] as const;
-
-/**
- * Saving without network (ADR 0023): waits until the device is online, also across restarts,
- * because it is stored with the cache. Shown in the lists until it is sent.
- */
-export const QUEUE_REFUELING_MUTATION_KEY = ["refuelings", "queue"] as const;
 
 /**
  * Everything one attempt needs, and nothing from the screen: a mutation that was paused or
@@ -31,26 +25,46 @@ export type CreateRefuelingVariables = {
 };
 
 /**
+ * The stored row, and whether it was read back after the id existed. Only a read-back row can
+ * hold older values; a fresh insert stored exactly this input.
+ */
+export type SentRefueling = { row: Refueling; wasReadBack: boolean };
+
+/** Reads the row back; any failure counts as "network", so the user can retry with the same id. */
+async function readBack(id: string): Promise<Refueling | null> {
+  try {
+    return await getRefueling(id);
+  } catch {
+    throw new SendError("network");
+  }
+}
+
+/**
  * Inserts the row. If the id exists, an earlier attempt may have gone through without the app
  * seeing the answer: the row is read back. RLS only shows the user's own rows, so a hit is that
  * attempt (ADR 0017); without a hit the id belongs to someone else and the error stands.
  */
-async function insertOrReadBack({ id, vehicleId, input }: CreateRefuelingVariables) {
+async function insertOrReadBack({
+  id,
+  vehicleId,
+  input,
+}: CreateRefuelingVariables): Promise<SentRefueling> {
   try {
-    return await createRefueling(id, vehicleId, input);
+    return { row: await createRefueling(id, vehicleId, input), wasReadBack: false };
   } catch (error) {
     if (!isAlreadySaved(error)) throw error;
-    const row = await getRefueling(id);
-    if (row) return row;
+    const row = await readBack(id);
+    if (row) return { row, wasReadBack: true };
     throw error;
   }
 }
 
 /**
  * Sends a refueling, but only for the user who recorded it and never without a session. Every
- * failure becomes a SendError, so a stored failed attempt keeps its reason.
+ * failure becomes a SendError, so a stored failed attempt keeps its reason. Shared by the form
+ * and the queue (queueRefuelingMutation.ts).
  */
-async function sendRefueling(variables: CreateRefuelingVariables): Promise<Refueling> {
+export async function sendRefueling(variables: CreateRefuelingVariables): Promise<SentRefueling> {
   try {
     if ((await loadUserId()) !== variables.userId) throw new SendError("foreignUser");
     return await insertOrReadBack(variables);
@@ -59,79 +73,33 @@ async function sendRefueling(variables: CreateRefuelingVariables): Promise<Refue
   }
 }
 
-/** The refueling id in a mutation's variables; the cache types them as unknown. */
-function idOf(variables: unknown): string | undefined {
-  if (typeof variables !== "object" || variables === null || !("id" in variables)) return;
-  return typeof variables.id === "string" ? variables.id : undefined;
-}
-
-function isQueued(mutation: Mutation): boolean {
-  const [root, kind] = mutation.options.mutationKey ?? [];
-  return root === QUEUE_REFUELING_MUTATION_KEY[0] && kind === QUEUE_REFUELING_MUTATION_KEY[1];
-}
-
 /**
- * Which mutations the persister stores: waiting and failed refuelings (a failed one stays visible
- * until the user fixes or discards it). Nothing else, and nothing that was sent.
+ * After saving, the list is loaded again; returning the promise keeps the mutation pending until
+ * then. Shared by the form and the queue.
  */
-export function shouldPersistMutation(mutation: Mutation) {
-  return isQueued(mutation) && mutation.state.status !== "success";
+export function reloadListAfterSend(queryClient: QueryClient) {
+  return (_sent: SentRefueling, { vehicleId }: CreateRefuelingVariables) =>
+    queryClient.invalidateQueries({ queryKey: refuelingsKey(vehicleId) });
 }
 
 /**
- * Registers how both mutations save a refueling. It lives on the QueryClient instead of in a
- * closure in the screen, so it still exists when the screen is gone and after a restart. After
- * saving, the list is loaded again; returning the promise keeps the mutation pending until then.
+ * Registers how a refueling is saved from the form. It lives on the QueryClient instead of in a
+ * closure in the screen, so it still exists when the screen is gone.
  */
 export function registerCreateRefuelingDefaults(queryClient: QueryClient): void {
-  const onSuccess = (_row: Refueling, { vehicleId }: CreateRefuelingVariables) =>
-    queryClient.invalidateQueries({ queryKey: refuelingsKey(vehicleId) });
   queryClient.setMutationDefaults(CREATE_REFUELING_MUTATION_KEY, {
     mutationFn: sendRefueling,
-    onSuccess,
+    onSuccess: reloadListAfterSend(queryClient),
   });
-  queryClient.setMutationDefaults(QUEUE_REFUELING_MUTATION_KEY, {
-    mutationFn: sendRefueling,
-    onSuccess,
-    // Never sent for another user: it goes, instead of showing up as "not saved".
-    onError: (error, { id }) => {
-      if (sendErrorCodeOf(error) !== "foreignUser") return;
-      const cache = queryClient.getMutationCache();
-      const ofThisRefueling = (m: Mutation) => isQueued(m) && idOf(m.state.variables) === id;
-      cache.findAll({ predicate: ofThisRefueling }).forEach((m) => cache.remove(m));
-    },
-    networkMode: "online",
-    retry: shouldRetrySend,
-    // A failed refueling stays until it is sent, fixed or discarded, not 5 minutes.
-    gcTime: Number.POSITIVE_INFINITY,
-  });
-}
-
-/**
- * Continues the waiting refuelings after the stored cache is restored. TanStack only continues
- * paused ones by itself; one that was being sent when the app ended is pending, not paused.
- * Offline it pauses again (networkMode "online").
- */
-export function resumeQueuedRefuelings(queryClient: QueryClient): void {
-  queryClient
-    .getMutationCache()
-    .findAll({ predicate: isQueued, status: "pending" })
-    .forEach((mutation) => mutation.continue().catch(() => undefined));
 }
 
 /**
  * Saves a new refueling from the form: `mutateAsync({ id, userId, vehicleId, input })`. Callers
- * must not pass their own `onSuccess`: it would replace the one from the defaults.
+ * must not pass their own `onSuccess`: it would replace the one from the defaults. The error is
+ * a SendError, but read its code with sendErrorCodeOf: a stored one comes back as a plain object.
  */
 export function useCreateRefueling() {
-  return useMutation<Refueling, Error, CreateRefuelingVariables>({
+  return useMutation<SentRefueling, SendError, CreateRefuelingVariables>({
     mutationKey: CREATE_REFUELING_MUTATION_KEY,
-  });
-}
-
-/** Hands a new refueling over to be sent once the device is online: `mutate(variables)`. */
-export function useQueueRefueling() {
-  return useMutation<Refueling, Error, CreateRefuelingVariables>({
-    mutationKey: QUEUE_REFUELING_MUTATION_KEY,
   });
 }

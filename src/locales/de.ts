@@ -136,6 +136,10 @@ export const de = {
     toList: "Zur Fahrzeugliste",
     closeMenu: "Menü schließen",
     options: "Optionen für {{name}}",
+    active: "Aktiv",
+    setActive: "Als aktiv setzen",
+    setActiveFor: "{{name}} als aktives Fahrzeug setzen",
+    activeFor: "{{name}} ist das aktive Fahrzeug",
     switcherLabel: "Aktives Fahrzeug: {{name}}. Fahrzeug wechseln",
     fuelTypes: { e5: "Super E5", e10: "Super E10", diesel: "Diesel" },
     errors: {
@@ -302,6 +306,8 @@ export const de = {
     removeLabel: "Beleg entfernen",
     pendingHint: "Wird beim Speichern übernommen.",
     photoLabel: "Foto des Belegs",
+    openFullscreen: "Beleg im Vollbild anzeigen",
+    closeFullscreen: "Vollbild schließen",
     loading: "Foto wird geladen …",
     loadFailed: "Das Foto konnte nicht geladen werden.",
     cameraDenied:

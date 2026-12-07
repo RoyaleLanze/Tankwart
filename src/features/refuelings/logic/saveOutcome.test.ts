@@ -170,7 +170,13 @@ describe("failedSendOutcome", () => {
     expect(failedSendOutcome(code, textOf)).toEqual({ status: "failed", message: `text:${code}` });
   });
 
-  it.each(["foreignUser", null] as const)("treats %p as rejected", (code) => {
-    expect(failedSendOutcome(code, textOf)).toEqual({ status: "failed", message: "text:rejected" });
-  });
+  it.each(["foreignUser", "sessionExpired", "differs", null] as const)(
+    "treats %p as rejected",
+    (code) => {
+      expect(failedSendOutcome(code, textOf)).toEqual({
+        status: "failed",
+        message: "text:rejected",
+      });
+    },
+  );
 });
