@@ -1,5 +1,11 @@
 import { AndroidConfig } from "expo/config-plugins";
-import { allowCleartext, forbidCleartext, withDatePickerAccent } from "./app.config";
+import {
+  allowCleartext,
+  buildDataExtractionRules,
+  forbidCleartext,
+  referenceExtractionRules,
+  withDatePickerAccent,
+} from "./app.config";
 
 type Manifest = AndroidConfig.Manifest.AndroidManifest;
 
@@ -45,5 +51,24 @@ describe("date picker accent", () => {
       { android: { datePicker: { colorAccent: { light: "#4338CA", dark: "#4338CA" } } } },
     ]);
     expect(result.plugins).toContain("expo-router");
+  });
+});
+
+describe("data extraction rules", () => {
+  it("excludes every domain from cloud backup and device transfer", () => {
+    const xml = buildDataExtractionRules();
+    for (const section of ["cloud-backup", "device-transfer"]) {
+      const body = xml.split(`<${section}>`)[1].split(`</${section}>`)[0];
+      for (const domain of ["root", "file", "database", "sharedpref", "external"]) {
+        expect(body).toContain(`<exclude domain="${domain}" path="." />`);
+      }
+    }
+  });
+
+  it("references the rules on the main application", () => {
+    const result = referenceExtractionRules(manifestWith({}));
+    expect(result.manifest.application?.[0].$["android:dataExtractionRules"]).toBe(
+      "@xml/data_extraction_rules",
+    );
   });
 });

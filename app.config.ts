@@ -1,5 +1,12 @@
 import { ConfigContext, ExpoConfig } from "expo/config";
-import { AndroidConfig, ConfigPlugin, withAndroidManifest } from "expo/config-plugins";
+import {
+  AndroidConfig,
+  ConfigPlugin,
+  withAndroidManifest,
+  withDangerousMod,
+} from "expo/config-plugins";
+import fs from "node:fs";
+import path from "node:path";
 import tokens from "./docs/design/tokens.json";
 
 type Manifest = AndroidConfig.Manifest.AndroidManifest;
@@ -38,6 +45,57 @@ const withCleartextPolicy: ConfigPlugin = (config) =>
     return mod;
   });
 
+const EXTRACTION_RULES_ATTRIBUTE = "android:dataExtractionRules";
+const EXTRACTION_RULES_RESOURCE = "data_extraction_rules";
+const EXCLUDED_DOMAINS = ["root", "file", "database", "sharedpref", "external"];
+
+// allowBackup="false" alone does not stop device-to-device transfer on Android 12+,
+// which would copy the SQLite storage (Supabase session, query cache). These rules
+// exclude every domain from both cloud backup and device transfer.
+export function buildDataExtractionRules(): string {
+  const excludes = EXCLUDED_DOMAINS.map(
+    (domain) => `    <exclude domain="${domain}" path="." />`,
+  ).join("
+");
+  return [
+    '<?xml version="1.0" encoding="utf-8"?>',
+    "<data-extraction-rules>",
+    `  <cloud-backup>
+${excludes}
+  </cloud-backup>`,
+    `  <device-transfer>
+${excludes}
+  </device-transfer>`,
+    "</data-extraction-rules>",
+    "",
+  ].join("
+");
+}
+
+export function referenceExtractionRules(manifest: Manifest): Manifest {
+  getMainApplication(manifest).$[EXTRACTION_RULES_ATTRIBUTE] = `@xml/${EXTRACTION_RULES_RESOURCE}`;
+  return manifest;
+}
+
+const withDataExtractionRules: ConfigPlugin = (config) => {
+  const withFile = withDangerousMod(config, [
+    "android",
+    async (mod) => {
+      const xmlDir = path.join(mod.modRequest.platformProjectRoot, "app/src/main/res/xml");
+      fs.mkdirSync(xmlDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(xmlDir, `${EXTRACTION_RULES_RESOURCE}.xml`),
+        buildDataExtractionRules(),
+      );
+      return mod;
+    },
+  ]);
+  return withAndroidManifest(withFile, (mod) => {
+    mod.modResults = referenceExtractionRules(mod.modResults);
+    return mod;
+  });
+};
+
 type ThemedColor = { light: string; dark: string };
 
 export function getColorToken(name: string): ThemedColor {
@@ -60,4 +118,4 @@ export function withDatePickerAccent(config: ExpoConfig): ExpoConfig {
 }
 
 export default ({ config }: ConfigContext): ExpoConfig =>
-  withCleartextPolicy(withDatePickerAccent(config as ExpoConfig));
+  withDataExtractionRules(withCleartextPolicy(withDatePickerAccent(config as ExpoConfig)));
