@@ -46,5 +46,7 @@ appId: de.dhbw.tankwart
     visible: "Mock Tankstelle Nord.*"
     timeout: 20000
 - assertVisible: "69,16.€"
-- assertVisible: ".*40,0.L.*1,729.€/.L.*"
+# Volume and price are separate texts in the timeline row.
+- assertVisible: "40,0.L"
+- assertVisible: "1,729.€/.L"
 - assertNotVisible: "Du hast noch keine Betankung erfasst.*dein Verlauf.*"
