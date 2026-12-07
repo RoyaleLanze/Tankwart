@@ -10,6 +10,8 @@ export const de = {
     settings: "Einstellungen",
     comingSoon: "Dieser Bereich ist noch in Arbeit.",
     retry: "Erneut versuchen",
+    pageNotFound: "Diese Seite gibt es nicht.",
+    toHome: "Zur Startseite",
     refreshFailed: "Aktualisieren fehlgeschlagen. Du siehst den zuletzt geladenen Stand.",
     // Spoken text of a missing value (shown as a dash)
     noValue: "keine Daten",
