@@ -74,6 +74,8 @@ select is((select active_vehicle_id from public.profiles), 'aaaaaaaa-0000-0000-0
   'A can set an own vehicle as active');
 
 -- A attacks B: rejected writes.
+-- The two vehicle writes below fail on the missing column privilege for user_id (#113) before the
+-- RLS check runs; the policy's WITH CHECK stays as a second layer.
 select throws_ok(
   $$insert into public.vehicles (user_id, name, fuel_type, initial_odometer_km, tank_capacity_ml)
     values ('bbbbbbbb-0000-0000-0000-000000000000', 'Fake', 'e5', 0, 40000)$$,
