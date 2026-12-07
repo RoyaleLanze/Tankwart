@@ -47,11 +47,23 @@ const withCleartextPolicy: ConfigPlugin = (config) =>
 
 const EXTRACTION_RULES_ATTRIBUTE = "android:dataExtractionRules";
 const EXTRACTION_RULES_RESOURCE = "data_extraction_rules";
-const EXCLUDED_DOMAINS = ["root", "file", "database", "sharedpref", "external"];
+// All nine domains from the Android auto-backup docs, including the device-protected ones.
+export const EXCLUDED_DOMAINS = [
+  "root",
+  "file",
+  "database",
+  "sharedpref",
+  "external",
+  "device_root",
+  "device_file",
+  "device_database",
+  "device_sharedpref",
+];
 
 // allowBackup="false" alone does not stop device-to-device transfer on Android 12+,
 // which would copy the SQLite storage (Supabase session, query cache). These rules
-// exclude every domain from both cloud backup and device transfer.
+// exclude all nine domains from both cloud backup and device transfer. They only apply
+// on Android 12+; allowBackup: false (app.json) is what covers Android 11 and lower.
 function rulesSection(tag: string): string {
   const excludes = EXCLUDED_DOMAINS.map((domain) => `    <exclude domain="${domain}" path="." />`);
   return [`  <${tag}>`, ...excludes, `  </${tag}>`].join("\n");

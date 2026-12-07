@@ -2,6 +2,7 @@ import { AndroidConfig } from "expo/config-plugins";
 import {
   allowCleartext,
   buildDataExtractionRules,
+  EXCLUDED_DOMAINS,
   forbidCleartext,
   referenceExtractionRules,
   withDatePickerAccent,
@@ -55,11 +56,12 @@ describe("date picker accent", () => {
 });
 
 describe("data extraction rules", () => {
-  it("excludes every domain from cloud backup and device transfer", () => {
+  it("excludes all nine domains from cloud backup and device transfer", () => {
+    expect(EXCLUDED_DOMAINS).toHaveLength(9);
     const xml = buildDataExtractionRules();
     for (const section of ["cloud-backup", "device-transfer"]) {
       const body = xml.split(`<${section}>`)[1].split(`</${section}>`)[0];
-      for (const domain of ["root", "file", "database", "sharedpref", "external"]) {
+      for (const domain of EXCLUDED_DOMAINS) {
         expect(body).toContain(`<exclude domain="${domain}" path="." />`);
       }
     }
