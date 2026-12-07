@@ -10,7 +10,7 @@ import type {
   RefuelingInput,
   StationSuggestionModel,
 } from "@/features/refuelings/types";
-import { ICON_BUTTON_TOUCH, PAPER_ICON_BUTTON_MARGIN, sizes, useAppTheme } from "@/lib/theme";
+import { sizes, useAppTheme } from "@/lib/theme";
 
 import { FormSwitch } from "./FormSwitch";
 import { FormTextField } from "./FormTextField";
@@ -100,8 +100,12 @@ export function RefuelingDetailFields({
 }
 
 const styles = StyleSheet.create({
-  // The field is 56 dp high, so the 48 dp target fits inside; Paper's default margin stays.
-  suggestionButton: { ...ICON_BUTTON_TOUCH, margin: PAPER_ICON_BUTTON_MARGIN },
+  // TextInput.Icon applies this style to its container, not to the IconButton, so it is not
+  // ICON_BUTTON_TOUCH. The field is 56 dp high, so the 48 dp container fits inside.
+  suggestionButton: {
+    width: sizes("touch-min"),
+    height: sizes("touch-min"),
+  },
   settingsButton: {
     minHeight: sizes("touch-min"),
   },
