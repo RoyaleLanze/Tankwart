@@ -1,4 +1,7 @@
 import { type Mutation, type QueryClient, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+
+import { useUserId } from "@/features/auth/hooks/sessionContext";
 
 import type { CreateRefuelingVariables } from "./createRefuelingMutation";
 import { queuedWithId, useQueueRefueling } from "./queueRefuelingMutation";
@@ -19,6 +22,21 @@ function removeFailed(queryClient: QueryClient, id: string): void {
 /** Only useQueueRefueling writes under the queue key, always with these variables. */
 function variablesOf(mutation: Mutation | undefined): CreateRefuelingVariables | undefined {
   return mutation?.state.variables as CreateRefuelingVariables | undefined;
+}
+
+/**
+ * The values of the signed-in user's failed refueling with this id, read once when the
+ * correction form opens: saving removes the failed one, and the form must not turn into "not
+ * found" before it closes. Undefined if there is none (discarded, sent, another user's).
+ */
+export function useFailedRefuelingValues(id: string): CreateRefuelingVariables | undefined {
+  const queryClient = useQueryClient();
+  const userId = useUserId();
+  const [values] = useState(() => {
+    const variables = variablesOf(failedWithId(queryClient, id)[0]);
+    return variables?.userId === userId ? variables : undefined;
+  });
+  return values;
 }
 
 /**

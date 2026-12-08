@@ -13,7 +13,7 @@ import { createRefueling } from "../api/refuelingsApi";
 import type { SendError } from "../logic/sendError";
 import type { Refueling, RefuelingInput } from "../types";
 import type { CreateRefuelingVariables, SentRefueling } from "./createRefuelingMutation";
-import { useFailedRefuelingActions } from "./failedRefuelings";
+import { useFailedRefuelingActions, useFailedRefuelingValues } from "./failedRefuelings";
 import {
   QUEUE_REFUELING_MUTATION_KEY,
   registerQueueRefuelingDefaults,
@@ -26,6 +26,7 @@ jest.mock("../api/refuelingsApi", () => ({
   listRefuelings: jest.fn(),
 }));
 jest.mock("@/features/auth/api/authApi", () => ({ loadUserId: jest.fn() }));
+jest.mock("@/features/auth/hooks/sessionContext", () => ({ useUserId: () => "u1" }));
 const createMock = jest.mocked(createRefueling);
 
 const input: RefuelingInput = {
@@ -114,5 +115,26 @@ describe("resend", () => {
     await act(async () => result.current.resend("r1"));
     expect(statuses()).toEqual(["pending"]);
     expect(createMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("useFailedRefuelingValues", () => {
+  it("reads the failed values once, so they stay after the failed one is removed", async () => {
+    await queueFailed();
+    const { result, rerender } = await renderHook(() => useFailedRefuelingValues("r1"), {
+      wrapper,
+    });
+    queryClient.getMutationCache().clear();
+    await rerender({});
+    expect(result.current).toEqual(variables);
+  });
+
+  it("finds none of another user", async () => {
+    // Recorded by u2, who was signed in when it failed.
+    jest.mocked(loadUserId).mockResolvedValueOnce("u2");
+    await queueFailed({ ...variables, userId: "u2" });
+    expect(statuses()).toEqual(["error"]);
+    const { result } = await renderHook(() => useFailedRefuelingValues("r1"), { wrapper });
+    expect(result.current).toBeUndefined();
   });
 });
