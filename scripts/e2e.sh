@@ -285,9 +285,9 @@ run_flows() {
     code=0
     maestro --device "$SERIAL" test "$flow" || code=$?
     if [ "$code" -eq 0 ]; then
-      RESULTS+=("$(basename "$flow")|bestanden|$((SECONDS - start))")
+      RESULTS+=("$(basename "$flow")|passed|$((SECONDS - start))")
     else
-      RESULTS+=("$(basename "$flow")|FEHLGESCHLAGEN|$((SECONDS - start))")
+      RESULTS+=("$(basename "$flow")|FAILED|$((SECONDS - start))")
       failed=1
     fi
   done
