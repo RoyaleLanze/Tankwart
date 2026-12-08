@@ -8,18 +8,19 @@ import { sizes, spacing } from "@/lib/theme";
 import { ConfirmDeleteDialog } from "./ConfirmDeleteDialog";
 
 type Props = {
-  /** Only after a network error or an expired sign-in, not after a rejection by the server. */
+  /** Only after a network error or an expired sign-in; a rejected one has to be corrected. */
   canResend: boolean;
+  onCorrect: () => void;
   onResend: () => void;
   /** Runs after the user confirmed. */
   onDiscard: () => void;
 };
 
 /**
- * What the user can do with a refueling whose send failed (ADR 0023): send it again, or discard
- * it after a confirmation, as it is lost then.
+ * What the user can do with a refueling whose send failed (ADR 0023): correct it in the form,
+ * send it again, or discard it after a confirmation, as it is lost then.
  */
-export function FailedRefuelingActions({ canResend, onResend, onDiscard }: Props) {
+export function FailedRefuelingActions({ canResend, onCorrect, onResend, onDiscard }: Props) {
   const { t } = useTranslation();
   const [isConfirming, setIsConfirming] = useState(false);
 
@@ -30,9 +31,17 @@ export function FailedRefuelingActions({ canResend, onResend, onDiscard }: Props
 
   return (
     <View style={styles.actions}>
+      <Button
+        mode="contained"
+        icon="pencil-outline"
+        onPress={onCorrect}
+        contentStyle={styles.buttonContent}
+      >
+        {t("refuelings.sync.correct")}
+      </Button>
       {canResend ? (
         <Button
-          mode="contained"
+          mode="outlined"
           icon="send-outline"
           onPress={onResend}
           contentStyle={styles.buttonContent}

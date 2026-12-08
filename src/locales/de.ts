@@ -227,6 +227,8 @@ export const de = {
       sessionExpired:
         "Die Betankung konnte nicht gesendet werden, weil deine Anmeldung abgelaufen ist.",
       unknownError: "Die Betankung konnte nicht gespeichert werden.",
+      correct: "Korrigieren",
+      correctTitle: "Betankung korrigieren",
       resend: "Erneut senden",
       discard: "Verwerfen",
       discardTitle: "Betankung verwerfen?",

@@ -225,6 +225,10 @@ function RootNavigator({ isSignedIn }: { isSignedIn: boolean }) {
           name="refuelings/[id]/edit"
           options={{ title: t("refuelingForm.editTitle") }}
         />
+        <Stack.Screen
+          name="refuelings/[id]/correct"
+          options={{ title: t("refuelings.sync.correctTitle") }}
+        />
       </Stack.Protected>
       {/* Without a vehicle the app leads straight to adding one (M1). */}
       <Stack.Protected guard={isSignedIn && !hasVehicle}>
