@@ -232,9 +232,11 @@ export const de = {
       resend: "Erneut senden",
       discard: "Verwerfen",
       discardTitle: "Betankung verwerfen?",
-      discardMessage: "Die Betankung ist noch nicht gespeichert und geht damit verloren.",
+      discardMessage:
+        "Die Betankung geht verloren, falls sie noch nicht angekommen ist. Das lässt sich nicht rückgängig machen.",
     },
     deletedNotice: "Betankung gelöscht",
+    discardedNotice: "Betankung verworfen",
   },
   refuelingForm: {
     title: "Betankung erfassen",

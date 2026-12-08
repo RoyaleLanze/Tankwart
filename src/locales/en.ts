@@ -228,9 +228,10 @@ export const en: Texts<typeof de> = {
       resend: "Send again",
       discard: "Discard",
       discardTitle: "Discard refuelling?",
-      discardMessage: "The refuelling has not been saved yet and will be lost.",
+      discardMessage: "The refuelling is lost if it has not arrived yet. This cannot be undone.",
     },
     deletedNotice: "Refuelling deleted",
+    discardedNotice: "Refuelling discarded",
   },
   refuelingForm: {
     title: "Add refuelling",
