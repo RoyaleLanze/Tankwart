@@ -17,7 +17,6 @@ $Apk = "android\app\build\outputs\apk\release\app-release.apk"
 $FlowDir = "e2e"
 $FunctionsProbeUrl = "http://127.0.0.1:54321/functions/v1/prices"
 $ExpectedSupabaseUrl = "http://10.0.2.2:54321"
-$ConfigToml = "supabase/config.toml"
 # logflare and vector (analytics) are not needed for the flows
 $SupabaseExcluded = "logflare,vector"
 # Stuttgart, as "lon lat" (the order `emu geo fix` expects)
@@ -42,6 +41,8 @@ $script:Serial = ""
 $script:Flows = @()
 $script:Results = @()
 $script:KeyboardTouched = $false
+$script:FunctionsProcess = $null
+$script:FunctionsLog = ""
 $script:NativeExit = 0
 
 Set-Location (Split-Path $PSScriptRoot -Parent)
@@ -157,13 +158,6 @@ function Resolve-Flows {
     }
 }
 
-function Get-ProjectId {
-    foreach ($line in Get-Content $ConfigToml) {
-        if ($line -match '^project_id\s*=\s*"([^"]+)"') { return $Matches[1] }
-    }
-    return ""
-}
-
 # Last log lines for the error message; only lines that may carry secrets are removed.
 function Write-LogTail([string]$Log) {
     [Console]::Error.WriteLine("Letzte Zeilen der Ausgabe:")
@@ -220,20 +214,31 @@ function Start-Supabase {
             Die "supabase start ist fehlgeschlagen. Siehe $log"
         }
     }
-    # `supabase status` also succeeds with a stopped edge runtime (e.g. after `demo.ps1 stop`)
-    $container = "supabase_edge_runtime_$(Get-ProjectId)"
-    $running = (Invoke-Native "docker" @("inspect", "-f", "{{.State.Running}}", $container) | Select-Object -First 1)
-    if ($running -ne "true") {
-        Write-Host "Edge Runtime ($container) wird gestartet ..."
-        if (-not (Test-Native "docker" @("start", $container))) {
-            Die "Container $container nicht startbar. Hilft: npx supabase stop && npx supabase start"
-        }
-    }
     foreach ($line in Invoke-Native $script:Npx @("supabase", "status", "-o", "env")) {
         if ($line -match '^ANON_KEY="(.*)"$') { $script:AnonKey = $Matches[1] }
     }
     if (-not $script:AnonKey) { Die "Anon-Key nicht lesbar (npx supabase status -o env)." }
-    Wait-Until "Edge Function" $FunctionsWaitTimeoutS "Hilft: npx supabase functions serve (in einem zweiten Terminal)." { Test-FunctionsServed }
+    Start-Functions
+}
+
+# `supabase status` also succeeds without a running edge runtime (container missing or stopped),
+# so the function is probed. If it does not answer, it is served from here and stopped on exit.
+function Start-Functions {
+    if (-not (Test-FunctionsServed)) {
+        $script:FunctionsLog = New-LogPath "functions"
+        Write-Host "Edge Function antwortet nicht, 'supabase functions serve' wird gestartet (Log: $($script:FunctionsLog)) ..."
+        $script:FunctionsProcess = Start-Process -FilePath $script:Npx -ArgumentList @("supabase", "functions", "serve") -PassThru `
+            -WindowStyle Hidden -RedirectStandardOutput $script:FunctionsLog -RedirectStandardError "$($script:FunctionsLog).err"
+    }
+    $hint = if ($script:FunctionsLog) { "Log: $($script:FunctionsLog)" } else { "" }
+    Wait-Until "Edge Function" $FunctionsWaitTimeoutS $hint { Test-FunctionsServed }
+}
+
+# Stops the `functions serve` started by this script, including its child processes.
+function Stop-Functions {
+    if ($script:FunctionsProcess -and -not $script:FunctionsProcess.HasExited) {
+        $null = Invoke-Native "taskkill" @("/T", "/F", "/PID", "$($script:FunctionsProcess.Id)")
+    }
 }
 
 function Build-App {
@@ -380,5 +385,6 @@ try {
 } finally {
     # Runs on every exit, also after Ctrl-C or an error: the AVD config must end with hw.keyboard=yes.
     if ($script:KeyboardTouched) { Set-Keyboard "yes" }
+    Stop-Functions
 }
 exit $exitCode
