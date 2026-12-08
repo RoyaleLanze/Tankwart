@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, View } from "react-native";
 
 import type { ConsumptionInsight } from "@/features/refuelings/logic/consumptionTrend";
-import type { Refueling } from "@/features/refuelings/types";
+import type { ListedRefueling } from "@/features/refuelings/types";
 import type { ConsumptionReason, HomeOverview } from "@/features/stats/logic/overview";
 import type { StatsEntry } from "@/features/stats/logic/period";
 import {
@@ -27,7 +27,7 @@ type Props = {
   /** Estimated range of a full tank, null without an average consumption. */
   rangeKm: number | null;
   /** The newest refuelings for the "Zuletzt getankt" rows, newest first. */
-  recent: readonly StatsEntry<Refueling>[];
+  recent: readonly StatsEntry<ListedRefueling>[];
   insights: ReadonlyMap<string, ConsumptionInsight> | undefined;
   bargains: ReadonlySet<string> | undefined;
   onOpenRefueling: (id: string) => void;

@@ -5,7 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import type { RefuelingConsumption } from "@/features/refuelings/logic/consumption";
 import type { ConsumptionInsight } from "@/features/refuelings/logic/consumptionTrend";
-import type { Refueling } from "@/features/refuelings/types";
+import type { ListedRefueling } from "@/features/refuelings/types";
 import {
   formatDate,
   formatEuro,
@@ -20,9 +20,10 @@ import { ConsumptionSummary } from "./ConsumptionSummary";
 import { DetailRow } from "./DetailRow";
 import { PriceTag } from "./PriceTag";
 import { ReceiptViewer } from "./ReceiptViewer";
+import { SyncStateNotice } from "./SyncStateNotice";
 
 type Props = {
-  refueling: Refueling;
+  refueling: ListedRefueling;
   consumption: RefuelingConsumption | undefined;
   insight: ConsumptionInsight | undefined;
   /** The receipt photo; null without one. */
@@ -37,6 +38,12 @@ export function RefuelingDetail({ refueling, consumption, insight, receipt }: Pr
   return (
     <SafeAreaView edges={["bottom"]} style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content}>
+        {refueling.syncState ? (
+          <SyncStateNotice
+            syncState={refueling.syncState}
+            syncError={refueling.syncError ?? null}
+          />
+        ) : null}
         <View>
           <Text variant="titleLarge" accessibilityRole="header">
             {refueling.stationName}

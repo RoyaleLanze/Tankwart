@@ -9,7 +9,7 @@ import { TimelineDate } from "@/components/TimelineDate";
 import { ROW_PADDING_LEFT, TimelineRail } from "@/components/TimelineRail";
 import type { RefuelingConsumption } from "@/features/refuelings/logic/consumption";
 import type { ConsumptionInsight } from "@/features/refuelings/logic/consumptionTrend";
-import type { Refueling } from "@/features/refuelings/types";
+import type { ListedRefueling } from "@/features/refuelings/types";
 import {
   formatDayShort,
   formatEuro,
@@ -21,10 +21,12 @@ import {
 import { useIsLargeFont } from "@/lib/fontScale";
 import { spacing } from "@/lib/theme";
 
+import { syncStateLabel } from "@/components/SyncStateBadge";
+
 /** Design-system.md → EntryListItem: at least 72 dp high. */
 const ROW_MIN_HEIGHT = 72;
 type Props = {
-  refueling: Refueling;
+  refueling: ListedRefueling;
   /** Result of the full-tank method for this refueling; undefined or "start" shows no badge. */
   consumption: RefuelingConsumption | undefined;
   /** Trend against the vehicle average and best value (#298); undefined with fewer than two intervals. */
@@ -77,7 +79,7 @@ export function RefuelingListItem({
 
 /** One label for the row, so TalkBack does not read its parts one by one. */
 function spokenLabel(
-  refueling: Refueling,
+  refueling: ListedRefueling,
   date: string,
   details: RowDetails,
   t: TFunction,
@@ -93,6 +95,7 @@ function spokenLabel(
       total: formatEuro(refueling.totalCents),
     }),
     ...details.spoken,
+    ...(refueling.syncState ? [syncStateLabel(refueling.syncState)] : []),
   ];
   return toSpokenText(joinDetails(spokenParts));
 }

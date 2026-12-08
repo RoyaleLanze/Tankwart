@@ -38,4 +38,32 @@ describe("RefuelingDetail", () => {
     expect(screen.getByLabelText("Kilometerstand: 84.230 Kilometer")).toBeTruthy();
     expect(screen.getByLabelText("664 Kilometer mit 42,5 Liter")).toBeTruthy();
   });
+
+  it("says why a queued refueling has no actions yet", async () => {
+    await renderWithProviders(
+      <RefuelingDetail
+        refueling={{ ...REFUELING, syncState: "pending", syncError: null }}
+        consumption={undefined}
+        insight={undefined}
+        receipt={null}
+      />,
+    );
+
+    expect(screen.getByText("Wird synchronisiert")).toBeOnTheScreen();
+    expect(screen.getByText(/sobald du online bist/)).toBeOnTheScreen();
+  });
+
+  it("shows why sending failed", async () => {
+    await renderWithProviders(
+      <RefuelingDetail
+        refueling={{ ...REFUELING, syncState: "failed", syncError: "odometerDuplicateSameDay" }}
+        consumption={undefined}
+        insight={undefined}
+        receipt={null}
+      />,
+    );
+
+    expect(screen.getByText("Nicht gespeichert")).toBeOnTheScreen();
+    expect(screen.getByText(/schon eine Betankung mit diesem Kilometerstand/)).toBeOnTheScreen();
+  });
 });
