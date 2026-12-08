@@ -21,6 +21,7 @@ import { useReceiptPhoto } from "./useReceiptPhoto";
 import { useRefuelingDraft } from "./useRefuelingDraft";
 import { useNearestStationField } from "./useNearestStationField";
 import { useRecentStations } from "./useRecentStations";
+import { useClearSaveErrorOnChange } from "./useClearSaveErrorOnChange";
 import { useRefuelingForm } from "./useRefuelingForm";
 import { useSaveRefueling } from "./useSaveRefueling";
 
@@ -77,7 +78,9 @@ export function useNewRefuelingForm(
   // With a chosen station (prefilled, restored from the draft or suggested), a changed name
   // makes the station free text: id and address go. setValue calls the subscription again, and
   // that run saves the draft. A ref, because "Nächste Tankstelle" changes the link later.
-  const { watch, getValues, setValue, reset } = form;
+  const { watch, getValues, setValue, reset, clearErrors } = form;
+  // "Remove the photo" is outdated once the photo is gone or the network is back.
+  useClearSaveErrorOnChange(clearErrors, `${receipt.field.hasPhoto}-${isOnline}`);
   const { save: saveDraft } = draft;
   const linkedRef = useRef<StationLink | undefined>(
     start.values.stationId ? start.values : undefined,
