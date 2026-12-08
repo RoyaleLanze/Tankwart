@@ -20,7 +20,7 @@ const blank = defaultFormValues("2026-11-30");
 
 describe("prefillFromStation", () => {
   it("fills station, address and the price of the vehicle's fuel", () => {
-    expect(prefillFromStation(blank, station, "e10")).toEqual({
+    expect(prefillFromStation(blank, station, "e10", ",")).toEqual({
       ...blank,
       stationId: "st-1",
       stationName: "Aral",
@@ -29,19 +29,23 @@ describe("prefillFromStation", () => {
     });
   });
 
+  it("writes the price with the separator of the UI language", () => {
+    expect(prefillFromStation(blank, station, "e10", ".").pricePerLiter).toBe("1.749");
+  });
+
   it("pads a price with trailing zeros to three decimals", () => {
     const round = { ...station, pricesTenthCents: { ...station.pricesTenthCents, e5: 1800 } };
-    expect(prefillFromStation(blank, round, "e5").pricePerLiter).toBe("1,800");
+    expect(prefillFromStation(blank, round, "e5", ",").pricePerLiter).toBe("1,800");
   });
 
   it("leaves the price empty if the station does not sell the fuel", () => {
     const withPrice = { ...blank, pricePerLiter: "1,500" };
-    expect(prefillFromStation(withPrice, station, "diesel").pricePerLiter).toBe("");
+    expect(prefillFromStation(withPrice, station, "diesel", ",").pricePerLiter).toBe("");
   });
 
   it("leaves the address empty if the station has none", () => {
     const noAddress = { ...station, street: null, houseNumber: null, place: null };
-    expect(prefillFromStation(blank, noAddress, "e10").stationAddress).toBe("");
+    expect(prefillFromStation(blank, noAddress, "e10", ",").stationAddress).toBe("");
   });
 });
 
@@ -51,7 +55,7 @@ describe("suggestStation", () => {
   const stale = { station, isPriceFresh: false };
 
   it("replaces station and price if fresh and sold, other fields stay", () => {
-    expect(suggestStation(typed, fresh, "e5")).toEqual({
+    expect(suggestStation(typed, fresh, "e5", ",")).toEqual({
       ...typed,
       stationId: "st-1",
       stationName: "Aral",
@@ -64,7 +68,7 @@ describe("suggestStation", () => {
     ["the station does not sell the fuel", fresh, "diesel"],
     ["the price is outdated", stale, "e5"],
   ] as const)("keeps the price in the form if %s", (_reason, suggested, fuel) => {
-    expect(suggestStation(typed, suggested, fuel)).toEqual({
+    expect(suggestStation(typed, suggested, fuel, ",")).toEqual({
       ...typed,
       stationId: "st-1",
       stationName: "Aral",
@@ -73,14 +77,14 @@ describe("suggestStation", () => {
   });
 
   it("leaves an empty price empty if outdated or not sold", () => {
-    expect(suggestStation(blank, stale, "e5").pricePerLiter).toBe("");
-    expect(suggestStation(blank, fresh, "diesel").pricePerLiter).toBe("");
+    expect(suggestStation(blank, stale, "e5", ",").pricePerLiter).toBe("");
+    expect(suggestStation(blank, fresh, "diesel", ",").pricePerLiter).toBe("");
   });
 });
 
 describe("startValues", () => {
   const draft = { ...blank, volumeLiters: "40", odometerKm: "84000", stationName: "Shell" };
-  const base = { today: "2026-11-30", fuelType: "e10" } as const;
+  const base = { today: "2026-11-30", fuelType: "e10", separator: "," } as const;
 
   it("uses the draft without a station", () => {
     expect(startValues({ ...base, draft })).toEqual({ values: draft, isRestored: true });
@@ -92,14 +96,14 @@ describe("startValues", () => {
 
   it("ignores the draft with a station: fresh form with station and price", () => {
     expect(startValues({ ...base, draft, station })).toEqual({
-      values: prefillFromStation(blank, station, "e10"),
+      values: prefillFromStation(blank, station, "e10", ","),
       isRestored: false,
     });
   });
 });
 
 describe("syncStationLink", () => {
-  const linked = prefillFromStation(blank, station, "e10");
+  const linked = prefillFromStation(blank, station, "e10", ",");
 
   it("returns the same values while the name is unchanged", () => {
     expect(syncStationLink(linked, linked)).toBe(linked);

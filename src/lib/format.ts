@@ -62,7 +62,7 @@ export const UNIT_COST_PER_KM = `€/${WJ}km`;
 export const UNIT_KM = "km";
 export const UNIT_METER = "m";
 
-/** Unit after every euro amount, e.g. "182,40 €". */
+/** Unit after every euro amount, e.g. "182,40 €" (German) or "182.40 €" (English). */
 export const EURO_SUFFIX = `${NBSP}${UNIT_EURO}`;
 
 const twoDecimals = perLocale(
@@ -92,6 +92,13 @@ const wholeNumber = perLocale(
   (locale) => new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }),
 );
 
+/** "," in German, "." in English: euros and cents of a price board, text of a decimal field. */
+export const decimalSeparator = perLocale(
+  (locale) =>
+    new Intl.NumberFormat(locale).formatToParts(1.1).find((part) => part.type === "decimal")
+      ?.value ?? ".",
+);
+
 /** 52400 → "52,4 L" */
 export function formatLiters(ml: number): string {
   return `${liters().format(ml / ML_PER_LITER)}${NBSP}${UNIT_LITER}`;
@@ -104,22 +111,22 @@ function joinValueUnit({ value, unit }: ValueWithUnit): string {
   return `${value}${NBSP}${unit}`;
 }
 
-/** 18240 → { value: "182,40", unit: "€" } */
+/** 18240 → { value: "182,40", unit: "€" } ("182.40" in English) */
 export function formatEuroParts(cents: number): ValueWithUnit {
   return { value: twoDecimals().format(cents / CENTS_PER_EURO), unit: UNIT_EURO };
 }
 
-/** 18240 → "182,40 €" */
+/** 18240 → "182,40 €" ("182.40 €" in English) */
 export function formatEuro(cents: number): string {
   return joinValueUnit(formatEuroParts(cents));
 }
 
-/** 84230 → { value: "84.230", unit: "km" } */
+/** 84230 → { value: "84.230", unit: "km" } ("84,230" in English) */
 export function formatKmParts(km: number): ValueWithUnit {
   return { value: wholeNumber().format(km), unit: UNIT_KM };
 }
 
-/** 84230 → "84.230 km" */
+/** 84230 → "84.230 km" ("84,230 km" in English) */
 export function formatKm(km: number): string {
   return joinValueUnit(formatKmParts(km));
 }
@@ -217,12 +224,12 @@ export function formatPricePerLiter(tenthCents: number): PricePerLiterParts {
   const cents = Math.floor(restTenthCents / TENTH_CENTS_PER_CENT);
   const centValue = oneDecimal().format(restTenthCents / TENTH_CENTS_PER_CENT);
   return {
-    euroAndCents: `${euros},${String(cents).padStart(2, "0")}`,
+    euroAndCents: `${euros}${decimalSeparator()}${String(cents).padStart(2, "0")}`,
     tenthCent: String(restTenthCents % TENTH_CENTS_PER_CENT),
     // "50,0 Cent pro Liter" instead of "0 Euro 50,0 Cent pro Liter".
     accessibilityLabel:
       euros > 0
-        ? i18n.t("format.euroAndCentPerLiter", { euros, value: centValue })
+        ? i18n.t("format.euroAndCentPerLiter", { count: euros, euros, value: centValue })
         : i18n.t("format.centPerLiter", { value: centValue }),
   };
 }

@@ -15,11 +15,15 @@ export type PrefillStation = {
   pricesTenthCents: Record<FuelType, number | null>;
 };
 
-/** `values` with station and price of `station`: the price of the vehicle's fuel, empty if the station does not sell it. */
+/**
+ * `values` with station and price of `station`: the price of the vehicle's fuel, empty if the
+ * station does not sell it. `separator` is the decimal separator of the UI language.
+ */
 export function prefillFromStation(
   values: RefuelingFormValues,
   station: PrefillStation,
   fuelType: FuelType,
+  separator: string,
 ): RefuelingFormValues {
   const price = station.pricesTenthCents[fuelType];
   return {
@@ -27,7 +31,7 @@ export function prefillFromStation(
     stationId: station.id,
     stationName: station.name,
     stationAddress: formatStationAddress(station) ?? "",
-    pricePerLiter: price === null ? "" : pricePerLiterInputText(price),
+    pricePerLiter: price === null ? "" : pricePerLiterInputText(price, separator),
   };
 }
 
@@ -42,8 +46,9 @@ export function suggestStation(
   values: RefuelingFormValues,
   { station, isPriceFresh }: SuggestedStation,
   fuelType: FuelType,
+  separator: string,
 ): RefuelingFormValues {
-  const filled = prefillFromStation(values, station, fuelType);
+  const filled = prefillFromStation(values, station, fuelType, separator);
   const takesPrice = isPriceFresh && station.pricesTenthCents[fuelType] !== null;
   return takesPrice ? filled : { ...filled, pricePerLiter: values.pricePerLiter };
 }
@@ -55,6 +60,8 @@ type StartValuesInput = {
   /** Set when the form is opened with "Refuel here". */
   station?: PrefillStation;
   fuelType: FuelType;
+  /** Decimal separator of the UI language, for the price of a station. */
+  separator: string;
 };
 
 /**
@@ -62,9 +69,10 @@ type StartValuesInput = {
  * station and price, the draft is left alone (it stays stored until the user types into the new
  * form). Otherwise the draft, or empty values; `isRestored` says whether it is the draft.
  */
-export function startValues({ today, draft, station, fuelType }: StartValuesInput) {
+export function startValues({ today, draft, station, fuelType, separator }: StartValuesInput) {
   const blank = defaultFormValues(today);
-  if (station) return { values: prefillFromStation(blank, station, fuelType), isRestored: false };
+  if (station)
+    return { values: prefillFromStation(blank, station, fuelType, separator), isRestored: false };
   return { values: draft ?? blank, isRestored: draft !== null };
 }
 

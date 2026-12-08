@@ -1,6 +1,7 @@
 import { onlineManager } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 
+import { decimalSeparator } from "@/lib/format";
 import { i18n } from "@/lib/i18n";
 import { newId } from "@/lib/id";
 import { todayIsoDate } from "@/lib/today";
@@ -46,6 +47,7 @@ export function useNewRefuelingForm(
       draft: draft.restored,
       station,
       fuelType: vehicle.fuelType,
+      separator: decimalSeparator(),
     }),
   );
   const [showRestored, setShowRestored] = useState(start.isRestored);

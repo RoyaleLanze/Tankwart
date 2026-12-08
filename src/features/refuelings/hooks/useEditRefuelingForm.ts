@@ -1,3 +1,4 @@
+import { decimalSeparator } from "@/lib/format";
 import type { Vehicle } from "@/features/vehicles/types";
 
 import { formValuesOf } from "../logic/formValues";
@@ -21,7 +22,7 @@ export function useEditRefuelingForm(
   const receipt = useReceiptPhoto(vehicle.id, refueling.id, refueling.receiptPath);
   const form = useRefuelingForm(vehicle, refuelings, {
     id: refueling.id,
-    defaultValues: formValuesOf(refueling),
+    defaultValues: formValuesOf(refueling, decimalSeparator()),
     save: withReceipt(saveRefueling, receipt.applyPhoto),
   });
   return { ...form, receipt: receipt.field };

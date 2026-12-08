@@ -92,15 +92,14 @@ export const vehicleSchema = z
 /** The form's values: the text of each input, before parsing. */
 export type VehicleFormValues = z.input<typeof vehicleSchema>;
 
-const litersText = (ml: number) => decimalInputText(ml / ML_PER_LITER);
-
 /**
  * The way back for editing: a stored vehicle as the text the form starts with. Saving it
  * unchanged gives the same vehicle again (round trip, see the tests) for everything this app
- * stores. Text stored by another client is normalised on the next save: trimmed, empty text
+ * stores, with the decimal separator of the UI language. Text stored by another client is normalised on the next save: trimmed, empty text
  * as null, the plate in capitals.
  */
-export function vehicleToFormValues(vehicle: VehicleInput): VehicleFormValues {
+export function vehicleToFormValues(vehicle: VehicleInput, separator: string): VehicleFormValues {
+  const litersText = (ml: number) => decimalInputText(ml / ML_PER_LITER, separator);
   const consumption = vehicle.manufacturerConsumptionMlPer100Km;
   return {
     name: vehicle.name,

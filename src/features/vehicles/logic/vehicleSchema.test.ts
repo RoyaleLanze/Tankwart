@@ -168,7 +168,7 @@ describe("vehicleToFormValues", () => {
   };
 
   it("writes amounts as liters with a comma, without rounding or unit", () => {
-    expect(vehicleToFormValues(stored)).toMatchObject({
+    expect(vehicleToFormValues(stored, ",")).toMatchObject({
       initialOdometerKm: "84000",
       tankCapacityLiters: "45,501",
       consumptionLitersPer100Km: "5,85",
@@ -177,9 +177,9 @@ describe("vehicleToFormValues", () => {
 
   it("shows unset optional fields as empty text", () => {
     const bare = { ...stored, makeModel: null, licensePlate: null };
-    expect(vehicleToFormValues({ ...bare, manufacturerConsumptionMlPer100Km: null })).toMatchObject(
-      { makeModel: "", licensePlate: "", consumptionLitersPer100Km: "" },
-    );
+    expect(
+      vehicleToFormValues({ ...bare, manufacturerConsumptionMlPer100Km: null }, ","),
+    ).toMatchObject({ makeModel: "", licensePlate: "", consumptionLitersPer100Km: "" });
   });
 
   // Saving the edit form unchanged must not change the vehicle (no factor 1000, no rounding).
@@ -199,7 +199,12 @@ describe("vehicleToFormValues", () => {
       { ...stored, makeModel: null, licensePlate: null, manufacturerConsumptionMlPer100Km: null },
     ],
   ])("round trip keeps the vehicle: %s", (_, vehicle) => {
-    expect(vehicleSchema.parse(vehicleToFormValues(vehicle))).toEqual(vehicle);
+    expect(vehicleSchema.parse(vehicleToFormValues(vehicle, ","))).toEqual(vehicle);
+  });
+
+  it("starts with a decimal point when the UI language uses one", () => {
+    expect(vehicleToFormValues(stored, ".")).toMatchObject({ tankCapacityLiters: "45.501" });
+    expect(vehicleSchema.parse(vehicleToFormValues(stored, "."))).toEqual(stored);
   });
 
   // Amounts where ml / 1000 is not exact in binary floating point.
@@ -207,13 +212,13 @@ describe("vehicleToFormValues", () => {
     "round trip keeps %i ml in both amount fields",
     (ml) => {
       const vehicle = { ...stored, tankCapacityMl: ml, manufacturerConsumptionMlPer100Km: ml };
-      expect(vehicleSchema.parse(vehicleToFormValues(vehicle))).toEqual(vehicle);
+      expect(vehicleSchema.parse(vehicleToFormValues(vehicle, ","))).toEqual(vehicle);
     },
   );
 
   it("normalises text another client stored with spaces (see vehicleToFormValues)", () => {
     const untrimmed = { ...stored, name: " Golf ", makeModel: "", licensePlate: "ka-tw 1 " };
-    expect(vehicleSchema.parse(vehicleToFormValues(untrimmed))).toMatchObject({
+    expect(vehicleSchema.parse(vehicleToFormValues(untrimmed, ","))).toMatchObject({
       name: "Golf",
       makeModel: null,
       licensePlate: "KA-TW 1",
