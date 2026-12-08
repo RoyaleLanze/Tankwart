@@ -44,7 +44,13 @@ step() { echo; echo "==> $*"; }
 # Soft keyboard on (hw.keyboard=no) is only wanted during the run; the emulator reads it at start.
 set_keyboard() {
   KEYBOARD_TOUCHED="yes"
-  sed -i "s/^hw\.keyboard=.*/hw.keyboard=$1/" "$AVD_CONFIG"
+  if grep -q '^hw\.keyboard=' "$AVD_CONFIG"; then
+    sed -i "s/^hw\.keyboard=.*/hw.keyboard=$1/" "$AVD_CONFIG"
+  else
+    # The AVD config may lack the line; add it (after a line break if the file does not end with one)
+    [ -z "$(tail -c1 "$AVD_CONFIG")" ] || echo >>"$AVD_CONFIG"
+    echo "hw.keyboard=$1" >>"$AVD_CONFIG"
+  fi
 }
 
 # shellcheck disable=SC2329 # called by the EXIT trap
@@ -207,8 +213,10 @@ find_serial() {
 }
 
 serial_found() { SERIAL="$(find_serial)"; [ -n "$SERIAL" ]; }
+# shellcheck disable=SC2329 # called indirectly via wait_until
 serial_gone() { [ -z "$(find_serial)" ]; }
 
+# shellcheck disable=SC2329 # called indirectly via wait_until
 boot_completed() {
   [ "$(adb -s "$SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]
 }

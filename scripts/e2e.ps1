@@ -96,11 +96,17 @@ function Find-Adb {
 }
 
 # Soft keyboard on (hw.keyboard=no) is only wanted during the run; the emulator reads it at start.
-# Replaces just the value, so the file keeps its line endings.
+# Replaces just the value (or appends the line), so the file keeps its line endings.
 function Set-Keyboard([string]$Value) {
     $script:KeyboardTouched = $true
     $text = [IO.File]::ReadAllText($AvdConfig)
-    $text = $text -replace '(?m)^hw\.keyboard=[^\r\n]*', "hw.keyboard=$Value"
+    if ($text -match '(?m)^hw\.keyboard=') {
+        $text = $text -replace '(?m)^hw\.keyboard=[^\r\n]*', "hw.keyboard=$Value"
+    } else {
+        # The AVD config may lack the line; add it (after a line break if the file does not end with one)
+        if ($text.Length -gt 0 -and -not $text.EndsWith("`n")) { $text += [Environment]::NewLine }
+        $text += "hw.keyboard=$Value" + [Environment]::NewLine
+    }
     [IO.File]::WriteAllText($AvdConfig, $text, (New-Object Text.UTF8Encoding($false)))
 }
 
