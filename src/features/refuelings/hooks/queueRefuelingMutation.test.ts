@@ -1,7 +1,9 @@
 import {
   dehydrate,
+  type DehydratedState,
   hydrate,
   MutationObserver,
+  type MutationState,
   onlineManager,
   QueryClient,
 } from "@tanstack/react-query";
@@ -9,7 +11,7 @@ import {
 import { loadUserId } from "@/features/auth/api/authApi";
 
 import { createRefueling, getRefueling } from "../api/refuelingsApi";
-import { SendError, type SendErrorCode } from "../logic/sendError";
+import { MAX_SESSION_RETRIES, SendError, type SendErrorCode } from "../logic/sendError";
 import type { Refueling, RefuelingInput } from "../types";
 import {
   CREATE_REFUELING_MUTATION_KEY,
@@ -88,10 +90,18 @@ afterEach(() => {
 });
 
 describe("retrying", () => {
-  it("retries network errors three times", async () => {
-    createMock.mockRejectedValue(networkError);
-    await expectSendError(queue(), "network");
-    expect(createMock).toHaveBeenCalledTimes(4);
+  it("keeps retrying network errors until it is sent", async () => {
+    for (let i = 0; i < 5; i++) createMock.mockRejectedValueOnce(networkError);
+    createMock.mockResolvedValue(stored);
+    await expect(queue()).resolves.toEqual({ row: stored, wasReadBack: false });
+    expect(createMock).toHaveBeenCalledTimes(6);
+  });
+
+  it("gives up on an expired session after the limit and keeps the refueling", async () => {
+    createMock.mockRejectedValue({ code: "PGRST303", message: "JWT expired" });
+    await expectSendError(queue(), "sessionExpired");
+    expect(createMock).toHaveBeenCalledTimes(MAX_SESSION_RETRIES + 1);
+    expect(queued()).toHaveLength(1);
   });
 
   it("never retries an answer of the server", async () => {
@@ -145,9 +155,11 @@ describe("another user", () => {
 });
 
 describe("restoring", () => {
-  it("continues a restored one that was being sent", async () => {
-    createMock.mockResolvedValue(stored);
-    hydrate(queryClient, {
+  type RestoredState = DehydratedState["mutations"][number]["state"];
+
+  /** One queued refueling in a stored cache, as the persister reads it back. */
+  function restore(client: QueryClient, state: Partial<RestoredState>) {
+    hydrate(client, {
       queries: [],
       mutations: [
         {
@@ -162,32 +174,113 @@ describe("restoring", () => {
             failureCount: 0,
             failureReason: null,
             submittedAt: 0,
+            ...state,
           },
         },
       ],
     });
-    resumeQueuedRefuelings(queryClient);
+    resumeQueuedRefuelings(client);
+  }
+
+  it("continues a restored one that was being sent", async () => {
+    createMock.mockResolvedValue(stored);
+    restore(queryClient, {});
     await settle();
     expect(createMock).toHaveBeenCalledTimes(1);
     expect(createMock).toHaveBeenCalledWith("r-uuid", "v1", input);
   });
+
+  it("sends a restored paused one only once online, and only once", async () => {
+    createMock.mockResolvedValue(stored);
+    queryClient.mount();
+    onlineManager.setOnline(false);
+    restore(queryClient, { isPaused: true });
+    await settle();
+    expect(createMock).not.toHaveBeenCalled();
+    onlineManager.setOnline(true);
+    await queryClient.resumePausedMutations();
+    await settle();
+    expect(createMock).toHaveBeenCalledTimes(1);
+    queryClient.unmount();
+  });
+
+  it("neither sends nor drops a restored failed one", async () => {
+    restore(queryClient, { status: "error", error: { code: "rejected" } as SendError });
+    await settle();
+    expect(createMock).not.toHaveBeenCalled();
+    expect(queued()).toHaveLength(1);
+  });
+
+  it("drops a restored one when nobody is signed in, also from the device", async () => {
+    userIdMock.mockResolvedValue(null);
+    restore(queryClient, {});
+    await settle();
+    expect(createMock).not.toHaveBeenCalled();
+    expect(queued()).toHaveLength(0);
+    expect(storedCache(queryClient).mutations).toEqual([]);
+  });
+
+  it("sends one queued offline exactly once after a restart", async () => {
+    createMock.mockResolvedValue(stored);
+    onlineManager.setOnline(false);
+    queue().catch(() => undefined);
+    await settle();
+    const restarted = new QueryClient();
+    registerQueueRefuelingDefaults(restarted);
+    restarted.mount();
+    hydrate(restarted, storedCache(queryClient));
+    resumeQueuedRefuelings(restarted);
+    onlineManager.setOnline(true);
+    await settle();
+    expect(createMock).toHaveBeenCalledTimes(1);
+    expect(storedCache(restarted).mutations).toEqual([]);
+    restarted.unmount();
+    restarted.clear();
+  });
+});
+
+/** The cache as the persister writes it: dehydrated and turned into JSON. */
+function storedCache(client: QueryClient) {
+  const dehydrated = dehydrate(client, {
+    shouldDehydrateQuery: () => false,
+    shouldDehydrateMutation: shouldPersistMutation,
+  });
+  return JSON.parse(JSON.stringify(dehydrated)) as ReturnType<typeof dehydrate>;
+}
+
+describe("shouldPersistMutation", () => {
+  function mutation(mutationKey: readonly string[], status: "pending" | "error" | "success") {
+    const state: MutationState = {
+      status,
+      variables,
+      isPaused: false,
+      context: undefined,
+      data: undefined,
+      error: null,
+      failureCount: 0,
+      failureReason: null,
+      submittedAt: 0,
+    };
+    return queryClient.getMutationCache().build(queryClient, { mutationKey }, state);
+  }
+
+  it.each([
+    ["a waiting refueling", QUEUE_REFUELING_MUTATION_KEY, "pending", true],
+    ["a failed refueling", QUEUE_REFUELING_MUTATION_KEY, "error", true],
+    ["a sent refueling", QUEUE_REFUELING_MUTATION_KEY, "success", false],
+    ["a save from the open form", CREATE_REFUELING_MUTATION_KEY, "pending", false],
+    ["another mutation", ["vehicles", "create"], "error", false],
+  ] as const)("%s -> %s", (_case, key, status, expected) => {
+    expect(shouldPersistMutation(mutation(key, status))).toBe(expected);
+  });
 });
 
 describe("what is stored on the device", () => {
-  /** The cache as the persister writes it: dehydrated and turned into JSON. */
-  function storedCache() {
-    const dehydrated = dehydrate(queryClient, {
-      shouldDehydrateQuery: () => false,
-      shouldDehydrateMutation: shouldPersistMutation,
-    });
-    return JSON.parse(JSON.stringify(dehydrated)) as ReturnType<typeof dehydrate>;
-  }
-
   it("stores a waiting one with its variables, paused", async () => {
     onlineManager.setOnline(false);
     queue().catch(() => undefined);
     await settle();
-    const [mutation] = storedCache().mutations;
+    const [mutation] = storedCache(queryClient).mutations;
     expect(mutation.mutationKey).toEqual([...QUEUE_REFUELING_MUTATION_KEY]);
     expect(mutation.state).toMatchObject({ status: "pending", isPaused: true, variables });
     expect(createMock).not.toHaveBeenCalled();
@@ -196,7 +289,7 @@ describe("what is stored on the device", () => {
   it("stores a failed one with nothing of the server error but its code", async () => {
     createMock.mockRejectedValue(checkError);
     await queue().catch(() => undefined);
-    const { mutations } = storedCache();
+    const { mutations } = storedCache(queryClient);
     expect(mutations).toHaveLength(1);
     expect(mutations[0].state.error).toEqual({ code: "rejected" });
     expect(mutations[0].state.failureReason).toEqual({ code: "rejected" });
@@ -212,6 +305,6 @@ describe("what is stored on the device", () => {
       .mutate(variables)
       .catch(() => undefined);
     expect(queued()).toHaveLength(2);
-    expect(storedCache().mutations).toEqual([]);
+    expect(storedCache(queryClient).mutations).toEqual([]);
   });
 });
