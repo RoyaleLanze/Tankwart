@@ -12,7 +12,6 @@ APK="android/app/build/outputs/apk/release/app-release.apk"
 FLOW_DIR="e2e"
 FUNCTIONS_PROBE_URL="http://127.0.0.1:54321/functions/v1/prices"
 EXPECTED_SUPABASE_URL="http://10.0.2.2:54321"
-CONFIG_TOML="supabase/config.toml"
 # logflare and vector (analytics) are not needed for the flows
 SUPABASE_EXCLUDED="logflare,vector"
 # Stuttgart, as "lon lat" (the order `emu geo fix` expects)
@@ -33,6 +32,8 @@ SERIAL=""
 ANON_KEY=""
 EMU_LOG=""
 KEYBOARD_TOUCHED=""
+FUNCTIONS_PID=""
+FUNCTIONS_LOG=""
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 [ -x "$HOME/.maestro/bin/maestro" ] && PATH="$HOME/.maestro/bin:$PATH"
@@ -51,7 +52,19 @@ set_keyboard() {
 restore_keyboard() {
   [ -z "$KEYBOARD_TOUCHED" ] || set_keyboard yes
 }
-trap restore_keyboard EXIT
+
+# shellcheck disable=SC2329 # called by the EXIT trap
+# Stops the `functions serve` started by this script (its whole process group).
+stop_functions() {
+  [ -z "$FUNCTIONS_PID" ] || kill -- "-$FUNCTIONS_PID" 2>/dev/null || true
+}
+
+# shellcheck disable=SC2329 # called by the signal and EXIT traps
+cleanup() {
+  restore_keyboard
+  stop_functions
+}
+trap cleanup EXIT
 trap 'exit 130' INT TERM
 
 parse_args() {
@@ -122,10 +135,6 @@ print_log_tail() {
   tail -n "$LOG_TAIL_LINES" "$1" | grep -viE "$SECRET_LINE_PATTERN" >&2 || true
 }
 
-project_id() {
-  sed -n 's/^project_id[[:space:]]*=[[:space:]]*"\(.*\)"/\1/p' "$CONFIG_TOML" | head -n1
-}
-
 # Succeeds only if the prices handler itself answers. With the anon key (valid JWT, no user)
 # it replies 401 {"error":"unauthorized"}; gateway errors and "Function not found" differ.
 functions_served() {
@@ -148,18 +157,23 @@ start_supabase() {
     npx supabase start -x "$SUPABASE_EXCLUDED" >"$log" 2>&1 \
       || { print_log_tail "$log"; die "supabase start ist fehlgeschlagen. Siehe $log"; }
   fi
-  # `supabase status` also succeeds with a stopped edge runtime (e.g. after `demo.sh stop`)
-  local container
-  container="supabase_edge_runtime_$(project_id)"
-  if [ "$(docker inspect -f '{{.State.Running}}' "$container" 2>/dev/null || true)" != "true" ]; then
-    echo "Edge Runtime ($container) wird gestartet ..."
-    docker start "$container" >/dev/null \
-      || die "Container $container nicht startbar. Hilft: npx supabase stop && npx supabase start"
-  fi
   ANON_KEY="$(npx supabase status -o env 2>/dev/null | sed -n 's/^ANON_KEY="\(.*\)"$/\1/p')"
   [ -n "$ANON_KEY" ] || die "Anon-Key nicht lesbar (npx supabase status -o env)."
+  serve_functions
+}
+
+# `supabase status` also succeeds without a running edge runtime (container missing or stopped),
+# so the function is probed. If it does not answer, it is served from here and stopped on exit.
+serve_functions() {
+  if ! functions_served; then
+    FUNCTIONS_LOG="$(mktemp /tmp/tankwart-functions.XXXXXX.log)"
+    echo "Edge Function antwortet nicht, 'supabase functions serve' wird gestartet (Log: $FUNCTIONS_LOG) ..."
+    # Own session, so that the whole process group (npx, CLI) can be stopped on exit
+    setsid npx supabase functions serve >"$FUNCTIONS_LOG" 2>&1 &
+    FUNCTIONS_PID=$!
+  fi
   wait_until "Edge Function" "$FUNCTIONS_WAIT_TIMEOUT_S" \
-    "Hilft: npx supabase functions serve (in einem zweiten Terminal)." functions_served
+    "${FUNCTIONS_LOG:+Log: $FUNCTIONS_LOG}" functions_served
 }
 
 build_app() {
