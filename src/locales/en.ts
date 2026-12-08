@@ -70,8 +70,7 @@ export const en: Texts<typeof de> = {
       emailNotAccepted: "This email address is not accepted.",
       weakPassword: "The password is too weak. Use at least {{min}} characters.",
       rateLimited: "Too many attempts. Wait a moment and try again.",
-      emailNotConfirmed:
-        "Confirm your email address using the link we sent you, then sign in.",
+      emailNotConfirmed: "Confirm your email address using the link we sent you, then sign in.",
       unknown: "Something went wrong. Try again later.",
     },
   },
@@ -200,16 +199,27 @@ export const en: Texts<typeof de> = {
       odometerAbovePrevious: "Must be above {{min}} (last refuelling).",
       odometerBelowNext: "Must be below {{max}} (next refuelling).",
       odometerBetween: "Must be between {{min}} and {{max}} (neighbouring refuellings).",
-      odometerDuplicateSameDay: "There is already a refuelling with this odometer reading that day.",
+      odometerDuplicateSameDay:
+        "There is already a refuelling with this odometer reading that day.",
       computedAmountInvalid:
         "The calculated value is not plausible. Check the two values you entered.",
       amountsMissing: "Enter at least two of the three values.",
       unknown: "Please check your input.",
     },
-    loadError: "Your refuellings could not be loaded. Check your internet connection and try again.",
+    loadError:
+      "Your refuellings could not be loaded. Check your internet connection and try again.",
     saveError: "The refuelling could not be saved. Check your internet connection and try again.",
     saveRejected: "The refuelling could not be saved. Check your input or try again later.",
     savedNotice: "Refuelling saved",
+    queuedNotice: "Saved. It will be sent once you are online.",
+    sync: {
+      pending: "Not sent yet",
+      failed: "Not saved",
+      pendingReason:
+        "The refuelling will be sent once you are online. After that you can edit it, delete it and add a receipt photo.",
+      sessionExpired: "The refuelling could not be sent because your sign-in has expired.",
+      unknownError: "The refuelling could not be saved.",
+    },
     deletedNotice: "Refuelling deleted",
   },
   refuelingForm: {
@@ -311,7 +321,8 @@ export const en: Texts<typeof de> = {
       "Without access to the camera the app cannot take a photo. You can allow access in the settings.",
     cameraMissing: "The camera could not be opened. Try again.",
     openSettings: "Open settings",
-    offlineHint: "You cannot take a photo without internet. You can add it later in the refuelling.",
+    offlineHint:
+      "You cannot take a photo without internet. You can add it later in the refuelling.",
     offlineWithPhoto:
       "The photo cannot be saved without internet. Remove it to save now. You can add it later in the refuelling.",
     offlineSaveBlocked:
