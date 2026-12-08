@@ -1,11 +1,11 @@
 import { queryOptions, skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 
 import { useUserId } from "@/features/auth/hooks/sessionContext";
 
 import { listRefuelings } from "../api/refuelingsApi";
-import { mergePending } from "../logic/mergePending";
-import type { Refueling } from "../types";
+import { failedRefuelings, mergePending } from "../logic/mergePending";
+import type { ListedRefueling, Refueling } from "../types";
 import { useQueuedRefuelings } from "./queueRefuelingMutation";
 import { refuelingsKey } from "./refuelingsKey";
 
@@ -18,8 +18,8 @@ export function refuelingsQuery(vehicleId: string) {
 }
 
 /**
- * Refuelings of a vehicle, newest first, with the ones recorded offline that still wait or
- * failed (ADR 0023). Those are derived from the queue on every read, not copied into the cache:
+ * Refuelings of a vehicle, newest first, with the ones recorded offline that still wait
+ * (ADR 0023). Failed ones are not in it: they count nowhere (see useFailedRefuelings). Those are derived from the queue on every read, not copied into the cache:
  * a sent one leaves the queue and comes back with the reloaded list, so it is never there twice.
  * Only the signed-in user's own ones of this vehicle are merged in. Without a vehicleId the query
  * stays `pending` with `fetchStatus: "idle"` (skipToken), so screens must use
@@ -38,6 +38,22 @@ export function useRefuelings(vehicleId: string | undefined) {
     queryFn: vehicleId ? () => listRefuelings(vehicleId) : skipToken,
     select,
   });
+}
+
+/**
+ * The failed refuelings of the vehicle that are not in `list` (useRefuelings' data), for the
+ * history rows only; empty while the list loads.
+ */
+export function useFailedRefuelings(
+  vehicleId: string,
+  list: readonly Refueling[] | undefined,
+): readonly ListedRefueling[] {
+  const userId = useUserId();
+  const queued = useQueuedRefuelings();
+  return useMemo(
+    () => (list ? failedRefuelings(list, queued, { userId, vehicleId }) : []),
+    [list, queued, userId, vehicleId],
+  );
 }
 
 /**

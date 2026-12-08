@@ -1,5 +1,7 @@
 // The refuelings recorded offline (ADR 0023) are not copied into the cached server list. They
-// stay in the queue and are merged in here each time the list is read.
+// stay in the queue and are merged in here each time the list is read. Waiting ones count like
+// stored ones (sums, consumption, odometer checks); failed ones count nowhere and only appear as
+// rows in the history and detail (failedRefuelings, then withFailedEntries).
 import type { ListedRefueling, Refueling, RefuelingInput, SyncState } from "../types";
 import type { SendErrorCode } from "./sendError";
 
@@ -19,37 +21,60 @@ export type QueuedRefueling = {
 /** Whose list is shown: the signed-in user and the vehicle on screen. */
 export type ListOwner = { userId: string; vehicleId: string | undefined };
 
+type NewestFirstInput = Pick<Refueling, "refueledOn" | "odometerKm">;
+
 /** Newest first, like the server sorts: by date, then by odometer, both descending. */
-export function compareNewestFirst(a: Refueling, b: Refueling): number {
+export function compareNewestFirst(a: NewestFirstInput, b: NewestFirstInput): number {
   if (a.refueledOn !== b.refueledOn) return a.refueledOn < b.refueledOn ? 1 : -1;
   return b.odometerKm - a.odometerKm;
 }
 
 function toListed(entry: QueuedRefueling): ListedRefueling {
   const { id, vehicleId, input, syncState, syncError, queuedAt } = entry;
-  const createdAt = new Date(queuedAt).toISOString();
+  // A mutation stored by an older version may lack the time; toISOString would throw then.
+  const createdAt = Number.isFinite(queuedAt) ? new Date(queuedAt).toISOString() : input.refueledOn;
   return { ...input, id, vehicleId, createdAt, receiptPath: null, syncState, syncError };
 }
 
+/** The queued ones in this state of this user and vehicle that the list does not have yet. */
+function newOwn(
+  list: readonly Refueling[],
+  queued: readonly QueuedRefueling[],
+  { userId, vehicleId }: ListOwner,
+  syncState: SyncState,
+): ListedRefueling[] {
+  const seen = new Set(list.map((refueling) => refueling.id));
+  return queued
+    .filter((entry) => {
+      if (entry.syncState !== syncState || entry.userId !== userId) return false;
+      if (entry.vehicleId !== vehicleId || seen.has(entry.id)) return false;
+      seen.add(entry.id);
+      return true;
+    })
+    .map(toListed);
+}
+
 /**
- * The server list with the queued refuelings of this user and vehicle sorted in. One whose id is
+ * The server list with the waiting refuelings of this user and vehicle sorted in. One whose id is
  * already in the server list was sent meanwhile and is not shown twice; of two queued ones with
- * the same id only the first counts. Without any to add, the server list comes back as it is, so
- * everything computed from it stays memoized.
+ * the same id only the first counts. Failed ones are left out. Without any to add, the server
+ * list comes back as it is, so everything computed from it stays memoized.
  */
 export function mergePending(
   server: readonly Refueling[],
   queued: readonly QueuedRefueling[],
-  { userId, vehicleId }: ListOwner,
+  owner: ListOwner,
 ): readonly ListedRefueling[] {
-  const seen = new Set(server.map((refueling) => refueling.id));
-  const waiting = queued.filter((entry) => {
-    if (entry.userId !== userId || entry.vehicleId !== vehicleId || seen.has(entry.id)) {
-      return false;
-    }
-    seen.add(entry.id);
-    return true;
-  });
+  const waiting = newOwn(server, queued, owner, "pending");
   if (waiting.length === 0) return server;
-  return [...server, ...waiting.map(toListed)].sort(compareNewestFirst);
+  return [...server, ...waiting].sort(compareNewestFirst);
+}
+
+/** The failed refuelings of this user and vehicle that are not in `list`, newest first. */
+export function failedRefuelings(
+  list: readonly Refueling[],
+  queued: readonly QueuedRefueling[],
+  owner: ListOwner,
+): ListedRefueling[] {
+  return newOwn(list, queued, owner, "failed").sort(compareNewestFirst);
 }

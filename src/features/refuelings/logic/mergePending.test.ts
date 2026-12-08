@@ -1,5 +1,13 @@
 import type { Refueling, RefuelingInput } from "../types";
-import { compareNewestFirst, mergePending, type QueuedRefueling } from "./mergePending";
+import { statsEntries } from "@/features/stats/logic/period";
+
+import { lastOdometer } from "./lastOdometer";
+import {
+  compareNewestFirst,
+  failedRefuelings,
+  mergePending,
+  type QueuedRefueling,
+} from "./mergePending";
 
 const input: RefuelingInput = {
   refueledOn: "2026-11-20",
@@ -65,12 +73,22 @@ describe("mergePending", () => {
     expect(ids(mergePending(sameDay, [earlier, later], owner))).toEqual(["q1", "s1", "q2"]);
   });
 
-  it("keeps a failed one with its reason", () => {
-    const failed = queued("q1", { syncState: "failed", syncError: "rejected" });
-    const merged = mergePending([], [failed], owner);
-    expect(merged).toEqual([
-      expect.objectContaining({ syncState: "failed", syncError: "rejected" }),
-    ]);
+  it("leaves out a failed one, so it counts in no figure and no odometer check", () => {
+    const failed = queued("q1", {
+      syncState: "failed",
+      syncError: "rejected",
+      input: { ...input, refueledOn: "2026-11-30", odometerKm: 99999 },
+    });
+    const merged = mergePending(server, [failed], owner);
+    expect(merged).toBe(server);
+    const context = { initialOdometerKm: 54000, otherRefuelings: merged };
+    expect(lastOdometer("2026-12-01", context).km).toBe(55600);
+    expect(statsEntries(merged, 54000)).toHaveLength(2);
+  });
+
+  it.each([Number.NaN, undefined])("does not throw on a stored time of %s", (queuedAt) => {
+    const [merged] = mergePending([], [queued("q1", { queuedAt })], owner);
+    expect(merged.createdAt).toBe(input.refueledOn);
   });
 
   it("shows nothing twice once the server has the id", () => {
@@ -97,6 +115,31 @@ describe("mergePending", () => {
     const copy = [...server];
     mergePending(server, [queued("q1")], owner);
     expect(server).toEqual(copy);
+  });
+});
+
+describe("failedRefuelings", () => {
+  const failed = (id: string, overrides: Partial<QueuedRefueling> = {}) =>
+    queued(id, { syncState: "failed", syncError: "rejected", ...overrides });
+
+  it("lists only the failed ones of this user and vehicle with their reason", () => {
+    const list = failedRefuelings(
+      server,
+      [
+        queued("q1"),
+        failed("f1"),
+        failed("f2", { userId: "u2" }),
+        failed("f3", { vehicleId: "v2" }),
+      ],
+      owner,
+    );
+    expect(list).toEqual([
+      expect.objectContaining({ id: "f1", syncState: "failed", syncError: "rejected" }),
+    ]);
+  });
+
+  it("leaves out one whose id the list has", () => {
+    expect(failedRefuelings(server, [failed("s1")], owner)).toEqual([]);
   });
 });
 
