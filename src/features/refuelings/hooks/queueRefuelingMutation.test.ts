@@ -456,8 +456,8 @@ describe("useQueuedRefuelings", () => {
 });
 
 describe("useUnsentRefuelingCount", () => {
-  const signedInWrapper = ({ children }: { children: ReactNode }) =>
-    wrapper({ children: createElement(UserIdProvider, { userId: "u1", children }) });
+  const signedInWrapper = (props: { children: ReactNode }) =>
+    wrapper({ children: createElement(UserIdProvider, { ...props, userId: "u1" }) });
 
   it("counts the user's waiting and failed ones, but no sent one still waiting for a list", async () => {
     createMock.mockResolvedValueOnce(stored).mockRejectedValueOnce(checkError);
