@@ -115,14 +115,16 @@ function Detail({ vehicle, id }: { vehicle: Vehicle; id: string }) {
 
 type FailedActionsProps = { refueling: ListedRefueling; onDiscarded: () => void };
 
-/** Send again or discard a refueling whose send failed (ADR 0023). */
+/** Correct, send again or discard a refueling whose send failed (ADR 0023). */
 function FailedActions({ refueling, onDiscarded }: FailedActionsProps) {
+  const router = useRouter();
   const { resend, discard } = useFailedRefuelingActions();
   const discardAndLeave = useDiscardAndLeave(discard);
   const { id, syncError } = refueling;
   return (
     <FailedRefuelingActions
       canResend={canResend(syncError ?? null)}
+      onCorrect={() => router.navigate(`/refuelings/${id}/correct`)}
       onResend={() => resend(id)}
       onDiscard={() => {
         onDiscarded();

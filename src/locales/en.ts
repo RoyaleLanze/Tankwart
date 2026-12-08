@@ -225,6 +225,8 @@ export const en: Texts<typeof de> = {
         "The refuelling will be sent once you are online. After that you can edit it, delete it and add a receipt photo.",
       sessionExpired: "The refuelling could not be sent because your sign-in has expired.",
       unknownError: "The refuelling could not be saved.",
+      correct: "Correct",
+      correctTitle: "Correct refuelling",
       resend: "Send again",
       discard: "Discard",
       discardTitle: "Discard refuelling?",
