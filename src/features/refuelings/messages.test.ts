@@ -104,7 +104,7 @@ describe("syncErrorText", () => {
     ["gone", "Diese Betankung gibt es nicht mehr."],
     [
       "sessionExpired",
-      "Deine Anmeldung ist abgelaufen. Melde dich an, dann wird die Betankung gesendet.",
+      "Die Betankung konnte nicht gesendet werden, weil deine Anmeldung abgelaufen ist.",
     ],
     ["foreignUser", unknown],
     ["differs", unknown],

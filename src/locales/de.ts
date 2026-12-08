@@ -220,7 +220,7 @@ export const de = {
       pendingReason:
         "Die Betankung wird gesendet, sobald du online bist. Danach kannst du sie bearbeiten, löschen und ein Belegfoto hinzufügen.",
       sessionExpired:
-        "Deine Anmeldung ist abgelaufen. Melde dich an, dann wird die Betankung gesendet.",
+        "Die Betankung konnte nicht gesendet werden, weil deine Anmeldung abgelaufen ist.",
       unknownError: "Die Betankung konnte nicht gespeichert werden.",
     },
     deletedNotice: "Betankung gelöscht",
