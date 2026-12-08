@@ -43,6 +43,10 @@ export const de = {
     signOutConfirmTitle: "Abmelden?",
     signOutConfirmMessage:
       "Wenn du dich abmeldest, gehen nicht gespeicherte Eingaben verloren, zum Beispiel eine angefangene Betankung.",
+    signOutUnsent_one:
+      "{{count}}\u00A0Betankung ist noch nicht gesendet und geht beim Abmelden verloren.",
+    signOutUnsent_other:
+      "{{count}}\u00A0Betankungen sind noch nicht gesendet und gehen beim Abmelden verloren.",
     signIn: "Anmelden",
     signUp: "Registrieren",
     modeGroup: "Anmelden oder registrieren",
