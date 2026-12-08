@@ -11,6 +11,7 @@ import { LocationSection } from "@/components/LocationSection";
 import { RowIcon } from "@/components/RowIcon";
 import { useSignOut } from "@/features/auth/hooks/useSignOut";
 import { useUserEmail } from "@/features/auth/hooks/useUserEmail";
+import { useUnsentRefuelingCount } from "@/features/refuelings/hooks/queueRefuelingMutation";
 import { useLocationAccess } from "@/features/stations/hooks/useLocationAccess";
 import { useActiveVehicle } from "@/features/vehicles/hooks/useActiveVehicle";
 import { useVehicles } from "@/features/vehicles/hooks/useVehicles";
@@ -24,6 +25,7 @@ export default function SettingsScreen() {
   const { data: vehicles = [] } = useVehicles();
   const activeVehicle = useActiveVehicle();
   const location = useLocationAccess();
+  const unsentCount = useUnsentRefuelingCount();
 
   const vehicleText = activeVehicle
     ? t("settings.activeVehicle", { count: vehicles.length, name: activeVehicle.name })
@@ -38,6 +40,7 @@ export default function SettingsScreen() {
           onSignOut={signOut}
           isSigningOut={isSigningOut}
           error={error}
+          unsentCount={unsentCount}
         />
         <List.Section>
           <List.Subheader accessibilityRole="header">{t("vehicles.title")}</List.Subheader>

@@ -4,10 +4,16 @@ import { renderWithProviders } from "@/test/renderWithProviders";
 
 import { AccountSection } from "./AccountSection";
 
-async function setup(error: string | null = null) {
+async function setup(error: string | null = null, unsentCount = 0) {
   const onSignOut = jest.fn();
   await renderWithProviders(
-    <AccountSection email="a@b.de" onSignOut={onSignOut} isSigningOut={false} error={error} />,
+    <AccountSection
+      email="a@b.de"
+      onSignOut={onSignOut}
+      isSigningOut={false}
+      error={error}
+      unsentCount={unsentCount}
+    />,
   );
   return onSignOut;
 }
@@ -42,6 +48,22 @@ describe("AccountSection sign-out", () => {
     await fireEvent.press(screen.getByText("Abbrechen"));
 
     expect(onSignOut).not.toHaveBeenCalled();
+  });
+
+  it("names the refuelings not sent yet, which signing out drops", async () => {
+    await setup(null, 2);
+
+    await openDialog();
+
+    expect(screen.getByText(/2.Betankungen sind noch nicht gesendet/)).toBeOnTheScreen();
+  });
+
+  it("names none when all are sent", async () => {
+    await setup();
+
+    await openDialog();
+
+    expect(screen.queryByText(/noch nicht gesendet/)).toBeNull();
   });
 
   it("still shows the sign-out error", async () => {

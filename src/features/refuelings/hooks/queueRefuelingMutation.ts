@@ -5,6 +5,9 @@ import {
   useMutationState,
 } from "@tanstack/react-query";
 
+import { useUserId } from "@/features/auth/hooks/sessionContext";
+
+import { unsentCount } from "../logic/failedActions";
 import { arrivedIds, type QueuedRefueling } from "../logic/mergePending";
 import { decideRetry } from "../logic/retryDecision";
 import { SendError, sendErrorCodeOf, shouldRetrySend } from "../logic/sendError";
@@ -33,7 +36,7 @@ function isQueued(mutation: Mutation): boolean {
   return root === QUEUE_REFUELING_MUTATION_KEY[0] && kind === QUEUE_REFUELING_MUTATION_KEY[1];
 }
 
-function queuedWithId(queryClient: QueryClient, id: string): Mutation[] {
+export function queuedWithId(queryClient: QueryClient, id: string): Mutation[] {
   return queryClient.getMutationCache().findAll({
     predicate: (mutation) => isQueued(mutation) && idOf(mutation.state.variables) === id,
   });
@@ -186,4 +189,10 @@ export function useQueueRefueling() {
   return useMutation<SentRefueling, SendError, CreateRefuelingVariables>({
     mutationKey: QUEUE_REFUELING_MUTATION_KEY,
   });
+}
+
+/** How many of the signed-in user's refuelings are not sent yet, waiting or failed. */
+export function useUnsentRefuelingCount(): number {
+  const userId = useUserId();
+  return unsentCount(useQueuedRefuelings(), userId);
 }

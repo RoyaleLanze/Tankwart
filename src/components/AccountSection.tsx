@@ -12,10 +12,12 @@ type Props = {
   onSignOut: () => void;
   isSigningOut: boolean;
   error: string | null;
+  /** Refuelings not sent yet; the sign-out confirmation names them. */
+  unsentCount: number;
 };
 
 /** "Konto" section of the settings (mockup 7.9): who is signed in, and the sign-out button. */
-export function AccountSection({ email, onSignOut, isSigningOut, error }: Props) {
+export function AccountSection({ email, onSignOut, isSigningOut, error, unsentCount }: Props) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   const { requestSignOut, dialogProps } = useSignOutConfirmation(onSignOut);
@@ -52,7 +54,7 @@ export function AccountSection({ email, onSignOut, isSigningOut, error }: Props)
           {t("auth.signOut")}
         </Button>
       </View>
-      <ConfirmSignOutDialog {...dialogProps} />
+      <ConfirmSignOutDialog {...dialogProps} unsentCount={unsentCount} />
     </List.Section>
   );
 }
