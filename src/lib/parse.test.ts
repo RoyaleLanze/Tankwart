@@ -34,6 +34,10 @@ describe("parseDecimal", () => {
   it("reads a dot as decimal separator, never as thousands separator", () => {
     expect(parseDecimal("1.000")).toBe(1);
   });
+
+  it('does not support thousands separators: "1,000" is 1', () => {
+    expect(parseDecimal("1,000")).toBe(1);
+  });
 });
 
 describe("decimalInputText", () => {
@@ -44,7 +48,7 @@ describe("decimalInputText", () => {
     [0.001, "0,001"],
     [2147483.647, "2147483,647"],
   ])("writes %d as %j, which parseDecimal reads back", (value, text) => {
-    expect(decimalInputText(value)).toBe(text);
+    expect(decimalInputText(value, ",")).toBe(text);
     expect(parseDecimal(text)).toBe(value);
   });
 
@@ -57,9 +61,15 @@ describe("decimalInputText", () => {
     [1.7495, 3, "1,7495"],
     [0, 2, "0,00"],
   ])("pads %d to at least %d decimals: %j", (value, digits, text) => {
-    expect(decimalInputText(value, digits)).toBe(text);
+    expect(decimalInputText(value, ",", digits)).toBe(text);
     expect(parseDecimal(text)).toBe(value);
   });
+});
+
+it("writes the given separator, a point for English", () => {
+  expect(decimalInputText(45.5, ".", 2)).toBe("45.50");
+  expect(decimalInputText(50, ".")).toBe("50");
+  expect(parseDecimal(decimalInputText(45.5, ".", 2))).toBe(45.5);
 });
 
 it("returns Infinity for more digits than a number holds", () => {

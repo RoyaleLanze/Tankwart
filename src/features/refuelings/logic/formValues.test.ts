@@ -32,7 +32,7 @@ function roundTrip(
   ctx: RefuelingContext = context,
   edit: Partial<RefuelingFormValues> = {},
 ) {
-  const result = createRefuelingFormSchema(ctx).safeParse({ ...formValuesOf(row), ...edit });
+  const result = createRefuelingFormSchema(ctx).safeParse({ ...formValuesOf(row, ","), ...edit });
   return result.success
     ? { data: result.data, errors: {} }
     : {
@@ -43,7 +43,7 @@ function roundTrip(
 
 describe("formValuesOf", () => {
   it("writes the amounts as German input text without unit or grouping", () => {
-    expect(formValuesOf(stored)).toEqual({
+    expect(formValuesOf(stored, ",")).toEqual({
       refueledOn: "2026-11-20",
       volumeLiters: "52,43",
       pricePerLiter: "1,749",
@@ -59,17 +59,23 @@ describe("formValuesOf", () => {
   });
 
   it("turns missing optional fields into empty text", () => {
-    const values = formValuesOf({ ...stored, stationId: null, stationAddress: null, note: null });
+    const values = formValuesOf(
+      { ...stored, stationId: null, stationAddress: null, note: null },
+      ",",
+    );
     expect(values).toMatchObject({ stationId: null, stationAddress: "", note: "" });
   });
 
   it("writes whole liters without decimals, euros with two and the price with three", () => {
-    const values = formValuesOf({
-      ...stored,
-      volumeMl: 40_000,
-      totalCents: 7_000,
-      pricePerLiterTenthCents: 1_700,
-    });
+    const values = formValuesOf(
+      {
+        ...stored,
+        volumeMl: 40_000,
+        totalCents: 7_000,
+        pricePerLiterTenthCents: 1_700,
+      },
+      ",",
+    );
     expect(values).toMatchObject({
       volumeLiters: "40",
       totalEuros: "70,00",
@@ -84,7 +90,7 @@ describe("formValuesOf", () => {
     [{ pricePerLiterTenthCents: 1_050 }, { pricePerLiter: "1,050" }],
     [{ pricePerLiterTenthCents: 1_500 }, { pricePerLiter: "1,500" }],
   ])("pads %j only up to the minimum decimals", (row, text) => {
-    expect(formValuesOf({ ...stored, ...row })).toMatchObject(text);
+    expect(formValuesOf({ ...stored, ...row }, ",")).toMatchObject(text);
   });
 
   it("is undone by the form schema: unchanged values save as the stored ones", () => {
