@@ -1,7 +1,10 @@
+import { onlineManager } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 
+import { i18n } from "@/lib/i18n";
 import { newId } from "@/lib/id";
 import { todayIsoDate } from "@/lib/today";
+import { useIsOnline } from "@/lib/useIsOnline";
 import type { Vehicle } from "@/features/vehicles/types";
 
 import { defaultFormValues } from "../logic/formSchema";
@@ -47,10 +50,16 @@ export function useNewRefuelingForm(
   const [showRestored, setShowRestored] = useState(start.isRestored);
   const saveRefueling = useSaveRefueling(vehicle.id, id);
   const receipt = useReceiptPhoto(vehicle.id, id, null);
+  const isOnline = useIsOnline();
 
   // The draft goes once the row exists in the database ("differs" counts too: the row is there),
   // or once it is handed over to be sent later: from then on the waiting mutation holds it.
+  // Offline the refueling waits in the queue, which keeps no photo (ADR 0023). A photo taken
+  // before the network went is not dropped silently: saving waits until the user removes it.
   async function save(input: RefuelingInput): Promise<SaveOutcome> {
+    if (receipt.field.hasPhoto && !onlineManager.isOnline()) {
+      return { status: "failed", message: i18n.t("receipt.offlineSaveBlocked") };
+    }
     const outcome = await saveRefueling(input);
     // The form may stay open (e.g. the photo upload failed); `finish` keeps further edits from
     // bringing the draft of a saved refueling back.
@@ -102,7 +111,7 @@ export function useNewRefuelingForm(
 
   return {
     ...form,
-    receipt: receipt.field,
+    receipt: { ...receipt.field, isOffline: !isOnline },
     stationSuggestion,
     recentStations,
     showRestored,
