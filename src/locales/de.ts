@@ -10,6 +10,8 @@ export const de = {
     settings: "Einstellungen",
     comingSoon: "Dieser Bereich ist noch in Arbeit.",
     retry: "Erneut versuchen",
+    pageNotFound: "Diese Seite gibt es nicht.",
+    toHome: "Zur Startseite",
     refreshFailed: "Aktualisieren fehlgeschlagen. Du siehst den zuletzt geladenen Stand.",
     // Spoken text of a missing value (shown as a dash)
     noValue: "keine Daten",
@@ -268,7 +270,6 @@ export const de = {
       "Die Betankung wurde schon gespeichert, deine letzten Änderungen nicht. Bearbeite sie in der Liste.",
     notFound: "Diese Betankung gibt es nicht mehr.",
     noVehicleFound: "Es wurde kein Fahrzeug gefunden.",
-    toHome: "Zur Startseite",
     fabLabel: "Betankung erfassen",
   },
   refuelingDetail: {

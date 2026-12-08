@@ -226,6 +226,8 @@ function RootNavigator({ isSignedIn }: { isSignedIn: boolean }) {
           (not by the order here). "privacy" (7) would beat "onboarding" (10), so the screen is
           the folder route "privacy/index" (13), like "vehicles/index". */}
       <Stack.Screen name="privacy/index" options={{ title: t("privacy.title") }} />
+      {/* Unknown deep links: no title to show, so no empty app bar. */}
+      <Stack.Screen name="+not-found" options={{ headerShown: false }} />
     </Stack>
   );
 }

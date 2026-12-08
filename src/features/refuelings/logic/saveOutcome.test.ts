@@ -1,5 +1,11 @@
 import type { SaveFieldError } from "./saveError";
-import { failedOutcome, formStateOf, isRowStored, type SaveOutcome } from "./saveOutcome";
+import {
+  failedOutcome,
+  failedSendOutcome,
+  formStateOf,
+  isRowStored,
+  type SaveOutcome,
+} from "./saveOutcome";
 
 describe("isRowStored", () => {
   it.each([
@@ -142,5 +148,24 @@ describe("failedOutcome", () => {
 
   it.each([null, undefined, "boom"])("treats %p as a network failure", (error) => {
     expect(failedOutcome(error, textOf)).toEqual({ status: "failed", message: "text:network" });
+  });
+});
+
+describe("failedSendOutcome", () => {
+  const textOf = (kind: string) => `text:${kind}`;
+
+  it("puts a duplicate day and odometer at the odometer field", () => {
+    expect(failedSendOutcome("odometerDuplicateSameDay", textOf)).toEqual({
+      status: "fieldError",
+      error: { field: "odometerKm", code: "odometerDuplicateSameDay" },
+    });
+  });
+
+  it.each(["network", "rejected", "gone"] as const)("shows the text for %s", (code) => {
+    expect(failedSendOutcome(code, textOf)).toEqual({ status: "failed", message: `text:${code}` });
+  });
+
+  it.each(["foreignUser", null] as const)("treats %p as rejected", (code) => {
+    expect(failedSendOutcome(code, textOf)).toEqual({ status: "failed", message: "text:rejected" });
   });
 });

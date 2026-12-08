@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet } from "react-native";
 import { Divider, Menu, Portal, Snackbar } from "react-native-paper";
@@ -6,6 +6,7 @@ import { Divider, Menu, Portal, Snackbar } from "react-native-paper";
 import { MenuRow } from "@/components/MenuRow";
 import { VehicleChip } from "@/components/VehicleChip";
 import { sizes } from "@/lib/theme";
+import { useCloseOnBack } from "@/lib/useCloseOnBack";
 
 type Option = { id: string; name: string };
 
@@ -41,6 +42,8 @@ export function VehicleSwitcher({
 }: Props) {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
+  const close = useCallback(() => setIsOpen(false), []);
+  useCloseOnBack(isOpen, close);
 
   function select(id: string) {
     setIsOpen(false);
@@ -56,7 +59,7 @@ export function VehicleSwitcher({
     <>
       <Menu
         visible={isOpen}
-        onDismiss={() => setIsOpen(false)}
+        onDismiss={close}
         anchorPosition="bottom"
         // Paper adds the status bar height on Android, but with edge-to-edge (Expo SDK 58) the
         // measured anchor position already contains it. Without this the menu opens too low.

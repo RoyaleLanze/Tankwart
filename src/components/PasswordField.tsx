@@ -3,6 +3,8 @@ import { useTranslation } from "react-i18next";
 import type { FieldValues } from "react-hook-form";
 import { TextInput } from "react-native-paper";
 
+import { ICON_BUTTON_TOUCH } from "@/lib/theme";
+
 import { FormTextField, type FormTextFieldProps } from "./FormTextField";
 
 /** Password field with a button that shows or hides the typed password (mockup 7.1). */
@@ -17,6 +19,7 @@ export function PasswordField<T extends FieldValues>(props: FormTextFieldProps<T
       right={
         <TextInput.Icon
           icon={isVisible ? "eye-off-outline" : "eye-outline"}
+          style={ICON_BUTTON_TOUCH}
           onPress={() => setIsVisible((visible) => !visible)}
           accessibilityLabel={t(isVisible ? "auth.hidePassword" : "auth.showPassword")}
         />

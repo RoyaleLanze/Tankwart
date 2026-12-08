@@ -5,7 +5,7 @@ import { StatusBar } from "expo-status-bar";
 import { IconButton } from "react-native-paper";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { radius, sizes, spacing, useAppTheme } from "@/lib/theme";
+import { ICON_BUTTON_TOUCH, spacing, useAppTheme } from "@/lib/theme";
 
 import { ReceiptPreview } from "./ReceiptPreview";
 
@@ -86,14 +86,10 @@ export function ReceiptViewer({ uri, isLoading, loadFailed }: Props) {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   image: { flex: 1 },
-  // Paper's icon button is 40 dp: sized to touch-min.
   close: {
+    ...ICON_BUTTON_TOUCH,
     position: "absolute",
     zIndex: 1,
     right: spacing("space-2"),
-    margin: 0,
-    width: sizes("touch-min"),
-    height: sizes("touch-min"),
-    borderRadius: radius("radius-full"),
   },
 });

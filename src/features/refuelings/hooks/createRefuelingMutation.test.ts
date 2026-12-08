@@ -1,17 +1,24 @@
 import { MutationObserver, QueryClient } from "@tanstack/react-query";
 
-import { createRefueling } from "../api/refuelingsApi";
+import { loadUserId } from "@/features/auth/api/authApi";
+
+import { createRefueling, getRefueling } from "../api/refuelingsApi";
+import { SendError, type SendErrorCode } from "../logic/sendError";
 import type { Refueling, RefuelingInput } from "../types";
 import {
   CREATE_REFUELING_MUTATION_KEY,
   type CreateRefuelingVariables,
   registerCreateRefuelingDefaults,
+  type SentRefueling,
 } from "./createRefuelingMutation";
 import { refuelingsKey } from "./useRefuelings";
 
-// Factory mock: automocking would load the module and with it the Supabase client.
-jest.mock("../api/refuelingsApi", () => ({ createRefueling: jest.fn() }));
+// Factory mocks: automocking would load the modules and with them the Supabase client.
+jest.mock("../api/refuelingsApi", () => ({ createRefueling: jest.fn(), getRefueling: jest.fn() }));
+jest.mock("@/features/auth/api/authApi", () => ({ loadUserId: jest.fn() }));
 const createMock = jest.mocked(createRefueling);
+const getMock = jest.mocked(getRefueling);
+const userIdMock = jest.mocked(loadUserId);
 
 const input: RefuelingInput = {
   refueledOn: "2026-11-20",
@@ -26,7 +33,7 @@ const input: RefuelingInput = {
   previousMissed: false,
   note: null,
 };
-const variables: CreateRefuelingVariables = { id: "r-uuid", vehicleId: "v1", input };
+const variables: CreateRefuelingVariables = { id: "r-uuid", userId: "u1", vehicleId: "v1", input };
 const stored: Refueling = {
   ...input,
   id: "r-uuid",
@@ -34,50 +41,115 @@ const stored: Refueling = {
   createdAt: "2026-11-20",
   receiptPath: null,
 };
+const networkError = { code: "", message: "TypeError: Network request failed" };
+const pkeyError = { code: "23505", message: 'duplicate key value violates "refuelings_pkey"' };
+const odometerError = { code: "23505", message: 'violates "refuelings_vehicle_day_odometer_key"' };
+const otherUniqueError = { code: "23505", message: 'violates "refuelings_other_key"' };
 
 /** Runs the mutation the way useMutation does: by key only, without a mutationFn of its own. */
 function run(queryClient: QueryClient) {
-  return new MutationObserver<Refueling, Error, CreateRefuelingVariables>(queryClient, {
+  return new MutationObserver<SentRefueling, SendError, CreateRefuelingVariables>(queryClient, {
     mutationKey: CREATE_REFUELING_MUTATION_KEY,
   }).mutate(variables);
 }
 
-describe("registerCreateRefuelingDefaults", () => {
-  let queryClient: QueryClient;
+async function expectSendError(promise: Promise<unknown>, code: SendErrorCode) {
+  await expect(promise).rejects.toBeInstanceOf(SendError);
+  await expect(promise).rejects.toMatchObject({ code });
+}
 
-  beforeEach(() => {
-    createMock.mockReset();
-    queryClient = new QueryClient();
-    registerCreateRefuelingDefaults(queryClient);
-  });
+let queryClient: QueryClient;
+let invalidate: jest.SpyInstance;
 
-  it("saves with the id, vehicle and input from the variables", async () => {
+beforeEach(() => {
+  createMock.mockReset();
+  getMock.mockReset();
+  userIdMock.mockReset().mockResolvedValue("u1");
+  queryClient = new QueryClient();
+  registerCreateRefuelingDefaults(queryClient);
+  invalidate = jest.spyOn(queryClient, "invalidateQueries");
+});
+
+// Ends the garbage collection timers, which would keep Jest running for 5 minutes.
+afterEach(() => queryClient.clear());
+
+describe("sending", () => {
+  it("saves with the id, vehicle and input, without reading back", async () => {
     createMock.mockResolvedValue(stored);
-    await expect(run(queryClient)).resolves.toBe(stored);
+    await expect(run(queryClient)).resolves.toEqual({ row: stored, wasReadBack: false });
     expect(createMock).toHaveBeenCalledWith("r-uuid", "v1", input);
+    expect(getMock).not.toHaveBeenCalled();
   });
 
-  it("loads that vehicle's list again after saving, and no other", async () => {
+  it.each([
+    ["another user is signed in", "u2"],
+    ["nobody is signed in", null],
+  ])("never inserts or reads when %s", async (_case, currentUser) => {
+    userIdMock.mockResolvedValue(currentUser);
+    await expectSendError(run(queryClient), "foreignUser");
+    expect(createMock).not.toHaveBeenCalled();
+    expect(getMock).not.toHaveBeenCalled();
+  });
+
+  it("does not insert when the session cannot be loaded", async () => {
+    userIdMock.mockRejectedValue(new TypeError("Network request failed"));
+    await expectSendError(run(queryClient), "network");
+    expect(createMock).not.toHaveBeenCalled();
+  });
+
+  it.each<[string, object, SendErrorCode]>([
+    ["a duplicate odometer", odometerError, "odometerDuplicateSameDay"],
+    ["a lost request", networkError, "network"],
+    ["another unique constraint", otherUniqueError, "rejected"],
+  ])("turns %s into its code without reading back", async (_case, error, code) => {
+    createMock.mockRejectedValue(error);
+    await expectSendError(run(queryClient), code);
+    expect(createMock).toHaveBeenCalledTimes(1); // no silent retry, the form shows the error
+    expect(getMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("reading back after the id existed", () => {
+  beforeEach(() => createMock.mockRejectedValue(pkeyError));
+
+  it("takes an own row with this id as sent (lost response)", async () => {
+    getMock.mockResolvedValue(stored);
+    await expect(run(queryClient)).resolves.toEqual({ row: stored, wasReadBack: true });
+    expect(getMock).toHaveBeenCalledWith("r-uuid");
+  });
+
+  it("rejects when RLS hides the row (someone else's id)", async () => {
+    getMock.mockResolvedValue(null);
+    await expectSendError(run(queryClient), "rejected");
+  });
+
+  it.each([
+    ["a lost request", networkError],
+    ["a server answer", { code: "42501", message: "rls" }],
+  ])("treats a failed read (%s) as network, so the user can retry", async (_case, error) => {
+    getMock.mockRejectedValue(error);
+    await expectSendError(run(queryClient), "network");
+  });
+});
+
+describe("loading the list again", () => {
+  it("invalidates only this vehicle's list, once", async () => {
     createMock.mockResolvedValue(stored);
-    const invalidate = jest.spyOn(queryClient, "invalidateQueries");
     await run(queryClient);
     expect(invalidate).toHaveBeenCalledTimes(1);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: refuelingsKey("v1") });
   });
 
-  it("keeps the error and does not invalidate when saving fails", async () => {
-    const error = { code: "23514", message: "check" };
-    createMock.mockRejectedValue(error);
-    const invalidate = jest.spyOn(queryClient, "invalidateQueries");
-    await expect(run(queryClient)).rejects.toBe(error);
-    expect(createMock).toHaveBeenCalledTimes(1); // no silent retry
+  it("does not invalidate when sending fails", async () => {
+    createMock.mockRejectedValue(networkError);
+    await expect(run(queryClient)).rejects.toBeInstanceOf(SendError);
     expect(invalidate).not.toHaveBeenCalled();
   });
 
   it("stays pending until the list is loaded again", async () => {
     createMock.mockResolvedValue(stored);
     let finishInvalidation: () => void = () => {};
-    jest.spyOn(queryClient, "invalidateQueries").mockReturnValue(
+    invalidate.mockReturnValue(
       new Promise<void>((resolve) => {
         finishInvalidation = resolve;
       }),
@@ -88,6 +160,6 @@ describe("registerCreateRefuelingDefaults", () => {
     expect(onSettled).not.toHaveBeenCalled();
     finishInvalidation();
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(onSettled).toHaveBeenCalledWith(stored);
+    expect(onSettled).toHaveBeenCalledWith({ row: stored, wasReadBack: false });
   });
 });

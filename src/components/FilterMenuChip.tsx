@@ -1,9 +1,10 @@
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useCallback, useState } from "react";
 import { Chip, Menu } from "react-native-paper";
 
 import { MenuRow } from "@/components/MenuRow";
 import { CHIP_HIT_SLOP, useAppTheme } from "@/lib/theme";
+import { useCloseOnBack } from "@/lib/useCloseOnBack";
 
 // Paper draws chip icons at 18 dp; the dropdown arrow matches them.
 const CHIP_ICON_SIZE = 18;
@@ -37,6 +38,8 @@ export function FilterMenuChip<T extends string | number>({
 }: Props<T>) {
   const { colors } = useAppTheme();
   const [isOpen, setIsOpen] = useState(false);
+  const close = useCallback(() => setIsOpen(false), []);
+  useCloseOnBack(isOpen, close);
   const selectedLabel = options.find((option) => option.value === value)?.label ?? "";
 
   function select(next: T) {
@@ -47,7 +50,7 @@ export function FilterMenuChip<T extends string | number>({
   return (
     <Menu
       visible={isOpen}
-      onDismiss={() => setIsOpen(false)}
+      onDismiss={close}
       anchorPosition="bottom"
       // Edge-to-edge: the measured anchor position already contains the status bar (see VehicleSwitcher).
       statusBarHeight={0}

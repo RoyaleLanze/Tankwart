@@ -1,50 +1,32 @@
+import { useUserId } from "@/features/auth/hooks/sessionContext";
 import { i18n } from "@/lib/i18n";
 
-import { getRefueling } from "../api/refuelingsApi";
-import { decideRetry, type ReadBack } from "../logic/retryDecision";
-import { isAlreadySaved } from "../logic/saveError";
-import { failedOutcome, type SaveOutcome } from "../logic/saveOutcome";
+import { decideRetry } from "../logic/retryDecision";
+import { failedSendOutcome, type SaveOutcome } from "../logic/saveOutcome";
+import { sendErrorCodeOf } from "../logic/sendError";
 import { saveErrorText } from "../messages";
 import type { RefuelingInput } from "../types";
 import { useCreateRefueling } from "./createRefuelingMutation";
-import { useInvalidateRefuelings } from "./useRefuelings";
-
-/** Reads the row with this id; a failed read is a result, not an exception. */
-async function readBack(id: string): Promise<ReadBack> {
-  try {
-    const row = await getRefueling(id);
-    return row ? { kind: "found", row } : { kind: "notFound" };
-  } catch {
-    return { kind: "failed" };
-  }
-}
 
 /**
- * Saves a new refueling with a fixed id and reports the result instead of throwing. If the id
- * already exists in the database although this form never got the answer (lost response), the
- * row is read back and compared with the input (decideRetry, ADR 0017). The list is loaded
- * again whenever the row exists, so it shows what is really stored.
+ * Saves a new refueling with a fixed id and reports the result instead of throwing. Only a row the
+ * mutation read back (the id existed, lost response, ADR 0017) is compared with the input: other
+ * values mean "differs", the user edits that refueling in the list. A fresh insert is not
+ * compared, the database may store a value normalized without any conflict.
  */
 export function useSaveRefueling(vehicleId: string, id: string) {
+  const userId = useUserId();
   const { mutateAsync: createRefueling } = useCreateRefueling();
-  const invalidateRefuelings = useInvalidateRefuelings(vehicleId);
 
   return async function save(input: RefuelingInput): Promise<SaveOutcome> {
     try {
-      await createRefueling({ id, vehicleId, input });
-      return { status: "saved" };
-    } catch (error) {
-      if (isAlreadySaved(error)) {
-        const row = await readBack(id);
-        const decision = decideRetry(row, vehicleId, input);
-        if (row.kind === "found") await invalidateRefuelings();
-        if (decision === "saved") return { status: "saved" };
-        if (decision === "differs") {
-          return { status: "differs", message: i18n.t("refuelingForm.savedButDiffers") };
-        }
-        if (decision === "network") return { status: "failed", message: saveErrorText("network") };
+      const { row, wasReadBack } = await createRefueling({ id, userId, vehicleId, input });
+      if (!wasReadBack || decideRetry({ kind: "found", row }, vehicleId, input) === "saved") {
+        return { status: "saved" };
       }
-      return failedOutcome(error, saveErrorText);
+      return { status: "differs", message: i18n.t("refuelingForm.savedButDiffers") };
+    } catch (error) {
+      return failedSendOutcome(sendErrorCodeOf(error), saveErrorText);
     }
   };
 }

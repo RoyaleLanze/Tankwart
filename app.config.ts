@@ -1,5 +1,12 @@
 import { ConfigContext, ExpoConfig } from "expo/config";
-import { AndroidConfig, ConfigPlugin, withAndroidManifest } from "expo/config-plugins";
+import {
+  AndroidConfig,
+  ConfigPlugin,
+  withAndroidManifest,
+  withDangerousMod,
+} from "expo/config-plugins";
+import fs from "node:fs";
+import path from "node:path";
 import tokens from "./docs/design/tokens.json";
 
 type Manifest = AndroidConfig.Manifest.AndroidManifest;
@@ -38,6 +45,65 @@ const withCleartextPolicy: ConfigPlugin = (config) =>
     return mod;
   });
 
+const EXTRACTION_RULES_ATTRIBUTE = "android:dataExtractionRules";
+const EXTRACTION_RULES_RESOURCE = "data_extraction_rules";
+// All nine domains from the Android auto-backup docs, including the device-protected ones.
+export const EXCLUDED_DOMAINS = [
+  "root",
+  "file",
+  "database",
+  "sharedpref",
+  "external",
+  "device_root",
+  "device_file",
+  "device_database",
+  "device_sharedpref",
+];
+
+// allowBackup="false" alone does not stop device-to-device transfer on Android 12+,
+// which would copy the SQLite storage (Supabase session, query cache). These rules
+// exclude all nine domains from both cloud backup and device transfer. They only apply
+// on Android 12+; allowBackup: false (app.json) is what covers Android 11 and lower.
+function rulesSection(tag: string): string {
+  const excludes = EXCLUDED_DOMAINS.map((domain) => `    <exclude domain="${domain}" path="." />`);
+  return [`  <${tag}>`, ...excludes, `  </${tag}>`].join("\n");
+}
+
+export function buildDataExtractionRules(): string {
+  return [
+    '<?xml version="1.0" encoding="utf-8"?>',
+    "<data-extraction-rules>",
+    rulesSection("cloud-backup"),
+    rulesSection("device-transfer"),
+    "</data-extraction-rules>",
+    "",
+  ].join("\n");
+}
+
+export function referenceExtractionRules(manifest: Manifest): Manifest {
+  getMainApplication(manifest).$[EXTRACTION_RULES_ATTRIBUTE] = `@xml/${EXTRACTION_RULES_RESOURCE}`;
+  return manifest;
+}
+
+const withDataExtractionRules: ConfigPlugin = (config) => {
+  const withFile = withDangerousMod(config, [
+    "android",
+    async (mod) => {
+      const xmlDir = path.join(mod.modRequest.platformProjectRoot, "app/src/main/res/xml");
+      fs.mkdirSync(xmlDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(xmlDir, `${EXTRACTION_RULES_RESOURCE}.xml`),
+        buildDataExtractionRules(),
+      );
+      return mod;
+    },
+  ]);
+  return withAndroidManifest(withFile, (mod) => {
+    mod.modResults = referenceExtractionRules(mod.modResults);
+    return mod;
+  });
+};
+
 type ThemedColor = { light: string; dark: string };
 
 export function getColorToken(name: string): ThemedColor {
@@ -60,4 +126,4 @@ export function withDatePickerAccent(config: ExpoConfig): ExpoConfig {
 }
 
 export default ({ config }: ConfigContext): ExpoConfig =>
-  withCleartextPolicy(withDatePickerAccent(config as ExpoConfig));
+  withDataExtractionRules(withCleartextPolicy(withDatePickerAccent(config as ExpoConfig)));

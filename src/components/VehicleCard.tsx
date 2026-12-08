@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { Avatar, Card, IconButton, Menu } from "react-native-paper";
@@ -10,7 +10,15 @@ import { FUEL_TYPE_LABELS } from "@/features/vehicles/messages";
 import type { VehicleFiguresState } from "@/features/vehicles/logic/vehicleFigures";
 import type { Vehicle } from "@/features/vehicles/types";
 import { joinDetails } from "@/lib/format";
-import { radius, sizes, spacing, useAppTheme } from "@/lib/theme";
+import {
+  ICON_BUTTON_TOUCH,
+  PAPER_ICON_BUTTON_MARGIN,
+  radius,
+  sizes,
+  spacing,
+  useAppTheme,
+} from "@/lib/theme";
+import { useCloseOnBack } from "@/lib/useCloseOnBack";
 
 import { VehicleCardFigures } from "./VehicleCardFigures";
 
@@ -41,6 +49,8 @@ export function VehicleCard({
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const closeMenu = useCallback(() => setIsMenuOpen(false), []);
+  useCloseOnBack(isMenuOpen, closeMenu);
   // "WES-GT 740 · Diesel", or only the fuel when there is no plate.
   const details = joinDetails([vehicle.licensePlate, FUEL_TYPE_LABELS[vehicle.fuelType]]);
 
@@ -76,7 +86,7 @@ export function VehicleCard({
         right={() => (
           <Menu
             visible={isMenuOpen}
-            onDismiss={() => setIsMenuOpen(false)}
+            onDismiss={closeMenu}
             // Paper's default is English; TalkBack reads it on Android.
             overlayAccessibilityLabel={t("vehicles.closeMenu")}
             anchor={
@@ -150,11 +160,6 @@ const styles = StyleSheet.create({
   avatar: {
     width: AVATAR_SIZE,
   },
-  // Paper's icon button is 40 dp. Its hitSlop does not work on Android, because the button
-  // clips its content (overflow hidden), so the button itself gets touch-min (tested on device).
-  menuButton: {
-    width: sizes("touch-min"),
-    height: sizes("touch-min"),
-    borderRadius: radius("radius-full"),
-  },
+  // Keeps Paper's default margin around the button, so the card layout stays as it was.
+  menuButton: { ...ICON_BUTTON_TOUCH, margin: PAPER_ICON_BUTTON_MARGIN },
 });

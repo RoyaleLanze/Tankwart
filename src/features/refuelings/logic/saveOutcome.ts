@@ -7,6 +7,7 @@ import {
   saveErrorKind,
   saveFieldError,
 } from "./saveError";
+import type { SendErrorCode } from "./sendError";
 
 /** How one save attempt ended; the form turns it into what the user sees. */
 export type SaveOutcome =
@@ -33,6 +34,21 @@ export function failedOutcome(
   const fieldError = saveFieldError(error);
   if (fieldError) return { status: "fieldError", error: fieldError };
   return { status: "failed", message: textOf(saveErrorKind(error)) };
+}
+
+/**
+ * The outcome for a failed send of a new refueling (see sendError.ts). `code` is null for an
+ * error that is no send error. foreignUser means the form's session has ended meanwhile.
+ */
+export function failedSendOutcome(
+  code: SendErrorCode | null,
+  textOf: (kind: SaveErrorKind) => string,
+): SaveOutcome {
+  if (code === "odometerDuplicateSameDay") {
+    return { status: "fieldError", error: { field: "odometerKm", code } };
+  }
+  const kind = code === null || code === "foreignUser" ? "rejected" : code;
+  return { status: "failed", message: textOf(kind) };
 }
 
 /** An error to put on the form: at one field (with focus) or on "root", above the button. */
