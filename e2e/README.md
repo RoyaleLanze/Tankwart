@@ -63,6 +63,21 @@ Nach jedem Kaltstart des Emulators stellt ein Snapshot einen alten Build her, da
 
 Unter Windows macht `scripts\demo.ps1 [apk]` dasselbe (Windows PowerShell 5.1 genügt, APK-Ordner `$HOME\tankwart-demo`), Aufruf aus dem Repo-Ordner mit `.\scripts\demo.ps1`, Beenden mit `.\scripts\demo.ps1 stop`. Blockiert die Ausführungsrichtlinie das Skript, hilft `powershell -ExecutionPolicy Bypass -File scripts\demo.ps1`. Bei Änderungen an einem der beiden Skripte das andere mitziehen.
 
+## Offline-Fehlerfall von Hand prüfen
+
+Für eine offline erfasste Betankung, die der Server später ablehnt, gibt es keinen Maestro-Flow. Die Logik dahinter prüfen Jest-Tests (`failedActions`, `failedRefuelings`, `useNewRefuelingSave`), die Oberfläche dieser Ablauf auf dem Emulator `tankwart` (Debug-Build, lokales Supabase):
+
+1. Netz aus: `adb -s <serial> shell svc wifi disable && adb -s <serial> shell svc data disable`
+2. Betankung mit heutigem Datum und einem neuen Kilometerstand erfassen (z. B. 1 km über dem letzten). Sie erscheint im Verlauf mit „Noch nicht gesendet“.
+3. Auf dem Server dieselbe Betankung anlegen: gleiches Fahrzeug, gleicher Tag, gleicher Kilometerstand. Entweder auf einem zweiten Gerät mit demselben Konto oder direkt in der Datenbank: `docker exec supabase_db_tankwart psql -U postgres -c "insert into refuelings (vehicle_id, refueled_on, volume_ml, price_per_liter_tenth_cents, total_cents, odometer_km, station_name) values ('<fahrzeug-id>', current_date, 30000, 1759, 5277, <km>, 'Konflikt')"`
+4. Netz an (`svc wifi enable`, `svc data enable`). Das Senden scheitert, der Eintrag zeigt „Nicht gespeichert“ mit dem Grund (Kilometerstand schon vorhanden).
+5. Detail öffnen: „Korrigieren“ und „Verwerfen“ sind da, „Erneut senden“ nicht (der Server hat abgelehnt).
+6. „Korrigieren“ öffnet das Formular mit den Werten. Zurück ohne Speichern: der Eintrag bleibt „Nicht gespeichert“. Erneut korrigieren, Kilometerstand ändern, speichern: der Eintrag ist gespeichert, kein Duplikat.
+7. Für „Verwerfen“ Schritte 1–4 wiederholen, dann „Verwerfen“ bestätigen: der Eintrag ist weg, auch nach einem Neustart der App.
+8. Abmelde-Dialog: nach Schritt 2 oder 4 in den Einstellungen auf „Abmelden“ tippen. Der Dialog nennt die Zahl der nicht gesendeten Betankungen. Danach mit „Abbrechen“ schließen.
+
+„Erneut senden“ erscheint nur nach einem Netzfehler oder einer abgelaufenen Anmeldung (`sessionExpired` nach allen automatischen Wiederholungen). Beides lässt sich von Hand kaum auslösen, Netzfehler wiederholt die App von selbst. Diesen Fall decken die Jest-Tests ab.
+
 ## Stolpersteine
 
 - Eine `android layout`-Sitzung belegt UiAutomation, danach startet der Maestro-Treiber nicht mehr („driver did not start up in time“). Vor dem Flow `adb -s <serial> shell am force-stop com.android.cli.interact.instrumentation`.
