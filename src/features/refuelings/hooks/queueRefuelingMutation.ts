@@ -36,7 +36,7 @@ function isQueued(mutation: Mutation): boolean {
   return root === QUEUE_REFUELING_MUTATION_KEY[0] && kind === QUEUE_REFUELING_MUTATION_KEY[1];
 }
 
-function queuedWithId(queryClient: QueryClient, id: string): Mutation[] {
+export function queuedWithId(queryClient: QueryClient, id: string): Mutation[] {
   return queryClient.getMutationCache().findAll({
     predicate: (mutation) => isQueued(mutation) && idOf(mutation.state.variables) === id,
   });
