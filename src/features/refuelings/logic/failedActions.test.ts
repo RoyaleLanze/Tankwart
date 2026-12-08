@@ -1,5 +1,23 @@
-import { unsentCount } from "./failedActions";
+import { canResend, unsentCount } from "./failedActions";
 import type { QueuedRefueling } from "./mergePending";
+import type { SendErrorCode } from "./sendError";
+
+describe("canResend", () => {
+  it.each<SendErrorCode>(["network", "sessionExpired"])("offers resending after %s", (code) => {
+    expect(canResend(code)).toBe(true);
+  });
+
+  it.each<SendErrorCode>(["odometerDuplicateSameDay", "rejected", "gone", "differs", "foreignUser"])(
+    "offers only correcting or discarding after %s",
+    (code) => {
+      expect(canResend(code)).toBe(false);
+    },
+  );
+
+  it("does not offer resending for an unknown error", () => {
+    expect(canResend(null)).toBe(false);
+  });
+});
 
 describe("unsentCount", () => {
   const entry = (id: string, userId: string, vehicleId = "v1"): QueuedRefueling => ({
