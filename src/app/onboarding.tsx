@@ -7,6 +7,7 @@ import { ConfirmSignOutDialog } from "@/components/ConfirmSignOutDialog";
 import { VehicleRequiredFields } from "@/components/VehicleRequiredFields";
 import { useSignOut } from "@/features/auth/hooks/useSignOut";
 import { useSignOutConfirmation } from "@/features/auth/hooks/useSignOutConfirmation";
+import { useUnsentRefuelingCount } from "@/features/refuelings/hooks/queueRefuelingMutation";
 import { useVehicleForm } from "@/features/vehicles/hooks/useVehicleForm";
 import { useSaveFirstVehicle } from "@/features/vehicles/hooks/useSaveVehicle";
 import { sizes, spacing, useAppTheme } from "@/lib/theme";
@@ -22,6 +23,8 @@ export default function OnboardingScreen() {
   const { control, setFocus, submit, isSubmitting, submitError } = useVehicleForm(saveVehicle);
   const { signOut, isSigningOut, error: signOutError } = useSignOut();
   const { requestSignOut, dialogProps } = useSignOutConfirmation(signOut);
+  // A vehicle deleted on another device may leave refuelings in the queue.
+  const unsentCount = useUnsentRefuelingCount();
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
@@ -70,7 +73,7 @@ export default function OnboardingScreen() {
             </Button>
           </View>
         </ScrollView>
-        <ConfirmSignOutDialog {...dialogProps} />
+        <ConfirmSignOutDialog {...dialogProps} unsentCount={unsentCount} />
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
