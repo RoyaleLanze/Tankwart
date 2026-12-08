@@ -7,6 +7,7 @@ import { TENTH_CENTS_PER_CENT } from "@/lib/units";
 import { decodeOdometerMessage } from "./logic/odometerMessage";
 import type { ReceiptErrorCode } from "./logic/receiptError";
 import type { SaveErrorKind } from "./logic/saveError";
+import type { SendErrorCode } from "./logic/sendError";
 import {
   DISTANCE_WARNING_KM,
   MAX_PRICE_PER_LITER_TENTH_CENTS,
@@ -94,6 +95,25 @@ export function saveErrorText(kind: SaveErrorKind): string {
       return i18n.t("refuelingForm.notFound");
     case "network":
       return SAVE_ERROR_TEXT;
+  }
+}
+
+/**
+ * Why a refueling recorded offline could not be sent (ADR 0023), from its stored code; null if
+ * the reason is unknown. "foreignUser" and "differs" leave the queue at once and never show.
+ */
+export function syncErrorText(code: SendErrorCode | null): string {
+  switch (code) {
+    case "odometerDuplicateSameDay":
+      return refuelingErrorText(code);
+    case "network":
+    case "gone":
+    case "rejected":
+      return saveErrorText(code);
+    case "sessionExpired":
+      return i18n.t("refuelings.sync.sessionExpired");
+    default:
+      return i18n.t("refuelings.sync.unknownError");
   }
 }
 

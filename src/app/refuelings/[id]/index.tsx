@@ -46,10 +46,7 @@ export default function RefuelingDetailScreen() {
  */
 function Detail({ vehicle, id }: { vehicle: Vehicle; id: string }) {
   const { t } = useTranslation();
-  const { entry, insight, receipt, isLoaded, isError, refetch } = useRefuelingDetail(
-    vehicle,
-    id,
-  );
+  const { entry, insight, receipt, isLoaded, isError, refetch } = useRefuelingDetail(vehicle, id);
   const { retry, retrying } = useUserRetry(refetch);
   const deletion = useRefuelingDeletion(vehicle.id);
   // Shows "saved" after editing: the edit screen closes onto this one.
@@ -59,7 +56,7 @@ function Detail({ vehicle, id }: { vehicle: Vehicle; id: string }) {
     <View style={styles.screen}>
       <DetailAppBar
         id={id}
-        hasActions={entry !== undefined}
+        hasActions={entry !== undefined && !entry.refueling.syncState}
         onDelete={deletion.open}
         onBack={deletion.leave}
       />
@@ -101,7 +98,7 @@ function Detail({ vehicle, id }: { vehicle: Vehicle; id: string }) {
 
 type DetailAppBarProps = {
   id: string;
-  /** Edit and delete only make sense once the refueling is shown. */
+  /** Edit and delete only make sense once the refueling is shown and on the server (ADR 0023). */
   hasActions: boolean;
   onDelete: () => void;
   onBack: () => void;

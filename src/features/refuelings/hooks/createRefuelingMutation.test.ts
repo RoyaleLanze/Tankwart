@@ -11,7 +11,7 @@ import {
   registerCreateRefuelingDefaults,
   type SentRefueling,
 } from "./createRefuelingMutation";
-import { refuelingsKey } from "./useRefuelings";
+import { refuelingsKey } from "./refuelingsKey";
 
 // Factory mocks: automocking would load the modules and with them the Supabase client.
 jest.mock("../api/refuelingsApi", () => ({ createRefueling: jest.fn(), getRefueling: jest.fn() }));

@@ -19,7 +19,7 @@ import {
   resumeQueuedRefuelings,
   shouldPersistMutation,
 } from "@/features/refuelings/hooks/queueRefuelingMutation";
-import { refuelingsKey } from "@/features/refuelings/hooks/useRefuelings";
+import { refuelingsKey } from "@/features/refuelings/hooks/refuelingsKey";
 import { clearAllRefuelingDrafts } from "@/features/refuelings/hooks/useClearDraft";
 import {
   clearAllLocalPhotos,

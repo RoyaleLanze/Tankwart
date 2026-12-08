@@ -1,9 +1,10 @@
 // One slot between two screens: the form or the delete dialog posts what happened to a refueling,
 // the screen the user lands on takes it. Module state, because the two screens share no parent
 // that outlives both and nothing re-renders when a notice is posted.
+import type { SavedAs } from "../logic/saveOutcome";
 
 /** What happened to a refueling on a screen the user has just left. */
-export type RefuelingNotice = "saved" | "deleted";
+export type RefuelingNotice = SavedAs | "deleted";
 
 let slot: { userId: string; notice: RefuelingNotice } | null = null;
 

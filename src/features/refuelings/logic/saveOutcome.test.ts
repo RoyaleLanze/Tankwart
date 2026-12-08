@@ -25,11 +25,11 @@ describe("isRowStored", () => {
 
 describe("formStateOf", () => {
   it("leaves with no error after a save", () => {
-    expect(formStateOf({ status: "saved" })).toEqual({ saved: true, error: null });
+    expect(formStateOf({ status: "saved" })).toEqual({ savedAs: "saved", error: null });
   });
 
   it("leaves with no error once handed over to be sent later", () => {
-    expect(formStateOf({ status: "queued" })).toEqual({ saved: true, error: null });
+    expect(formStateOf({ status: "queued" })).toEqual({ savedAs: "queued", error: null });
   });
 
   it("puts a field error at the field and focuses it", () => {
@@ -38,7 +38,7 @@ describe("formStateOf", () => {
       error: { field: "odometerKm", code: "odometerDuplicateSameDay" },
     });
     expect(state).toEqual({
-      saved: false,
+      savedAs: null,
       error: { name: "odometerKm", message: "odometerDuplicateSameDay", shouldFocus: true },
     });
   });
@@ -53,14 +53,14 @@ describe("formStateOf", () => {
 
   it("shows a failed save on root without moving the focus", () => {
     expect(formStateOf({ status: "failed", message: "Kein Netz" })).toEqual({
-      saved: false,
+      savedAs: null,
       error: { name: "root", message: "Kein Netz", shouldFocus: false },
     });
   });
 
   it("shows differs on root and does not count as saved", () => {
     expect(formStateOf({ status: "differs", message: "Anders gespeichert" })).toEqual({
-      saved: false,
+      savedAs: null,
       error: { name: "root", message: "Anders gespeichert", shouldFocus: false },
     });
   });
@@ -89,14 +89,14 @@ describe("formStateOf", () => {
     ];
     const states = outcomes.map((outcome) => ({
       status: outcome.status,
-      saved: formStateOf(outcome).saved,
+      savedAs: formStateOf(outcome).savedAs,
       shouldFocus: formStateOf(outcome).error?.shouldFocus ?? false,
     }));
     expect(states).toEqual([
-      { status: "saved", saved: true, shouldFocus: false },
-      { status: "fieldError", saved: false, shouldFocus: true },
-      { status: "differs", saved: false, shouldFocus: false },
-      { status: "failed", saved: false, shouldFocus: false },
+      { status: "saved", savedAs: "saved", shouldFocus: false },
+      { status: "fieldError", savedAs: null, shouldFocus: true },
+      { status: "differs", savedAs: null, shouldFocus: false },
+      { status: "failed", savedAs: null, shouldFocus: false },
     ]);
   });
 });
