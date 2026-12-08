@@ -1,5 +1,5 @@
 import {
-  MAX_SEND_RETRIES,
+  MAX_SESSION_RETRIES,
   SendError,
   type SendErrorCode,
   sendErrorCodeOf,
@@ -75,26 +75,32 @@ describe("sendErrorCodeOf", () => {
 });
 
 describe("shouldRetrySend", () => {
-  it("retries a lost request up to the limit", () => {
-    const network = new SendError("network");
-    expect(shouldRetrySend(0, network)).toBe(true);
-    expect(shouldRetrySend(MAX_SEND_RETRIES - 1, network)).toBe(true);
-    expect(shouldRetrySend(MAX_SEND_RETRIES, network)).toBe(false);
+  /** A send error as it comes back from the stored cache: a plain object. */
+  const stored = (code: SendErrorCode): unknown => JSON.parse(JSON.stringify(new SendError(code)));
+
+  it("always retries a lost request, also when stored as JSON", () => {
+    expect(shouldRetrySend(0, new SendError("network"))).toBe(true);
+    expect(shouldRetrySend(1000, stored("network"))).toBe(true);
   });
 
-  it("keeps retrying an expired session, also when stored as JSON", () => {
-    const stored: unknown = JSON.parse(JSON.stringify(new SendError("sessionExpired")));
-    expect(shouldRetrySend(MAX_SEND_RETRIES * 10, stored)).toBe(true);
+  it("retries an expired session up to the limit, also when stored as JSON", () => {
+    expect(shouldRetrySend(MAX_SESSION_RETRIES - 1, stored("sessionExpired"))).toBe(true);
+    expect(shouldRetrySend(MAX_SESSION_RETRIES, stored("sessionExpired"))).toBe(false);
   });
 
   it.each(["rejected", "gone", "odometerDuplicateSameDay", "foreignUser", "differs"] as const)(
     "never retries %s",
     (code) => {
       expect(shouldRetrySend(0, new SendError(code))).toBe(false);
+      expect(shouldRetrySend(0, stored(code))).toBe(false);
     },
   );
 
-  it("never retries an error that is no send error", () => {
-    expect(shouldRetrySend(0, { code: "", message: "Network request failed" })).toBe(false);
+  it.each<[string, unknown]>([
+    ["an error that is no send error", { code: "", message: "Network request failed" }],
+    ["null", null],
+    ["undefined", undefined],
+  ])("never retries %s", (_case, error) => {
+    expect(shouldRetrySend(0, error)).toBe(false);
   });
 });

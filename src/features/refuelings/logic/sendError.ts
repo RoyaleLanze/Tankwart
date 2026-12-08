@@ -6,8 +6,10 @@ import { saveErrorKind, saveFieldError, serverErrorCode, type SaveErrorKind } fr
  * - network, rejected, gone: as in saveErrorKind
  * - foreignUser: the refueling was recorded by another user than the one signed in now, or
  *   nobody is signed in; it is never sent
- * - sessionExpired: the session could not be renewed or the server refused its token. Not a
- *   refusal of the refueling: a waiting one is sent once the session is renewed (#107, 07.12.)
+ * - sessionExpired: the server refused the token, or the session could not be renewed. Not a
+ *   refusal of the refueling, so a waiting one is retried (see shouldRetrySend). If the refresh
+ *   token itself is invalid, supabase-js signs out; signing out clears the cache, and the waiting
+ *   refueling is lost with it (accepted, ADR 0023)
  * - differs: the id of a waiting refueling exists with other values; that row is not overwritten
  */
 export type SendErrorCode =
@@ -68,16 +70,20 @@ export function sendErrorCodeOf(error: unknown): SendErrorCode | null {
   return code ?? null;
 }
 
-/** At most this many automatic retries of a waiting refueling after network errors. */
-export const MAX_SEND_RETRIES = 3;
+/**
+ * At most this many automatic retries after an expired session; then the refueling stays as
+ * failed (not lost) until the user acts. Generous, because renewing may take a few attempts.
+ */
+export const MAX_SESSION_RETRIES = 10;
 
 /**
- * Whether TanStack retries sending a waiting refueling: a lost request up to the limit, and an
- * expired session until it is renewed. Never another answer of the server. Safe, because a retry
- * sends the same id, and an existing row is read back instead of inserted twice.
+ * Whether TanStack retries sending a waiting refueling: a lost request always (offline TanStack
+ * pauses instead, networkMode "online"), an expired session up to the limit, never another
+ * answer of the server. Safe, because a retry sends the same id, and an existing row is read back
+ * instead of inserted twice.
  */
 export function shouldRetrySend(failureCount: number, error: unknown): boolean {
   const code = sendErrorCodeOf(error);
-  if (code === "sessionExpired") return true;
-  return code === "network" && failureCount < MAX_SEND_RETRIES;
+  if (code === "sessionExpired") return failureCount < MAX_SESSION_RETRIES;
+  return code === "network";
 }
