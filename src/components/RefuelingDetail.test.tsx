@@ -49,7 +49,7 @@ describe("RefuelingDetail", () => {
       />,
     );
 
-    expect(screen.getByText("Wird synchronisiert")).toBeOnTheScreen();
+    expect(screen.getByText("Noch nicht gesendet")).toBeOnTheScreen();
     expect(screen.getByText(/sobald du online bist/)).toBeOnTheScreen();
   });
 

@@ -14,7 +14,7 @@ export function syncStateLabel(syncState: SyncState): string {
   return translate(BADGES[syncState].label);
 }
 
-/** "Wird synchronisiert" or "Nicht gespeichert" for a refueling recorded offline (ADR 0023). */
+/** "Noch nicht gesendet" or "Nicht gespeichert" for a refueling recorded offline (ADR 0023). */
 export function SyncStateBadge({ syncState }: { syncState: SyncState }) {
   const { icon, tone } = BADGES[syncState];
   return <StatusBadge icon={icon} label={syncStateLabel(syncState)} tone={tone} />;

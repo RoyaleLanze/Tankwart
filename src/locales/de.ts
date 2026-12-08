@@ -213,12 +213,15 @@ export const de = {
     saveRejected:
       "Die Betankung konnte nicht gespeichert werden. Prüfe deine Eingaben oder versuche es später noch einmal.",
     savedNotice: "Betankung gespeichert",
-    queuedNotice: "Gespeichert, wird synchronisiert, sobald du online bist.",
+    queuedNotice: "Gespeichert. Wird gesendet, sobald du online bist.",
     sync: {
-      pending: "Wird synchronisiert",
+      pending: "Noch nicht gesendet",
       failed: "Nicht gespeichert",
       pendingReason:
         "Die Betankung wird gesendet, sobald du online bist. Danach kannst du sie bearbeiten, löschen und ein Belegfoto hinzufügen.",
+      sessionExpired:
+        "Deine Anmeldung ist abgelaufen. Melde dich an, dann wird die Betankung gesendet.",
+      unknownError: "Die Betankung konnte nicht gespeichert werden.",
     },
     deletedNotice: "Betankung gelöscht",
   },

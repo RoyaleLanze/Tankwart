@@ -184,8 +184,8 @@ describe("RefuelingListItem", () => {
   it("marks a refueling recorded offline with text and says so", async () => {
     await renderRow({ refueling: { ...REFUELING, syncState: "pending", syncError: null } });
 
-    expect(screen.getByText("Wird synchronisiert")).toBeTruthy();
-    expect(screen.getByRole("button", { name: /Wird synchronisiert/ })).toBeTruthy();
+    expect(screen.getByText("Noch nicht gesendet")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Noch nicht gesendet/ })).toBeTruthy();
   });
 
   it("marks one that failed as not saved", async () => {
@@ -197,6 +197,6 @@ describe("RefuelingListItem", () => {
   it("shows no sync mark on a stored refueling", async () => {
     await renderRow();
 
-    expect(screen.queryByText("Wird synchronisiert")).toBeNull();
+    expect(screen.queryByText("Noch nicht gesendet")).toBeNull();
   });
 });

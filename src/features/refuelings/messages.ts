@@ -99,12 +99,22 @@ export function saveErrorText(kind: SaveErrorKind): string {
 }
 
 /**
- * Why a refueling recorded offline could not be sent (ADR 0023), from its stored code (null if
- * unknown: counts as rejected). "differs" never shows: the server list has that id already.
+ * Why a refueling recorded offline could not be sent (ADR 0023), from its stored code; null if
+ * the reason is unknown. "foreignUser" and "differs" leave the queue at once and never show.
  */
 export function syncErrorText(code: SendErrorCode | null): string {
-  if (code === "odometerDuplicateSameDay") return refuelingErrorText(code);
-  return saveErrorText(code === "network" || code === "gone" ? code : "rejected");
+  switch (code) {
+    case "odometerDuplicateSameDay":
+      return refuelingErrorText(code);
+    case "network":
+    case "gone":
+    case "rejected":
+      return saveErrorText(code);
+    case "sessionExpired":
+      return i18n.t("refuelings.sync.sessionExpired");
+    default:
+      return i18n.t("refuelings.sync.unknownError");
+  }
 }
 
 export function refuelingWarningText(code: RefuelingWarningCode): string {
