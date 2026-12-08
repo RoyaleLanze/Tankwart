@@ -1,4 +1,11 @@
-import { SendError, type SendErrorCode, sendErrorCodeOf, toSendErrorCode } from "./sendError";
+import {
+  MAX_SESSION_RETRIES,
+  SendError,
+  type SendErrorCode,
+  sendErrorCodeOf,
+  shouldRetrySend,
+  toSendErrorCode,
+} from "./sendError";
 
 const ALL_CODES: SendErrorCode[] = [
   "odometerDuplicateSameDay",
@@ -6,6 +13,8 @@ const ALL_CODES: SendErrorCode[] = [
   "rejected",
   "gone",
   "foreignUser",
+  "sessionExpired",
+  "differs",
 ];
 
 describe("SendError", () => {
@@ -26,6 +35,14 @@ describe("toSendErrorCode", () => {
       "odometerDuplicateSameDay",
     ],
     ["a send error", new SendError("foreignUser"), "foreignUser"],
+    ["an invalid JWT", { code: "PGRST301", message: "jwt" }, "sessionExpired"],
+    ["an expired JWT", { code: "PGRST303", message: "JWT expired" }, "sessionExpired"],
+    [
+      "a refused session renewal",
+      { name: "AuthApiError", code: "refresh_token_not_found", status: 400 },
+      "sessionExpired",
+    ],
+    ["a renewal without network", { name: "AuthRetryableFetchError", status: 0 }, "network"],
   ])("%s -> %s", (_case, error, expected) => {
     expect(toSendErrorCode(error)).toBe(expected);
   });
@@ -54,5 +71,36 @@ describe("sendErrorCodeOf", () => {
     ["null", null],
   ])("is null for %s", (_case, error) => {
     expect(sendErrorCodeOf(error)).toBeNull();
+  });
+});
+
+describe("shouldRetrySend", () => {
+  /** A send error as it comes back from the stored cache: a plain object. */
+  const stored = (code: SendErrorCode): unknown => JSON.parse(JSON.stringify(new SendError(code)));
+
+  it("always retries a lost request, also when stored as JSON", () => {
+    expect(shouldRetrySend(0, new SendError("network"))).toBe(true);
+    expect(shouldRetrySend(1000, stored("network"))).toBe(true);
+  });
+
+  it("retries an expired session up to the limit, also when stored as JSON", () => {
+    expect(shouldRetrySend(MAX_SESSION_RETRIES - 1, stored("sessionExpired"))).toBe(true);
+    expect(shouldRetrySend(MAX_SESSION_RETRIES, stored("sessionExpired"))).toBe(false);
+  });
+
+  it.each(["rejected", "gone", "odometerDuplicateSameDay", "foreignUser", "differs"] as const)(
+    "never retries %s",
+    (code) => {
+      expect(shouldRetrySend(0, new SendError(code))).toBe(false);
+      expect(shouldRetrySend(0, stored(code))).toBe(false);
+    },
+  );
+
+  it.each<[string, unknown]>([
+    ["an error that is no send error", { code: "", message: "Network request failed" }],
+    ["null", null],
+    ["undefined", undefined],
+  ])("never retries %s", (_case, error) => {
+    expect(shouldRetrySend(0, error)).toBe(false);
   });
 });

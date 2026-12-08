@@ -26,6 +26,7 @@ export function ReceiptField({
   onTake,
   onRemove,
   onOpenSettings,
+  isOffline = false,
   disabled,
 }: Props) {
   const { t } = useTranslation();
@@ -35,6 +36,10 @@ export function ReceiptField({
       {text}
     </Text>
   );
+
+  const offlineText = isOffline
+    ? t(hasPhoto ? "receipt.offlineWithPhoto" : "receipt.offlineHint")
+    : undefined;
 
   return (
     <View style={styles.field}>
@@ -55,8 +60,9 @@ export function ReceiptField({
             <Button
               icon="camera-retake-outline"
               onPress={onTake}
-              disabled={disabled}
+              disabled={disabled || isOffline}
               accessibilityLabel={t("receipt.replaceLabel")}
+              accessibilityHint={offlineText}
               contentStyle={styles.button}
             >
               {t("receipt.replace")}
@@ -76,7 +82,8 @@ export function ReceiptField({
             mode="outlined"
             icon="camera-outline"
             onPress={onTake}
-            disabled={disabled}
+            disabled={disabled || isOffline}
+            accessibilityHint={offlineText}
             contentStyle={styles.button}
           >
             {t("receipt.take")}
@@ -95,6 +102,7 @@ export function ReceiptField({
         )}
         {cameraProblem === "unavailable" && hint(t("receipt.cameraMissing"))}
         {hasPendingChange && hint(t("receipt.pendingHint"))}
+        {offlineText && hint(offlineText)}
       </View>
     </View>
   );

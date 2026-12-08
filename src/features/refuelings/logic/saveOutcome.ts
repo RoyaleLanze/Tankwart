@@ -12,6 +12,8 @@ import type { SendErrorCode } from "./sendError";
 /** How one save attempt ended; the form turns it into what the user sees. */
 export type SaveOutcome =
   | { status: "saved" }
+  // Offline: handed over to be sent once the device is online (ADR 0023), not stored yet.
+  | { status: "queued" }
   | { status: "fieldError"; error: SaveFieldError }
   // An earlier attempt saved other values; the user edits that refueling in the list.
   | { status: "differs"; message: string }
@@ -38,7 +40,8 @@ export function failedOutcome(
 
 /**
  * The outcome for a failed send of a new refueling (see sendError.ts). `code` is null for an
- * error that is no send error. foreignUser means the form's session has ended meanwhile.
+ * error that is no send error. foreignUser and sessionExpired mean the form's session has ended
+ * or could not be renewed meanwhile; differs only comes from the queue.
  */
 export function failedSendOutcome(
   code: SendErrorCode | null,
@@ -47,7 +50,7 @@ export function failedSendOutcome(
   if (code === "odometerDuplicateSameDay") {
     return { status: "fieldError", error: { field: "odometerKm", code } };
   }
-  const kind = code === null || code === "foreignUser" ? "rejected" : code;
+  const kind = code === "network" || code === "gone" ? code : "rejected";
   return { status: "failed", message: textOf(kind) };
 }
 
@@ -59,7 +62,7 @@ export type FormError = {
 };
 
 export type SaveFormState = {
-  /** True if the refueling is stored, so the caller can leave. */
+  /** True if the refueling is stored or queued, so the caller can leave. */
   saved: boolean;
   /** Null if there is nothing to show. */
   error: FormError | null;
@@ -72,6 +75,7 @@ export type SaveFormState = {
 export function formStateOf(outcome: SaveOutcome): SaveFormState {
   switch (outcome.status) {
     case "saved":
+    case "queued":
       return { saved: true, error: null };
     case "fieldError":
       return {

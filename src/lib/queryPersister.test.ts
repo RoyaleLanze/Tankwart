@@ -16,6 +16,7 @@ jest.mock("expo-sqlite/kv-store", () => ({
 }));
 
 const ROOTS = ["vehicles", "refuelings"];
+const noMutations = () => false;
 
 function query(queryKey: unknown[], data: unknown) {
   return { queryKey, state: { data } };
@@ -45,16 +46,18 @@ describe("shouldPersistQuery", () => {
 
 describe("persistQueries", () => {
   it("never discards by age and uses the cache version as buster", () => {
-    const options = persistQueries(createQueryClient(), ROOTS);
+    const options = persistQueries(createQueryClient(), ROOTS, noMutations);
     expect(PERSISTED_CACHE_MAX_AGE_MS).toBe(Number.POSITIVE_INFINITY);
     expect(options.maxAge).toBe(PERSISTED_CACHE_MAX_AGE_MS);
     expect(options.buster).toBe(PERSISTED_CACHE_VERSION);
   });
 
-  it("stores no mutations yet, not even paused ones", () => {
-    const { dehydrateOptions } = persistQueries(createQueryClient(), ROOTS);
+  it("stores the mutations the caller chooses, not TanStack's default (all paused ones)", () => {
+    const shouldPersistMutation = jest.fn(() => false);
+    const { dehydrateOptions } = persistQueries(createQueryClient(), ROOTS, shouldPersistMutation);
     const paused = { state: { isPaused: true } } as Mutation;
     expect(dehydrateOptions?.shouldDehydrateMutation?.(paused)).toBe(false);
+    expect(shouldPersistMutation).toHaveBeenCalledWith(paused);
   });
 
   describe("garbage collection", () => {
@@ -65,7 +68,7 @@ describe("persistQueries", () => {
 
     it("keeps unused stored queries in memory, so they stay stored", () => {
       const queryClient = createQueryClient();
-      persistQueries(queryClient, ROOTS);
+      persistQueries(queryClient, ROOTS, noMutations);
       queryClient.setQueryData(["refuelings", "other-vehicle"], []);
       jest.advanceTimersByTime(AN_HOUR_MS);
       expect(queryClient.getQueryData(["refuelings", "other-vehicle"])).toEqual([]);
@@ -73,7 +76,7 @@ describe("persistQueries", () => {
 
     it("still removes unused queries that are not stored", () => {
       const queryClient = createQueryClient();
-      persistQueries(queryClient, ROOTS);
+      persistQueries(queryClient, ROOTS, noMutations);
       queryClient.setQueryData(["stations", "search"], []);
       jest.advanceTimersByTime(AN_HOUR_MS);
       expect(queryClient.getQueryData(["stations", "search"])).toBeUndefined();

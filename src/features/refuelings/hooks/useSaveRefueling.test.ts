@@ -1,3 +1,5 @@
+import { onlineManager } from "@tanstack/react-query";
+
 import { i18n } from "@/lib/i18n";
 
 import { SendError } from "../logic/sendError";
@@ -5,10 +7,14 @@ import { SAVE_REJECTED_TEXT } from "../messages";
 import type { Refueling, RefuelingInput } from "../types";
 import { useSaveRefueling } from "./useSaveRefueling";
 
-// The hook only calls these two hooks (mocked here), so it can run without a React renderer.
+// The hook only calls these hooks (mocked here), so it can run without a React renderer.
 const mockCreate = jest.fn();
+const mockQueue = jest.fn();
 jest.mock("./createRefuelingMutation", () => ({
   useCreateRefueling: () => ({ mutateAsync: mockCreate }),
+}));
+jest.mock("./queueRefuelingMutation", () => ({
+  useQueueRefueling: () => ({ mutate: mockQueue }),
 }));
 jest.mock("@/features/auth/hooks/sessionContext", () => ({ useUserId: () => "u1" }));
 
@@ -42,7 +48,18 @@ const rejected = { status: "failed", message: SAVE_REJECTED_TEXT };
 const createSave = useSaveRefueling;
 const save = () => createSave("v1", "r1")(input);
 
-beforeEach(() => mockCreate.mockReset());
+beforeEach(() => {
+  mockCreate.mockReset();
+  mockQueue.mockReset();
+  onlineManager.setOnline(true);
+});
+
+it("hands the refueling over to the queue when offline, without waiting", async () => {
+  onlineManager.setOnline(false);
+  await expect(save()).resolves.toEqual({ status: "queued" });
+  expect(mockQueue).toHaveBeenCalledWith({ id: "r1", userId: "u1", vehicleId: "v1", input });
+  expect(mockCreate).not.toHaveBeenCalled();
+});
 
 it("sends id, user, vehicle and input", async () => {
   mockCreate.mockResolvedValue({ row: stored, wasReadBack: false });

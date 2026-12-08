@@ -61,9 +61,10 @@ async function insertOrReadBack({
 
 /**
  * Sends a refueling, but only for the user who recorded it and never without a session. Every
- * failure becomes a SendError, so a stored failed attempt keeps its reason.
+ * failure becomes a SendError, so a stored failed attempt keeps its reason. Shared by the form
+ * and the queue (queueRefuelingMutation.ts).
  */
-async function sendRefueling(variables: CreateRefuelingVariables): Promise<SentRefueling> {
+export async function sendRefueling(variables: CreateRefuelingVariables): Promise<SentRefueling> {
   try {
     if ((await loadUserId()) !== variables.userId) throw new SendError("foreignUser");
     return await insertOrReadBack(variables);
@@ -73,15 +74,22 @@ async function sendRefueling(variables: CreateRefuelingVariables): Promise<SentR
 }
 
 /**
- * Registers how a refueling is saved. It lives on the QueryClient instead of in a closure in the
- * screen, so it still exists when the screen is gone. After saving, the list is loaded again;
- * returning the promise keeps the mutation pending until then.
+ * After saving, the list is loaded again; returning the promise keeps the mutation pending until
+ * then. Shared by the form and the queue.
+ */
+export function reloadListAfterSend(queryClient: QueryClient) {
+  return (_sent: SentRefueling, { vehicleId }: CreateRefuelingVariables) =>
+    queryClient.invalidateQueries({ queryKey: refuelingsKey(vehicleId) });
+}
+
+/**
+ * Registers how a refueling is saved from the form. It lives on the QueryClient instead of in a
+ * closure in the screen, so it still exists when the screen is gone.
  */
 export function registerCreateRefuelingDefaults(queryClient: QueryClient): void {
   queryClient.setMutationDefaults(CREATE_REFUELING_MUTATION_KEY, {
     mutationFn: sendRefueling,
-    onSuccess: (_sent: SentRefueling, { vehicleId }: CreateRefuelingVariables) =>
-      queryClient.invalidateQueries({ queryKey: refuelingsKey(vehicleId) }),
+    onSuccess: reloadListAfterSend(queryClient),
   });
 }
 
