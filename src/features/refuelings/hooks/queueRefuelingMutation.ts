@@ -1,13 +1,20 @@
-import { type Mutation, type QueryClient, useMutation } from "@tanstack/react-query";
+import {
+  type Mutation,
+  type QueryClient,
+  useMutation,
+  useMutationState,
+} from "@tanstack/react-query";
 
+import { arrivedIds, type QueuedRefueling } from "../logic/mergePending";
 import { decideRetry } from "../logic/retryDecision";
 import { SendError, sendErrorCodeOf, shouldRetrySend } from "../logic/sendError";
+import type { Refueling } from "../types";
 import {
   type CreateRefuelingVariables,
-  reloadListAfterSend,
   sendRefueling,
   type SentRefueling,
 } from "./createRefuelingMutation";
+import { refuelingsKey, refuelingsQuery } from "./refuelingsKey";
 
 /**
  * Saving without network (ADR 0023): waits until the device is online, also across restarts,
@@ -27,11 +34,54 @@ function isQueued(mutation: Mutation): boolean {
 }
 
 function queuedWithId(queryClient: QueryClient, id: string): Mutation[] {
-  return queryClient
+  return queryClient.getMutationCache().findAll({
+    predicate: (mutation) => isQueued(mutation) && idOf(mutation.state.variables) === id,
+  });
+}
+
+function removeQueued(queryClient: QueryClient, id: string): void {
+  const cache = queryClient.getMutationCache();
+  queuedWithId(queryClient, id).forEach((mutation) => cache.remove(mutation));
+}
+
+/** Removes every queued refueling whose id the loaded list has (arrivedIds). */
+function forgetArrived(queryClient: QueryClient, list: readonly Refueling[] | undefined): void {
+  if (!list) return;
+  const queuedIds = queryClient
     .getMutationCache()
-    .findAll({
-      predicate: (mutation) => isQueued(mutation) && idOf(mutation.state.variables) === id,
-    });
+    .findAll({ predicate: isQueued })
+    .flatMap((mutation) => idOf(mutation.state.variables) ?? []);
+  arrivedIds(queuedIds, list).forEach((id) => removeQueued(queryClient, id));
+}
+
+/**
+ * Each time a refuelings list loads, from any screen or from reloadList, the queued ones it has
+ * leave the queue. Only a list with the id removes one, so a sent row never goes missing, and
+ * as it is gone from the queue before the user can open it, deleting it never brings it back.
+ */
+function forgetArrivedOnLoad(queryClient: QueryClient): void {
+  queryClient.getQueryCache().subscribe((event) => {
+    if (event.type !== "updated" || event.action.type !== "success") return;
+    const [root, vehicleId] = event.query.queryKey;
+    if (root !== refuelingsKey(undefined)[0] || typeof vehicleId !== "string") return;
+    // Only listRefuelings writes under refuelingsKey.
+    forgetArrived(queryClient, event.query.state.data as Refueling[] | undefined);
+  });
+}
+
+/**
+ * Loads the vehicle's list with its own queryFn, also when no screen shows it and after a
+ * restart, when the restored list has none yet. Only a list in the cache is reloaded, so none
+ * is created, e.g. empty after signing out. A load that started before the send may lack the
+ * new row; it is awaited, not cancelled (others wait for it), and then one more load follows.
+ * If it fails, the next one does the job.
+ */
+async function reloadList(queryClient: QueryClient, vehicleId: string): Promise<void> {
+  const query = refuelingsQuery(vehicleId);
+  const cached = queryClient.getQueryCache().find({ queryKey: query.queryKey, exact: true });
+  if (!cached) return;
+  if (cached.state.fetchStatus === "fetching") await cached.promise?.catch(() => undefined);
+  await queryClient.fetchQuery(query).catch(() => undefined);
 }
 
 /**
@@ -44,8 +94,8 @@ export function shouldPersistMutation(mutation: Mutation): boolean {
 
 /**
  * Sends a waiting refueling. Unlike in the form, nobody looks at a read-back row: if the id was
- * sent before with other values, the newer ones would be lost silently, so it counts as failed.
- * A retry that was already waiting when the queue was cleared (signing out) finds itself gone
+ * stored before with other values, sending fails with "differs" and the entry leaves the queue
+ * (onError), because the list shows the stored row under that id. A retry that was already waiting when the queue was cleared (signing out) finds itself gone
  * and is never sent, also not when the same user signs in again.
  */
 async function sendQueued(
@@ -69,14 +119,21 @@ async function sendQueued(
  * again with a mutationFn registered before the cache is restored (functions are not stored).
  */
 export function registerQueueRefuelingDefaults(queryClient: QueryClient): void {
+  forgetArrivedOnLoad(queryClient);
   queryClient.setMutationDefaults(QUEUE_REFUELING_MUTATION_KEY, {
     mutationFn: (variables: CreateRefuelingVariables) => sendQueued(queryClient, variables),
-    onSuccess: reloadListAfterSend(queryClient),
-    // Never sent for another user: it goes at once instead of being stored as failed.
+    // A sent one stays in the queue, shown as waiting, until a loaded list has its id
+    // (forgetArrivedOnLoad). The cached list may have it already if it was stored by an
+    // earlier try whose answer got lost (read back).
+    onSuccess: async (_sent, { vehicleId }) => {
+      forgetArrived(queryClient, queryClient.getQueryData(refuelingsKey(vehicleId)));
+      await reloadList(queryClient, vehicleId);
+    },
+    // Never sent for another user: it goes at once instead of being stored as failed. One that
+    // differs goes too: the list shows the stored row under that id, so it could never show.
     onError: (error, { id }) => {
-      if (sendErrorCodeOf(error) !== "foreignUser") return;
-      const cache = queryClient.getMutationCache();
-      queuedWithId(queryClient, id).forEach((mutation) => cache.remove(mutation));
+      const code = sendErrorCodeOf(error);
+      if (code === "foreignUser" || code === "differs") removeQueued(queryClient, id);
     },
     networkMode: "online",
     retry: shouldRetrySend,
@@ -95,6 +152,33 @@ export function resumeQueuedRefuelings(queryClient: QueryClient): void {
     .getMutationCache()
     .findAll({ predicate: isQueued, status: "pending" })
     .forEach((mutation) => mutation.continue().catch(() => undefined));
+}
+
+/**
+ * A queued refueling as the lists need it: failed, or waiting. A sent one counts as waiting
+ * until a loaded list has its id; then it leaves the queue (forgetArrivedOnLoad).
+ */
+function toQueuedRefueling(mutation: Mutation): QueuedRefueling {
+  // Only useQueueRefueling writes under this key, always with these variables.
+  const { id, userId, vehicleId, input } = mutation.state.variables as CreateRefuelingVariables;
+  const failed = mutation.state.status === "error";
+  return {
+    id,
+    userId,
+    vehicleId,
+    input,
+    syncState: failed ? "failed" : "pending",
+    syncError: failed ? sendErrorCodeOf(mutation.state.error) : null,
+    queuedAt: mutation.state.submittedAt,
+  };
+}
+
+/**
+ * All refuelings in the queue, of every user; the caller keeps only its own (mergePending). A
+ * sent one is still here only until a loaded list has it.
+ */
+export function useQueuedRefuelings(): QueuedRefueling[] {
+  return useMutationState({ filters: { predicate: isQueued }, select: toQueuedRefueling });
 }
 
 /** Hands a new refueling over to be sent once the device is online: `mutate(variables)`. */

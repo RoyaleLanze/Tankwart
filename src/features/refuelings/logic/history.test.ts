@@ -1,6 +1,12 @@
 import { refueling } from "@/features/stats/__fixtures__/statsFixture";
 
-import { findEntry, historySections, isLastEntry, latestEntries } from "./history";
+import {
+  findEntry,
+  historySections,
+  isLastEntry,
+  latestEntries,
+  withFailedEntries,
+} from "./history";
 
 const INITIAL_KM = 9_000;
 
@@ -276,5 +282,34 @@ describe("latestEntries", () => {
   it("returns fewer entries when the history is shorter, and none for an empty one", () => {
     expect(latestEntries(sections, 10)).toHaveLength(3);
     expect(latestEntries([], 2)).toEqual([]);
+  });
+});
+
+describe("withFailedEntries", () => {
+  const sections = historySections(
+    [
+      refueling({ id: "nov", refueledOn: "2026-11-20", odometerKm: 10_500 }),
+      refueling({ id: "oct", refueledOn: "2026-10-10", odometerKm: 10_000 }),
+    ],
+    INITIAL_KM,
+  );
+  const failedNov = refueling({ id: "fNov", refueledOn: "2026-11-25", odometerKm: 10_900 });
+  const failedSep = refueling({ id: "fSep", refueledOn: "2026-09-01", odometerKm: 9_500 });
+
+  it("returns the sections themselves without failed ones", () => {
+    expect(withFailedEntries(sections, [])).toBe(sections);
+  });
+
+  it("adds a row that counts in no figure and has no consumption", () => {
+    const [nov] = withFailedEntries(sections, [failedNov]);
+    expect(nov.data.map((entry) => entry.refueling.id)).toEqual(["fNov", "nov"]);
+    expect(nov.stats).toBe(sections[0].stats);
+    expect(nov.data[0]).toMatchObject({ distanceKm: 0, consumption: undefined });
+  });
+
+  it("gives a month with only failed ones a section with empty figures, in month order", () => {
+    const result = withFailedEntries(sections, [failedSep]);
+    expect(result.map((section) => section.month)).toEqual(["2026-11", "2026-10", "2026-09"]);
+    expect(result[2].stats).toMatchObject({ refuelingCount: 0, totalCents: 0 });
   });
 });

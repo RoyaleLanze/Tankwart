@@ -3,7 +3,7 @@ import { Dimensions } from "react-native";
 
 import type { ConsumptionInsight } from "@/features/refuelings/logic/consumptionTrend";
 import type { RefuelingConsumption } from "@/features/refuelings/logic/consumption";
-import type { Refueling } from "@/features/refuelings/types";
+import type { ListedRefueling, Refueling } from "@/features/refuelings/types";
 import { LARGE_FONT_SCALE } from "@/lib/fontScale";
 import { renderWithProviders } from "@/test/renderWithProviders";
 
@@ -35,6 +35,7 @@ const INTERVAL: RefuelingConsumption = {
 };
 
 type RowProps = {
+  refueling?: ListedRefueling;
   consumption?: RefuelingConsumption;
   insight?: ConsumptionInsight;
   isBargain?: boolean;
@@ -43,6 +44,7 @@ type RowProps = {
 };
 
 async function renderRow({
+  refueling = REFUELING,
   consumption,
   insight,
   isBargain = false,
@@ -51,7 +53,7 @@ async function renderRow({
 }: RowProps = {}) {
   await renderWithProviders(
     <RefuelingListItem
-      refueling={REFUELING}
+      refueling={refueling}
       consumption={consumption}
       insight={insight}
       isBargain={isBargain}
@@ -177,5 +179,24 @@ describe("RefuelingListItem", () => {
     expect(rail.props.importantForAccessibility).toBe("no-hide-descendants");
     const row = screen.getByRole("button", { name: /Aral Musterstadt/ });
     expect(row.props.accessibilityLabel).toMatch(/18\. Nov\..*42,5.*L.*1 Euro 74,9 Cent pro Liter/);
+  });
+
+  it("marks a refueling recorded offline with text and says so", async () => {
+    await renderRow({ refueling: { ...REFUELING, syncState: "pending", syncError: null } });
+
+    expect(screen.getByText("Noch nicht gesendet")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Noch nicht gesendet/ })).toBeTruthy();
+  });
+
+  it("marks one that failed as not saved", async () => {
+    await renderRow({ refueling: { ...REFUELING, syncState: "failed", syncError: "rejected" } });
+
+    expect(screen.getByText("Nicht gespeichert")).toBeTruthy();
+  });
+
+  it("shows no sync mark on a stored refueling", async () => {
+    await renderRow();
+
+    expect(screen.queryByText("Noch nicht gesendet")).toBeNull();
   });
 });

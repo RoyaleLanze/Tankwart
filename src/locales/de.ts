@@ -213,6 +213,16 @@ export const de = {
     saveRejected:
       "Die Betankung konnte nicht gespeichert werden. Prüfe deine Eingaben oder versuche es später noch einmal.",
     savedNotice: "Betankung gespeichert",
+    queuedNotice: "Gespeichert. Wird gesendet, sobald du online bist.",
+    sync: {
+      pending: "Noch nicht gesendet",
+      failed: "Nicht gespeichert",
+      pendingReason:
+        "Die Betankung wird gesendet, sobald du online bist. Danach kannst du sie bearbeiten, löschen und ein Belegfoto hinzufügen.",
+      sessionExpired:
+        "Die Betankung konnte nicht gesendet werden, weil deine Anmeldung abgelaufen ist.",
+      unknownError: "Die Betankung konnte nicht gespeichert werden.",
+    },
     deletedNotice: "Betankung gelöscht",
   },
   refuelingForm: {

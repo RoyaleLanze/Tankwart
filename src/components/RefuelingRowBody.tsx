@@ -4,15 +4,17 @@ import { useTranslation } from "react-i18next";
 
 import { RefuelingDetailsLine } from "@/components/RefuelingDetailsLine";
 import type { RowDetails } from "@/components/rowDetails";
+import { SyncStateBadge } from "@/components/SyncStateBadge";
 import { ROW_VERTICAL_PADDING } from "@/components/TimelineRail";
-import type { Refueling } from "@/features/refuelings/types";
+import type { ListedRefueling } from "@/features/refuelings/types";
 import { SUFFIX_SEPARATOR, formatEuro } from "@/lib/format";
 import { spacing, typeStyle, useAppTheme } from "@/lib/theme";
 
 const TOTAL_STYLE = typeStyle("value-md");
 
 type Props = {
-  refueling: Refueling;
+  /** A queued one (recorded offline) gets a badge below the details. */
+  refueling: ListedRefueling;
   /** Short date, shown as the first line when the date column is gone (large font). */
   date: string;
   details: RowDetails;
@@ -43,6 +45,7 @@ export function RefuelingRowBody({ refueling, date, details, showDate }: Props) 
         <Text style={TOTAL_STYLE}>{formatEuro(refueling.totalCents)}</Text>
       </View>
       <RefuelingDetailsLine refueling={refueling} details={details} />
+      {refueling.syncState && <SyncStateBadge syncState={refueling.syncState} />}
     </View>
   );
 }

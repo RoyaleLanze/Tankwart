@@ -1,3 +1,4 @@
+import type { SendErrorCode } from "./logic/sendError";
 import { readable } from "@/lib/readableText";
 import {
   refuelingErrorText,
@@ -6,6 +7,7 @@ import {
   SAVE_ERROR_TEXT,
   SAVE_REJECTED_TEXT,
   saveErrorText,
+  syncErrorText,
   UNKNOWN_ERROR_TEXT,
 } from "./messages";
 
@@ -91,6 +93,28 @@ describe("saveErrorText", () => {
   it("names the missing station", () => {
     expect(refuelingErrorText("stationMissing")).toBe("Bitte die Tankstelle angeben.");
   });
+});
+
+describe("syncErrorText", () => {
+  const unknown = "Die Betankung konnte nicht gespeichert werden.";
+  it.each([
+    ["odometerDuplicateSameDay", refuelingErrorText("odometerDuplicateSameDay")],
+    ["network", SAVE_ERROR_TEXT],
+    ["rejected", SAVE_REJECTED_TEXT],
+    ["gone", "Diese Betankung gibt es nicht mehr."],
+    [
+      "sessionExpired",
+      "Die Betankung konnte nicht gesendet werden, weil deine Anmeldung abgelaufen ist.",
+    ],
+    ["foreignUser", unknown],
+    ["differs", unknown],
+    [null, unknown],
+  ] as const satisfies readonly (readonly [SendErrorCode | null, string])[])(
+    "%s -> %s",
+    (code, text) => {
+      expect(syncErrorText(code)).toBe(text);
+    },
+  );
 });
 
 describe("refuelingWarningText", () => {
