@@ -47,8 +47,8 @@ export const de = {
       "{{count}}\u00A0Betankung ist noch nicht gesendet und geht beim Abmelden verloren.",
     signOutUnsent_other:
       "{{count}}\u00A0Betankungen sind noch nicht gesendet und gehen beim Abmelden verloren.",
-    signOutUnsentHint_one: "Brich ab und warte, bis sie gesendet ist.",
-    signOutUnsentHint_other: "Brich ab und warte, bis sie gesendet sind.",
+    signOutUnsentHint_one: "Brich ab und prüfe sie im Verlauf.",
+    signOutUnsentHint_other: "Brich ab und prüfe sie im Verlauf.",
     signIn: "Anmelden",
     signUp: "Registrieren",
     modeGroup: "Anmelden oder registrieren",
