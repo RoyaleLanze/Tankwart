@@ -38,7 +38,7 @@ FUNCTIONS_LOG=""
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 [ -x "$HOME/.maestro/bin/maestro" ] && PATH="$HOME/.maestro/bin:$PATH"
 
-die() { echo "FEHLER: $*" >&2; exit 1; }
+die() { echo "ERROR: $*" >&2; exit 1; }
 step() { echo; echo "==> $*"; }
 
 # Soft keyboard on (hw.keyboard=no) is only wanted during the run; the emulator reads it at start.
@@ -78,7 +78,7 @@ parse_args() {
   for arg in "$@"; do
     case "$arg" in
       --no-build) BUILD="" ;;
-      -*) die "Unbekannte Option: $arg (erlaubt: --no-build)" ;;
+      -*) die "Unknown option: $arg (allowed: --no-build)" ;;
       *) FLOWS+=("$arg") ;;
     esac
   done
@@ -92,7 +92,7 @@ resolve_flow() {
   # shellcheck disable=SC2206 # the glob is meant to expand here
   match=($FLOW_DIR/$arg*.yaml)
   [ "${#match[@]}" -eq 1 ] && [ -f "${match[0]}" ] \
-    || die "Flow '$1' nicht eindeutig gefunden (erwartet: $FLOW_DIR/NN-name.yaml)."
+    || die "Flow '$1' not found or ambiguous (expected: $FLOW_DIR/NN-name.yaml)."
   echo "${match[0]}"
 }
 
@@ -100,7 +100,7 @@ resolve_flows() {
   local arg
   if [ "${#FLOWS[@]}" -eq 0 ]; then
     FLOWS=("$FLOW_DIR"/[0-9][0-9]-*.yaml)
-    [ -f "${FLOWS[0]}" ] || die "Keine Flows in $FLOW_DIR gefunden (erwartet: $FLOW_DIR/NN-name.yaml)."
+    [ -f "${FLOWS[0]}" ] || die "No flows found in $FLOW_DIR (expected: $FLOW_DIR/NN-name.yaml)."
   else
     for arg in "${!FLOWS[@]}"; do FLOWS[arg]="$(resolve_flow "${FLOWS[arg]}")"; done
   fi
@@ -114,31 +114,32 @@ env_has() {
 }
 
 check_prerequisites() {
-  step "Voraussetzungen prüfen"
-  docker info >/dev/null 2>&1 || die "Docker läuft nicht. Bitte Docker starten und das Skript erneut ausführen."
-  command -v adb >/dev/null || die "adb nicht gefunden (Android SDK platform-tools im PATH?)."
-  command -v maestro >/dev/null || die "maestro nicht gefunden (~/.maestro/bin im PATH?)."
-  command -v npx >/dev/null || die "npx nicht gefunden (Node.js installieren)."
-  command -v curl >/dev/null || die "curl nicht gefunden (curl installieren)."
+  step "Checking prerequisites"
+  docker info >/dev/null 2>&1 || die "Docker is not running. Start Docker and run the script again."
+  command -v adb >/dev/null || die "adb not found (Android SDK platform-tools on PATH?)."
+  command -v maestro >/dev/null || die "maestro not found (~/.maestro/bin on PATH?)."
+  command -v npx >/dev/null || die "npx not found (install Node.js)."
+  command -v curl >/dev/null || die "curl not found (install curl)."
+  command -v setsid >/dev/null || die "setsid not found (needs Linux or WSL)."
   command -v android >/dev/null || [ -x "$HOME/Android/Sdk/emulator/emulator" ] \
-    || die "Weder 'android' noch ~/Android/Sdk/emulator/emulator gefunden."
-  [ -f "$AVD_CONFIG" ] || die "AVD-Konfiguration $AVD_CONFIG fehlt (AVD $AVD_NAME angelegt?)."
-  [ -f .env ] || die ".env fehlt (aus .env.example kopieren)."
-  [ -f supabase/functions/.env ] || die "supabase/functions/.env fehlt (aus .env.example kopieren)."
+    || die "Neither 'android' nor ~/Android/Sdk/emulator/emulator found."
+  [ -f "$AVD_CONFIG" ] || die "AVD config $AVD_CONFIG is missing (is the AVD $AVD_NAME created?)."
+  [ -f .env ] || die ".env is missing (copy it from .env.example)."
+  [ -f supabase/functions/.env ] || die "supabase/functions/.env is missing (copy it from .env.example)."
   env_has supabase/functions/.env "PRICES_MOCK=true" \
-    || die "In supabase/functions/.env fehlt 'PRICES_MOCK=true'."
+    || die "supabase/functions/.env must contain 'PRICES_MOCK=true'."
   if [ -n "$BUILD" ]; then
     # The URL is baked into the bundle at build time
     env_has .env "EXPO_PUBLIC_SUPABASE_URL=$EXPECTED_SUPABASE_URL" \
-      || die "In .env muss EXPO_PUBLIC_SUPABASE_URL=$EXPECTED_SUPABASE_URL stehen (Emulator-Adresse des lokalen Supabase)."
+      || die ".env must contain EXPO_PUBLIC_SUPABASE_URL=$EXPECTED_SUPABASE_URL (the emulator address of the local Supabase)."
   elif [ ! -f "$APK" ]; then
-    die "Keine APK unter $APK. Ohne --no-build wird sie gebaut."
+    die "No APK at $APK. Without --no-build it is built."
   fi
-  echo "Docker, adb, maestro, npx, curl, .env und PRICES_MOCK=true sind in Ordnung."
+  echo "Docker, adb, maestro, npx, curl, setsid, .env and PRICES_MOCK=true are fine."
 }
 
 print_log_tail() {
-  echo "Letzte Zeilen der Ausgabe:" >&2
+  echo "Last lines of the output:" >&2
   tail -n "$LOG_TAIL_LINES" "$1" | grep -viE "$SECRET_LINE_PATTERN" >&2 || true
 }
 
@@ -153,19 +154,19 @@ functions_served() {
 }
 
 start_supabase() {
-  step "Supabase prüfen"
+  step "Checking Supabase"
   if npx supabase status >/dev/null 2>&1; then
-    echo "Supabase läuft bereits."
+    echo "Supabase is already running."
   else
     # Output goes to a file: it contains local keys that should not appear on a shared screen
     local log
     log="$(mktemp /tmp/tankwart-supabase-start.XXXXXX.log)"
-    echo "Supabase wird gestartet (Ausgabe in $log) ..."
+    echo "Starting Supabase (output in $log) ..."
     npx supabase start -x "$SUPABASE_EXCLUDED" >"$log" 2>&1 \
-      || { print_log_tail "$log"; die "supabase start ist fehlgeschlagen. Siehe $log"; }
+      || { print_log_tail "$log"; die "supabase start failed. See $log"; }
   fi
   ANON_KEY="$(npx supabase status -o env 2>/dev/null | sed -n 's/^ANON_KEY="\(.*\)"$/\1/p')"
-  [ -n "$ANON_KEY" ] || die "Anon-Key nicht lesbar (npx supabase status -o env)."
+  [ -n "$ANON_KEY" ] || die "Cannot read the anon key (npx supabase status -o env)."
   serve_functions
 }
 
@@ -174,17 +175,17 @@ start_supabase() {
 serve_functions() {
   if ! functions_served; then
     FUNCTIONS_LOG="$(mktemp /tmp/tankwart-functions.XXXXXX.log)"
-    echo "Edge Function antwortet nicht, 'supabase functions serve' wird gestartet (Log: $FUNCTIONS_LOG) ..."
+    echo "Edge function does not respond, starting 'supabase functions serve' (log: $FUNCTIONS_LOG) ..."
     # Own session, so that the whole process group (npx, CLI) can be stopped on exit
     setsid npx supabase functions serve >"$FUNCTIONS_LOG" 2>&1 &
     FUNCTIONS_PID=$!
   fi
-  wait_until "Edge Function" "$FUNCTIONS_WAIT_TIMEOUT_S" \
+  wait_until "edge function" "$FUNCTIONS_WAIT_TIMEOUT_S" \
     "${FUNCTIONS_LOG:+Log: $FUNCTIONS_LOG}" functions_served
 }
 
 build_app() {
-  step "E2E-Release-Build"
+  step "E2E release build"
   E2E=1 npx expo prebuild -p android --clean --no-install
   (cd android && ./gradlew assembleRelease)
 }
@@ -194,10 +195,10 @@ wait_until() {
   local label="$1" timeout="$2" hint="$3" waited=0
   shift 3
   until "$@"; do
-    [ "$waited" -lt "$timeout" ] || die "$label nicht bereit nach ${timeout} s. $hint"
+    [ "$waited" -lt "$timeout" ] || die "$label not ready after ${timeout} s. $hint"
     sleep "$POLL_INTERVAL_S"
     waited=$((waited + POLL_INTERVAL_S))
-    if [ $((waited % WAIT_STEP_S)) -eq 0 ]; then echo "warte auf $label ... (${waited} s)"; fi
+    if [ $((waited % WAIT_STEP_S)) -eq 0 ]; then echo "waiting for $label ... (${waited} s)"; fi
   done
 }
 
@@ -239,35 +240,35 @@ start_emulator() {
 
 stop_emulator() {
   { command -v android >/dev/null && android emulator stop "$AVD_NAME"; } || adb -s "$SERIAL" emu kill
-  wait_until "Emulator-Ende" "$WAIT_TIMEOUT_S" "Emulator manuell beenden." serial_gone
+  wait_until "emulator shutdown" "$WAIT_TIMEOUT_S" "Stop the emulator manually." serial_gone
   SERIAL=""
 }
 
 ensure_emulator() {
-  step "Emulator $AVD_NAME (Bildschirmtastatur an)"
+  step "Emulator $AVD_NAME (soft keyboard on)"
   set_keyboard no
   # An emulator that is still booting is awaited first: dumpsys input only tells once it is up
   if serial_found; then
-    wait_until "Emulator-Boot" "$WAIT_TIMEOUT_S" "" boot_completed
+    wait_until "emulator boot" "$WAIT_TIMEOUT_S" "" boot_completed
     if hardware_keyboard_active; then
-      echo "Emulator $SERIAL läuft mit Hardware-Tastatur, wird neu gestartet ..."
+      echo "Emulator $SERIAL runs with the hardware keyboard, restarting ..."
       stop_emulator
     fi
   fi
   if [ -z "$SERIAL" ]; then
-    echo "Emulator wird gestartet ..."
+    echo "Starting emulator ..."
     start_emulator
-    wait_until "Emulator" "$WAIT_TIMEOUT_S" "${EMU_LOG:+Emulator-Log: $EMU_LOG}" serial_found
+    wait_until "emulator" "$WAIT_TIMEOUT_S" "${EMU_LOG:+Emulator log: $EMU_LOG}" serial_found
   fi
-  wait_until "Emulator-Boot" "$WAIT_TIMEOUT_S" "${EMU_LOG:+Emulator-Log: $EMU_LOG}" boot_completed
+  wait_until "emulator boot" "$WAIT_TIMEOUT_S" "${EMU_LOG:+Emulator log: $EMU_LOG}" boot_completed
   ! hardware_keyboard_active \
-    || die "Emulator $SERIAL hat noch die Hardware-Tastatur (Snapshot?). Mit 'android emulator stop $AVD_NAME' beenden und erneut starten."
-  echo "Emulator bereit: $SERIAL"
+    || die "Emulator $SERIAL still has the hardware keyboard (snapshot?). Stop it with 'android emulator stop $AVD_NAME' and start again."
+  echo "Emulator ready: $SERIAL"
 }
 
 # Always reinstalls: a cold boot may restore an old snapshot build.
 prepare_device() {
-  step "App installieren"
+  step "Installing app"
   adb -s "$SERIAL" install -r "$APK"
   # A leftover UiAutomation session of the android CLI keeps the Maestro driver from starting
   adb -s "$SERIAL" shell am force-stop com.android.cli.interact.instrumentation
@@ -295,8 +296,8 @@ run_flows() {
 
 print_summary() {
   local row
-  step "Ergebnis"
-  printf '%-45s %-16s %s\n' "Flow" "Ergebnis" "Dauer"
+  step "Result"
+  printf '%-45s %-16s %s\n' "Flow" "Result" "Duration"
   for row in "${RESULTS[@]}"; do
     IFS='|' read -r name result seconds <<<"$row"
     printf '%-45s %-16s %s s\n' "$name" "$result" "$seconds"

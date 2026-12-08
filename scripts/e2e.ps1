@@ -50,7 +50,7 @@ $maestroBin = Join-Path $HOME ".maestro\bin"
 if (Test-Path $maestroBin) { $env:PATH = "$maestroBin;$env:PATH" }
 
 function Die([string]$Message) {
-    [Console]::Error.WriteLine("FEHLER: $Message")
+    [Console]::Error.WriteLine("ERROR: $Message")
     exit 1
 }
 
@@ -117,33 +117,33 @@ function Test-EnvLine([string]$File, [string]$Key, [string]$Value) {
 }
 
 function Test-Prerequisites {
-    Step "Voraussetzungen prüfen"
+    Step "Checking prerequisites"
     if (-not (Test-Native "docker" @("info"))) {
-        Die "Docker läuft nicht. Bitte Docker starten und das Skript erneut ausführen."
+        Die "Docker is not running. Start Docker and run the script again."
     }
     $script:Adb = Find-Adb
-    if (-not $script:Adb) { Die "adb nicht gefunden (Android SDK platform-tools im PATH?)." }
-    if (-not (Get-Command maestro -ErrorAction SilentlyContinue)) { Die "maestro nicht gefunden (~\.maestro\bin im PATH?)." }
+    if (-not $script:Adb) { Die "adb not found (Android SDK platform-tools on PATH?)." }
+    if (-not (Get-Command maestro -ErrorAction SilentlyContinue)) { Die "maestro not found (~\.maestro\bin on PATH?)." }
     $npx = Get-Command npx.cmd -ErrorAction SilentlyContinue
-    if (-not $npx) { Die "npx nicht gefunden (Node.js installieren)." }
+    if (-not $npx) { Die "npx not found (install Node.js)." }
     $script:Npx = $npx.Source
-    if (-not (Get-Command curl.exe -ErrorAction SilentlyContinue)) { Die "curl nicht gefunden (curl installieren)." }
+    if (-not (Get-Command curl.exe -ErrorAction SilentlyContinue)) { Die "curl not found (install curl)." }
     if (-not (Get-Command android -ErrorAction SilentlyContinue) -and -not (Test-Path $EmulatorExe)) {
-        Die "Weder 'android' noch $EmulatorExe gefunden."
+        Die "Neither 'android' nor $EmulatorExe found."
     }
-    if (-not (Test-Path $AvdConfig)) { Die "AVD-Konfiguration $AvdConfig fehlt (AVD $AvdName angelegt?)." }
-    if (-not (Test-Path ".env")) { Die ".env fehlt (aus .env.example kopieren)." }
-    if (-not (Test-Path "supabase/functions/.env")) { Die "supabase/functions/.env fehlt (aus .env.example kopieren)." }
-    if (-not (Test-EnvLine "supabase/functions/.env" "PRICES_MOCK" "true")) { Die "In supabase/functions/.env fehlt 'PRICES_MOCK=true'." }
+    if (-not (Test-Path $AvdConfig)) { Die "AVD config $AvdConfig is missing (is the AVD $AvdName created?)." }
+    if (-not (Test-Path ".env")) { Die ".env is missing (copy it from .env.example)." }
+    if (-not (Test-Path "supabase/functions/.env")) { Die "supabase/functions/.env is missing (copy it from .env.example)." }
+    if (-not (Test-EnvLine "supabase/functions/.env" "PRICES_MOCK" "true")) { Die "supabase/functions/.env must contain 'PRICES_MOCK=true'." }
     if (-not $NoBuild) {
         # The URL is baked into the bundle at build time
         if (-not (Test-EnvLine ".env" "EXPO_PUBLIC_SUPABASE_URL" $ExpectedSupabaseUrl)) {
-            Die "In .env muss EXPO_PUBLIC_SUPABASE_URL=$ExpectedSupabaseUrl stehen (Emulator-Adresse des lokalen Supabase)."
+            Die ".env must contain EXPO_PUBLIC_SUPABASE_URL=$ExpectedSupabaseUrl (the emulator address of the local Supabase)."
         }
     } elseif (-not (Test-Path $Apk)) {
-        Die "Keine APK unter $Apk. Ohne -NoBuild wird sie gebaut."
+        Die "No APK at $Apk. Without -NoBuild it is built."
     }
-    Write-Host "Docker, adb, maestro, npx, curl, .env und PRICES_MOCK=true sind in Ordnung."
+    Write-Host "Docker, adb, maestro, npx, curl, .env and PRICES_MOCK=true are fine."
 }
 
 # Turns "02", "2", "04-stats" or "04-stats.yaml" into a flow path; dies unless exactly one flow matches.
@@ -152,7 +152,7 @@ function Resolve-Flow([string]$Arg) {
     $name = $name -replace '^e2e[\\/]', ''
     if ($name -match '^\d+$') { $name = "{0:00}-" -f [int]$name }
     $match = @(Get-ChildItem -Path $FlowDir -Filter "$name*.yaml" -File -ErrorAction SilentlyContinue)
-    if ($match.Count -ne 1) { Die "Flow '$Arg' nicht eindeutig gefunden (erwartet: $FlowDir\NN-name.yaml)." }
+    if ($match.Count -ne 1) { Die "Flow '$Arg' not found or ambiguous (expected: $FlowDir\NN-name.yaml)." }
     return $match[0].FullName
 }
 
@@ -161,7 +161,7 @@ function Resolve-Flows {
         # -Filter has no character classes, so the NN-name.yaml pattern is matched with -match
         $script:Flows = @(Get-ChildItem $FlowDir -File | Where-Object { $_.Name -match '^\d\d-.*\.yaml$' } |
             Sort-Object Name | ForEach-Object { $_.FullName })
-        if ($script:Flows.Count -eq 0) { Die "Keine Flows in $FlowDir gefunden (erwartet: $FlowDir\NN-name.yaml)." }
+        if ($script:Flows.Count -eq 0) { Die "No flows found in $FlowDir (expected: $FlowDir\NN-name.yaml)." }
     } else {
         $script:Flows = @($FlowArgs | ForEach-Object { Resolve-Flow $_ })
     }
@@ -169,7 +169,7 @@ function Resolve-Flows {
 
 # Last log lines for the error message; only lines that may carry secrets are removed.
 function Write-LogTail([string]$Log) {
-    [Console]::Error.WriteLine("Letzte Zeilen der Ausgabe:")
+    [Console]::Error.WriteLine("Last lines of the output:")
     Get-Content $Log | Select-Object -Last $LogTailLines | Where-Object { $_ -notmatch $SecretLinePattern } |
         ForEach-Object { [Console]::Error.WriteLine($_) }
 }
@@ -198,21 +198,21 @@ function Test-FunctionsServed {
 function Wait-Until([string]$Label, [int]$TimeoutS, [string]$Hint, [scriptblock]$Check) {
     $waited = 0
     while (-not (& $Check)) {
-        if ($waited -ge $TimeoutS) { Die "$Label nicht bereit nach $TimeoutS s. $Hint" }
+        if ($waited -ge $TimeoutS) { Die "$Label not ready after $TimeoutS s. $Hint" }
         Start-Sleep -Seconds $PollIntervalS
         $waited += $PollIntervalS
-        if (($waited % $WaitStepS) -eq 0) { Write-Host "warte auf $Label ... ($waited s)" }
+        if (($waited % $WaitStepS) -eq 0) { Write-Host "waiting for $Label ... ($waited s)" }
     }
 }
 
 function Start-Supabase {
-    Step "Supabase prüfen"
+    Step "Checking Supabase"
     if (Test-Native $script:Npx @("supabase", "status")) {
-        Write-Host "Supabase läuft bereits."
+        Write-Host "Supabase is already running."
     } else {
         # Output goes to a file: it contains local keys that should not appear on a shared screen
         $log = New-LogPath "supabase-start"
-        Write-Host "Supabase wird gestartet (Ausgabe in $log) ..."
+        Write-Host "Starting Supabase (output in $log) ..."
         $process = Start-Process -FilePath $script:Npx -ArgumentList @("supabase", "start", "-x", $SupabaseExcluded) -PassThru `
             -WindowStyle Hidden -RedirectStandardOutput $log -RedirectStandardError "$log.err"
         $null = $process.Handle  # keeps the handle so ExitCode is readable after exit
@@ -220,13 +220,13 @@ function Start-Supabase {
         Merge-ErrLog $log
         if ($process.ExitCode -ne 0) {
             Write-LogTail $log
-            Die "supabase start ist fehlgeschlagen. Siehe $log"
+            Die "supabase start failed. See $log"
         }
     }
     foreach ($line in Invoke-Native $script:Npx @("supabase", "status", "-o", "env")) {
         if ($line -match '^ANON_KEY="(.*)"$') { $script:AnonKey = $Matches[1] }
     }
-    if (-not $script:AnonKey) { Die "Anon-Key nicht lesbar (npx supabase status -o env)." }
+    if (-not $script:AnonKey) { Die "Cannot read the anon key (npx supabase status -o env)." }
     Start-Functions
 }
 
@@ -235,12 +235,12 @@ function Start-Supabase {
 function Start-Functions {
     if (-not (Test-FunctionsServed)) {
         $script:FunctionsLog = New-LogPath "functions"
-        Write-Host "Edge Function antwortet nicht, 'supabase functions serve' wird gestartet (Log: $($script:FunctionsLog)) ..."
+        Write-Host "Edge function does not respond, starting 'supabase functions serve' (log: $($script:FunctionsLog)) ..."
         $script:FunctionsProcess = Start-Process -FilePath $script:Npx -ArgumentList @("supabase", "functions", "serve") -PassThru `
             -WindowStyle Hidden -RedirectStandardOutput $script:FunctionsLog -RedirectStandardError "$($script:FunctionsLog).err"
     }
-    $hint = if ($script:FunctionsLog) { "Log: $($script:FunctionsLog)" } else { "" }
-    Wait-Until "Edge Function" $FunctionsWaitTimeoutS $hint { Test-FunctionsServed }
+    $hint = if ($script:FunctionsLog) { "Log: $($script:FunctionsLog), stderr: $($script:FunctionsLog).err" } else { "" }
+    Wait-Until "edge function" $FunctionsWaitTimeoutS $hint { Test-FunctionsServed }
 }
 
 # Stops the `functions serve` started by this script, including its child processes.
@@ -251,14 +251,14 @@ function Stop-Functions {
 }
 
 function Build-App {
-    Step "E2E-Release-Build"
+    Step "E2E release build"
     $env:E2E = "1"
     try {
         $code = Invoke-NativeShown $script:Npx @("expo", "prebuild", "-p", "android", "--clean", "--no-install")
-        if ($code -ne 0) { Die "expo prebuild ist fehlgeschlagen." }
+        if ($code -ne 0) { Die "expo prebuild failed." }
         Push-Location "android"
         try { $code = Invoke-NativeShown ".\gradlew.bat" @("assembleRelease") } finally { Pop-Location }
-        if ($code -ne 0) { Die "gradlew assembleRelease ist fehlgeschlagen." }
+        if ($code -ne 0) { Die "gradlew assembleRelease failed." }
     } finally {
         Remove-Item Env:E2E -ErrorAction SilentlyContinue
     }
@@ -285,7 +285,7 @@ function Invoke-AndroidEmulator([string]$Action) {
     $null = $process.Handle
     $process.WaitForExit()  # not Start-Process -Wait: that also waits for the emulator it spawned
     Merge-ErrLog $log
-    if ($process.ExitCode -ne 0) { Write-Host "android emulator $Action ist fehlgeschlagen, siehe $log" }
+    if ($process.ExitCode -ne 0) { Write-Host "android emulator $Action failed, see $log" }
     return $process.ExitCode -eq 0
 }
 
@@ -293,8 +293,8 @@ function Invoke-AndroidEmulator([string]$Action) {
 function Start-Emulator {
     try {
         if (Invoke-AndroidEmulator "start") { return }
-    } catch { Write-Host "android emulator start nicht verfügbar, nutze emulator.exe." }
-    if (-not (Test-Path $EmulatorExe)) { Die "android emulator start ist fehlgeschlagen und $EmulatorExe fehlt." }
+    } catch { Write-Host "android emulator start unavailable, using emulator.exe." }
+    if (-not (Test-Path $EmulatorExe)) { Die "android emulator start failed and $EmulatorExe is missing." }
     $script:EmuLog = New-LogPath "emulator"
     $null = Start-Process -FilePath $EmulatorExe -ArgumentList @("-avd", $AvdName) -PassThru -WindowStyle Hidden `
         -RedirectStandardOutput $script:EmuLog -RedirectStandardError "$($script:EmuLog).err"
@@ -304,7 +304,7 @@ function Stop-Emulator {
     $stopped = $false
     try { $stopped = Invoke-AndroidEmulator "stop" } catch { $stopped = $false }
     if (-not $stopped) { $null = Invoke-Adb @("emu", "kill") }
-    Wait-Until "Emulator-Ende" $WaitTimeoutS "Emulator manuell beenden." { -not (Find-Serial) }
+    Wait-Until "emulator shutdown" $WaitTimeoutS "Stop the emulator manually." { -not (Find-Serial) }
     $script:Serial = ""
 }
 
@@ -324,37 +324,37 @@ function Test-HardwareKeyboard {
 
 function Get-EmulatorLogHint {
     if (-not $script:EmuLog) { return "" }
-    return "Emulator-Log: $($script:EmuLog), Fehlerausgabe: $($script:EmuLog).err"
+    return "Emulator log: $($script:EmuLog), stderr: $($script:EmuLog).err"
 }
 
 function Confirm-Emulator {
-    Step "Emulator $AvdName (Bildschirmtastatur an)"
+    Step "Emulator $AvdName (soft keyboard on)"
     Set-Keyboard "no"
     # An emulator that is still booting is awaited first: dumpsys input only tells once it is up
     if (Test-SerialFound) {
-        Wait-Until "Emulator-Boot" $WaitTimeoutS "" { Test-BootCompleted }
+        Wait-Until "emulator boot" $WaitTimeoutS "" { Test-BootCompleted }
         if (Test-HardwareKeyboard) {
-            Write-Host "Emulator $($script:Serial) läuft mit Hardware-Tastatur, wird neu gestartet ..."
+            Write-Host "Emulator $($script:Serial) runs with the hardware keyboard, restarting ..."
             Stop-Emulator
         }
     }
     if (-not $script:Serial) {
-        Write-Host "Emulator wird gestartet ..."
+        Write-Host "Starting emulator ..."
         Start-Emulator
-        Wait-Until "Emulator" $WaitTimeoutS (Get-EmulatorLogHint) { Test-SerialFound }
+        Wait-Until "emulator" $WaitTimeoutS (Get-EmulatorLogHint) { Test-SerialFound }
     }
-    Wait-Until "Emulator-Boot" $WaitTimeoutS (Get-EmulatorLogHint) { Test-BootCompleted }
+    Wait-Until "emulator boot" $WaitTimeoutS (Get-EmulatorLogHint) { Test-BootCompleted }
     if (Test-HardwareKeyboard) {
-        Die "Emulator $($script:Serial) hat noch die Hardware-Tastatur (Snapshot?). Mit 'android emulator stop $AvdName' beenden und erneut starten."
+        Die "Emulator $($script:Serial) still has the hardware keyboard (snapshot?). Stop it with 'android emulator stop $AvdName' and start again."
     }
-    Write-Host "Emulator bereit: $($script:Serial)"
+    Write-Host "Emulator ready: $($script:Serial)"
 }
 
 # Always reinstalls: a cold boot may restore an old snapshot build.
 function Install-App {
-    Step "App installieren"
+    Step "Installing app"
     if ((Invoke-NativeShown $script:Adb @("-s", $script:Serial, "install", "-r", $Apk)) -ne 0) {
-        Die "adb install ist fehlgeschlagen (Grund siehe oben)."
+        Die "adb install failed (reason above)."
     }
     # A leftover UiAutomation session of the android CLI keeps the Maestro driver from starting
     $null = Invoke-Adb @("shell", "am", "force-stop", "com.android.cli.interact.instrumentation")
@@ -369,16 +369,16 @@ function Invoke-Flows {
         Step "Flow $name"
         $watch = [Diagnostics.Stopwatch]::StartNew()
         $code = Invoke-NativeShown "maestro" @("--device", $script:Serial, "test", $flow)
-        $result = "bestanden"
-        if ($code -ne 0) { $result = "FEHLGESCHLAGEN"; $allPassed = $false }
+        $result = "passed"
+        if ($code -ne 0) { $result = "FAILED"; $allPassed = $false }
         $script:Results += [pscustomobject]@{ Name = $name; Result = $result; Seconds = [int]$watch.Elapsed.TotalSeconds }
     }
     return $allPassed
 }
 
 function Write-Summary {
-    Step "Ergebnis"
-    Write-Host ("{0,-45} {1,-16} {2}" -f "Flow", "Ergebnis", "Dauer")
+    Step "Result"
+    Write-Host ("{0,-45} {1,-16} {2}" -f "Flow", "Result", "Duration")
     foreach ($row in $script:Results) {
         Write-Host ("{0,-45} {1,-16} {2} s" -f $row.Name, $row.Result, $row.Seconds)
     }
