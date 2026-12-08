@@ -94,7 +94,7 @@ Extended FAB „Betankung erfassen“ unten rechts auf Home und Verlauf, 16 dp �
 Material-3-Buttons in Pill-Form, mindestens 48 dp hoch.
 
 - **Filled** (`tw-btn--filled`, `primary`): genau eine Hauptaktion pro Screen – „Speichern“, „Anmelden“, „Hier tanken“.
-- **Tonal** (`secondary-container`): sekundäre, häufige Aktionen – „Preise laden“, „Als aktiv setzen“, „Route“ (im Tankstellen-Detail links neben „Hier tanken“, beide gleich breit in der festen Leiste unten; bei sehr großer Schrift untereinander, „Hier tanken“ oben).
+- **Tonal** (`primary-container`): sekundäre, häufige Aktionen – „Preise laden“, „Als aktiv setzen“, „Route“ (im Tankstellen-Detail links neben „Hier tanken“, beide gleich breit in der festen Leiste unten; bei sehr großer Schrift untereinander, „Hier tanken“ oben).
 - **Outlined**: gleichwertige Alternativen – „Ort suchen“.
 - **Text**: Inline-Aktionen in Karten – „Ändern“, „Verwerfen“.
 - **Gefahr** (`error-container`): „Löschen“; öffnet immer einen Bestätigungsdialog.
