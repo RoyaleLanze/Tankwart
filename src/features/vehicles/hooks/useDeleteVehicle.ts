@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { useClearDraft } from "@/features/refuelings/hooks/useClearDraft";
-import { refuelingsKey } from "@/features/refuelings/hooks/useRefuelings";
+import { refuelingsKey } from "@/features/refuelings/hooks/refuelingsKey";
 
 import { deleteVehicle } from "../api/vehiclesApi";
 import type { Vehicle } from "../types";

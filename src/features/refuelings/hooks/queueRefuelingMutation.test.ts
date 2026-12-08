@@ -6,7 +6,10 @@ import {
   type MutationState,
   onlineManager,
   QueryClient,
+  QueryClientProvider,
 } from "@tanstack/react-query";
+import { renderHook } from "@testing-library/react-native";
+import { createElement, type ReactNode } from "react";
 
 import { loadUserId } from "@/features/auth/api/authApi";
 
@@ -24,6 +27,7 @@ import {
   registerQueueRefuelingDefaults,
   resumeQueuedRefuelings,
   shouldPersistMutation,
+  useQueuedRefuelings,
 } from "./queueRefuelingMutation";
 
 // Factory mocks: automocking would load the modules and with them the Supabase client.
@@ -304,7 +308,39 @@ describe("what is stored on the device", () => {
     })
       .mutate(variables)
       .catch(() => undefined);
-    expect(queued()).toHaveLength(2);
+    // The sent one has left the queue; only the form's failed save is in memory.
+    expect(queued().map((mutation) => mutation.options.mutationKey)).toEqual([
+      [...CREATE_REFUELING_MUTATION_KEY],
+    ]);
     expect(storedCache(queryClient).mutations).toEqual([]);
+  });
+
+  it("removes a sent one from the queue only after the list was reloaded", async () => {
+    createMock.mockResolvedValue(stored);
+    let queueSizeWhileReloading = -1;
+    jest.spyOn(queryClient, "invalidateQueries").mockImplementation(async () => {
+      queueSizeWhileReloading = queued().length;
+    });
+    await queue();
+    expect(queueSizeWhileReloading).toBe(1);
+    expect(queued()).toEqual([]);
+  });
+});
+
+describe("useQueuedRefuelings", () => {
+  const wrapper = ({ children }: { children: ReactNode }) =>
+    createElement(QueryClientProvider, { client: queryClient }, children);
+
+  it("lists a waiting one and a failed one with its reason, but no sent one", async () => {
+    createMock.mockResolvedValueOnce(stored).mockRejectedValueOnce(checkError);
+    await queue({ ...variables, id: "sent" });
+    await queue({ ...variables, id: "failed" }).catch(() => undefined);
+    onlineManager.setOnline(false);
+    queue({ ...variables, id: "waiting" }).catch(() => undefined);
+    const { result } = await renderHook(() => useQueuedRefuelings(), { wrapper });
+    expect(result.current).toEqual([
+      expect.objectContaining({ id: "failed", syncState: "failed", syncError: "rejected" }),
+      expect.objectContaining({ id: "waiting", userId: "u1", syncState: "pending", input }),
+    ]);
   });
 });

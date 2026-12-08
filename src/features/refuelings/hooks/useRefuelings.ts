@@ -1,14 +1,13 @@
 import { queryOptions, skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback } from "react";
+
+import { useUserId } from "@/features/auth/hooks/sessionContext";
 
 import { listRefuelings } from "../api/refuelingsApi";
-
-/**
- * Cache key of one vehicle's refuelings (ADR 0008). Home, history and statistics all derive
- * from this one entry, so a change only has to update it.
- */
-export function refuelingsKey(vehicleId: string | undefined) {
-  return ["refuelings", vehicleId] as const;
-}
+import { mergePending } from "../logic/mergePending";
+import type { Refueling } from "../types";
+import { useQueuedRefuelings } from "./queueRefuelingMutation";
+import { refuelingsKey } from "./refuelingsKey";
 
 /** The query of one vehicle's refuelings, for hooks that load several vehicles (useQueries). */
 export function refuelingsQuery(vehicleId: string) {
@@ -19,16 +18,26 @@ export function refuelingsQuery(vehicleId: string) {
 }
 
 /**
- * Refuelings of a vehicle, newest first. Without a vehicleId the query stays `pending` with
- * `fetchStatus: "idle"` (skipToken), so screens must use `isLoading`/`fetchStatus` instead of
- * `isPending`, and `refetch()` is not allowed then.
+ * Refuelings of a vehicle, newest first, with the ones recorded offline that still wait or
+ * failed (ADR 0023). Those are derived from the queue on every read, not copied into the cache:
+ * a sent one leaves the queue and comes back with the reloaded list, so it is never there twice.
+ * Only the signed-in user's own ones of this vehicle are merged in. Without a vehicleId the query
+ * stays `pending` with `fetchStatus: "idle"` (skipToken), so screens must use
+ * `isLoading`/`fetchStatus` instead of `isPending`, and `refetch()` is not allowed then.
  */
 export function useRefuelings(vehicleId: string | undefined) {
-  return useQuery(
-    vehicleId
-      ? refuelingsQuery(vehicleId)
-      : { queryKey: refuelingsKey(vehicleId), queryFn: skipToken },
+  const userId = useUserId();
+  const queued = useQueuedRefuelings();
+  // A new select function makes TanStack run it again; it only changes with the queue.
+  const select = useCallback(
+    (server: Refueling[]) => mergePending(server, queued, { userId, vehicleId }),
+    [queued, userId, vehicleId],
   );
+  return useQuery({
+    queryKey: refuelingsKey(vehicleId),
+    queryFn: vehicleId ? () => listRefuelings(vehicleId) : skipToken,
+    select,
+  });
 }
 
 /**

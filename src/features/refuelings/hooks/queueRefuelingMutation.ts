@@ -1,5 +1,11 @@
-import { type Mutation, type QueryClient, useMutation } from "@tanstack/react-query";
+import {
+  type Mutation,
+  type QueryClient,
+  useMutation,
+  useMutationState,
+} from "@tanstack/react-query";
 
+import type { QueuedRefueling } from "../logic/mergePending";
 import { decideRetry } from "../logic/retryDecision";
 import { SendError, sendErrorCodeOf, shouldRetrySend } from "../logic/sendError";
 import {
@@ -71,7 +77,13 @@ async function sendQueued(
 export function registerQueueRefuelingDefaults(queryClient: QueryClient): void {
   queryClient.setMutationDefaults(QUEUE_REFUELING_MUTATION_KEY, {
     mutationFn: (variables: CreateRefuelingVariables) => sendQueued(queryClient, variables),
-    onSuccess: reloadListAfterSend(queryClient),
+    // Once the reloaded list has it, the sent one leaves the queue; with gcTime Infinity it
+    // would otherwise stay in memory until the app ends.
+    onSuccess: async (sent, variables) => {
+      await reloadListAfterSend(queryClient)(sent, variables);
+      const cache = queryClient.getMutationCache();
+      queuedWithId(queryClient, variables.id).forEach((mutation) => cache.remove(mutation));
+    },
     // Never sent for another user: it goes at once instead of being stored as failed.
     onError: (error, { id }) => {
       if (sendErrorCodeOf(error) !== "foreignUser") return;
@@ -95,6 +107,37 @@ export function resumeQueuedRefuelings(queryClient: QueryClient): void {
     .getMutationCache()
     .findAll({ predicate: isQueued, status: "pending" })
     .forEach((mutation) => mutation.continue().catch(() => undefined));
+}
+
+/** A waiting or failed queued refueling, as the lists need it. */
+function toQueuedRefueling(mutation: Mutation): QueuedRefueling {
+  // Only useQueueRefueling writes under this key, always with these variables.
+  const { id, userId, vehicleId, input } = mutation.state.variables as CreateRefuelingVariables;
+  const failed = mutation.state.status === "error";
+  return {
+    id,
+    userId,
+    vehicleId,
+    input,
+    syncState: failed ? "failed" : "pending",
+    syncError: failed ? sendErrorCodeOf(mutation.state.error) : null,
+    queuedAt: mutation.state.submittedAt,
+  };
+}
+
+/**
+ * All refuelings in the queue that wait (also paused, offline) or failed, of every user; the
+ * caller keeps only its own (mergePending). Sent ones are left out, the server list has them.
+ */
+export function useQueuedRefuelings(): QueuedRefueling[] {
+  return useMutationState({
+    filters: {
+      predicate: (mutation) =>
+        isQueued(mutation) &&
+        (mutation.state.status === "pending" || mutation.state.status === "error"),
+    },
+    select: toQueuedRefueling,
+  });
 }
 
 /** Hands a new refueling over to be sent once the device is online: `mutate(variables)`. */

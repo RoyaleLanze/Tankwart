@@ -6,7 +6,7 @@ import { createRefueling, getRefueling } from "../api/refuelingsApi";
 import { isAlreadySaved } from "../logic/saveError";
 import { SendError, toSendErrorCode } from "../logic/sendError";
 import type { Refueling, RefuelingInput } from "../types";
-import { refuelingsKey } from "./useRefuelings";
+import { refuelingsKey } from "./refuelingsKey";
 
 /** Saving from the open form: runs at once, no retry, the form shows the result. */
 export const CREATE_REFUELING_MUTATION_KEY = ["refuelings", "create"] as const;
