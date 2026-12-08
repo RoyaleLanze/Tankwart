@@ -205,14 +205,14 @@ describe("resend", () => {
 });
 
 describe("useFailedRefuelingValues", () => {
-  it("reads the failed values once, so they stay after the failed one is removed", async () => {
+  it("reads the failed values and reason once, so they stay after it is removed", async () => {
     await queueFailed();
     const { result, rerender } = await renderHook(() => useFailedRefuelingValues("r1"), {
       wrapper,
     });
     queryClient.getMutationCache().clear();
     await rerender({});
-    expect(result.current).toEqual(variables);
+    expect(result.current).toEqual({ ...variables, syncError: "rejected" });
   });
 
   it("finds none of another user", async () => {

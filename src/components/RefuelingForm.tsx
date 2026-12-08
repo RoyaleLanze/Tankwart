@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import type { Control, UseFormSetFocus } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from "react-native";
@@ -26,6 +26,8 @@ import { RefuelingAmountFields } from "./RefuelingAmountFields";
 import { RefuelingDetailFields } from "./RefuelingDetailFields";
 
 type Props = {
+  /** Shown above the fields, e.g. why sending failed (correcting only). */
+  header?: ReactNode;
   control: Control<RefuelingFormValues, unknown, RefuelingInput>;
   setFocus: UseFormSetFocus<RefuelingFormValues>;
   onSubmit: () => void;
@@ -57,6 +59,7 @@ type Props = {
  * bottom (design-system.md → Layout).
  */
 export function RefuelingForm({
+  header,
   control,
   setFocus,
   onSubmit,
@@ -93,6 +96,7 @@ export function RefuelingForm({
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
         >
+          {header}
           <FormDateField
             control={control}
             name="refueledOn"

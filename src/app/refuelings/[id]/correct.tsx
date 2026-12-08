@@ -5,8 +5,11 @@ import { ErrorScreen } from "@/components/ErrorScreen";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { MessageScreen } from "@/components/MessageScreen";
 import { RefuelingForm } from "@/components/RefuelingForm";
-import type { CreateRefuelingVariables } from "@/features/refuelings/hooks/createRefuelingMutation";
-import { useFailedRefuelingValues } from "@/features/refuelings/hooks/failedRefuelings";
+import { SyncStateNotice } from "@/components/SyncStateNotice";
+import {
+  type FailedRefueling,
+  useFailedRefuelingValues,
+} from "@/features/refuelings/hooks/failedRefuelings";
 import { useCorrectRefuelingForm } from "@/features/refuelings/hooks/useCorrectRefuelingForm";
 import { useRefuelings } from "@/features/refuelings/hooks/useRefuelings";
 import { useSaveAndLeave } from "@/features/refuelings/hooks/useSaveAndLeave";
@@ -49,10 +52,13 @@ export default function CorrectRefuelingScreen() {
 type FormProps = {
   vehicle: Vehicle;
   refuelings: readonly Refueling[];
-  failed: CreateRefuelingVariables;
+  failed: FailedRefueling;
 };
 
-/** The form reads its start values once, so it is only shown once the refuelings are known. */
+/**
+ * The form reads its start values once, so it is only shown once the refuelings are known. Why
+ * sending failed stays on top, so the user knows what to correct.
+ */
 function CorrectRefuelingForm({ vehicle, refuelings, failed }: FormProps) {
   const { t } = useTranslation();
   const { submit, ...formProps } = useCorrectRefuelingForm(vehicle, refuelings, failed);
@@ -60,6 +66,7 @@ function CorrectRefuelingForm({ vehicle, refuelings, failed }: FormProps) {
   return (
     <RefuelingForm
       {...formProps}
+      header={<SyncStateNotice syncState="failed" syncError={failed.syncError} />}
       amountsHint={t("refuelingForm.amountsHint")}
       onSubmit={saveAndLeave}
     />
