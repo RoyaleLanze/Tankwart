@@ -47,7 +47,7 @@ Code: `src/features/refuelings/logic/recentStations.ts`
 
 ### 7. Navigation und Preisabstand
 
-- „In Karten öffnen“ im Tankstellen-Detail startet die Karten-App des Geräts mit der Route (über eine `geo:`-URL, ohne zusätzliche Bibliothek).
+- „Route“ im Tankstellen-Detail startet die Karten-App des Geräts mit der Route (über eine `geo:`-URL, ohne zusätzliche Bibliothek).
 - Jede teurere geöffnete Tankstelle zeigt den Abstand zum günstigsten geöffneten Preis („+4 ct“).
 
 Code: `src/features/stations/logic/routeUrl.ts`, `priceGap.ts`

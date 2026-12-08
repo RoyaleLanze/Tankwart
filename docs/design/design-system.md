@@ -94,13 +94,13 @@ Extended FAB „Betankung erfassen“ unten rechts auf Home und Verlauf, 16 dp �
 Material-3-Buttons in Pill-Form, mindestens 48 dp hoch.
 
 - **Filled** (`tw-btn--filled`, `primary`): genau eine Hauptaktion pro Screen – „Speichern“, „Anmelden“, „Hier tanken“.
-- **Tonal** (`primary-container`): sekundäre, häufige Aktionen – „Preise laden“, „Als aktiv setzen“.
-- **Outlined**: gleichwertige Alternativen – „Ort suchen“, „Navigation“.
+- **Tonal** (`primary-container`): sekundäre, häufige Aktionen – „Preise laden“, „Als aktiv setzen“, „Route“ (im Tankstellen-Detail links neben „Hier tanken“, beide gleich breit in der festen Leiste unten; bei sehr großer Schrift untereinander, „Hier tanken“ oben).
+- **Outlined**: gleichwertige Alternativen – „Ort suchen“.
 - **Text**: Inline-Aktionen in Karten – „Ändern“, „Verwerfen“.
 - **Gefahr** (`error-container`): „Löschen“; öffnet immer einen Bestätigungsdialog.
 - Deaktiviert: 38 % Deckkraft, bis Pflichtfelder gültig sind.
 
-Labels sind Verben im Infinitiv, ohne Pfeil-Icons am Ende.
+Labels sind Verben im Infinitiv, ohne Pfeil-Icons am Ende. Ausnahme ist „Route“: kurz und wie in Karten-Apps üblich.
 
 ## TextField
 Outlined Text Field (M3) mit Label über dem Feld, 56 dp hoch, Rahmen `outline-strong`.

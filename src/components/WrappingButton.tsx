@@ -19,6 +19,8 @@ type Props = {
   disabled?: boolean;
   onPress: () => void;
   style?: StyleProp<ViewStyle>;
+  /** Overrides the style of the row inside the button, e.g. to fill a button a parent made taller. */
+  contentStyle?: StyleProp<ViewStyle>;
   /** Overrides the label text style, e.g. the weight. */
   labelStyle?: StyleProp<TextStyle>;
 };
@@ -37,6 +39,7 @@ export function WrappingButton({
   disabled,
   onPress,
   style,
+  contentStyle,
   labelStyle,
 }: Props) {
   const { colors } = useAppTheme();
@@ -70,7 +73,7 @@ export function WrappingButton({
         mode === "outlined" && { borderWidth: 1, borderColor: colors.outline },
       ]}
     >
-      <View style={[styles.content, mode === "text" && styles.contentText]}>
+      <View style={[styles.content, mode === "text" && styles.contentText, contentStyle]}>
         {icon ? <Icon source={icon} size={ICON_SIZE} color={color} /> : null}
         <Text
           variant="labelLarge"

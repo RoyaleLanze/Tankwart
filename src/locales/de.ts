@@ -502,9 +502,9 @@ export const de = {
     wholeDay: "Rund um die Uhr geöffnet",
     noHours: "Keine Öffnungszeiten bekannt",
     refuelHere: "Hier tanken",
-    route: "In Karten öffnen",
+    route: "Route",
     // Starts with the visible label (WCAG 2.5.3, label in name), then names the station.
-    routeSpoken: "In Karten öffnen, {{name}}",
+    routeSpoken: "Route zu {{name}}",
     routeHint: "Öffnet die Karten-App",
     routeDismiss: "OK",
     routeFailed:
