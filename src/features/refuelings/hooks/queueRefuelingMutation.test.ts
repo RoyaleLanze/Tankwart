@@ -13,7 +13,7 @@ import { createElement, type ReactNode } from "react";
 
 import { loadUserId } from "@/features/auth/api/authApi";
 
-import { createRefueling, getRefueling } from "../api/refuelingsApi";
+import { createRefueling, getRefueling, listRefuelings } from "../api/refuelingsApi";
 import { MAX_SESSION_RETRIES, SendError, type SendErrorCode } from "../logic/sendError";
 import type { Refueling, RefuelingInput } from "../types";
 import {
@@ -29,12 +29,18 @@ import {
   shouldPersistMutation,
   useQueuedRefuelings,
 } from "./queueRefuelingMutation";
+import { refuelingsKey } from "./refuelingsKey";
 
 // Factory mocks: automocking would load the modules and with them the Supabase client.
-jest.mock("../api/refuelingsApi", () => ({ createRefueling: jest.fn(), getRefueling: jest.fn() }));
+jest.mock("../api/refuelingsApi", () => ({
+  createRefueling: jest.fn(),
+  getRefueling: jest.fn(),
+  listRefuelings: jest.fn(),
+}));
 jest.mock("@/features/auth/api/authApi", () => ({ loadUserId: jest.fn() }));
 const createMock = jest.mocked(createRefueling);
 const getMock = jest.mocked(getRefueling);
+const listMock = jest.mocked(listRefuelings);
 const userIdMock = jest.mocked(loadUserId);
 
 const input: RefuelingInput = {
@@ -75,6 +81,8 @@ async function expectSendError(promise: Promise<unknown>, code: SendErrorCode) {
 }
 
 const queued = () => queryClient.getMutationCache().getAll();
+const wrapper = ({ children }: { children: ReactNode }) =>
+  createElement(QueryClientProvider, { client: queryClient }, children);
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 let queryClient: QueryClient;
@@ -82,6 +90,7 @@ let queryClient: QueryClient;
 beforeEach(() => {
   createMock.mockReset();
   getMock.mockReset();
+  listMock.mockReset();
   userIdMock.mockReset().mockResolvedValue("u1");
   queryClient = new QueryClient();
   registerCreateRefuelingDefaults(queryClient);
@@ -141,10 +150,11 @@ describe("reading back after the id existed", () => {
     await expect(queue()).resolves.toEqual({ row: stored, wasReadBack: true });
   });
 
-  it("does not count a row with other values as sent", async () => {
+  it("does not count a row with other values as sent, and drops it", async () => {
     getMock.mockResolvedValue({ ...stored, odometerKm: 55000 });
     await expectSendError(queue(), "differs");
-    expect(queued()).toHaveLength(1);
+    // The list shows the stored row with this id, so a kept one would never show.
+    expect(queued()).toHaveLength(0);
   });
 });
 
@@ -314,23 +324,51 @@ describe("what is stored on the device", () => {
     ]);
     expect(storedCache(queryClient).mutations).toEqual([]);
   });
+});
 
-  it("removes a sent one from the queue only after the list was reloaded", async () => {
-    createMock.mockResolvedValue(stored);
+describe("after sending", () => {
+  /** A loaded list of vehicle v1 that no screen watches, as after leaving the history. */
+  function loadListWithoutObserver() {
+    return queryClient.fetchQuery({
+      queryKey: refuelingsKey("v1"),
+      queryFn: () => listMock("v1"),
+      retry: false,
+    });
+  }
+
+  beforeEach(() => createMock.mockResolvedValue(stored));
+
+  it("reloads the list also without a screen on it, then leaves the queue", async () => {
+    listMock.mockResolvedValueOnce([]);
+    await loadListWithoutObserver();
     let queueSizeWhileReloading = -1;
-    jest.spyOn(queryClient, "invalidateQueries").mockImplementation(async () => {
+    listMock.mockImplementationOnce(async () => {
       queueSizeWhileReloading = queued().length;
+      return [stored];
     });
     await queue();
     expect(queueSizeWhileReloading).toBe(1);
+    expect(queryClient.getQueryData(refuelingsKey("v1"))).toEqual([stored]);
     expect(queued()).toEqual([]);
+  });
+
+  it("stays as waiting, not failed, if the list cannot be reloaded", async () => {
+    listMock.mockResolvedValueOnce([]).mockRejectedValueOnce(networkError);
+    await loadListWithoutObserver();
+    await queue();
+    expect(queued().map((mutation) => mutation.state.status)).toEqual(["success"]);
+    const { result } = await renderHook(() => useQueuedRefuelings(), { wrapper });
+    expect(result.current).toEqual([expect.objectContaining({ syncState: "pending" })]);
+  });
+
+  it("stays if reloading throws", async () => {
+    jest.spyOn(queryClient, "refetchQueries").mockRejectedValue(new Error("boom"));
+    await queue();
+    expect(queued()).toHaveLength(1);
   });
 });
 
 describe("useQueuedRefuelings", () => {
-  const wrapper = ({ children }: { children: ReactNode }) =>
-    createElement(QueryClientProvider, { client: queryClient }, children);
-
   it("lists a waiting one and a failed one with its reason, but no sent one", async () => {
     createMock.mockResolvedValueOnce(stored).mockRejectedValueOnce(checkError);
     await queue({ ...variables, id: "sent" });

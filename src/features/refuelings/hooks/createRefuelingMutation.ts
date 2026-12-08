@@ -75,9 +75,9 @@ export async function sendRefueling(variables: CreateRefuelingVariables): Promis
 
 /**
  * After saving, the list is loaded again; returning the promise keeps the mutation pending until
- * then. Shared by the form and the queue.
+ * then. The queue reloads differently (queueRefuelingMutation.ts).
  */
-export function reloadListAfterSend(queryClient: QueryClient) {
+function reloadListAfterSend(queryClient: QueryClient) {
   return (_sent: SentRefueling, { vehicleId }: CreateRefuelingVariables) =>
     queryClient.invalidateQueries({ queryKey: refuelingsKey(vehicleId) });
 }

@@ -10,10 +10,10 @@ import { decideRetry } from "../logic/retryDecision";
 import { SendError, sendErrorCodeOf, shouldRetrySend } from "../logic/sendError";
 import {
   type CreateRefuelingVariables,
-  reloadListAfterSend,
   sendRefueling,
   type SentRefueling,
 } from "./createRefuelingMutation";
+import { refuelingsKey } from "./refuelingsKey";
 
 /**
  * Saving without network (ADR 0023): waits until the device is online, also across restarts,
@@ -33,11 +33,31 @@ function isQueued(mutation: Mutation): boolean {
 }
 
 function queuedWithId(queryClient: QueryClient, id: string): Mutation[] {
-  return queryClient
-    .getMutationCache()
-    .findAll({
-      predicate: (mutation) => isQueued(mutation) && idOf(mutation.state.variables) === id,
-    });
+  return queryClient.getMutationCache().findAll({
+    predicate: (mutation) => isQueued(mutation) && idOf(mutation.state.variables) === id,
+  });
+}
+
+function removeQueued(queryClient: QueryClient, id: string): void {
+  const cache = queryClient.getMutationCache();
+  queuedWithId(queryClient, id).forEach((mutation) => cache.remove(mutation));
+}
+
+/**
+ * Loads the vehicle's list again, also if no screen shows it right now (invalidateQueries would
+ * only mark it stale then). False if loading failed. A list that was never loaded has nothing
+ * to refetch: it loads from the server when a screen needs it.
+ */
+async function reloadList(queryClient: QueryClient, vehicleId: string): Promise<boolean> {
+  try {
+    await queryClient.refetchQueries(
+      { queryKey: refuelingsKey(vehicleId), type: "all" },
+      { throwOnError: true },
+    );
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -78,17 +98,16 @@ export function registerQueueRefuelingDefaults(queryClient: QueryClient): void {
   queryClient.setMutationDefaults(QUEUE_REFUELING_MUTATION_KEY, {
     mutationFn: (variables: CreateRefuelingVariables) => sendQueued(queryClient, variables),
     // Once the reloaded list has it, the sent one leaves the queue; with gcTime Infinity it
-    // would otherwise stay in memory until the app ends.
-    onSuccess: async (sent, variables) => {
-      await reloadListAfterSend(queryClient)(sent, variables);
-      const cache = queryClient.getMutationCache();
-      queuedWithId(queryClient, variables.id).forEach((mutation) => cache.remove(mutation));
+    // would otherwise stay in memory until the app ends. If reloading fails, it stays and is
+    // still shown as waiting, so it never disappears; the next loaded list hides it by its id.
+    onSuccess: async (_sent, { id, vehicleId }) => {
+      if (await reloadList(queryClient, vehicleId)) removeQueued(queryClient, id);
     },
-    // Never sent for another user: it goes at once instead of being stored as failed.
+    // Never sent for another user: it goes at once instead of being stored as failed. One that
+    // differs goes too: the server list shows the stored row with that id, so it would never show.
     onError: (error, { id }) => {
-      if (sendErrorCodeOf(error) !== "foreignUser") return;
-      const cache = queryClient.getMutationCache();
-      queuedWithId(queryClient, id).forEach((mutation) => cache.remove(mutation));
+      const code = sendErrorCodeOf(error);
+      if (code === "foreignUser" || code === "differs") removeQueued(queryClient, id);
     },
     networkMode: "online",
     retry: shouldRetrySend,
@@ -109,7 +128,7 @@ export function resumeQueuedRefuelings(queryClient: QueryClient): void {
     .forEach((mutation) => mutation.continue().catch(() => undefined));
 }
 
-/** A waiting or failed queued refueling, as the lists need it. */
+/** A queued refueling as the lists need it: failed, or waiting (also sent, see below). */
 function toQueuedRefueling(mutation: Mutation): QueuedRefueling {
   // Only useQueueRefueling writes under this key, always with these variables.
   const { id, userId, vehicleId, input } = mutation.state.variables as CreateRefuelingVariables;
@@ -126,18 +145,12 @@ function toQueuedRefueling(mutation: Mutation): QueuedRefueling {
 }
 
 /**
- * All refuelings in the queue that wait (also paused, offline) or failed, of every user; the
- * caller keeps only its own (mergePending). Sent ones are left out, the server list has them.
+ * All refuelings in the queue, of every user; the caller keeps only its own (mergePending). A
+ * sent one is still here only if the list could not be reloaded; it counts as waiting until the
+ * server list has it.
  */
 export function useQueuedRefuelings(): QueuedRefueling[] {
-  return useMutationState({
-    filters: {
-      predicate: (mutation) =>
-        isQueued(mutation) &&
-        (mutation.state.status === "pending" || mutation.state.status === "error"),
-    },
-    select: toQueuedRefueling,
-  });
+  return useMutationState({ filters: { predicate: isQueued }, select: toQueuedRefueling });
 }
 
 /** Hands a new refueling over to be sent once the device is online: `mutate(variables)`. */
