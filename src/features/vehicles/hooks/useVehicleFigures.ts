@@ -1,6 +1,6 @@
 import { useQueries } from "@tanstack/react-query";
 
-import { refuelingsQuery } from "@/features/refuelings/hooks/useRefuelings";
+import { refuelingsQuery } from "@/features/refuelings/hooks/refuelingsKey";
 
 import { type VehicleFiguresState, vehicleFigures } from "../logic/vehicleFigures";
 import type { Vehicle } from "../types";

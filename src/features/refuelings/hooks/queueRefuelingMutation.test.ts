@@ -312,6 +312,7 @@ describe("what is stored on the device", () => {
 
   it("stores neither sent ones nor saves from the open form", async () => {
     createMock.mockResolvedValueOnce(stored).mockRejectedValue(checkError);
+    listMock.mockResolvedValue([stored]);
     await queue();
     await new MutationObserver<SentRefueling, SendError, CreateRefuelingVariables>(queryClient, {
       mutationKey: CREATE_REFUELING_MUTATION_KEY,
@@ -362,15 +363,53 @@ describe("after sending", () => {
   });
 
   it("stays if reloading throws", async () => {
-    jest.spyOn(queryClient, "refetchQueries").mockRejectedValue(new Error("boom"));
+    jest.spyOn(queryClient, "fetchQuery").mockRejectedValue(new Error("boom"));
     await queue();
     expect(queued()).toHaveLength(1);
+  });
+
+  it("stays if the reloaded list lacks it, e.g. loaded too early", async () => {
+    listMock.mockResolvedValue([]);
+    await queue();
+    expect(queued()).toHaveLength(1);
+  });
+
+  it("leaves with the next list that has it, and deleting it then brings nothing back", async () => {
+    listMock.mockRejectedValueOnce(networkError);
+    await queue();
+    expect(queued()).toHaveLength(1);
+    listMock.mockResolvedValueOnce([stored]);
+    await loadListWithoutObserver();
+    expect(queued()).toEqual([]);
+    // Deleted: the list without it loads, and no queued copy waits under its id.
+    listMock.mockResolvedValueOnce([]);
+    await queryClient.refetchQueries({ queryKey: refuelingsKey("v1") });
+    const { result } = await renderHook(() => useQueuedRefuelings(), { wrapper });
+    expect(result.current).toEqual([]);
+  });
+
+  it("leaves at once if the cached list has it already (read back)", async () => {
+    queryClient.setQueryData(refuelingsKey("v1"), [stored]);
+    createMock.mockRejectedValue(pkeyError);
+    getMock.mockResolvedValue(stored);
+    listMock.mockRejectedValue(networkError);
+    await queue();
+    expect(queued()).toEqual([]);
+  });
+
+  it("reloads a list without a queryFn, as restored after a restart", async () => {
+    queryClient.setQueryData(refuelingsKey("v1"), []);
+    listMock.mockResolvedValue([stored]);
+    await queue();
+    expect(listMock).toHaveBeenCalledWith("v1");
+    expect(queued()).toEqual([]);
   });
 });
 
 describe("useQueuedRefuelings", () => {
   it("lists a waiting one and a failed one with its reason, but no sent one", async () => {
     createMock.mockResolvedValueOnce(stored).mockRejectedValueOnce(checkError);
+    listMock.mockResolvedValue([{ ...stored, id: "sent" }]);
     await queue({ ...variables, id: "sent" });
     await queue({ ...variables, id: "failed" }).catch(() => undefined);
     onlineManager.setOnline(false);

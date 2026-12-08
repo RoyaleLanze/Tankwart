@@ -1,4 +1,4 @@
-import { queryOptions, skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
+import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
 
 import { useUserId } from "@/features/auth/hooks/sessionContext";
@@ -9,18 +9,11 @@ import type { ListedRefueling, Refueling } from "../types";
 import { useQueuedRefuelings } from "./queueRefuelingMutation";
 import { refuelingsKey } from "./refuelingsKey";
 
-/** The query of one vehicle's refuelings, for hooks that load several vehicles (useQueries). */
-export function refuelingsQuery(vehicleId: string) {
-  return queryOptions({
-    queryKey: refuelingsKey(vehicleId),
-    queryFn: () => listRefuelings(vehicleId),
-  });
-}
-
 /**
  * Refuelings of a vehicle, newest first, with the ones recorded offline that still wait
- * (ADR 0023). Failed ones are not in it: they count nowhere (see useFailedRefuelings). Those are derived from the queue on every read, not copied into the cache:
- * a sent one leaves the queue and comes back with the reloaded list, so it is never there twice.
+ * (ADR 0023). Failed ones are not in it: they count nowhere (see useFailedRefuelings). The
+ * waiting ones are derived from the queue on every read, not copied into the cache: a sent one
+ * stays in the queue until a loaded list has its id, so it is never there twice or missing.
  * Only the signed-in user's own ones of this vehicle are merged in. Without a vehicleId the query
  * stays `pending` with `fetchStatus: "idle"` (skipToken), so screens must use
  * `isLoading`/`fetchStatus` instead of `isPending`, and `refetch()` is not allowed then.
