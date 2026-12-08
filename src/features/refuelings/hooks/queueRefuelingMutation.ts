@@ -71,12 +71,16 @@ function forgetArrivedOnLoad(queryClient: QueryClient): void {
 
 /**
  * Loads the vehicle's list with its own queryFn, also when no screen shows it and after a
- * restart, when the restored list has none yet. A load that started before the send may lack
- * the new row; it is cancelled, so this one is fresh. If it fails, the next one does the job.
+ * restart, when the restored list has none yet. Only a list in the cache is reloaded, so none
+ * is created, e.g. empty after signing out. A load that started before the send may lack the
+ * new row; it is awaited, not cancelled (others wait for it), and then one more load follows.
+ * If it fails, the next one does the job.
  */
 async function reloadList(queryClient: QueryClient, vehicleId: string): Promise<void> {
   const query = refuelingsQuery(vehicleId);
-  await queryClient.cancelQueries({ queryKey: query.queryKey });
+  const cached = queryClient.getQueryCache().find({ queryKey: query.queryKey, exact: true });
+  if (!cached) return;
+  if (cached.state.fetchStatus === "fetching") await cached.promise?.catch(() => undefined);
   await queryClient.fetchQuery(query).catch(() => undefined);
 }
 

@@ -84,6 +84,8 @@ const queued = () => queryClient.getMutationCache().getAll();
 const wrapper = ({ children }: { children: ReactNode }) =>
   createElement(QueryClientProvider, { client: queryClient }, children);
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+/** An empty list of vehicle v1 in the cache, as Home has it; only a cached list is reloaded. */
+const cacheEmptyList = () => queryClient.setQueryData(refuelingsKey("v1"), []);
 
 let queryClient: QueryClient;
 
@@ -313,6 +315,7 @@ describe("what is stored on the device", () => {
   it("stores neither sent ones nor saves from the open form", async () => {
     createMock.mockResolvedValueOnce(stored).mockRejectedValue(checkError);
     listMock.mockResolvedValue([stored]);
+    cacheEmptyList();
     await queue();
     await new MutationObserver<SentRefueling, SendError, CreateRefuelingVariables>(queryClient, {
       mutationKey: CREATE_REFUELING_MUTATION_KEY,
@@ -363,6 +366,7 @@ describe("after sending", () => {
   });
 
   it("stays if reloading throws", async () => {
+    cacheEmptyList();
     jest.spyOn(queryClient, "fetchQuery").mockRejectedValue(new Error("boom"));
     await queue();
     expect(queued()).toHaveLength(1);
@@ -370,12 +374,14 @@ describe("after sending", () => {
 
   it("stays if the reloaded list lacks it, e.g. loaded too early", async () => {
     listMock.mockResolvedValue([]);
+    cacheEmptyList();
     await queue();
     expect(queued()).toHaveLength(1);
   });
 
   it("leaves with the next list that has it, and deleting it then brings nothing back", async () => {
     listMock.mockRejectedValueOnce(networkError);
+    cacheEmptyList();
     await queue();
     expect(queued()).toHaveLength(1);
     listMock.mockResolvedValueOnce([stored]);
@@ -398,11 +404,34 @@ describe("after sending", () => {
   });
 
   it("reloads a list without a queryFn, as restored after a restart", async () => {
-    queryClient.setQueryData(refuelingsKey("v1"), []);
+    cacheEmptyList();
     listMock.mockResolvedValue([stored]);
     await queue();
     expect(listMock).toHaveBeenCalledWith("v1");
     expect(queued()).toEqual([]);
+  });
+
+  it("waits for a load already running instead of cancelling it, then loads again", async () => {
+    let finishEarlyLoad: (list: Refueling[]) => void = () => undefined;
+    listMock.mockImplementationOnce(() => new Promise((resolve) => (finishEarlyLoad = resolve)));
+    listMock.mockResolvedValueOnce([stored]);
+    // Started before the insert, as a pull-to-refresh or the form's reload.
+    const earlyLoad = loadListWithoutObserver();
+    const sending = queue();
+    await settle();
+    finishEarlyLoad([]);
+    await expect(earlyLoad).resolves.toEqual([]);
+    await sending;
+    expect(listMock).toHaveBeenCalledTimes(2);
+    expect(queryClient.getQueryData(refuelingsKey("v1"))).toEqual([stored]);
+    expect(queued()).toEqual([]);
+  });
+
+  it("creates no list when the cache has none, e.g. after signing out", async () => {
+    await queue();
+    expect(listMock).not.toHaveBeenCalled();
+    expect(queryClient.getQueryCache().find({ queryKey: refuelingsKey("v1") })).toBeUndefined();
+    expect(queued()).toHaveLength(1);
   });
 });
 
@@ -410,6 +439,7 @@ describe("useQueuedRefuelings", () => {
   it("lists a waiting one and a failed one with its reason, but no sent one", async () => {
     createMock.mockResolvedValueOnce(stored).mockRejectedValueOnce(checkError);
     listMock.mockResolvedValue([{ ...stored, id: "sent" }]);
+    cacheEmptyList();
     await queue({ ...variables, id: "sent" });
     await queue({ ...variables, id: "failed" }).catch(() => undefined);
     onlineManager.setOnline(false);
