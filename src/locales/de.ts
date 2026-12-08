@@ -213,6 +213,7 @@ export const de = {
     saveRejected:
       "Die Betankung konnte nicht gespeichert werden. Prüfe deine Eingaben oder versuche es später noch einmal.",
     savedNotice: "Betankung gespeichert",
+    queuedNotice: "Gespeichert, wird synchronisiert, sobald du online bist.",
     deletedNotice: "Betankung gelöscht",
   },
   refuelingForm: {

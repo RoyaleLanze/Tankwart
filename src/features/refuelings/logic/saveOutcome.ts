@@ -61,9 +61,12 @@ export type FormError = {
   shouldFocus: boolean;
 };
 
+/** A save that closes the form: stored, or queued to be sent once online (ADR 0023). */
+export type SavedAs = "saved" | "queued";
+
 export type SaveFormState = {
-  /** True if the refueling is stored or queued, so the caller can leave. */
-  saved: boolean;
+  /** How the refueling was taken, so the caller can leave and say so; null if the form stays. */
+  savedAs: SavedAs | null;
   /** Null if there is nothing to show. */
   error: FormError | null;
 };
@@ -76,10 +79,10 @@ export function formStateOf(outcome: SaveOutcome): SaveFormState {
   switch (outcome.status) {
     case "saved":
     case "queued":
-      return { saved: true, error: null };
+      return { savedAs: outcome.status, error: null };
     case "fieldError":
       return {
-        saved: false,
+        savedAs: null,
         error: {
           name: formFieldOf(outcome.error.field),
           message: outcome.error.code,
@@ -89,7 +92,7 @@ export function formStateOf(outcome: SaveOutcome): SaveFormState {
     case "failed":
     case "differs":
       return {
-        saved: false,
+        savedAs: null,
         error: { name: "root", message: outcome.message, shouldFocus: false },
       };
   }
