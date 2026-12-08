@@ -227,6 +227,12 @@ export const de = {
       sessionExpired:
         "Die Betankung konnte nicht gesendet werden, weil deine Anmeldung abgelaufen ist.",
       unknownError: "Die Betankung konnte nicht gespeichert werden.",
+      correct: "Korrigieren",
+      correctTitle: "Betankung korrigieren",
+      resend: "Erneut senden",
+      discard: "Verwerfen",
+      discardTitle: "Betankung verwerfen?",
+      discardMessage: "Die Betankung ist noch nicht gespeichert und geht damit verloren.",
     },
     deletedNotice: "Betankung gelöscht",
   },

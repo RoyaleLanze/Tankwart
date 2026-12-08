@@ -4,16 +4,20 @@ import { StyleSheet, View } from "react-native";
 
 import { AppBar, type AppBarAction } from "@/components/AppBar";
 import { ConfirmDeleteDialog } from "@/components/ConfirmDeleteDialog";
+import { FailedRefuelingActions } from "@/components/FailedRefuelingActions";
 import { ErrorScreen } from "@/components/ErrorScreen";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { MessageScreen } from "@/components/MessageScreen";
 import { RefreshFailedBanner } from "@/components/RefreshFailedBanner";
 import { RefuelingDetail } from "@/components/RefuelingDetail";
 import { RefuelingNoticeSnackbar } from "@/components/RefuelingNoticeSnackbar";
+import { useFailedRefuelingActions } from "@/features/refuelings/hooks/failedRefuelings";
 import { useRefuelingDeletion } from "@/features/refuelings/hooks/useRefuelingDeletion";
 import { useRefuelingDetail } from "@/features/refuelings/hooks/useRefuelingDetail";
 import { useRefuelingNotice } from "@/features/refuelings/hooks/useRefuelingNotice";
+import { canResend } from "@/features/refuelings/logic/failedActions";
 import { LOAD_ERROR_TEXT } from "@/features/refuelings/messages";
+import type { ListedRefueling } from "@/features/refuelings/types";
 import { useActiveVehicle } from "@/features/vehicles/hooks/useActiveVehicle";
 import type { Vehicle } from "@/features/vehicles/types";
 import { useUserRetry } from "@/lib/useUserRetry";
@@ -79,6 +83,11 @@ function Detail({ vehicle, id }: { vehicle: Vehicle; id: string }) {
               consumption={entry.consumption}
               insight={insight}
               receipt={receipt}
+              syncActions={
+                entry.refueling.syncState === "failed" ? (
+                  <FailedActions refueling={entry.refueling} onDiscarded={deletion.leave} />
+                ) : null
+              }
             />
           </>
         ) : (
@@ -93,6 +102,27 @@ function Detail({ vehicle, id }: { vehicle: Vehicle; id: string }) {
       {entry ? <ConfirmDeleteDialog {...deletion.dialogProps(entry.refueling.id)} /> : null}
       <RefuelingNoticeSnackbar {...notice} placement="bottom" />
     </View>
+  );
+}
+
+type FailedActionsProps = { refueling: ListedRefueling; onDiscarded: () => void };
+
+/** Correct, send again or discard a refueling whose send failed (ADR 0023). */
+function FailedActions({ refueling, onDiscarded }: FailedActionsProps) {
+  const router = useRouter();
+  const { resend, discard } = useFailedRefuelingActions();
+  const { id, syncError } = refueling;
+  return (
+    <FailedRefuelingActions
+      canResend={canResend(syncError ?? null)}
+      onCorrect={() => router.navigate(`/refuelings/${id}/correct`)}
+      onResend={() => resend(id)}
+      onDiscard={() => {
+        // Nothing is left to show here once it is gone.
+        onDiscarded();
+        discard(id);
+      }}
+    />
   );
 }
 
