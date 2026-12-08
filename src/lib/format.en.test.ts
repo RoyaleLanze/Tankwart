@@ -1,5 +1,6 @@
 // The same formatters with the UI language switched to English (en-GB).
 import {
+  decimalSeparator,
   formatApproxKm,
   formatConsumption,
   formatConsumptionSpoken,
@@ -42,14 +43,19 @@ describe("English number formats", () => {
     expect(formatPricePerLiter(1_749)).toEqual({
       euroAndCents: "1.74",
       tenthCent: "9",
-      accessibilityLabel: "1 euro 74.9 cents per liter",
+      accessibilityLabel: "1 euro 74.9 cents per litre",
     });
-    expect(formatPricePerLiter(500).accessibilityLabel).toBe("50.0 cents per liter");
+    expect(formatPricePerLiter(500).accessibilityLabel).toBe("50.0 cents per litre");
+  });
+
+  it("speaks the euro in the singular and the plural", () => {
+    expect(formatPricePerLiter(1_749).accessibilityLabel).toBe("1 euro 74.9 cents per litre");
+    expect(formatPricePerLiter(2_050).accessibilityLabel).toBe("2 euros 5.0 cents per litre");
   });
 
   it("translates words inside formatted values", () => {
     expect(readable(formatApproxKm(780))).toBe("approx. 780 km");
-    expect(formatConsumptionSpoken(6_400)).toBe("6.4 liters per 100 kilometers");
+    expect(formatConsumptionSpoken(6_400)).toBe("6.4 litres per 100 kilometres");
   });
 });
 
@@ -67,14 +73,15 @@ describe("English date formats", () => {
 
   it("names the fetch time in English", () => {
     const now = new Date(2026, 10, 18, 12, 0);
-    expect(formatFetchedAt(new Date(2026, 10, 18, 9, 52), now)).toBe("fetched at 09:52");
-    expect(formatFetchedAt(new Date(2026, 10, 17, 9, 52), now)).toBe("fetched on 17 Nov at 09:52");
+    expect(formatFetchedAt(new Date(2026, 10, 18, 9, 52), now)).toBe("Updated 09:52");
+    expect(formatFetchedAt(new Date(2026, 10, 17, 9, 52), now)).toBe("Updated 17 Nov at 09:52");
   });
 });
 
 describe("English decimal input", () => {
   it("starts a decimal field with a point and still reads both separators", () => {
-    expect(decimalInputText(45.5, 2)).toBe("45.50");
+    expect(decimalSeparator()).toBe(".");
+    expect(decimalInputText(45.5, decimalSeparator(), 2)).toBe("45.50");
     expect(parseDecimal("45.5")).toBe(45.5);
     expect(parseDecimal("45,5")).toBe(45.5);
   });

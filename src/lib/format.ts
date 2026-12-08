@@ -62,7 +62,7 @@ export const UNIT_COST_PER_KM = `€/${WJ}km`;
 export const UNIT_KM = "km";
 export const UNIT_METER = "m";
 
-/** Unit after every euro amount, e.g. "182,40 €". */
+/** Unit after every euro amount, e.g. "182,40 €" (German) or "182.40 €" (English). */
 export const EURO_SUFFIX = `${NBSP}${UNIT_EURO}`;
 
 const twoDecimals = perLocale(
@@ -111,22 +111,22 @@ function joinValueUnit({ value, unit }: ValueWithUnit): string {
   return `${value}${NBSP}${unit}`;
 }
 
-/** 18240 → { value: "182,40", unit: "€" } */
+/** 18240 → { value: "182,40", unit: "€" } ("182.40" in English) */
 export function formatEuroParts(cents: number): ValueWithUnit {
   return { value: twoDecimals().format(cents / CENTS_PER_EURO), unit: UNIT_EURO };
 }
 
-/** 18240 → "182,40 €" */
+/** 18240 → "182,40 €" ("182.40 €" in English) */
 export function formatEuro(cents: number): string {
   return joinValueUnit(formatEuroParts(cents));
 }
 
-/** 84230 → { value: "84.230", unit: "km" } */
+/** 84230 → { value: "84.230", unit: "km" } ("84,230" in English) */
 export function formatKmParts(km: number): ValueWithUnit {
   return { value: wholeNumber().format(km), unit: UNIT_KM };
 }
 
-/** 84230 → "84.230 km" */
+/** 84230 → "84.230 km" ("84,230 km" in English) */
 export function formatKm(km: number): string {
   return joinValueUnit(formatKmParts(km));
 }
@@ -229,7 +229,7 @@ export function formatPricePerLiter(tenthCents: number): PricePerLiterParts {
     // "50,0 Cent pro Liter" instead of "0 Euro 50,0 Cent pro Liter".
     accessibilityLabel:
       euros > 0
-        ? i18n.t("format.euroAndCentPerLiter", { euros, value: centValue })
+        ? i18n.t("format.euroAndCentPerLiter", { count: euros, euros, value: centValue })
         : i18n.t("format.centPerLiter", { value: centValue }),
   };
 }
