@@ -37,6 +37,10 @@ export function ReceiptField({
     </Text>
   );
 
+  const offlineText = isOffline
+    ? t(hasPhoto ? "receipt.offlineWithPhoto" : "receipt.offlineHint")
+    : undefined;
+
   return (
     <View style={styles.field}>
       <Text variant="titleSmall" accessibilityRole="header">
@@ -58,6 +62,7 @@ export function ReceiptField({
               onPress={onTake}
               disabled={disabled || isOffline}
               accessibilityLabel={t("receipt.replaceLabel")}
+              accessibilityHint={offlineText}
               contentStyle={styles.button}
             >
               {t("receipt.replace")}
@@ -78,6 +83,7 @@ export function ReceiptField({
             icon="camera-outline"
             onPress={onTake}
             disabled={disabled || isOffline}
+            accessibilityHint={offlineText}
             contentStyle={styles.button}
           >
             {t("receipt.take")}
@@ -96,7 +102,7 @@ export function ReceiptField({
         )}
         {cameraProblem === "unavailable" && hint(t("receipt.cameraMissing"))}
         {hasPendingChange && hint(t("receipt.pendingHint"))}
-        {isOffline && hint(t(hasPhoto ? "receipt.offlineWithPhoto" : "receipt.offlineHint"))}
+        {offlineText && hint(offlineText)}
       </View>
     </View>
   );
