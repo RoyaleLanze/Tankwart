@@ -3,6 +3,7 @@ import { statsEntries } from "@/features/stats/logic/period";
 
 import { lastOdometer } from "./lastOdometer";
 import {
+  arrivedIds,
   compareNewestFirst,
   failedRefuelings,
   mergePending,
@@ -140,6 +141,25 @@ describe("failedRefuelings", () => {
 
   it("leaves out one whose id the list has", () => {
     expect(failedRefuelings(server, [failed("s1")], owner)).toEqual([]);
+  });
+});
+
+describe("arrivedIds", () => {
+  it("returns the queued ids the list has", () => {
+    expect(arrivedIds(["s1", "q1"], server)).toEqual(["s1"]);
+  });
+
+  it("returns none for an empty list or an empty queue", () => {
+    expect(arrivedIds(["q1"], [])).toEqual([]);
+    expect(arrivedIds([], server)).toEqual([]);
+  });
+
+  it("keeps duplicate queued ids, so every copy leaves the queue", () => {
+    expect(arrivedIds(["s1", "s1"], server)).toEqual(["s1", "s1"]);
+  });
+
+  it("returns none for a list without the id, as after deleting it", () => {
+    expect(arrivedIds(["s1"], [stored("s2", "2026-11-25", 55600)])).toEqual([]);
   });
 });
 

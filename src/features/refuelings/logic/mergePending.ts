@@ -78,3 +78,16 @@ export function failedRefuelings(
 ): ListedRefueling[] {
   return newOwn(list, queued, owner, "failed").sort(compareNewestFirst);
 }
+
+/**
+ * The queued ids that a loaded server list has. The list is the truth: such a refueling was
+ * sent, so it leaves the queue and from then on only shows from the list. Deleting it later then
+ * cannot bring the queued copy back as waiting.
+ */
+export function arrivedIds(
+  queuedIds: readonly string[],
+  list: readonly Pick<Refueling, "id">[],
+): string[] {
+  const listed = new Set(list.map((refueling) => refueling.id));
+  return queuedIds.filter((id) => listed.has(id));
+}
