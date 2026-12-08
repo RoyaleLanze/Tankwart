@@ -94,6 +94,7 @@ resolve_flows() {
   local arg
   if [ "${#FLOWS[@]}" -eq 0 ]; then
     FLOWS=("$FLOW_DIR"/[0-9][0-9]-*.yaml)
+    [ -f "${FLOWS[0]}" ] || die "Keine Flows in $FLOW_DIR gefunden (erwartet: $FLOW_DIR/NN-name.yaml)."
   else
     for arg in "${!FLOWS[@]}"; do FLOWS[arg]="$(resolve_flow "${FLOWS[arg]}")"; done
   fi

@@ -152,7 +152,10 @@ function Resolve-Flow([string]$Arg) {
 
 function Resolve-Flows {
     if ($FlowArgs.Count -eq 0) {
-        $script:Flows = @(Get-ChildItem -Path $FlowDir -Filter "[0-9][0-9]-*.yaml" -File | Sort-Object Name | ForEach-Object { $_.FullName })
+        # -Filter has no character classes, so the NN-name.yaml pattern is matched with -match
+        $script:Flows = @(Get-ChildItem $FlowDir -File | Where-Object { $_.Name -match '^\d\d-.*\.yaml$' } |
+            Sort-Object Name | ForEach-Object { $_.FullName })
+        if ($script:Flows.Count -eq 0) { Die "Keine Flows in $FlowDir gefunden (erwartet: $FlowDir\NN-name.yaml)." }
     } else {
         $script:Flows = @($FlowArgs | ForEach-Object { Resolve-Flow $_ })
     }
