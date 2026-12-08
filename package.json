@@ -73,6 +73,9 @@
     "preset": "jest-expo",
     "passWithNoTests": true,
     "globalSetup": "<rootDir>/jest.globalSetup.js",
+    "setupFiles": [
+      "<rootDir>/jest.setup.js"
+    ],
     "modulePathIgnorePatterns": [
       "<rootDir>/.claude/worktrees/"
     ],
