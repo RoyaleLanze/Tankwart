@@ -62,6 +62,7 @@ export function FailedRefuelingActions({ canResend, onCorrect, onResend, onDisca
         title={t("refuelings.sync.discardTitle")}
         message={t("refuelings.sync.discardMessage")}
         confirmLabel={t("refuelings.sync.discard")}
+        // Same dialog as deleting; discarding is local and instant, so it is never busy.
         isDeleting={false}
         onConfirm={confirm}
         onDismiss={() => setIsConfirming(false)}

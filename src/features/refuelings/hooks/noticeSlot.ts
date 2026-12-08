@@ -4,7 +4,7 @@
 import type { SavedAs } from "../logic/saveOutcome";
 
 /** What happened to a refueling on a screen the user has just left. */
-export type RefuelingNotice = SavedAs | "deleted";
+export type RefuelingNotice = SavedAs | "deleted" | "discarded";
 
 let slot: { userId: string; notice: RefuelingNotice } | null = null;
 

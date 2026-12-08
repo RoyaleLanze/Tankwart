@@ -1,4 +1,5 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
@@ -12,6 +13,7 @@ import { RefreshFailedBanner } from "@/components/RefreshFailedBanner";
 import { RefuelingDetail } from "@/components/RefuelingDetail";
 import { RefuelingNoticeSnackbar } from "@/components/RefuelingNoticeSnackbar";
 import { useFailedRefuelingActions } from "@/features/refuelings/hooks/failedRefuelings";
+import { useDiscardAndLeave } from "@/features/refuelings/hooks/useDiscardAndLeave";
 import { useRefuelingDeletion } from "@/features/refuelings/hooks/useRefuelingDeletion";
 import { useRefuelingDetail } from "@/features/refuelings/hooks/useRefuelingDetail";
 import { useRefuelingNotice } from "@/features/refuelings/hooks/useRefuelingNotice";
@@ -55,6 +57,8 @@ function Detail({ vehicle, id }: { vehicle: Vehicle; id: string }) {
   const deletion = useRefuelingDeletion(vehicle.id);
   // Shows "saved" after editing: the edit screen closes onto this one.
   const notice = useRefuelingNotice();
+  // Gone from the queue while the screen closes: nothing to show, not "not found".
+  const [isDiscarded, setIsDiscarded] = useState(false);
 
   return (
     <View style={styles.screen}>
@@ -85,13 +89,17 @@ function Detail({ vehicle, id }: { vehicle: Vehicle; id: string }) {
               receipt={receipt}
               syncActions={
                 entry.refueling.syncState === "failed" ? (
-                  <FailedActions refueling={entry.refueling} onDiscarded={deletion.leave} />
+                  <FailedActions
+                    refueling={entry.refueling}
+                    onDiscarded={() => setIsDiscarded(true)}
+                  />
                 ) : null
               }
             />
           </>
         ) : (
           <NoEntry
+            isDiscarded={isDiscarded}
             isLoaded={isLoaded}
             isError={isError}
             isDeleting={deletion.isDeleting || deletion.isDeleted}
@@ -111,6 +119,7 @@ type FailedActionsProps = { refueling: ListedRefueling; onDiscarded: () => void 
 function FailedActions({ refueling, onDiscarded }: FailedActionsProps) {
   const router = useRouter();
   const { resend, discard } = useFailedRefuelingActions();
+  const discardAndLeave = useDiscardAndLeave(discard);
   const { id, syncError } = refueling;
   return (
     <FailedRefuelingActions
@@ -118,9 +127,8 @@ function FailedActions({ refueling, onDiscarded }: FailedActionsProps) {
       onCorrect={() => router.navigate(`/refuelings/${id}/correct`)}
       onResend={() => resend(id)}
       onDiscard={() => {
-        // Nothing is left to show here once it is gone.
         onDiscarded();
-        discard(id);
+        discardAndLeave(id);
       }}
     />
   );
@@ -151,16 +159,21 @@ function DetailAppBar({ id, hasActions, onDelete, onBack }: DetailAppBarProps) {
 }
 
 type NoEntryProps = {
+  isDiscarded: boolean;
   isLoaded: boolean;
   isError: boolean;
   isDeleting: boolean;
   onRetry: () => void;
 };
 
-/** Everything shown instead of the refueling: deleting, load error, loading or not found (M15). */
-function NoEntry({ isLoaded, isError, isDeleting, onRetry }: NoEntryProps) {
+/**
+ * Everything shown instead of the refueling: nothing after discarding (the screen is closing),
+ * deleting, load error, loading or not found (M15).
+ */
+function NoEntry({ isDiscarded, isLoaded, isError, isDeleting, onRetry }: NoEntryProps) {
   const { t } = useTranslation();
   const router = useRouter();
+  if (isDiscarded) return null;
   if (isDeleting) return <LoadingScreen label={t("refuelingForm.deleting")} />;
   // Also with an old cache: after a failed reload "not found" would be a guess.
   if (isError) return <ErrorScreen message={LOAD_ERROR_TEXT} onRetry={onRetry} />;

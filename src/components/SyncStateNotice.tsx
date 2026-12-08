@@ -20,7 +20,8 @@ export function SyncStateNotice({ syncState, syncError }: Props) {
   const reason =
     syncState === "failed" ? syncErrorText(syncError) : t("refuelings.sync.pendingReason");
   return (
-    <View style={styles.notice}>
+    // Announced when it changes, e.g. from failed to waiting after "Erneut senden".
+    <View style={styles.notice} accessibilityLiveRegion="polite">
       <SyncStateBadge syncState={syncState} />
       <Text variant="bodyMedium">{reason}</Text>
     </View>

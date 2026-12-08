@@ -7,12 +7,15 @@ describe("canResend", () => {
     expect(canResend(code)).toBe(true);
   });
 
-  it.each<SendErrorCode>(["odometerDuplicateSameDay", "rejected", "gone", "differs", "foreignUser"])(
-    "offers only correcting or discarding after %s",
-    (code) => {
-      expect(canResend(code)).toBe(false);
-    },
-  );
+  it.each<SendErrorCode>([
+    "odometerDuplicateSameDay",
+    "rejected",
+    "gone",
+    "differs",
+    "foreignUser",
+  ])("offers only correcting or discarding after %s", (code) => {
+    expect(canResend(code)).toBe(false);
+  });
 
   it("does not offer resending for an unknown error", () => {
     expect(canResend(null)).toBe(false);

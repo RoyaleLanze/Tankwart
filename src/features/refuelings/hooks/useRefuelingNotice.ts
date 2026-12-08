@@ -10,6 +10,7 @@ const NOTICE_KEYS: Record<RefuelingNotice, TextKey> = {
   saved: "refuelings.savedNotice",
   queued: "refuelings.queuedNotice",
   deleted: "refuelings.deletedNotice",
+  discarded: "refuelings.discardedNotice",
 };
 
 /**

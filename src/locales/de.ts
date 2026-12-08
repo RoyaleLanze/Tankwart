@@ -47,6 +47,8 @@ export const de = {
       "{{count}}\u00A0Betankung ist noch nicht gesendet und geht beim Abmelden verloren.",
     signOutUnsent_other:
       "{{count}}\u00A0Betankungen sind noch nicht gesendet und gehen beim Abmelden verloren.",
+    signOutUnsentHint_one: "Brich ab und warte, bis sie gesendet ist.",
+    signOutUnsentHint_other: "Brich ab und warte, bis sie gesendet sind.",
     signIn: "Anmelden",
     signUp: "Registrieren",
     modeGroup: "Anmelden oder registrieren",
@@ -232,9 +234,11 @@ export const de = {
       resend: "Erneut senden",
       discard: "Verwerfen",
       discardTitle: "Betankung verwerfen?",
-      discardMessage: "Die Betankung ist noch nicht gespeichert und geht damit verloren.",
+      discardMessage:
+        "Die Betankung geht verloren, falls sie noch nicht angekommen ist. Das lässt sich nicht rückgängig machen.",
     },
     deletedNotice: "Betankung gelöscht",
+    discardedNotice: "Betankung verworfen",
   },
   refuelingForm: {
     title: "Betankung erfassen",
@@ -558,8 +562,7 @@ export const de = {
       stationNotFound: "Diese Tankstelle wurde nicht gefunden.",
       upstreamUnavailable:
         "Der Preisdienst Tankerkönig ist gerade nicht erreichbar. Versuche es gleich erneut.",
-      rateLimited:
-        "Gerade kommen zu viele Preisabfragen an. Versuche es in einer Minute erneut.",
+      rateLimited: "Gerade kommen zu viele Preisabfragen an. Versuche es in einer Minute erneut.",
     },
     intro:
       "Finde die günstigste Tankstelle an deinem Standort oder an einem Ort deiner Wahl. Der Standort wird nur für diese Suche verwendet.",

@@ -46,9 +46,12 @@ export const en: Texts<typeof de> = {
     signOutConfirmTitle: "Sign out?",
     signOutConfirmMessage:
       "If you sign out, unsaved input is lost, for example a refuelling you have started.",
-    signOutUnsent_one: "{{count}}\u00A0refuelling has not been sent yet and is lost when you sign out.",
+    signOutUnsent_one:
+      "{{count}}\u00A0refuelling has not been sent yet and is lost when you sign out.",
     signOutUnsent_other:
       "{{count}}\u00A0refuellings have not been sent yet and are lost when you sign out.",
+    signOutUnsentHint_one: "Cancel and wait until it has been sent.",
+    signOutUnsentHint_other: "Cancel and wait until they have been sent.",
     signIn: "Sign in",
     signUp: "Sign up",
     modeGroup: "Sign in or sign up",
@@ -227,9 +230,10 @@ export const en: Texts<typeof de> = {
       resend: "Send again",
       discard: "Discard",
       discardTitle: "Discard refuelling?",
-      discardMessage: "The refuelling has not been saved yet and will be lost.",
+      discardMessage: "The refuelling is lost if it has not arrived yet. This cannot be undone.",
     },
     deletedNotice: "Refuelling deleted",
+    discardedNotice: "Refuelling discarded",
   },
   refuelingForm: {
     title: "Add refuelling",
