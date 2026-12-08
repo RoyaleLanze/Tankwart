@@ -62,12 +62,18 @@ export function StationDetailContent({ station, costs, onRefuel, route }: Props)
         </View>
       </ScrollView>
       <View style={styles.footer}>
-        <StationRouteButton stationName={station.name} style={styles.footerButton} {...route} />
+        <StationRouteButton
+          stationName={station.name}
+          style={styles.footerButton}
+          contentStyle={styles.footerButtonContent}
+          {...route}
+        />
         <WrappingButton
           mode="contained"
           label={t("stationDetail.refuelHere")}
           onPress={onRefuel}
           style={styles.footerButton}
+          contentStyle={styles.footerButtonContent}
         />
       </View>
     </SafeAreaView>
@@ -81,5 +87,7 @@ const styles = StyleSheet.create({
   // Side by side, equally wide; the row stretches both to the height of the taller one.
   footer: { flexDirection: "row", gap: spacing("space-3"), padding: spacing("space-4") },
   footerButton: { flex: 1 },
+  // Centers the label in the shorter button when the other one wraps onto more lines.
+  footerButtonContent: { flexGrow: 1 },
   note: { paddingTop: spacing("space-1") },
 });

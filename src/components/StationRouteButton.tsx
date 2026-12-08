@@ -12,6 +12,7 @@ type Props = {
   failed: boolean;
   onDismissFailure: () => void;
   style?: StyleProp<ViewStyle>;
+  contentStyle?: StyleProp<ViewStyle>;
 };
 
 /** "Route": opens the map app with the station as destination (#102). */
@@ -21,6 +22,7 @@ export function StationRouteButton({
   failed,
   onDismissFailure,
   style,
+  contentStyle,
 }: Props) {
   const { t } = useTranslation();
   return (
@@ -33,6 +35,7 @@ export function StationRouteButton({
         accessibilityHint={t("stationDetail.routeHint")}
         onPress={onPress}
         style={style}
+        contentStyle={contentStyle}
       />
       <Portal>
         <Snackbar
