@@ -238,9 +238,13 @@ stop_emulator() {
 ensure_emulator() {
   step "Emulator $AVD_NAME (Bildschirmtastatur an)"
   set_keyboard no
-  if serial_found && boot_completed && hardware_keyboard_active; then
-    echo "Emulator $SERIAL läuft mit Hardware-Tastatur, wird neu gestartet ..."
-    stop_emulator
+  # An emulator that is still booting is awaited first: dumpsys input only tells once it is up
+  if serial_found; then
+    wait_until "Emulator-Boot" "$WAIT_TIMEOUT_S" "" boot_completed
+    if hardware_keyboard_active; then
+      echo "Emulator $SERIAL läuft mit Hardware-Tastatur, wird neu gestartet ..."
+      stop_emulator
+    fi
   fi
   if [ -z "$SERIAL" ]; then
     echo "Emulator wird gestartet ..."
@@ -296,8 +300,9 @@ main() {
   resolve_flows
   check_prerequisites
   start_supabase
-  if [ -n "$BUILD" ]; then build_app; fi
+  # Before the build, so that a failing keyboard check does not show up only after minutes of Gradle
   ensure_emulator
+  if [ -n "$BUILD" ]; then build_app; fi
   prepare_device
   local status=0
   run_flows || status=$?

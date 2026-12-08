@@ -324,9 +324,13 @@ function Get-EmulatorLogHint {
 function Confirm-Emulator {
     Step "Emulator $AvdName (Bildschirmtastatur an)"
     Set-Keyboard "no"
-    if ((Test-SerialFound) -and (Test-BootCompleted) -and (Test-HardwareKeyboard)) {
-        Write-Host "Emulator $($script:Serial) läuft mit Hardware-Tastatur, wird neu gestartet ..."
-        Stop-Emulator
+    # An emulator that is still booting is awaited first: dumpsys input only tells once it is up
+    if (Test-SerialFound) {
+        Wait-Until "Emulator-Boot" $WaitTimeoutS "" { Test-BootCompleted }
+        if (Test-HardwareKeyboard) {
+            Write-Host "Emulator $($script:Serial) läuft mit Hardware-Tastatur, wird neu gestartet ..."
+            Stop-Emulator
+        }
     }
     if (-not $script:Serial) {
         Write-Host "Emulator wird gestartet ..."
@@ -379,8 +383,9 @@ try {
     Resolve-Flows
     Test-Prerequisites
     Start-Supabase
-    if (-not $NoBuild) { Build-App }
+    # Before the build, so that a failing keyboard check does not show up only after minutes of Gradle
     Confirm-Emulator
+    if (-not $NoBuild) { Build-App }
     Install-App
     $passed = Invoke-Flows
     Write-Summary
