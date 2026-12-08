@@ -18,7 +18,8 @@ type Props = {
 
 /**
  * What the user can do with a refueling whose send failed (ADR 0023): correct it in the form,
- * send it again, or discard it after a confirmation, as it is lost then.
+ * send it again, or discard it after a confirmation, as it is lost then. The likely next step is
+ * the filled button: sending again where it can help, else correcting.
  */
 export function FailedRefuelingActions({ canResend, onCorrect, onResend, onDiscard }: Props) {
   const { t } = useTranslation();
@@ -32,7 +33,7 @@ export function FailedRefuelingActions({ canResend, onCorrect, onResend, onDisca
   return (
     <View style={styles.actions}>
       <Button
-        mode="contained"
+        mode={canResend ? "outlined" : "contained"}
         icon="pencil-outline"
         onPress={onCorrect}
         contentStyle={styles.buttonContent}
@@ -41,7 +42,7 @@ export function FailedRefuelingActions({ canResend, onCorrect, onResend, onDisca
       </Button>
       {canResend ? (
         <Button
-          mode="outlined"
+          mode="contained"
           icon="send-outline"
           onPress={onResend}
           contentStyle={styles.buttonContent}
