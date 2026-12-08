@@ -496,7 +496,7 @@ export const en: Texts<typeof de> = {
     refuelHere: "Refuel here",
     route: "Directions",
     // Starts with the visible label (WCAG 2.5.3, label in name), then names the station.
-    routeSpoken: "Directions in Maps, {{name}}",
+    routeSpoken: "Directions to {{name}}",
     routeHint: "Opens the maps app",
     routeDismiss: "OK",
     routeFailed: "The route could not be opened. Install a maps app and try again.",

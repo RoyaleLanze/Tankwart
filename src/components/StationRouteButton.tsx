@@ -3,7 +3,7 @@ import { StyleSheet, type StyleProp, type ViewStyle } from "react-native";
 import { Portal, Snackbar } from "react-native-paper";
 
 import { WrappingButton } from "@/components/WrappingButton";
-import { ABOVE_FIXED_BUTTON_OFFSET, sizes } from "@/lib/theme";
+import { sizes } from "@/lib/theme";
 
 type Props = {
   stationName: string;
@@ -11,6 +11,8 @@ type Props = {
   /** No map app could open the route: tells the user so. */
   failed: boolean;
   onDismissFailure: () => void;
+  /** Height of the fixed footer holding this button, so the message sits above it. */
+  snackbarOffset: number;
   style?: StyleProp<ViewStyle>;
   contentStyle?: StyleProp<ViewStyle>;
 };
@@ -21,6 +23,7 @@ export function StationRouteButton({
   onPress,
   failed,
   onDismissFailure,
+  snackbarOffset,
   style,
   contentStyle,
 }: Props) {
@@ -47,7 +50,7 @@ export function StationRouteButton({
             style: styles.action,
             contentStyle: styles.action,
           }}
-          wrapperStyle={styles.snackbar}
+          wrapperStyle={{ bottom: snackbarOffset }}
         >
           {t("stationDetail.routeFailed")}
         </Snackbar>
@@ -59,5 +62,4 @@ export function StationRouteButton({
 const styles = StyleSheet.create({
   // Paper's text button is 40 dp high; the touch target must be at least touch-min.
   action: { minHeight: sizes("touch-min") },
-  snackbar: { bottom: ABOVE_FIXED_BUTTON_OFFSET },
 });
