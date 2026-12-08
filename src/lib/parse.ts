@@ -1,6 +1,7 @@
 // Central parsing of number input from text fields, the counterpart to format.ts.
 // Text that is not a number becomes NaN, and more digits than a number holds become Infinity.
 // The zod schemas report both as an error at the field.
+import { decimalSeparator } from "./format";
 
 const WHOLE_NUMBER = /^\d+$/;
 // Comma and dot are both decimal separators (design-system.md → TextField).
@@ -19,7 +20,7 @@ export function parseDecimal(text: string): number {
 }
 
 /**
- * 45.5 → "45,5", the text a decimal field starts with when editing. The way back to
+ * 45.5 → "45,5" (German; "45.5" in English), the text a decimal field starts with when editing. The way back to
  * parseDecimal: all digits, no rounding and no unit, so saving unchanged keeps the value.
  * `minFractionDigits` pads with zeros (45.5 with 2 → "45,50"), never cuts digits off.
  * Holds for 0 and for 0.000001 up to below 10^21 (every database amount in liters); outside
@@ -28,5 +29,5 @@ export function parseDecimal(text: string): number {
 export function decimalInputText(value: number, minFractionDigits = 0): string {
   const [whole, fraction = ""] = String(value).split(".");
   const padded = fraction.padEnd(minFractionDigits, "0");
-  return padded ? `${whole},${padded}` : whole;
+  return padded ? `${whole}${decimalSeparator()}${padded}` : whole;
 }

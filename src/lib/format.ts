@@ -92,6 +92,13 @@ const wholeNumber = perLocale(
   (locale) => new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }),
 );
 
+/** "," in German, "." in English: euros and cents of a price board, text of a decimal field. */
+export const decimalSeparator = perLocale(
+  (locale) =>
+    new Intl.NumberFormat(locale).formatToParts(1.1).find((part) => part.type === "decimal")
+      ?.value ?? ".",
+);
+
 /** 52400 → "52,4 L" */
 export function formatLiters(ml: number): string {
   return `${liters().format(ml / ML_PER_LITER)}${NBSP}${UNIT_LITER}`;
@@ -217,7 +224,7 @@ export function formatPricePerLiter(tenthCents: number): PricePerLiterParts {
   const cents = Math.floor(restTenthCents / TENTH_CENTS_PER_CENT);
   const centValue = oneDecimal().format(restTenthCents / TENTH_CENTS_PER_CENT);
   return {
-    euroAndCents: `${euros},${String(cents).padStart(2, "0")}`,
+    euroAndCents: `${euros}${decimalSeparator()}${String(cents).padStart(2, "0")}`,
     tenthCent: String(restTenthCents % TENTH_CENTS_PER_CENT),
     // "50,0 Cent pro Liter" instead of "0 Euro 50,0 Cent pro Liter".
     accessibilityLabel:
