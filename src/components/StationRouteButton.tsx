@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { StyleSheet } from "react-native";
+import { StyleSheet, type StyleProp, type ViewStyle } from "react-native";
 import { Portal, Snackbar } from "react-native-paper";
 
 import { WrappingButton } from "@/components/WrappingButton";
@@ -11,20 +11,28 @@ type Props = {
   /** No map app could open the route: tells the user so. */
   failed: boolean;
   onDismissFailure: () => void;
+  style?: StyleProp<ViewStyle>;
 };
 
-/** "In Karten öffnen": opens the map app with the station as destination (#102). */
-export function StationRouteButton({ stationName, onPress, failed, onDismissFailure }: Props) {
+/** "Route": opens the map app with the station as destination (#102). */
+export function StationRouteButton({
+  stationName,
+  onPress,
+  failed,
+  onDismissFailure,
+  style,
+}: Props) {
   const { t } = useTranslation();
   return (
     <>
       <WrappingButton
-        mode="outlined"
-        icon="map-marker"
+        mode="tonal"
+        icon="directions"
         label={t("stationDetail.route")}
         accessibilityLabel={t("stationDetail.routeSpoken", { name: stationName })}
         accessibilityHint={t("stationDetail.routeHint")}
         onPress={onPress}
+        style={style}
       />
       <Portal>
         <Snackbar

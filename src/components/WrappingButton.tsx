@@ -95,6 +95,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
+    // Fills a button that a row stretched taller than its own content.
+    flexGrow: 1,
     gap: spacing("space-2"),
     minHeight: sizes("touch-min"),
     paddingHorizontal: spacing("space-4"),

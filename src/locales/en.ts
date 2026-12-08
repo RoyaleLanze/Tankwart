@@ -494,9 +494,9 @@ export const en: Texts<typeof de> = {
     wholeDay: "Open 24 hours",
     noHours: "No opening hours known",
     refuelHere: "Refuel here",
-    route: "Open in Maps",
+    route: "Directions",
     // Starts with the visible label (WCAG 2.5.3, label in name), then names the station.
-    routeSpoken: "Open in Maps, {{name}}",
+    routeSpoken: "Directions in Maps, {{name}}",
     routeHint: "Opens the maps app",
     routeDismiss: "OK",
     routeFailed: "The route could not be opened. Install a maps app and try again.",

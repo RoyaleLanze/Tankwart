@@ -20,10 +20,10 @@ describe("StationRouteButton", () => {
     const onPress = jest.fn();
     await renderButton(false, onPress);
 
-    await userEvent.press(screen.getByRole("button", { name: "In Karten öffnen, ARAL" }));
+    await userEvent.press(screen.getByRole("button", { name: "Route in Karten öffnen, ARAL" }));
 
-    expect(screen.getByText("In Karten öffnen")).toBeOnTheScreen();
-    expect(screen.getByRole("button", { name: "In Karten öffnen, ARAL" })).toHaveProp(
+    expect(screen.getByText("Route")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Route in Karten öffnen, ARAL" })).toHaveProp(
       "accessibilityHint",
       "Öffnet die Karten-App",
     );

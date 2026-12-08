@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, View } from "react-native";
-import { Button, Text } from "react-native-paper";
+import { Text } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { OpenBadge } from "@/components/OpenBadge";
@@ -8,12 +8,13 @@ import { StationCosts } from "@/components/StationCosts";
 import { StationOpeningHours } from "@/components/StationOpeningHours";
 import { StationPrices } from "@/components/StationPrices";
 import { StationRouteButton } from "@/components/StationRouteButton";
+import { WrappingButton } from "@/components/WrappingButton";
 import type { DetailCosts } from "@/features/stations/logic/detailCosts";
 import { formatStationAddress } from "@/features/stations/logic/stationAddress";
 import { PRICE_SOURCE_TEXT } from "@/features/stations/messages";
 import type { StationDetail } from "@/features/stations/types";
 import { formatFetchedAt, joinDetails } from "@/lib/format";
-import { sizes, spacing, useAppTheme } from "@/lib/theme";
+import { spacing, useAppTheme } from "@/lib/theme";
 
 type Props = {
   station: StationDetail;
@@ -28,7 +29,8 @@ type Props = {
 /**
  * All facts of one station (M11) in sections: who and where, prices, cost of a refill (#100),
  * opening times, source.
- * "Hier tanken" is the one main action, fixed at the bottom like the save button of a form.
+ * "Hier tanken" is the one main action, fixed at the bottom like the save button of a form, with
+ * the route (#102) as the secondary action beside it.
  */
 export function StationDetailContent({ station, costs, onRefuel, route }: Props) {
   const { t } = useTranslation();
@@ -46,7 +48,6 @@ export function StationDetailContent({ station, costs, onRefuel, route }: Props)
             </Text>
           ) : null}
           <OpenBadge isOpen={station.isOpen} />
-          <StationRouteButton stationName={station.name} {...route} />
         </View>
         <StationPrices prices={station.pricesTenthCents} />
         {costs && <StationCosts costs={costs} />}
@@ -61,9 +62,13 @@ export function StationDetailContent({ station, costs, onRefuel, route }: Props)
         </View>
       </ScrollView>
       <View style={styles.footer}>
-        <Button mode="contained" onPress={onRefuel} contentStyle={styles.buttonContent}>
-          {t("stationDetail.refuelHere")}
-        </Button>
+        <StationRouteButton stationName={station.name} style={styles.footerButton} {...route} />
+        <WrappingButton
+          mode="contained"
+          label={t("stationDetail.refuelHere")}
+          onPress={onRefuel}
+          style={styles.footerButton}
+        />
       </View>
     </SafeAreaView>
   );
@@ -73,7 +78,8 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { padding: spacing("space-4"), gap: spacing("space-6") },
   header: { gap: spacing("space-2"), alignItems: "flex-start" },
-  footer: { padding: spacing("space-4") },
-  buttonContent: { minHeight: sizes("touch-min") },
+  // Side by side, equally wide; the row stretches both to the height of the taller one.
+  footer: { flexDirection: "row", gap: spacing("space-3"), padding: spacing("space-4") },
+  footerButton: { flex: 1 },
   note: { paddingTop: spacing("space-1") },
 });
