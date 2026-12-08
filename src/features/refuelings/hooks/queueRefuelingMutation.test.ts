@@ -12,6 +12,7 @@ import { renderHook } from "@testing-library/react-native";
 import { createElement, type ReactNode } from "react";
 
 import { loadUserId } from "@/features/auth/api/authApi";
+import { UserIdProvider } from "@/features/auth/hooks/sessionContext";
 
 import { createRefueling, getRefueling, listRefuelings } from "../api/refuelingsApi";
 import { MAX_SESSION_RETRIES, SendError, type SendErrorCode } from "../logic/sendError";
@@ -28,6 +29,7 @@ import {
   resumeQueuedRefuelings,
   shouldPersistMutation,
   useQueuedRefuelings,
+  useUnsentRefuelingCount,
 } from "./queueRefuelingMutation";
 import { refuelingsKey } from "./refuelingsKey";
 
@@ -100,8 +102,9 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  onlineManager.setOnline(true);
+  // Cleared first, so going online sends no paused one after the test.
   queryClient.clear();
+  onlineManager.setOnline(true);
 });
 
 describe("retrying", () => {
@@ -449,5 +452,25 @@ describe("useQueuedRefuelings", () => {
       expect.objectContaining({ id: "failed", syncState: "failed", syncError: "rejected" }),
       expect.objectContaining({ id: "waiting", userId: "u1", syncState: "pending", input }),
     ]);
+  });
+});
+
+describe("useUnsentRefuelingCount", () => {
+  const signedInWrapper = (props: { children: ReactNode }) =>
+    wrapper({ children: createElement(UserIdProvider, { ...props, userId: "u1" }) });
+
+  it("counts the user's waiting and failed ones, but no sent one still waiting for a list", async () => {
+    createMock.mockResolvedValueOnce(stored).mockRejectedValueOnce(checkError);
+    // No list in the cache: the sent one stays in the queue until a list loads.
+    await queue({ ...variables, id: "sent" });
+    await queue({ ...variables, id: "failed" }).catch(() => undefined);
+    onlineManager.setOnline(false);
+    queue({ ...variables, id: "waiting" }).catch(() => undefined);
+    queue({ ...variables, id: "foreign", userId: "u2" }).catch(() => undefined);
+    expect(queued()).toHaveLength(4);
+    const { result } = await renderHook(() => useUnsentRefuelingCount(), {
+      wrapper: signedInWrapper,
+    });
+    expect(result.current).toBe(2);
   });
 });

@@ -5,6 +5,9 @@ import {
   useMutationState,
 } from "@tanstack/react-query";
 
+import { useUserId } from "@/features/auth/hooks/sessionContext";
+
+import { unsentCount } from "../logic/failedActions";
 import { arrivedIds, type QueuedRefueling } from "../logic/mergePending";
 import { decideRetry } from "../logic/retryDecision";
 import { SendError, sendErrorCodeOf, shouldRetrySend } from "../logic/sendError";
@@ -84,12 +87,17 @@ async function reloadList(queryClient: QueryClient, vehicleId: string): Promise<
   await queryClient.fetchQuery(query).catch(() => undefined);
 }
 
+/** A queued refueling that is not sent yet: waiting or failed. A sent one only waits for a list. */
+function isUnsent(mutation: Mutation): boolean {
+  return isQueued(mutation) && mutation.state.status !== "success";
+}
+
 /**
  * Which mutations the persister stores: waiting and failed refuelings (a failed one stays until
  * the user fixes or discards it). Nothing else, and nothing that was sent.
  */
 export function shouldPersistMutation(mutation: Mutation): boolean {
-  return isQueued(mutation) && mutation.state.status !== "success";
+  return isUnsent(mutation);
 }
 
 /**
@@ -186,4 +194,17 @@ export function useQueueRefueling() {
   return useMutation<SentRefueling, SendError, CreateRefuelingVariables>({
     mutationKey: QUEUE_REFUELING_MUTATION_KEY,
   });
+}
+
+/**
+ * How many of the signed-in user's refuelings are not sent yet, waiting or failed. A sent one
+ * still in the queue (until a list has it) is not lost by signing out, so it does not count.
+ */
+export function useUnsentRefuelingCount(): number {
+  const userId = useUserId();
+  const unsent = useMutationState({
+    filters: { predicate: isUnsent },
+    select: toQueuedRefueling,
+  });
+  return unsentCount(unsent, userId);
 }

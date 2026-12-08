@@ -1,0 +1,49 @@
+import { unsentCount } from "./failedActions";
+import type { QueuedRefueling } from "./mergePending";
+
+describe("unsentCount", () => {
+  const entry = (id: string, userId: string, vehicleId = "v1"): QueuedRefueling => ({
+    id,
+    userId,
+    vehicleId,
+    input: {
+      refueledOn: "2026-12-01",
+      volumeMl: 40000,
+      pricePerLiterTenthCents: 1749,
+      totalCents: 6996,
+      odometerKm: 1000,
+      stationId: null,
+      stationName: "Aral",
+      stationAddress: null,
+      isFullTank: true,
+      previousMissed: false,
+      note: null,
+    },
+    syncState: "pending",
+    syncError: null,
+    queuedAt: 0,
+  });
+  const failed = (id: string, userId: string): QueuedRefueling => ({
+    ...entry(id, userId),
+    syncState: "failed",
+    syncError: "rejected",
+  });
+
+  it("counts waiting and failed ones of the user over all vehicles", () => {
+    expect(unsentCount([entry("a", "u1"), failed("b", "u1"), entry("c", "u1", "v2")], "u1")).toBe(
+      3,
+    );
+  });
+
+  it("leaves out other users' ones", () => {
+    expect(unsentCount([entry("a", "u1"), entry("b", "u2")], "u1")).toBe(1);
+  });
+
+  it("counts an id queued twice (failed and resent) once", () => {
+    expect(unsentCount([failed("a", "u1"), entry("a", "u1")], "u1")).toBe(1);
+  });
+
+  it("is zero without any", () => {
+    expect(unsentCount([], "u1")).toBe(0);
+  });
+});
