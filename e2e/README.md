@@ -20,6 +20,20 @@ Die Flows prüfen die App als Release-Build auf dem Emulator `tankwart-e2e` gege
 
 ## Ablauf
 
+### Mit Skript
+
+```bash
+scripts/e2e.sh                  # bauen und alle Flows
+scripts/e2e.sh 02 06            # nur diese Flows (Nummer oder Dateiname, auch gekürzt: 04-stats)
+scripts/e2e.sh --no-build 07    # vorhandene APK installieren statt bauen
+```
+
+`e2e.sh` läuft unter Linux und WSL (braucht `setsid` und GNU `sed`). Das Skript prüft Docker, adb, Maestro, `setsid`, `.env` und `PRICES_MOCK=true`, startet Supabase und, falls die Edge Function nicht antwortet, `supabase functions serve` (wird am Ende wieder beendet), startet `tankwart-e2e` (Serial per AVD-Name) und prüft die Tastatur, baut den E2E-Release-Build, installiert die APK, beendet den Layout-Treiber, setzt den Standort und führt die Flows aus. Am Ende steht eine Übersicht mit Ergebnis und Dauer pro Flow, der Exit-Code ist bei einem Fehler ungleich 0.
+
+Für den Lauf setzt es `hw.keyboard=no` in der AVD-Konfiguration (Bildschirmtastatur, ein laufender Emulator mit Hardware-Tastatur wird dafür neu gestartet) und danach immer wieder `yes`, auch bei Abbruch mit Strg+C. Ein im Skript gestarteter Emulator läuft danach weiter.
+
+### Von Hand
+
 Alle Befehle im Repo-Root.
 
 ```bash
