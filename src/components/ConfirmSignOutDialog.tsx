@@ -15,7 +15,7 @@ type Props = {
 /**
  * Asks before signing out, because signing out deletes what is stored on the device, for
  * example a refueling draft (ADR 0010) and the refuelings not sent yet. With unsent ones, their
- * count comes first and what to do instead; the general example would only distract.
+ * count comes first, then what to do instead, then the general draft warning.
  * Cancel is the dismiss action (back button, tap outside).
  */
 export function ConfirmSignOutDialog({ visible, onConfirm, onDismiss, unsentCount }: Props) {
@@ -33,9 +33,8 @@ export function ConfirmSignOutDialog({ visible, onConfirm, onDismiss, unsentCoun
                 {t("auth.signOutUnsentHint", { count: unsentCount })}
               </Text>
             </>
-          ) : (
-            <Text variant="bodyMedium">{t("auth.signOutConfirmMessage")}</Text>
-          )}
+          ) : null}
+          <Text variant="bodyMedium">{t("auth.signOutConfirmMessage")}</Text>
         </Dialog.Content>
         <Dialog.Actions>
           <Button onPress={onDismiss} contentStyle={styles.buttonContent}>

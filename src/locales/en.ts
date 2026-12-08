@@ -50,8 +50,8 @@ export const en: Texts<typeof de> = {
       "{{count}}\u00A0refuelling has not been sent yet and is lost when you sign out.",
     signOutUnsent_other:
       "{{count}}\u00A0refuellings have not been sent yet and are lost when you sign out.",
-    signOutUnsentHint_one: "Cancel and wait until it has been sent.",
-    signOutUnsentHint_other: "Cancel and wait until they have been sent.",
+    signOutUnsentHint_one: "Cancel and check it in your history.",
+    signOutUnsentHint_other: "Cancel and check them in your history.",
     signIn: "Sign in",
     signUp: "Sign up",
     modeGroup: "Sign in or sign up",
