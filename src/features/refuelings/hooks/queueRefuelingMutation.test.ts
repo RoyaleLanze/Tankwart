@@ -1,0 +1,310 @@
+import {
+  dehydrate,
+  type DehydratedState,
+  hydrate,
+  MutationObserver,
+  type MutationState,
+  onlineManager,
+  QueryClient,
+} from "@tanstack/react-query";
+
+import { loadUserId } from "@/features/auth/api/authApi";
+
+import { createRefueling, getRefueling } from "../api/refuelingsApi";
+import { MAX_SESSION_RETRIES, SendError, type SendErrorCode } from "../logic/sendError";
+import type { Refueling, RefuelingInput } from "../types";
+import {
+  CREATE_REFUELING_MUTATION_KEY,
+  type CreateRefuelingVariables,
+  registerCreateRefuelingDefaults,
+  type SentRefueling,
+} from "./createRefuelingMutation";
+import {
+  QUEUE_REFUELING_MUTATION_KEY,
+  registerQueueRefuelingDefaults,
+  resumeQueuedRefuelings,
+  shouldPersistMutation,
+} from "./queueRefuelingMutation";
+
+// Factory mocks: automocking would load the modules and with them the Supabase client.
+jest.mock("../api/refuelingsApi", () => ({ createRefueling: jest.fn(), getRefueling: jest.fn() }));
+jest.mock("@/features/auth/api/authApi", () => ({ loadUserId: jest.fn() }));
+const createMock = jest.mocked(createRefueling);
+const getMock = jest.mocked(getRefueling);
+const userIdMock = jest.mocked(loadUserId);
+
+const input: RefuelingInput = {
+  refueledOn: "2026-11-20",
+  volumeMl: 41230,
+  pricePerLiterTenthCents: 1749,
+  totalCents: 7211,
+  odometerKm: 55120,
+  stationId: null,
+  stationName: "Aral",
+  stationAddress: null,
+  isFullTank: true,
+  previousMissed: false,
+  note: null,
+};
+const variables: CreateRefuelingVariables = { id: "r-uuid", userId: "u1", vehicleId: "v1", input };
+const stored: Refueling = {
+  ...input,
+  id: "r-uuid",
+  vehicleId: "v1",
+  createdAt: "2026-11-20",
+  receiptPath: null,
+};
+const networkError = { code: "", message: "TypeError: Network request failed" };
+const checkError = { code: "23514", message: "violates check constraint", details: "secret" };
+const pkeyError = { code: "23505", message: 'duplicate key value violates "refuelings_pkey"' };
+
+/** Queues a refueling the way useMutation does: by key only, no wait between retries. */
+function queue(sent: CreateRefuelingVariables = variables) {
+  return new MutationObserver<SentRefueling, SendError, CreateRefuelingVariables>(queryClient, {
+    mutationKey: QUEUE_REFUELING_MUTATION_KEY,
+    retryDelay: 0,
+  }).mutate(sent);
+}
+
+async function expectSendError(promise: Promise<unknown>, code: SendErrorCode) {
+  await expect(promise).rejects.toMatchObject({ code });
+}
+
+const queued = () => queryClient.getMutationCache().getAll();
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+let queryClient: QueryClient;
+
+beforeEach(() => {
+  createMock.mockReset();
+  getMock.mockReset();
+  userIdMock.mockReset().mockResolvedValue("u1");
+  queryClient = new QueryClient();
+  registerCreateRefuelingDefaults(queryClient);
+  registerQueueRefuelingDefaults(queryClient);
+});
+
+afterEach(() => {
+  onlineManager.setOnline(true);
+  queryClient.clear();
+});
+
+describe("retrying", () => {
+  it("keeps retrying network errors until it is sent", async () => {
+    for (let i = 0; i < 5; i++) createMock.mockRejectedValueOnce(networkError);
+    createMock.mockResolvedValue(stored);
+    await expect(queue()).resolves.toEqual({ row: stored, wasReadBack: false });
+    expect(createMock).toHaveBeenCalledTimes(6);
+  });
+
+  it("gives up on an expired session after the limit and keeps the refueling", async () => {
+    createMock.mockRejectedValue({ code: "PGRST303", message: "JWT expired" });
+    await expectSendError(queue(), "sessionExpired");
+    expect(createMock).toHaveBeenCalledTimes(MAX_SESSION_RETRIES + 1);
+    expect(queued()).toHaveLength(1);
+  });
+
+  it("never retries an answer of the server", async () => {
+    createMock.mockRejectedValue(checkError);
+    await expectSendError(queue(), "rejected");
+    expect(createMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps waiting while the session cannot be renewed, then sends once", async () => {
+    const refused = { name: "AuthApiError", code: "refresh_token_not_found" };
+    userIdMock.mockRejectedValueOnce(refused).mockRejectedValueOnce(refused);
+    createMock.mockRejectedValueOnce({ code: "PGRST303", message: "JWT expired" });
+    createMock.mockResolvedValue(stored);
+    await expect(queue()).resolves.toEqual({ row: stored, wasReadBack: false });
+    expect(createMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("never sends one removed while a retry waited (signed out)", async () => {
+    createMock.mockImplementationOnce(async () => {
+      queryClient.getMutationCache().clear();
+      throw networkError;
+    });
+    await expectSendError(queue(), "foreignUser");
+    expect(createMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("reading back after the id existed", () => {
+  beforeEach(() => createMock.mockRejectedValue(pkeyError));
+
+  it("counts a row with the queued values as sent", async () => {
+    getMock.mockResolvedValue(stored);
+    await expect(queue()).resolves.toEqual({ row: stored, wasReadBack: true });
+  });
+
+  it("does not count a row with other values as sent", async () => {
+    getMock.mockResolvedValue({ ...stored, odometerKm: 55000 });
+    await expectSendError(queue(), "differs");
+    expect(queued()).toHaveLength(1);
+  });
+});
+
+describe("another user", () => {
+  it("keeps a failed one, but removes one of another user at once", async () => {
+    createMock.mockRejectedValue(checkError);
+    await queue().catch(() => undefined);
+    userIdMock.mockResolvedValue("u2");
+    await queue({ ...variables, id: "other-uuid" }).catch(() => undefined);
+    expect(queued().map((mutation) => mutation.state.variables)).toEqual([variables]);
+  });
+});
+
+describe("restoring", () => {
+  type RestoredState = DehydratedState["mutations"][number]["state"];
+
+  /** One queued refueling in a stored cache, as the persister reads it back. */
+  function restore(client: QueryClient, state: Partial<RestoredState>) {
+    hydrate(client, {
+      queries: [],
+      mutations: [
+        {
+          mutationKey: QUEUE_REFUELING_MUTATION_KEY,
+          state: {
+            status: "pending",
+            variables,
+            isPaused: false,
+            context: undefined,
+            data: undefined,
+            error: null,
+            failureCount: 0,
+            failureReason: null,
+            submittedAt: 0,
+            ...state,
+          },
+        },
+      ],
+    });
+    resumeQueuedRefuelings(client);
+  }
+
+  it("continues a restored one that was being sent", async () => {
+    createMock.mockResolvedValue(stored);
+    restore(queryClient, {});
+    await settle();
+    expect(createMock).toHaveBeenCalledTimes(1);
+    expect(createMock).toHaveBeenCalledWith("r-uuid", "v1", input);
+  });
+
+  it("sends a restored paused one only once online, and only once", async () => {
+    createMock.mockResolvedValue(stored);
+    queryClient.mount();
+    onlineManager.setOnline(false);
+    restore(queryClient, { isPaused: true });
+    await settle();
+    expect(createMock).not.toHaveBeenCalled();
+    onlineManager.setOnline(true);
+    await queryClient.resumePausedMutations();
+    await settle();
+    expect(createMock).toHaveBeenCalledTimes(1);
+    queryClient.unmount();
+  });
+
+  it("neither sends nor drops a restored failed one", async () => {
+    restore(queryClient, { status: "error", error: { code: "rejected" } as SendError });
+    await settle();
+    expect(createMock).not.toHaveBeenCalled();
+    expect(queued()).toHaveLength(1);
+  });
+
+  it("drops a restored one when nobody is signed in, also from the device", async () => {
+    userIdMock.mockResolvedValue(null);
+    restore(queryClient, {});
+    await settle();
+    expect(createMock).not.toHaveBeenCalled();
+    expect(queued()).toHaveLength(0);
+    expect(storedCache(queryClient).mutations).toEqual([]);
+  });
+
+  it("sends one queued offline exactly once after a restart", async () => {
+    createMock.mockResolvedValue(stored);
+    onlineManager.setOnline(false);
+    queue().catch(() => undefined);
+    await settle();
+    const restarted = new QueryClient();
+    registerQueueRefuelingDefaults(restarted);
+    restarted.mount();
+    hydrate(restarted, storedCache(queryClient));
+    resumeQueuedRefuelings(restarted);
+    onlineManager.setOnline(true);
+    await settle();
+    expect(createMock).toHaveBeenCalledTimes(1);
+    expect(storedCache(restarted).mutations).toEqual([]);
+    restarted.unmount();
+    restarted.clear();
+  });
+});
+
+/** The cache as the persister writes it: dehydrated and turned into JSON. */
+function storedCache(client: QueryClient) {
+  const dehydrated = dehydrate(client, {
+    shouldDehydrateQuery: () => false,
+    shouldDehydrateMutation: shouldPersistMutation,
+  });
+  return JSON.parse(JSON.stringify(dehydrated)) as ReturnType<typeof dehydrate>;
+}
+
+describe("shouldPersistMutation", () => {
+  function mutation(mutationKey: readonly string[], status: "pending" | "error" | "success") {
+    const state: MutationState = {
+      status,
+      variables,
+      isPaused: false,
+      context: undefined,
+      data: undefined,
+      error: null,
+      failureCount: 0,
+      failureReason: null,
+      submittedAt: 0,
+    };
+    return queryClient.getMutationCache().build(queryClient, { mutationKey }, state);
+  }
+
+  it.each([
+    ["a waiting refueling", QUEUE_REFUELING_MUTATION_KEY, "pending", true],
+    ["a failed refueling", QUEUE_REFUELING_MUTATION_KEY, "error", true],
+    ["a sent refueling", QUEUE_REFUELING_MUTATION_KEY, "success", false],
+    ["a save from the open form", CREATE_REFUELING_MUTATION_KEY, "pending", false],
+    ["another mutation", ["vehicles", "create"], "error", false],
+  ] as const)("%s -> %s", (_case, key, status, expected) => {
+    expect(shouldPersistMutation(mutation(key, status))).toBe(expected);
+  });
+});
+
+describe("what is stored on the device", () => {
+  it("stores a waiting one with its variables, paused", async () => {
+    onlineManager.setOnline(false);
+    queue().catch(() => undefined);
+    await settle();
+    const [mutation] = storedCache(queryClient).mutations;
+    expect(mutation.mutationKey).toEqual([...QUEUE_REFUELING_MUTATION_KEY]);
+    expect(mutation.state).toMatchObject({ status: "pending", isPaused: true, variables });
+    expect(createMock).not.toHaveBeenCalled();
+  });
+
+  it("stores a failed one with nothing of the server error but its code", async () => {
+    createMock.mockRejectedValue(checkError);
+    await queue().catch(() => undefined);
+    const { mutations } = storedCache(queryClient);
+    expect(mutations).toHaveLength(1);
+    expect(mutations[0].state.error).toEqual({ code: "rejected" });
+    expect(mutations[0].state.failureReason).toEqual({ code: "rejected" });
+    expect(JSON.stringify(mutations)).not.toContain("secret");
+  });
+
+  it("stores neither sent ones nor saves from the open form", async () => {
+    createMock.mockResolvedValueOnce(stored).mockRejectedValue(checkError);
+    await queue();
+    await new MutationObserver<SentRefueling, SendError, CreateRefuelingVariables>(queryClient, {
+      mutationKey: CREATE_REFUELING_MUTATION_KEY,
+    })
+      .mutate(variables)
+      .catch(() => undefined);
+    expect(queued()).toHaveLength(2);
+    expect(storedCache(queryClient).mutations).toEqual([]);
+  });
+});

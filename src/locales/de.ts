@@ -315,6 +315,12 @@ export const de = {
       "Ohne Zugriff auf die Kamera kann die App kein Foto aufnehmen. Du kannst den Zugriff in den Einstellungen erlauben.",
     cameraMissing: "Die Kamera konnte nicht geöffnet werden. Versuche es noch einmal.",
     openSettings: "Einstellungen öffnen",
+    offlineHint:
+      "Ohne Internet kannst du kein Foto aufnehmen. Du kannst es später in der Betankung ergänzen.",
+    offlineWithPhoto:
+      "Ohne Internet kann das Foto nicht gespeichert werden. Entferne es, um jetzt zu speichern. Ergänzen kannst du es später in der Betankung.",
+    offlineSaveBlocked:
+      "Ohne Internet kann das Belegfoto nicht gespeichert werden. Entferne es unter „Beleg“ und speichere erneut.",
     uploadFailedNetwork:
       "Foto nicht hochgeladen. Die Betankung ist gespeichert. Prüfe deine Internetverbindung und tippe auf „Speichern“, um es erneut zu versuchen.",
     uploadFailedTooLarge:

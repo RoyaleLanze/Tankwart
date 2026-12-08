@@ -97,6 +97,12 @@ describe("sending", () => {
     expect(createMock).not.toHaveBeenCalled();
   });
 
+  it("does not insert when the session cannot be renewed", async () => {
+    userIdMock.mockRejectedValue({ name: "AuthApiError", code: "refresh_token_not_found" });
+    await expectSendError(run(queryClient), "sessionExpired");
+    expect(createMock).not.toHaveBeenCalled();
+  });
+
   it.each<[string, object, SendErrorCode]>([
     ["a duplicate odometer", odometerError, "odometerDuplicateSameDay"],
     ["a lost request", networkError, "network"],

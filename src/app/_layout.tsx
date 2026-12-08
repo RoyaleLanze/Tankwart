@@ -14,6 +14,11 @@ import { UserIdProvider } from "@/features/auth/hooks/sessionContext";
 import { useSession, type SessionState } from "@/features/auth/hooks/useSession";
 import { useSignOut } from "@/features/auth/hooks/useSignOut";
 import { registerCreateRefuelingDefaults } from "@/features/refuelings/hooks/createRefuelingMutation";
+import {
+  registerQueueRefuelingDefaults,
+  resumeQueuedRefuelings,
+  shouldPersistMutation,
+} from "@/features/refuelings/hooks/queueRefuelingMutation";
 import { refuelingsKey } from "@/features/refuelings/hooks/useRefuelings";
 import { clearAllRefuelingDrafts } from "@/features/refuelings/hooks/useClearDraft";
 import {
@@ -63,14 +68,17 @@ export const unstable_settings = { anchor: "(tabs)" };
 connectOnlineManager();
 const queryClient = createQueryClient();
 registerCreateRefuelingDefaults(queryClient);
+registerQueueRefuelingDefaults(queryClient);
 
 // What a restart without network needs (ADR 0023): the vehicles and the active one decide which
-// screens are reachable, the refuelings fill home, history and statistics.
-const persistOptions = persistQueries(queryClient, [
-  VEHICLES_KEY[0],
-  ACTIVE_VEHICLE_ID_KEY[0],
-  refuelingsKey(undefined)[0],
-]);
+// screens are reachable, the refuelings fill home, history and statistics. Refuelings recorded
+// offline are stored too, and continue once restored.
+const persistOptions = persistQueries(
+  queryClient,
+  [VEHICLES_KEY[0], ACTIVE_VEHICLE_ID_KEY[0], refuelingsKey(undefined)[0]],
+  shouldPersistMutation,
+);
+const resumeAfterRestore = () => resumeQueuedRefuelings(queryClient);
 
 // Keeps the splash screen visible until the stored session has been read.
 SplashScreen.preventAutoHideAsync();
@@ -99,7 +107,11 @@ export default function RootLayout() {
   }, [isLoading]);
 
   return (
-    <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
+    <PersistQueryClientProvider
+      client={queryClient}
+      persistOptions={persistOptions}
+      onSuccess={resumeAfterRestore}
+    >
       <PaperProvider theme={isDark ? darkTheme : lightTheme}>
         <ThemeProvider value={isDark ? navigationThemes.dark : navigationThemes.light}>
           <StatusBar style="auto" />

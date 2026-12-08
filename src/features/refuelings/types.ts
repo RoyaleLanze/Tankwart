@@ -63,4 +63,9 @@ export type ReceiptFieldModel = {
   onTake: () => void;
   onRemove: () => void;
   onOpenSettings: () => void;
+  /**
+   * Only the form for a new refueling sets it: without network a photo cannot be taken, and one
+   * already taken blocks saving until it is removed (ADR 0023).
+   */
+  isOffline?: boolean;
 };
