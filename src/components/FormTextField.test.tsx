@@ -37,3 +37,27 @@ describe("FormTextField helperAccessibilityLabel", () => {
     );
   });
 });
+
+function IconHarness() {
+  const { control } = useForm<Values>({ defaultValues: { km: "" } });
+  return (
+    <FormTextField
+      control={control}
+      name="km"
+      label="Kilometerstand"
+      icon="email-outline"
+      errorText={(message) => message}
+    />
+  );
+}
+
+describe("FormTextField icon", () => {
+  it("keeps the decorative icon out of the keyboard focus order", async () => {
+    await renderWithProviders(<IconHarness />);
+
+    // On Android `accessible` also sets the native focusable flag, so both must be false.
+    const iconButton = screen.getByRole("button", { includeHiddenElements: true });
+    expect(iconButton.props.accessible).toBe(false);
+    expect(iconButton.props.focusable).toBe(false);
+  });
+});

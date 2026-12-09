@@ -90,6 +90,8 @@ export function FormTextField<T extends FieldValues, TTransformed = T>({
                     icon={icon}
                     style={ICON_BUTTON_TOUCH}
                     importantForAccessibility="no"
+                    // Both are needed: on Android `accessible` also sets the native focusable flag.
+                    accessible={false}
                     focusable={false}
                   />
                 ) : undefined
