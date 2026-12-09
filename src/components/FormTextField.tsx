@@ -2,7 +2,7 @@ import { Controller, type Control, type FieldValues, type Path } from "react-hoo
 import { StyleSheet, View } from "react-native";
 import { HelperText, Icon, TextInput, type TextInputProps } from "react-native-paper";
 
-import { spacing } from "@/lib/theme";
+import { ICON_BUTTON_TOUCH, spacing } from "@/lib/theme";
 
 /** Size of the icon before a hint; matches the hint text. */
 const ICON_SIZE = 16;
@@ -86,7 +86,12 @@ export function FormTextField<T extends FieldValues, TTransformed = T>({
               }
               left={
                 icon ? (
-                  <TextInput.Icon icon={icon} importantForAccessibility="no" focusable={false} />
+                  <TextInput.Icon
+                    icon={icon}
+                    style={ICON_BUTTON_TOUCH}
+                    importantForAccessibility="no"
+                    focusable={false}
+                  />
                 ) : undefined
               }
               value={field.value}

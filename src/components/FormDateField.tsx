@@ -6,6 +6,7 @@ import { HelperText, TextInput } from "react-native-paper";
 
 import { formatDate, formatDateNumeric } from "@/lib/format";
 import { isoDateToLocalDate } from "@/lib/isoDate";
+import { ICON_BUTTON_TOUCH } from "@/lib/theme";
 import { todayIsoDate } from "@/lib/today";
 
 // TTransformed: the values after validation, when the schema turns the text into other types.
@@ -77,7 +78,7 @@ export function FormDateField<T extends FieldValues, TTransformed = T>({
                   value={selected ? formatDateNumeric(isoDate) : ""}
                   editable={false}
                   error={error !== undefined}
-                  left={<TextInput.Icon icon={icon} />}
+                  left={<TextInput.Icon icon={icon} style={ICON_BUTTON_TOUCH} />}
                 />
               </View>
             </Pressable>
