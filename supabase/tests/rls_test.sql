@@ -108,10 +108,12 @@ select lives_ok(
 select is((select note from public.refuelings where id = 'aaaaaaaa-0000-0000-0000-0000000000f1'), 'upserted',
   'the upsert on an own id changes the row');
 update public.refuelings set note = null where id = 'aaaaaaaa-0000-0000-0000-0000000000f1';
+-- Only an updatable column in DO UPDATE, so the RLS check is reached: setting vehicle_id there
+-- fails on the column privilege first (#411, refuelings_profiles_column_grants_test.sql).
 select throws_ok(
   $$insert into public.refuelings (id, vehicle_id, refueled_on, volume_ml, price_per_liter_tenth_cents, total_cents, odometer_km, station_name)
     values ('bbbbbbbb-0000-0000-0000-0000000000f2', 'aaaaaaaa-0000-0000-0000-00000000000a', '2026-11-05', 10000, 1700, 1700, 1700, 'Esso')
-    on conflict (id) do update set note = 'Hacked', vehicle_id = excluded.vehicle_id$$,
+    on conflict (id) do update set note = 'Hacked'$$,
   '42501', 'new row violates row-level security policy (USING expression) for table "refuelings"',
   'A cannot upsert over B''s refueling');
 -- Deliberately accepted existence oracle (#120, ADR 0017): 0 rows means the id is taken, nothing of B is returned.
@@ -120,11 +122,13 @@ select is_empty(
     values ('bbbbbbbb-0000-0000-0000-0000000000f2', 'aaaaaaaa-0000-0000-0000-00000000000a', '2026-11-05', 10000, 1700, 1700, 1700, 'Esso')
     on conflict (id) do nothing returning id$$,
   'on conflict do nothing with B''s id inserts and returns nothing');
+-- The id of a refueling is not updatable (#411), so renaming to B's id fails before the primary
+-- key could reveal that the id is taken.
 select throws_ok(
   $$update public.refuelings set id = 'bbbbbbbb-0000-0000-0000-0000000000f2'
     where id = 'aaaaaaaa-0000-0000-0000-0000000000f1'$$,
-  '23505', 'duplicate key value violates unique constraint "refuelings_pkey"',
-  'A renaming an own refueling to B''s id gets 23505 on the primary key');
+  '42501', 'permission denied for table refuelings',
+  'A renaming an own refueling to B''s id gets 42501, not 23505');
 select results_eq(
   $$select vehicle_id, note, odometer_km from public.refuelings where id = 'aaaaaaaa-0000-0000-0000-0000000000f1'$$,
   $$values ('aaaaaaaa-0000-0000-0000-00000000000a'::uuid, null::text, 1500)$$,
@@ -136,6 +140,8 @@ select results_eq(
   $$values ('bbbbbbbb-0000-0000-0000-00000000000b'::uuid, 'orig'::text, 2500)$$,
   'B''s refueling is unchanged after the id collisions');
 select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-0000-0000-0000-000000000000","role":"authenticated"}', true);
+-- Moving a refueling and creating a profile fail on the missing column privilege (#411) before
+-- the RLS check runs; the policies stay as a second layer.
 select throws_ok(
   $$update public.refuelings set vehicle_id = 'bbbbbbbb-0000-0000-0000-00000000000b'
     where id = 'aaaaaaaa-0000-0000-0000-0000000000f1'$$,
