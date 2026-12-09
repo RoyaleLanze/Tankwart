@@ -31,12 +31,14 @@ $$;
 -- profileApi.ts, nothing table-wide.
 select ok(not has_table_privilege('authenticated', 'public.refuelings', 'INSERT'),
   'authenticated has no table-wide INSERT on refuelings');
+-- One exception on insert: createRefueling does not send receipt_path, but it may be updated
+-- right after anyway, so allowing it on insert opens nothing (see the migration).
 select results_eq(
   $$select pg_temp.granted_columns('public.refuelings', 'INSERT')$$,
   $$values ('id'), ('is_full_tank'), ('note'), ('odometer_km'), ('previous_missed'),
     ('price_per_liter_tenth_cents'), ('receipt_path'), ('refueled_on'), ('station_address'),
     ('station_id'), ('station_name'), ('total_cents'), ('vehicle_id'), ('volume_ml')$$,
-  'authenticated may insert exactly the refueling columns the app sends');
+  'authenticated may insert the refueling columns the app sends, plus receipt_path');
 select ok(not has_table_privilege('authenticated', 'public.refuelings', 'UPDATE'),
   'authenticated has no table-wide UPDATE on refuelings');
 select results_eq(
