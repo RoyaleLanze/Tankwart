@@ -78,7 +78,14 @@ export function FormDateField<T extends FieldValues, TTransformed = T>({
                   value={selected ? formatDateNumeric(isoDate) : ""}
                   editable={false}
                   error={error !== undefined}
-                  left={<TextInput.Icon icon={icon} style={ICON_BUTTON_TOUCH} />}
+                  left={
+                    <TextInput.Icon
+                      icon={icon}
+                      style={ICON_BUTTON_TOUCH}
+                      accessible={false}
+                      focusable={false}
+                    />
+                  }
                 />
               </View>
             </Pressable>
