@@ -86,7 +86,12 @@ export function FormTextField<T extends FieldValues, TTransformed = T>({
               }
               left={
                 icon ? (
-                  <TextInput.Icon icon={icon} style={ICON_BUTTON_TOUCH} importantForAccessibility="no" focusable={false} />
+                  <TextInput.Icon
+                    icon={icon}
+                    style={ICON_BUTTON_TOUCH}
+                    importantForAccessibility="no"
+                    focusable={false}
+                  />
                 ) : undefined
               }
               value={field.value}
