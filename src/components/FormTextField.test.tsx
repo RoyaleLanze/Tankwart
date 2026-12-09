@@ -56,7 +56,7 @@ describe("FormTextField icon", () => {
     await renderWithProviders(<IconHarness />);
 
     // On Android `accessible` also sets the native focusable flag, so both must be false.
-    const iconButton = screen.getByRole("button", { includeHiddenElements: true });
+    const iconButton = screen.getByTestId("left-icon-adornment", { includeHiddenElements: true });
     expect(iconButton.props.accessible).toBe(false);
     expect(iconButton.props.focusable).toBe(false);
   });
