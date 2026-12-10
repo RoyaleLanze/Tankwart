@@ -338,6 +338,7 @@ export const en: Texts<typeof de> = {
       "Without access to the camera the app cannot take a photo. You can allow access in the settings.",
     cameraMissing: "The camera could not be opened. Try again.",
     openSettings: "Open settings",
+    cameraGranted: "Camera access allowed. You can take a photo now.",
     offlineHint:
       "You cannot take a photo without internet. You can add it later in the refuelling.",
     offlineWithPhoto:
