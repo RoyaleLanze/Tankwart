@@ -1,3 +1,4 @@
+import type { SendErrorCode } from "./sendError";
 import type { SaveFieldError } from "./saveError";
 import {
   failedOutcome,
@@ -166,18 +167,26 @@ describe("failedSendOutcome", () => {
     });
   });
 
-  it.each(["network", "rejected", "gone", "foreignUser", "sessionExpired"] as const)(
-    "shows the text for %s",
-    (code) => {
-      expect(failedSendOutcome(code, textOf)).toEqual({
-        status: "failed",
-        message: `text:${code}`,
-      });
+  // A Record over every SendErrorCode: a new code is a type error here until it is placed.
+  const expectedByCode: Record<SendErrorCode, SaveOutcome> = {
+    odometerDuplicateSameDay: {
+      status: "fieldError",
+      error: { field: "odometerKm", code: "odometerDuplicateSameDay" },
     },
-  );
+    network: { status: "failed", message: "text:network" },
+    gone: { status: "failed", message: "text:gone" },
+    foreignUser: { status: "failed", message: "text:foreignUser" },
+    sessionExpired: { status: "failed", message: "text:sessionExpired" },
+    rejected: { status: "failed", message: "text:rejected" },
+    differs: { status: "failed", message: "text:rejected" },
+  };
 
-  it.each(["differs", null] as const)("treats %p as rejected", (code) => {
-    expect(failedSendOutcome(code, textOf)).toEqual({ status: "failed", message: "text:rejected" });
+  it.each(Object.entries(expectedByCode))("maps the code %s", (code, expected) => {
+    expect(failedSendOutcome(code as SendErrorCode, textOf)).toEqual(expected);
+  });
+
+  it("treats null (no send error) as rejected", () => {
+    expect(failedSendOutcome(null, textOf)).toEqual({ status: "failed", message: "text:rejected" });
   });
 
   it("does not ask for a text at a field error, and the form shows it at the field", () => {

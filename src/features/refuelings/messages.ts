@@ -106,7 +106,9 @@ export function sendFailureText(kind: SendFailureKind): string {
       return i18n.t("refuelings.sendSessionExpired");
     case "foreignUser":
       return i18n.t("refuelings.sendForeignUser");
-    default:
+    case "network":
+    case "rejected":
+    case "gone":
       return saveErrorText(kind);
   }
 }
@@ -125,6 +127,8 @@ export function syncErrorText(code: SendErrorCode | null): string {
       return saveErrorText(code);
     case "sessionExpired":
       return i18n.t("refuelings.sync.sessionExpired");
+    // foreignUser leaves the queue at once and never shows (see above), so the general text
+    // is right here, not the sign-in text of sendFailureText.
     default:
       return i18n.t("refuelings.sync.unknownError");
   }
