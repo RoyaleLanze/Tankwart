@@ -1,7 +1,11 @@
 import { act, renderHook } from "@testing-library/react-native";
 import { AccessibilityInfo, AppState, type AppStateStatus } from "react-native";
 
-import { captureReceiptPhoto, isCameraPermissionGranted } from "../api/receiptCamera";
+import {
+  captureReceiptPhoto,
+  type CaptureResult,
+  isCameraPermissionGranted,
+} from "../api/receiptCamera";
 import { useReceiptCapture } from "./useReceiptCapture";
 
 jest.mock("../api/receiptCamera", () => ({
@@ -64,6 +68,19 @@ describe("useReceiptCapture", () => {
       await act(async () => toForeground("active"));
       expect(hook.result.current.cameraProblem).toBe("denied");
       expect(announce).not.toHaveBeenCalled();
+    });
+
+    it("does nothing while take() runs, as the permission dialog returns the app, too", async () => {
+      const hook = await deniedHook();
+      let finish: (result: CaptureResult) => void = () => undefined;
+      captureMock.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+      permissionMock.mockResolvedValue(true);
+      await act(async () => void hook.result.current.take());
+      await act(async () => toForeground("active"));
+      expect(announce).not.toHaveBeenCalled();
+      expect(hook.result.current.cameraProblem).toBe("denied");
+      await act(async () => finish({ kind: "cancelled" }));
+      expect(hook.result.current.cameraProblem).toBeNull();
     });
 
     it("ignores a late answer after take() changed the hint", async () => {

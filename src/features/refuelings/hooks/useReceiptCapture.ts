@@ -15,14 +15,17 @@ import type { CameraProblem } from "../types";
 export function useReceiptCapture(onPhoto: (uri: string) => void) {
   const [cameraProblem, setCameraProblem] = useState<CameraProblem | null>(null);
   const isDenied = cameraProblem === "denied";
+  // Also read by the listener below. A ref: two taps before the next render must not both open the camera (state would be false).
+  const isTaking = useRef(false);
 
   useEffect(() => {
     if (!isDenied) return;
     let cancelled = false;
     const subscription = AppState.addEventListener("change", (state) => {
-      if (state !== "active") return;
+      // The permission dialog of take() lets the app return, too: take() sets the hint itself.
+      if (state !== "active" || isTaking.current) return;
       void isCameraPermissionGranted().then((granted) => {
-        if (cancelled || !granted) return;
+        if (cancelled || !granted || isTaking.current) return;
         setCameraProblem((problem) => (problem === "denied" ? null : problem));
         // The hint with the focused "Einstellungen öffnen" button disappears: say why.
         AccessibilityInfo.announceForAccessibility(translate("receipt.cameraGranted"));
@@ -34,8 +37,6 @@ export function useReceiptCapture(onPhoto: (uri: string) => void) {
     };
   }, [isDenied]);
 
-  // A ref: two taps before the next render must not both open the camera (state would be false).
-  const isTaking = useRef(false);
   async function take() {
     if (isTaking.current) return;
     isTaking.current = true;
