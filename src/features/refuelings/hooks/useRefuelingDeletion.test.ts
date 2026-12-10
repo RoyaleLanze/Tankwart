@@ -89,7 +89,21 @@ describe("useRefuelingDeletion", () => {
     await act(() => result.current.dialogProps("r1").onConfirm());
     await waitFor(() => expect(result.current.isDeleted).toBe(true));
     expect(navigation.goBack).not.toHaveBeenCalled();
+    expect(router.dismissTo).not.toHaveBeenCalled();
+    expect(router.replace).not.toHaveBeenCalled();
     expect(takeNotice("user-a")).toBeNull();
+  });
+
+  it("posts the notice for the user of the render, even if the user changes during the request", async () => {
+    let resolveDelete: () => void = () => {};
+    deleteMock.mockReturnValue(new Promise<void>((resolve) => (resolveDelete = resolve)));
+    const { result, rerender } = await render();
+    await act(() => result.current.dialogProps("r1").onConfirm());
+    jest.mocked(useUserId).mockReturnValue("user-b");
+    await rerender({});
+    await act(async () => resolveDelete());
+    await waitFor(() => expect(navigation.goBack).toHaveBeenCalledTimes(1));
+    expect(takeNotice("user-a")).toBe("deleted");
   });
 
   it("names the network when the request did not get through, and stays", async () => {
@@ -102,6 +116,19 @@ describe("useRefuelingDeletion", () => {
     expect(navigation.goBack).not.toHaveBeenCalled();
     expect(invalidateSpy).not.toHaveBeenCalled();
     expect(takeNotice("user-a")).toBeNull();
+  });
+
+  it("lets the user retry after a failure and leaves once it works", async () => {
+    deleteMock.mockRejectedValueOnce(new TypeError("Network request failed"));
+    deleteMock.mockResolvedValueOnce(undefined);
+    const { result } = await render();
+    await act(() => result.current.dialogProps("r1").onConfirm());
+    await waitFor(() => expect(result.current.dialogProps("r1").error).toBe(NETWORK_TEXT));
+    expect(result.current.isDeleting).toBe(false);
+    await act(() => result.current.dialogProps("r1").onConfirm());
+    await waitFor(() => expect(navigation.goBack).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(result.current.dialogProps("r1").error).toBeUndefined());
+    expect(deleteMock).toHaveBeenCalledTimes(2);
   });
 
   it("shows the rejected text when the server answered with an error", async () => {

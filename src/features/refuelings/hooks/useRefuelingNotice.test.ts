@@ -73,6 +73,14 @@ describe("useRefuelingNotice", () => {
     expect(takeNotice("user-a")).toBe("saved");
   });
 
+  it("takes the notice of the new user when the user changes while the screen is focused", async () => {
+    const { result, rerender } = await renderHook(() => useRefuelingNotice());
+    userIdMock.mockReturnValue("user-b");
+    postNotice("user-b", "saved");
+    await rerender({});
+    expect(result.current).toMatchObject({ message: "Betankung gespeichert", isVisible: true });
+  });
+
   it("never shows the notice of another user", async () => {
     postNotice("user-b", "deleted");
     const { result } = await renderHook(() => useRefuelingNotice());
