@@ -86,8 +86,10 @@ describe("detourConsumption", () => {
   });
 
   describe("at the edge of the 12-month window (today 2026-12-05: January to December 2026)", () => {
-    const closedOn = (date: string) => [
-      refueling({ refueledOn: "2026-01-01", odometerKm: 10_000 }),
+    // Both refuelings lie on or after `startedOn`, so the interval is valid on its own and
+    // only the window border decides whether it counts.
+    const closedOn = (date: string, startedOn = "2026-01-01") => [
+      refueling({ refueledOn: startedOn, odometerKm: 10_000 }),
       refueling({ refueledOn: date, odometerKm: 11_000, volumeMl: 65_000 }),
     ];
 
@@ -96,7 +98,7 @@ describe("detourConsumption", () => {
     });
 
     it("leaves out an interval closed the day before the window", () => {
-      expect(detourConsumption(closedOn("2025-12-31"), vehicle, TODAY)).toBe(5_000);
+      expect(detourConsumption(closedOn("2025-12-31", "2025-12-01"), vehicle, TODAY)).toBe(5_000);
     });
 
     it("counts an interval closed later in the current month", () => {
