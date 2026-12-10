@@ -125,6 +125,46 @@ describe("vehicleFigures average", () => {
   });
 });
 
+describe("vehicleFigures partial refuelings, rounding and input", () => {
+  it("has no average with only partial refuelings, but still the latest odometer", () => {
+    const list = [
+      refueling("a", "2026-11-01", 10200, 20000, { isFullTank: false }),
+      refueling("b", "2026-11-10", 10700, 25000, { isFullTank: false }),
+      refueling("c", "2026-11-20", 11200, 30000, { isFullTank: false }),
+    ];
+    expect(vehicleFigures(INITIAL_KM, list)).toEqual({
+      odometerKm: 11200,
+      average: { kind: "tooFewFullRefuelings" },
+    });
+  });
+
+  it("rounds down just below x,5 (3000,4 ml per 100 km gives 3000)", () => {
+    const list = [
+      refueling("a", "2026-11-01", 10000, 40000),
+      refueling("b", "2026-11-10", 11000, 30004),
+    ];
+    expect(average(list)).toEqual({ kind: "value", mlPer100Km: 3000 });
+  });
+
+  it("rounds up exactly at x,5 (3000,5 ml per 100 km gives 3001)", () => {
+    const list = [
+      refueling("a", "2026-11-01", 10000, 40000),
+      refueling("b", "2026-11-10", 11000, 30005),
+    ];
+    expect(average(list)).toEqual({ kind: "value", mlPer100Km: 3001 });
+  });
+
+  it("does not change or reorder the list it gets", () => {
+    const list = [
+      refueling("b", "2026-11-10", 10500, 30000),
+      refueling("a", "2026-11-01", 10000, 40000),
+    ];
+    const copy = structuredClone(list);
+    vehicleFigures(INITIAL_KM, list);
+    expect(list).toEqual(copy);
+  });
+});
+
 // The Corsa of supabase/seed/demo-data.sql plus one later refueling that was added by hand.
 // The long last interval pulls the average down to 2,5 L/100 km; without it the seed gives 5,9.
 describe("vehicleFigures with the seeded Corsa", () => {
