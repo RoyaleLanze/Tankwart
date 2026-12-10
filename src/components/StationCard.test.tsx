@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/react-native";
+import { act, fireEvent, screen } from "@testing-library/react-native";
 import { Dimensions } from "react-native";
 
 import type { Station } from "@/features/stations/types";
@@ -7,6 +7,8 @@ import { lightTheme } from "@/lib/theme";
 import { renderWithProviders } from "@/test/renderWithProviders";
 
 import { StationCard } from "./StationCard";
+
+const NBSP = String.fromCharCode(0xa0);
 
 const STATION: Station = {
   id: "s1",
@@ -28,7 +30,7 @@ function setFontScale(fontScale: number) {
 }
 
 describe("StationCard", () => {
-  afterEach(() => Dimensions.set({ window: DEFAULT_WINDOW }));
+  afterEach(() => act(() => Dimensions.set({ window: DEFAULT_WINDOW })));
 
   it("is one button that speaks name, place, price and open state", async () => {
     const onPress = jest.fn();
@@ -90,6 +92,53 @@ describe("StationCard", () => {
       expect(screen.getByRole("button", { name: spoken })).toBeOnTheScreen();
     },
   );
+
+  it("speaks the whole label of the cheapest card in order, savings last", async () => {
+    const reference = { name: "Shell", distanceMeters: 1_200 };
+    await renderWithProviders(
+      <StationCard
+        station={STATION}
+        fuelType="e10"
+        cheapest={{ savings: { cents: 200, reference }, detour: "included" }}
+        onPress={jest.fn()}
+      />,
+    );
+
+    expect(screen.getByRole("button")).toHaveProp(
+      "accessibilityLabel",
+      `günstigste Tankstelle inklusive Umweg, Aral Musterstadt, Hauptstraße 12, Dortmund, 800${NBSP}m, 1 Euro 74,9 Cent pro Liter, Geöffnet, spart 2,00${NBSP}€ inklusive Umweg gegenüber Shell, 1,2${NBSP}km entfernt`,
+    );
+  });
+
+  it("shows no badge, savings or detour note on a card that is not the cheapest", async () => {
+    await renderWithProviders(<StationCard station={STATION} fuelType="e10" onPress={jest.fn()} />);
+
+    expect(screen.queryByText(/Günstigste/)).not.toBeOnTheScreen();
+    expect(screen.queryByText(/Spart/)).not.toBeOnTheScreen();
+    expect(screen.queryByText(/Ohne Umweg gerechnet/)).not.toBeOnTheScreen();
+    expect(screen.getByRole("button")).not.toHaveProp(
+      "accessibilityLabel",
+      expect.stringMatching(/günstigste Tankstelle|spart/),
+    );
+  });
+
+  it("marks the cheapest card with the badge but shows no savings line without savings", async () => {
+    await renderWithProviders(
+      <StationCard
+        station={STATION}
+        fuelType="e10"
+        cheapest={{ savings: null, detour: "included" }}
+        onPress={jest.fn()}
+      />,
+    );
+
+    expect(screen.getByText("Günstigste inkl. Umweg")).toBeOnTheScreen();
+    expect(screen.queryByText(/Spart/)).not.toBeOnTheScreen();
+    expect(screen.getByRole("button")).not.toHaveProp(
+      "accessibilityLabel",
+      expect.stringContaining("spart"),
+    );
+  });
 
   it("shows the gap to the cheapest price as text and in the spoken label", async () => {
     await renderWithProviders(

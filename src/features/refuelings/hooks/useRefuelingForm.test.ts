@@ -1,4 +1,4 @@
-import { act, renderHook } from "@testing-library/react-native";
+import { act, renderHook, waitFor } from "@testing-library/react-native";
 
 import type { Vehicle } from "@/features/vehicles/types";
 
@@ -86,5 +86,53 @@ describe("useRefuelingForm last-odometer hint", () => {
     );
 
     expect(result.current.lastOdometer).toEqual({ km: INITIAL_KM, source: "initial" });
+  });
+});
+
+describe("useRefuelingForm submit", () => {
+  async function renderFilledForm(save: RefuelingFormSource["save"]) {
+    const { result } = await renderHook(() =>
+      useRefuelingForm(vehicle, refuelings, { ...source("new", "2026-12-01"), save }),
+    );
+    await act(async () => {
+      result.current.setValue("refueledOn", "2026-11-25");
+      result.current.setValue("volumeLiters", "40");
+      result.current.setValue("pricePerLiter", "1,749");
+      result.current.setValue("totalEuros", "69,96");
+      result.current.setValue("odometerKm", "52500");
+      result.current.setValue("stationName", "Aral");
+    });
+    return result;
+  }
+
+  it("returns null for a second submit while the first one is still saving", async () => {
+    let finishSave: (outcome: SaveOutcome) => void = () => undefined;
+    const save = jest.fn(() => new Promise<SaveOutcome>((resolve) => (finishSave = resolve)));
+    const result = await renderFilledForm(save);
+
+    let first: Promise<unknown> = Promise.resolve();
+    let second: unknown = "not run";
+    try {
+      await act(async () => {
+        first = result.current.submit();
+        second = await result.current.submit();
+      });
+      await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+      expect(second).toBeNull();
+    } finally {
+      await act(async () => {
+        finishSave({ status: "saved" });
+        await first;
+      });
+    }
+    await expect(first).resolves.toBe("saved");
+  });
+
+  it("accepts a new submit once the first one has ended", async () => {
+    const save = jest.fn(async (): Promise<SaveOutcome> => ({ status: "failed", message: "x" }));
+    const result = await renderFilledForm(save);
+    await act(async () => void (await result.current.submit()));
+    await act(async () => void (await result.current.submit()));
+    expect(save).toHaveBeenCalledTimes(2);
   });
 });
