@@ -68,8 +68,8 @@ describe("findPlaces (bundled list)", () => {
     const labels = findPlaces("Hausen").map(({ label }) => label);
     expect(labels).toHaveLength(MAX_PLACE_RESULTS);
     expect(new Set(labels).size).toBe(MAX_PLACE_RESULTS);
-    // Which Hausen make the top 5 depends on the GeoNames snapshot, so only the shape is checked:
-    // same-named places in one Bundesland are told apart by their Kreis.
+    // Top 5 depend on the GeoNames snapshot, so only check the shape: every label starts with Hausen,
+    // labels are distinct, and at least one carries a district suffix (several Hausen exist in Bavaria).
     expect(labels.every((label) => label.startsWith("Hausen"))).toBe(true);
     expect(labels.some((label) => /^Hausen \(Landkreis .+\)$/.test(label))).toBe(true);
   });
