@@ -3,7 +3,7 @@ import { onlineManager } from "@tanstack/react-query";
 import { i18n } from "@/lib/i18n";
 import { useIsOnline } from "@/lib/useIsOnline";
 
-import { isRowStored, type SaveOutcome } from "../logic/saveOutcome";
+import { endsDraft, type SaveOutcome } from "../logic/saveOutcome";
 import type { RefuelingInput } from "../types";
 import { withReceipt } from "./receiptSave";
 import { useReceiptPhoto } from "./useReceiptPhoto";
@@ -26,7 +26,7 @@ export function useNewRefuelingSave(vehicleId: string, id: string, onTaken: () =
       return { status: "failed", message: i18n.t("receipt.offlineSaveBlocked") };
     }
     const outcome = await saveRefueling(input);
-    if (isRowStored(outcome) || outcome.status === "queued") onTaken();
+    if (endsDraft(outcome)) onTaken();
     return outcome;
   }
 
