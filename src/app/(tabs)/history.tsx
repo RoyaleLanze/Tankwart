@@ -28,7 +28,7 @@ export default function HistoryScreen() {
 
   return (
     <View style={styles.screen}>
-      {/* Only while the tabs close: sign-out empties the cache before the guard unmounts them. */}
+      {/* No vehicle only while the guard closes the tabs (sign-out, last vehicle deleted). */}
       {vehicle ? <History vehicle={vehicle} /> : <LoadingScreen label={t("history.loading")} />}
       <RefuelingNoticeSnackbar {...notice} placement="aboveFab" />
     </View>
