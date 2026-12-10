@@ -135,7 +135,7 @@ describe("useVehicleFigures", () => {
     expect(result.current.refreshFailed).toBe(false);
 
     listMock.mockRejectedValue(new Error("offline"));
-    await act(() => result.current.figuresOf("v1").retry());
+    await act(() => queryClient.refetchQueries()); // a background reload, not the banner retry
     await waitFor(() => expect(result.current.refreshFailed).toBe(true));
     expect(result.current.figuresOf("v1").state.status).toBe("ready");
 
