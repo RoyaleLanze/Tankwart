@@ -29,6 +29,15 @@ describe("detourMl", () => {
   it("is 0 for a station at the current position", () => {
     expect(detourMl(0, 7_000)).toBe(0);
   });
+
+  it("is 0 for a consumption of 0, which is a value, not an unknown", () => {
+    expect(detourMl(5_000, 0)).toBe(0);
+  });
+
+  it("stays exact for a far station (25 km)", () => {
+    // 65 km by road there and back x 7 L/100 km = 4.55 L
+    expect(detourMl(25_000, 7_000)).toBe(4_550);
+  });
 });
 
 describe("stationCost", () => {
@@ -40,6 +49,16 @@ describe("stationCost", () => {
   it("leaves the detour out without a consumption", () => {
     const refill = { volumeMl: 40_000, consumptionMlPer100Km: null };
     expect(stationCost(1749, 5_000, refill)).toBe(1749 * 40_000);
+  });
+
+  it("counts a consumption of 0 like a known one: no extra fuel, same cost", () => {
+    const refill = { volumeMl: 40_000, consumptionMlPer100Km: 0 };
+    expect(stationCost(1749, 5_000, refill)).toBe(1749 * 40_000);
+  });
+
+  it("adds no detour fuel at distance 0", () => {
+    const refill = { volumeMl: 40_000, consumptionMlPer100Km: 7_000 };
+    expect(stationCost(1749, 0, refill)).toBe(1749 * 40_000);
   });
 });
 
@@ -60,6 +79,10 @@ describe("detourConsumption", () => {
     expect(detourConsumption(twoFull, vehicle, "2027-11-01")).toBe(5_000);
     expect(detourConsumption(twoFull.slice(0, 1), vehicle, TODAY)).toBe(5_000);
     expect(detourConsumption(undefined, vehicle, TODAY)).toBe(5_000);
+  });
+
+  it("keeps the manufacturer value for an empty list", () => {
+    expect(detourConsumption([], vehicle, TODAY)).toBe(5_000);
   });
 
   it("is null without either", () => {
@@ -111,6 +134,32 @@ describe("costBreakdown", () => {
       refillCents: 525,
       detourCents: 9,
       totalCents: 534,
+    });
+  });
+
+  it("rounds half a cent up", () => {
+    // 5 L x 1.749 EUR/L = 874.5 ct -> 875 ct (an integer division would give 874)
+    expect(costBreakdown(1749, 0, { volumeMl: 5_000, consumptionMlPer100Km: null })).toEqual({
+      refillCents: 875,
+      detourCents: 0,
+      totalCents: 875,
+    });
+  });
+
+  it("has no detour cost at distance 0", () => {
+    expect(costBreakdown(1749, 0, refill)).toEqual({
+      refillCents: 6996,
+      detourCents: 0,
+      totalCents: 6996,
+    });
+  });
+
+  it("charges only the detour fuel for a refill of 0 ml", () => {
+    // 910 ml x 1.749 EUR/L = 159.16 ct
+    expect(costBreakdown(1749, 5_000, { ...refill, volumeMl: 0 })).toEqual({
+      refillCents: 0,
+      detourCents: 159,
+      totalCents: 159,
     });
   });
 });

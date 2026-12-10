@@ -27,6 +27,10 @@ describe("savingsVolumeMl", () => {
     expect(savingsVolumeMl(50_000, share)).toBe(expectedMl);
   });
 
+  it("is 0 for an unknown tank size of 0", () => {
+    expect(savingsVolumeMl(0, 80)).toBe(0);
+  });
+
   it("rounds to whole ml", () => {
     // 80 % of 12 345 ml = 9876 ml exactly, of 12 346 ml = 9876.8 ml → 9877 ml
     expect(savingsVolumeMl(12_345, 80)).toBe(9876);
@@ -81,6 +85,17 @@ describe("cheapestStation", () => {
       cheapestId: "only",
       nearestId: "only",
       savingsCents: 0,
+    });
+  });
+
+  it("prefers the lower price with a tank size of 0 and no consumption", () => {
+    const stations = [station("near", 300, 1799), station("cheap", 2500, 1749)];
+    expect(cheapestStation(stations, "e5", 0)).toEqual({
+      cheapestId: "cheap",
+      nearestId: "near",
+      volumeMl: 0,
+      savingsCents: 0,
+      detourIncluded: false,
     });
   });
 
@@ -247,6 +262,22 @@ describe("cheapestStation", () => {
         volumeMl: 0,
         savingsCents: 0,
         detourIncluded: true,
+      });
+    });
+
+    it.each([
+      // 50 L tank, near 1 km at 1799, cheap 3 km at 1749: the detour (0.18 L against 0.55 L)
+      // eats the price advantage of a small refill
+      [25, "near", 0],
+      [50, "cheap", 62],
+      [80, "cheap", 138],
+      [100, "cheap", 188],
+    ] as const)("at %i %% of the tank the cheapest is %s with %i ct", (share, id, savings) => {
+      const stations = [station("near", 1_000, 1799), station("cheap", 3_000, 1749)];
+      expect(cheapestStation(stations, "e5", TANK_ML, CONSUMPTION, share)).toMatchObject({
+        cheapestId: id,
+        nearestId: "near",
+        savingsCents: savings,
       });
     });
 
