@@ -7,17 +7,40 @@ import type { Station } from "./types";
 
 const ALL_CODES: StationsErrorCode[] = [...PRICES_ERROR_CODES, "network", "unknown"];
 
+const GENERIC = "Die Preise konnten nicht geladen werden. Versuche es später erneut.";
+const NETWORK =
+  "Keine Verbindung zum Server. Prüfe deine Internetverbindung und versuche es erneut.";
+
+const ERROR_TEXTS: [StationsErrorCode, string][] = [
+  ["methodNotAllowed", GENERIC],
+  [
+    "unauthorized",
+    "Deine Anmeldung konnte nicht geprüft werden. Versuche es erneut oder melde dich ab und wieder an.",
+  ],
+  ["invalidInput", GENERIC],
+  [
+    "outsideGermany",
+    "Preise gibt es nur für Tankstellen in Deutschland. Wähle einen Ort in Deutschland.",
+  ],
+  ["stationNotFound", "Diese Tankstelle wurde nicht gefunden."],
+  ["missingApiKey", GENERIC],
+  [
+    "upstreamUnavailable",
+    "Der Preisdienst Tankerkönig ist gerade nicht erreichbar. Versuche es gleich erneut.",
+  ],
+  ["rateLimited", "Gerade kommen zu viele Preisabfragen an. Versuche es in einer Minute erneut."],
+  ["internalError", GENERIC],
+  ["network", NETWORK],
+  ["unknown", GENERIC],
+];
+
 describe("stationsErrorText", () => {
-  it.each(ALL_CODES)("has a German sentence for %s", (code) => {
-    const text = stationsErrorText(code);
-    expect(text).toMatch(/^[A-ZÄÖÜ].*\.$/);
-    expect(text).not.toContain(code);
+  it("covers every error code", () => {
+    expect(ERROR_TEXTS.map(([code]) => code).sort()).toEqual([...ALL_CODES].sort());
   });
 
-  it("tells the user what to do when offline or over the limit", () => {
-    expect(stationsErrorText("network")).toContain("Internetverbindung");
-    expect(stationsErrorText("rateLimited")).toContain("in einer Minute");
-    expect(stationsErrorText("outsideGermany")).toContain("Deutschland");
+  it.each(ERROR_TEXTS)("says the right thing for %s", (code, expected) => {
+    expect(stationsErrorText(code)).toBe(expected);
   });
 
   it("does not reveal setup details like the API key", () => {
@@ -103,11 +126,6 @@ describe("suggestionHint", () => {
     expect(result.isWarning).toBe(true);
   });
 
-  it("names the 2 km radius when no station is near and says the field stays free", () => {
-    expect(hint({ kind: "none" }).text).toContain("2 km");
-    expect(hint({ kind: "none" }).text).toContain("von Hand eintragen");
-  });
-
   it("uses the price error text for a failed request", () => {
     expect(hint({ kind: "error", code: "rateLimited" }).text).toContain(
       stationsErrorText("rateLimited"),
@@ -120,16 +138,41 @@ describe("suggestionHint", () => {
     expect(text).not.toContain("Wähle");
   });
 
+  it("replaces the radius placeholder with the suggestion radius", () => {
+    const { text } = hint({ kind: "none" });
+    expect(text).toBe(
+      "Im Umkreis von 2 km gibt es keine Tankstelle. Du kannst die Tankstelle auch von Hand eintragen.",
+    );
+    expect(text).not.toContain("{{");
+  });
+
   it("sends a permanently denied permission to the settings", () => {
     const denied = (canAskAgain: boolean) =>
       hint({ kind: "location", problem: { kind: "denied", canAskAgain } }).text;
-    expect(denied(false)).toContain("Einstellungen");
-    expect(denied(true)).not.toBe(denied(false));
+    expect(denied(false)).toContain(
+      "Du hast den Standortzugriff blockiert. Erlaube ihn in den Einstellungen",
+    );
+    expect(denied(true)).toContain("Ohne deinen Standort können wir keine Tankstellen");
   });
 
-  it.each(["unavailable", "permissionError"] as const)("has a text for %s", (kind) => {
-    const { text, isWarning } = hint({ kind: "location", problem: { kind } });
-    expect(text).toMatch(/\.$/);
-    expect(isWarning).toBe(true);
+  it("gives each location problem its own text and marks it as a warning", () => {
+    const problems = [
+      { kind: "denied", canAskAgain: true },
+      { kind: "denied", canAskAgain: false },
+      { kind: "unavailable" },
+      { kind: "permissionError" },
+    ] as const;
+    const hints = problems.map((problem) => hint({ kind: "location", problem }));
+    expect(new Set(hints.map((h) => h.text)).size).toBe(problems.length);
+    expect(hints.every((h) => h.isWarning)).toBe(true);
+  });
+
+  it("has the exact text for an unavailable location and a failed permission query", () => {
+    const text = (kind: "unavailable" | "permissionError") =>
+      hint({ kind: "location", problem: { kind } }).text;
+    expect(text("unavailable")).toContain("Dein Standort konnte nicht bestimmt werden.");
+    expect(text("permissionError")).toContain(
+      "Die Standortfreigabe konnte nicht abgefragt werden.",
+    );
   });
 });
