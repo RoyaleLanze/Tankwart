@@ -2,6 +2,7 @@ import { act, renderHook } from "@testing-library/react-native";
 
 import type { Vehicle } from "@/features/vehicles/types";
 
+import type { SaveOutcome } from "../logic/saveOutcome";
 import type { Refueling } from "../types";
 import { useRefuelingForm, type RefuelingFormSource } from "./useRefuelingForm";
 
@@ -54,7 +55,7 @@ const source = (id: string, refueledOn: string): RefuelingFormSource => ({
     previousMissed: false,
     note: "",
   },
-  save: async () => ({ status: "saved" }) as never,
+  save: async (): Promise<SaveOutcome> => ({ status: "saved" }),
 });
 
 describe("useRefuelingForm last-odometer hint", () => {
