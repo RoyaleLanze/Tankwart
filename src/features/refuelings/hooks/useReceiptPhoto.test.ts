@@ -1,12 +1,15 @@
 import { act, renderHook } from "@testing-library/react-native";
+import { AppState, type AppStateStatus } from "react-native";
 
 import { deleteLocalFile } from "../api/localFiles";
+import { captureReceiptPhoto, isCameraPermissionGranted } from "../api/receiptCamera";
 import { applyReceiptChange } from "./receiptSave";
 import { useReceiptPhoto } from "./useReceiptPhoto";
 
 jest.mock("../api/localFiles", () => ({ deleteLocalFile: jest.fn() }));
 jest.mock("../api/receiptCamera", () => ({
-  captureReceiptPhoto: () => Promise.resolve({ kind: "photo", uri: "file:///p.jpg" }),
+  captureReceiptPhoto: jest.fn(),
+  isCameraPermissionGranted: jest.fn(),
 }));
 jest.mock("./receiptSave", () => ({ applyReceiptChange: jest.fn() }));
 jest.mock("./useRefuelings", () => ({ useInvalidateRefuelings: () => jest.fn() }));
@@ -20,6 +23,8 @@ jest.mock("@tanstack/react-query", () => ({
 
 const applyMock = jest.mocked(applyReceiptChange);
 const deleteMock = jest.mocked(deleteLocalFile);
+const captureMock = jest.mocked(captureReceiptPhoto);
+const permissionMock = jest.mocked(isCameraPermissionGranted);
 
 async function takePhoto() {
   const hook = await renderHook(() => useReceiptPhoto("v1", "r1", null));
@@ -27,7 +32,10 @@ async function takePhoto() {
   return hook;
 }
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+  jest.clearAllMocks();
+  captureMock.mockResolvedValue({ kind: "photo", uri: "file:///p.jpg" });
+});
 
 describe("useReceiptPhoto", () => {
   it("deletes the local photo when the form is left without saving", async () => {
@@ -87,5 +95,47 @@ describe("useReceiptPhoto", () => {
       await hook.result.current.applyPhoto();
     });
     expect(hook.result.current.field.hasPhoto).toBe(true);
+  });
+
+  it("opens the camera only once when the button is tapped twice quickly", async () => {
+    const hook = await renderHook(() => useReceiptPhoto("v1", "r1", null));
+    await act(async () => {
+      hook.result.current.field.onTake();
+      hook.result.current.field.onTake();
+    });
+    expect(captureMock).toHaveBeenCalledTimes(1);
+    await act(async () => hook.result.current.field.onTake());
+    expect(captureMock).toHaveBeenCalledTimes(2); // the guard is released again
+  });
+
+  describe("denied camera permission", () => {
+    let toForeground: (state: AppStateStatus) => void = () => undefined;
+
+    async function deniedHook() {
+      jest.spyOn(AppState, "addEventListener").mockImplementation((_type, listener) => {
+        toForeground = listener;
+        return { remove: jest.fn() };
+      });
+      captureMock.mockResolvedValue({ kind: "problem", problem: "denied" });
+      const hook = await renderHook(() => useReceiptPhoto("v1", "r1", null));
+      await act(async () => hook.result.current.field.onTake());
+      expect(hook.result.current.field.cameraProblem).toBe("denied");
+      return hook;
+    }
+
+    it("clears the hint when the permission was granted in the settings", async () => {
+      const hook = await deniedHook();
+      permissionMock.mockResolvedValue(true);
+      await act(async () => toForeground("active"));
+      expect(hook.result.current.field.cameraProblem).toBeNull();
+    });
+
+    it("keeps the hint when the permission is still denied", async () => {
+      const hook = await deniedHook();
+      permissionMock.mockResolvedValue(false);
+      await act(async () => toForeground("active"));
+      expect(permissionMock).toHaveBeenCalled();
+      expect(hook.result.current.field.cameraProblem).toBe("denied");
+    });
   });
 });

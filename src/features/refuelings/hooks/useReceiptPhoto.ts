@@ -1,9 +1,9 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { Linking } from "react-native";
+import { AppState, Linking } from "react-native";
 
 import { deleteLocalFile } from "../api/localFiles";
-import { captureReceiptPhoto } from "../api/receiptCamera";
+import { captureReceiptPhoto, isCameraPermissionGranted } from "../api/receiptCamera";
 import { changeAfterRemove, KEEP_RECEIPT, receiptView } from "../logic/receiptChange";
 import type { CameraProblem, ReceiptFieldModel } from "../types";
 import { applyReceiptChange } from "./receiptSave";
@@ -35,11 +35,34 @@ export function useReceiptPhoto(vehicleId: string, refuelingId: string, storedPa
     };
   }, [localUri]);
 
+  // After the settings the permission may be granted: read it again (without asking) when the
+  // app returns to the foreground and the hint stands. The return from the camera app also
+  // lands here; a granted permission then only clears the hint, which take() sets anew anyway.
+  const isDenied = cameraProblem === "denied";
+  useEffect(() => {
+    if (!isDenied) return;
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state !== "active") return;
+      void isCameraPermissionGranted().then((granted) => {
+        if (granted) setCameraProblem(null);
+      });
+    });
+    return () => subscription.remove();
+  }, [isDenied]);
+
+  // A ref: two taps before the next render must not both open the camera (state would be false).
+  const isTaking = useRef(false);
   async function take() {
-    const result = await captureReceiptPhoto();
-    setCameraProblem(result.kind === "problem" ? result.problem : null);
-    if (result.kind !== "photo") return;
-    setChange({ kind: "replace", uri: result.uri });
+    if (isTaking.current) return;
+    isTaking.current = true;
+    try {
+      const result = await captureReceiptPhoto();
+      setCameraProblem(result.kind === "problem" ? result.problem : null);
+      if (result.kind !== "photo") return;
+      setChange({ kind: "replace", uri: result.uri });
+    } finally {
+      isTaking.current = false;
+    }
   }
 
   function remove() {
