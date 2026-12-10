@@ -91,7 +91,7 @@ describe("findPlaces (lazy loading)", () => {
     let fresh: typeof findPlaces | undefined;
     jest.isolateModules(() => {
       jest.doMock("../data/places-de.json", factory);
-      fresh = (require("./places") as { findPlaces: typeof findPlaces }).findPlaces;
+      fresh = jest.requireActual<typeof import("./places")>("./places").findPlaces;
     });
     if (fresh === undefined) throw new Error("module was not loaded");
     return fresh;
