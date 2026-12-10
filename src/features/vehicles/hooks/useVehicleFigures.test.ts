@@ -151,7 +151,7 @@ describe("useVehicleFigures", () => {
     expect(result.current.refreshFailed).toBe(false);
   });
 
-  it("is loading until the refuelings arrive, without a flag or a retry target", async () => {
+  it("is loading until the refuelings arrive, without a flag", async () => {
     listMock.mockReturnValue(new Promise(() => {}));
     const { result } = await renderHook(() => useVehicleFigures(vehicles), { wrapper });
     expect(result.current.figuresOf("v1").state).toEqual({ status: "loading" });
