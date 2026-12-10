@@ -455,6 +455,44 @@ describe("useQueuedRefuelings", () => {
   });
 });
 
+describe("useQueuedRefuelings, more cases", () => {
+  it("lists the entry of another user too, with its owner, for the caller to filter", async () => {
+    onlineManager.setOnline(false);
+    queue({ ...variables, id: "foreign", userId: "u2" }).catch(() => undefined);
+    const { result } = await renderHook(() => useQueuedRefuelings(), { wrapper });
+    expect(result.current).toEqual([expect.objectContaining({ id: "foreign", userId: "u2" })]);
+  });
+
+  it("has no error for a waiting one and the reason for a failed one", async () => {
+    createMock.mockRejectedValueOnce(checkError);
+    await queue({ ...variables, id: "failed" }).catch(() => undefined);
+    onlineManager.setOnline(false);
+    queue({ ...variables, id: "waiting" }).catch(() => undefined);
+    const { result } = await renderHook(() => useQueuedRefuelings(), { wrapper });
+    expect(result.current.map(({ id, syncError }) => [id, syncError])).toEqual([
+      ["failed", "rejected"],
+      ["waiting", null],
+    ]);
+  });
+
+  it("shows a sent one that no list has yet as waiting, without an error", async () => {
+    createMock.mockResolvedValue(stored);
+    await queue();
+    expect(queued().map((mutation) => mutation.state.status)).toEqual(["success"]);
+    const { result } = await renderHook(() => useQueuedRefuelings(), { wrapper });
+    expect(result.current).toEqual([
+      expect.objectContaining({ id: "r-uuid", syncState: "pending", syncError: null }),
+    ]);
+  });
+
+  it("keeps the order in which the refuelings were handed over", async () => {
+    onlineManager.setOnline(false);
+    for (const id of ["c", "a", "b"]) queue({ ...variables, id }).catch(() => undefined);
+    const { result } = await renderHook(() => useQueuedRefuelings(), { wrapper });
+    expect(result.current.map(({ id }) => id)).toEqual(["c", "a", "b"]);
+  });
+});
+
 describe("useUnsentRefuelingCount", () => {
   const signedInWrapper = (props: { children: ReactNode }) =>
     wrapper({ children: createElement(UserIdProvider, { ...props, userId: "u1" }) });
