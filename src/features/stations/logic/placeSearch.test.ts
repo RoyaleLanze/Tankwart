@@ -21,6 +21,11 @@ const PLACES: PlaceRow[] = [
   ["60311", "Frankfurt am Main", "Hessen", "", 50.11, 8.682],
 ];
 
+const char = String.fromCharCode;
+const RIGHT_QUOTE = char(0x2019);
+const CAPITAL_SHARP_S = char(0x1e9e);
+const BOM = char(0xfeff);
+
 const search = (rows: PlaceRow[], input: string) => searchPlaces(preparePlaces(rows), input);
 const labels = (input: string, rows = PLACES) => search(rows, input).map((r) => r.label);
 
@@ -33,6 +38,14 @@ describe("normalizePlaceText", () => {
     ["Halle (Saale)", "halle saale"],
     ["Saint-Étienne", "saint etienne"],
     ["Mu\u0308nchen", "muenchen"],
+    ["Garmisch-Partenkirchen", "garmisch partenkirchen"],
+    ["Bad Homburg v. d. Höhe", "bad homburg v d hoehe"],
+    ["L'Aquila", "l aquila"],
+    [`L${RIGHT_QUOTE}Aquila`, "l aquila"],
+    ["STRASSE", "strasse"],
+    [`STRA${CAPITAL_SHARP_S}E`, "strasse"],
+    ["Bad\tHomburg", "bad homburg"],
+    [`${BOM}Köln`, "koeln"],
   ])("%s -> %s", (input, expected) => {
     expect(normalizePlaceText(input)).toBe(expected);
   });
@@ -49,6 +62,66 @@ describe("searchPlaces: input", () => {
 
   it("returns nothing for an empty list", () => {
     expect(search([], "Dortmund")).toEqual([]);
+  });
+});
+
+describe("searchPlaces: punctuation and whitespace", () => {
+  const rows: PlaceRow[] = [
+    ["82467", "Garmisch-Partenkirchen", "Bayern", "", 47.5, 11.1],
+    ["67098", "L'Aquila", "Rheinland-Pfalz", "", 1, 2],
+    ["10115", "Bad Homburg v. d. Höhe", "Hessen", "", 3, 4],
+    ["20000", "Straßburg", "Bayern", "", 5, 6],
+  ];
+
+  it.each(["Garmisch-Partenkirchen", "Garmisch Partenkirchen", "garmisch  -  partenkirchen"])(
+    "finds a hyphenated name via %j",
+    (input) => {
+      expect(labels(input, rows)).toEqual(["Garmisch-Partenkirchen"]);
+    },
+  );
+
+  it("finds the second part of a hyphenated name", () => {
+    expect(labels("Partenkirchen", rows)).toEqual(["Garmisch-Partenkirchen"]);
+  });
+
+  it("ignores dots in the input and in the name", () => {
+    expect(labels("Bad Homburg v d Hoehe", rows)).toEqual(["Bad Homburg v. d. Höhe"]);
+    expect(labels("Bad Homburg v. d. Höhe", rows)).toEqual(["Bad Homburg v. d. Höhe"]);
+  });
+
+  it.each(["L'Aquila", `L${RIGHT_QUOTE}Aquila`, "L Aquila"])(
+    "treats the apostrophe in %j like a space",
+    (input) => {
+      expect(labels(input, rows)).toEqual(["L'Aquila"]);
+    },
+  );
+
+  it.each(["STRASSBURG", `STRA${CAPITAL_SHARP_S}BURG`, "straßburg"])(
+    "treats %j like ss",
+    (input) => {
+      expect(labels(input, rows)).toEqual(["Straßburg"]);
+    },
+  );
+
+  it("treats a tab like a space", () => {
+    expect(labels("Bad\tHomburg", rows)).toEqual(["Bad Homburg v. d. Höhe"]);
+  });
+
+  it("ignores a byte order mark in front of the input", () => {
+    expect(labels(`${BOM}Garmisch-Partenkirchen`, rows)).toEqual(["Garmisch-Partenkirchen"]);
+    expect(labels(`${BOM}82467`, rows)).toEqual(["82467 Garmisch-Partenkirchen"]);
+  });
+
+  // Only the place name is searched: a Bundesland in the input narrows nothing (see #191).
+  it("does not match a name together with its Bundesland, in either order", () => {
+    expect(labels("München Bayern")).toEqual([]);
+    expect(labels("Bayern München")).toEqual([]);
+  });
+
+  it("matches the words of a name in the given order only", () => {
+    expect(labels("Frankfurt Main")).toEqual([]);
+    expect(labels("Main Frankfurt")).toEqual([]);
+    expect(labels("am main")).toEqual(["Frankfurt am Main"]);
   });
 });
 
