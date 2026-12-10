@@ -1,7 +1,12 @@
-import { StorageApiError, StorageUnknownError } from "@supabase/storage-js";
+import { StorageApiError } from "@supabase/supabase-js";
 
 import { ReceiptError } from "../logic/receiptError";
 import { getReceiptUrl, removeReceipt, removeReceiptObjects, uploadReceipt } from "./receiptsApi";
+
+// supabase-js reports a timeout or failed fetch as a plain error without status, statusCode or code.
+function requestTimeout(): Error {
+  return Object.assign(new Error("Request timed out"), { name: "StorageUnknownError" });
+}
 
 // The native module is not available in Jest; the stand-in returns the URI of the clean copy.
 const CLEAN = "file:///clean.jpg";
@@ -141,7 +146,7 @@ describe("uploadReceipt", () => {
   });
 
   it("maps a timeout to the network code", async () => {
-    const timeout = new StorageUnknownError("Request timed out", new Error("aborted"));
+    const timeout = requestTimeout();
     mockUpload.mockResolvedValue({ data: null, error: timeout });
     expect(await codeOf(uploadReceipt("r1", PHOTO))).toBe("network");
   });
@@ -279,7 +284,7 @@ describe("getReceiptUrl", () => {
     ["a policy refusal (403 as status)", new StorageApiError("denied", 403, "403"), "rejected"],
     ["a server error (500)", new StorageApiError("boom", 500, "500"), "network"],
     ["a bad gateway (502)", new StorageApiError("gateway", 502, "502"), "network"],
-    ["a timeout", new StorageUnknownError("Request timed out", new Error("aborted")), "network"],
+    ["a timeout", requestTimeout(), "network"],
   ] as const)(
     "turns %s into a ReceiptError with the right code and the cause",
     async (_, error, code) => {
