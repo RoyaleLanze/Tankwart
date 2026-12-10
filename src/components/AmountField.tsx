@@ -20,7 +20,7 @@ import { spacing, useAppTheme } from "@/lib/theme";
 import type { AmountFieldConfig } from "./amountFields";
 import { FormTextField } from "./FormTextField";
 
-export type FormProps = {
+type FormProps = {
   control: Control<RefuelingFormValues, unknown, RefuelingInput>;
   setFocus: UseFormSetFocus<RefuelingFormValues>;
 };
