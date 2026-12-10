@@ -17,7 +17,7 @@ function hasLine(side: "above" | "below"): boolean {
 const DEFAULT_WINDOW = Dimensions.get("window");
 
 function probeStyle() {
-  return StyleSheet.flatten(screen.getByText(" ", HIDDEN).props.style);
+  return StyleSheet.flatten(screen.getByTestId("timeline-probe", HIDDEN).props.style);
 }
 
 describe("TimelineRail", () => {
