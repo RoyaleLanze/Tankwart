@@ -42,8 +42,11 @@ export function useRefreshActions(input: RefreshInput) {
     state.setApproximateBefore(origin.approximate);
     try {
       // Around a place the device is not asked.
-      const outcome = origin.place !== null ? origin.location : await origin.locateAsync();
-      if (outcome?.kind === "located") {
+      const aroundPlace = origin.place !== null;
+      const outcome = aroundPlace ? origin.location : await origin.locateAsync();
+      // A place chosen while the device was located wins: no request for the device position.
+      const placeChosenMeanwhile = !aroundPlace && origin.placeRef.current !== null;
+      if (outcome?.kind === "located" && !placeChosenMeanwhile) {
         const { position } = outcome;
         await refetchStations(queryClient, { position, radiusKm: radiusRef.current });
         // Not forgetList: it would also clear the flag of a retry running in parallel.

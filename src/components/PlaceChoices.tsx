@@ -6,6 +6,7 @@ import { RowIcon } from "@/components/RowIcon";
 import { PLACE_SOURCE_TEXT } from "@/features/stations/messages";
 import type { PlaceResult } from "@/features/stations/logic/placeSearch";
 import { sizes, spacing, useAppTheme } from "@/lib/theme";
+import { useCloseOnBack } from "@/lib/useCloseOnBack";
 
 // React Native: 0 lines means no limit. A place name is shown in full, however large the font.
 const UNLIMITED_LINES = 0;
@@ -20,6 +21,8 @@ type Props = {
 export function PlaceChoices({ places, onChoose, onCancel }: Props) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
+  // Only mounted while the list is open: back closes it instead of leaving the tab.
+  useCloseOnBack(true, onCancel);
 
   return (
     <ScrollView style={[styles.container, { backgroundColor: colors.background }]}>
