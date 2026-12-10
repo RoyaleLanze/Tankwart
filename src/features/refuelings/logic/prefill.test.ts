@@ -1,4 +1,4 @@
-import { defaultFormValues } from "./formSchema";
+import { createRefuelingFormSchema, defaultFormValues } from "./formSchema";
 import {
   prefillFromStation,
   startValues,
@@ -49,6 +49,47 @@ describe("prefillFromStation", () => {
   });
 });
 
+describe("prefillFromStation with a partial address", () => {
+  it.each([
+    ["no house number", { houseNumber: null }, "Hauptstraße, Dortmund"],
+    ["no street and no number", { street: null, houseNumber: null }, "Dortmund"],
+    ["no place", { place: null }, "Hauptstraße 12"],
+    ["a number but no street", { street: null }, "Dortmund"],
+  ])("writes the address with %s", (_case, missing, address) => {
+    const partial = { ...station, ...missing };
+    expect(prefillFromStation(blank, partial, "e10", ",").stationAddress).toBe(address);
+  });
+});
+
+describe("a prefilled price at the limit of M4", () => {
+  const schema = createRefuelingFormSchema({
+    today: () => "2026-11-30",
+    tankCapacityMl: 50_000,
+    initialOdometerKm: 80_000,
+    otherRefuelings: [],
+  });
+
+  function priceError(tenthCents: number) {
+    const priced = { ...station, pricesTenthCents: { e5: null, e10: tenthCents, diesel: null } };
+    const values = {
+      ...prefillFromStation(blank, priced, "e10", ","),
+      volumeLiters: "40",
+      odometerKm: "80500",
+    };
+    const result = schema.safeParse(values);
+    if (result.success) return undefined;
+    return result.error.issues.find((issue) => issue.path[0] === "pricePerLiter")?.message;
+  }
+
+  it("is reported as out of range above 4,00 EUR when saving", () => {
+    expect(priceError(4_001)).toBe("priceOutOfRange");
+  });
+
+  it("is accepted at 4,00 EUR", () => {
+    expect(priceError(4_000)).toBeUndefined();
+  });
+});
+
 describe("suggestStation", () => {
   const typed = { ...blank, stationName: "Alt", pricePerLiter: "1,699", note: "x" };
   const fresh = { station, isPriceFresh: true };
@@ -92,6 +133,12 @@ describe("startValues", () => {
 
   it("uses empty values without station and draft", () => {
     expect(startValues({ ...base, draft: null })).toEqual({ values: blank, isRestored: false });
+  });
+
+  it("ignores a draft of another station: its fields do not leak into the form", () => {
+    const other = { ...draft, stationId: "st-9", stationName: "Shell", stationAddress: "Weg 1" };
+    const { values } = startValues({ ...base, draft: other, station });
+    expect(values).toEqual(prefillFromStation(blank, station, "e10", ","));
   });
 
   it("ignores the draft with a station: fresh form with station and price", () => {
