@@ -59,6 +59,21 @@ describe("prepareOpeningHours", () => {
     ]);
   });
 
+  it("keeps the given order of periods with the same start", () => {
+    const times = [period("Mo", "06:00:00", "20:00:00"), period("Mo", "06:00:00", "12:00:00")];
+    const [row] = rowsOf(times);
+    expect(row.ranges).toEqual([
+      { start: "06:00", end: "20:00" },
+      { start: "06:00", end: "12:00" },
+    ]);
+  });
+
+  it("gives a row with an empty days text instead of dropping the period", () => {
+    expect(rowsOf([period("", "06:00:00", "22:00:00")])).toEqual([
+      { days: "", ranges: [{ start: "06:00", end: "22:00" }] },
+    ]);
+  });
+
   it.each([
     ["00:00:00", "24:00"],
     ["24:00:00", "24:00"],
