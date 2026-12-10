@@ -1,0 +1,51 @@
+import { useState } from "react";
+
+import { placeLocation } from "../logic/placeQuery";
+import type { PlaceResult } from "../logic/placeSearch";
+import type { PlaceSearchModel } from "../types";
+import { useCurrentPosition } from "./useCurrentPosition";
+import { usePlaceSearch } from "./usePlaceSearch";
+
+/**
+ * Where the search starts: at a place from the place field (`place`, M9 "gesuchter Ort") or at
+ * the device. A place counts as a located position, so the device is not asked (works without
+ * permission, M15). The latest action decides: `switchToDevice` ("Meinen Standort verwenden")
+ * drops the place again (and the field text with it; without a place the field is left alone).
+ * `forgetList` runs on every new origin; `approximateBefore` keeps the hint "approximate
+ * position" while a refresh locates (the device has no result then).
+ */
+export function usePlaceOrigin(forgetList: () => void, approximateBefore: boolean) {
+  const [place, setPlace] = useState<PlaceResult | null>(null);
+  const device = useCurrentPosition();
+  const { locate, locateAsync } = device;
+  const location = place ? placeLocation(place) : device.result;
+  const isLocating = device.isLocating && !place;
+  const approximate = location
+    ? location.kind === "located" && location.approximate
+    : approximateBefore;
+
+  const placeField = usePlaceSearch((chosen) => {
+    forgetList();
+    setPlace(chosen);
+  });
+  const switchToDevice = () => {
+    if (place) {
+      setPlace(null);
+      placeField.reset(); // the field must not show a place the list is no longer for
+    }
+    forgetList();
+    locate();
+  };
+  const placeSearch: PlaceSearchModel = {
+    query: placeField.query,
+    onQueryChange: placeField.setQuery,
+    onSubmit: placeField.submit,
+    problem: placeField.problem,
+    choices: placeField.choices,
+    onChoose: placeField.choose,
+    onCancelChoice: placeField.cancelChoice,
+    originLabel: place?.label ?? null,
+    onUseDevice: switchToDevice,
+  };
+  return { place, location, isLocating, approximate, locateAsync, placeSearch, switchToDevice };
+}
