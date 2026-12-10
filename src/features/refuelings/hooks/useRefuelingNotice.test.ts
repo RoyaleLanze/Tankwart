@@ -12,8 +12,10 @@ let mockFocused = true;
 jest.mock("expo-router", () => {
   const { useEffect } = jest.requireActual<typeof import("react")>("react");
   return {
-    useFocusEffect: (effect: () => void | (() => void)) =>
-      useEffect(() => (mockFocused ? effect() : undefined), [effect, mockFocused]),
+    useFocusEffect: (effect: () => void | (() => void)) => {
+      const isFocused = mockFocused; // Read while rendering, so it counts as a dependency.
+      useEffect(() => (isFocused ? effect() : undefined), [effect, isFocused]);
+    },
   };
 });
 
