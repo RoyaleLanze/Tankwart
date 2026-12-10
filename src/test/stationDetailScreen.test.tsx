@@ -1,9 +1,11 @@
 // The screen lives in src/app, where a test file would count as a route; so the test sits here.
-import { fireEvent, screen } from "@testing-library/react-native";
+// The real useStationDetail runs on a real QueryClient; only the request is replaced.
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { Text as MockText } from "react-native";
 
 import StationDetailScreen from "@/app/stations/[id]";
-import { useStationDetail } from "@/features/stations/hooks/useStationDetail";
+import { fetchStationDetail, StationsError } from "@/features/stations/api/stationsApi";
 import type { StationDetail } from "@/features/stations/types";
 
 import { renderWithProviders } from "./renderWithProviders";
@@ -21,7 +23,11 @@ jest.mock("expo-router", () => ({
     Screen: ({ options }: { options: { title: string } }) => <MockText>{options.title}</MockText>,
   },
 }));
-jest.mock("@/features/stations/hooks/useStationDetail", () => ({ useStationDetail: jest.fn() }));
+jest.mock("@/lib/supabase", () => ({ supabase: {} }));
+jest.mock("@/features/stations/api/stationsApi", () => ({
+  ...jest.requireActual("@/features/stations/api/stationsApi"),
+  fetchStationDetail: jest.fn(),
+}));
 jest.mock("@/features/stations/hooks/useStationCosts", () => ({ useStationCosts: () => null }));
 jest.mock("@/features/stations/hooks/useStationRoute", () => ({
   useStationRoute: () => ({ open: jest.fn(), failed: false, dismissFailure: jest.fn() }),
@@ -35,9 +41,9 @@ jest.mock("@/components/StationDetailContent", () => ({
     onRefuel: () => void;
   }) => <MockText onPress={onRefuel}>{`content of ${station.name}`}</MockText>,
 }));
-const detailMock = jest.mocked(useStationDetail);
-const refetch = jest.fn();
+const fetchMock = jest.mocked(fetchStationDetail);
 
+const MINUTE_MS = 60 * 1000;
 const STATION: StationDetail = {
   id: "s1",
   name: "Aral",
@@ -52,45 +58,47 @@ const STATION: StationDetail = {
   wholeDay: false,
   fetchedAt: new Date(2026, 10, 30, 9, 52),
 };
+const FAILED_REFRESH_TEXT = "Aktualisierung fehlgeschlagen, Preise von 09:52";
+const NOT_FOUND_TEXT = "Diese Tankstelle wurde nicht gefunden.";
 
-function givenQuery(state: { data?: StationDetail; error?: { code: string } }) {
-  detailMock.mockReturnValue({
-    data: state.data,
-    error: state.error ?? null,
-    isError: state.error !== undefined,
-    refetch,
-  } as ReturnType<typeof useStationDetail>);
+let queryClient: QueryClient;
+function renderScreen() {
+  return renderWithProviders(
+    <QueryClientProvider client={queryClient}>
+      <StationDetailScreen />
+    </QueryClientProvider>,
+  );
 }
 
 beforeEach(() => {
   jest.clearAllMocks();
-  refetch.mockResolvedValue(undefined);
+  queryClient = new QueryClient();
 });
+
+afterEach(() => queryClient.clear());
 
 describe("StationDetailScreen", () => {
   it("shows the loading state while nothing has arrived", async () => {
-    givenQuery({});
-    await renderWithProviders(<StationDetailScreen />);
+    fetchMock.mockReturnValue(new Promise(() => undefined));
+    await renderScreen();
 
     expect(screen.getByText("Tankstelle wird geladen …")).toBeOnTheScreen();
   });
 
   it("shows the station with its name as the title", async () => {
-    givenQuery({ data: STATION });
-    await renderWithProviders(<StationDetailScreen />);
+    fetchMock.mockResolvedValue(STATION);
+    await renderScreen();
 
-    expect(screen.getByText("content of Aral")).toBeOnTheScreen();
+    expect(await screen.findByText("content of Aral")).toBeOnTheScreen();
     expect(screen.getByText("Aral")).toBeOnTheScreen();
-    expect(
-      screen.queryByText("Aktualisierung fehlgeschlagen, Preise von 09:52"),
-    ).not.toBeOnTheScreen();
+    expect(screen.queryByText(FAILED_REFRESH_TEXT)).not.toBeOnTheScreen();
   });
 
   it("opens the refueling form for this station", async () => {
-    givenQuery({ data: STATION });
-    await renderWithProviders(<StationDetailScreen />);
+    fetchMock.mockResolvedValue(STATION);
+    await renderScreen();
 
-    fireEvent.press(screen.getByText("content of Aral"));
+    fireEvent.press(await screen.findByText("content of Aral"));
 
     expect(mockRouter.navigate).toHaveBeenCalledWith({
       pathname: "/refuelings/new",
@@ -99,48 +107,52 @@ describe("StationDetailScreen", () => {
   });
 
   it("keeps the old station and warns with the time if a reload failed", async () => {
-    givenQuery({ data: STATION, error: { code: "network" } });
-    await renderWithProviders(<StationDetailScreen />);
+    queryClient.setQueryData(["station-detail", "s1"], STATION, {
+      updatedAt: Date.now() - 6 * MINUTE_MS,
+    });
+    fetchMock.mockRejectedValue(new StationsError("network"));
+    await renderScreen();
 
+    expect(await screen.findByText(FAILED_REFRESH_TEXT)).toBeOnTheScreen();
     expect(screen.getByText("content of Aral")).toBeOnTheScreen();
-    expect(screen.getByText("Aktualisierung fehlgeschlagen, Preise von 09:52")).toBeOnTheScreen();
-    fireEvent.press(screen.getByRole("button", { name: /Erneut versuchen/ }));
-    expect(refetch).toHaveBeenCalledTimes(1);
   });
 
-  it("shows the error with a retry button if loading failed", async () => {
-    givenQuery({ error: { code: "network" } });
-    await renderWithProviders(<StationDetailScreen />);
+  it("shows the error with a retry button if loading failed, and loads again on retry", async () => {
+    fetchMock.mockRejectedValueOnce(new StationsError("network")).mockResolvedValueOnce(STATION);
+    await renderScreen();
 
-    expect(screen.queryByText("Diese Tankstelle wurde nicht gefunden.")).not.toBeOnTheScreen();
-    fireEvent.press(screen.getByRole("button", { name: /Erneut versuchen/ }));
-    expect(refetch).toHaveBeenCalledTimes(1);
+    fireEvent.press(await screen.findByRole("button", { name: /Erneut versuchen/ }));
+
+    expect(await screen.findByText("content of Aral")).toBeOnTheScreen();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it("says the station was not found, without a retry button", async () => {
-    givenQuery({ error: { code: "stationNotFound" } });
-    await renderWithProviders(<StationDetailScreen />);
+    fetchMock.mockRejectedValue(new StationsError("stationNotFound"));
+    await renderScreen();
 
-    expect(screen.getByText("Diese Tankstelle wurde nicht gefunden.")).toBeOnTheScreen();
+    expect(await screen.findByText(NOT_FOUND_TEXT)).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: /Erneut versuchen/ })).not.toBeOnTheScreen();
   });
 
   it("goes back from the not-found screen if there is a screen to go back to", async () => {
-    givenQuery({ error: { code: "stationNotFound" } });
+    fetchMock.mockRejectedValue(new StationsError("stationNotFound"));
     mockRouter.canGoBack.mockReturnValue(true);
-    await renderWithProviders(<StationDetailScreen />);
+    await renderScreen();
 
+    await screen.findByText(NOT_FOUND_TEXT);
     fireEvent.press(screen.getByRole("button", { name: "Zurück" }));
 
-    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(mockRouter.back).toHaveBeenCalledTimes(1));
     expect(mockRouter.replace).not.toHaveBeenCalled();
   });
 
   it("opens the station list from the not-found screen if there is nothing to go back to", async () => {
-    givenQuery({ error: { code: "stationNotFound" } });
+    fetchMock.mockRejectedValue(new StationsError("stationNotFound"));
     mockRouter.canGoBack.mockReturnValue(false);
-    await renderWithProviders(<StationDetailScreen />);
+    await renderScreen();
 
+    await screen.findByText(NOT_FOUND_TEXT);
     fireEvent.press(screen.getByRole("button", { name: "Zurück" }));
 
     expect(mockRouter.replace).toHaveBeenCalledWith("/stations");
