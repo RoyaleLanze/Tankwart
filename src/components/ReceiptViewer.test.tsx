@@ -9,6 +9,8 @@ import { ReceiptViewer } from "./ReceiptViewer";
 const OPEN_LABEL = "Beleg im Vollbild anzeigen";
 const CLOSE_LABEL = "Vollbild schließen";
 const URI = "https://example.test/receipt.jpg";
+// First test pays the one-off module transform for Modal/Paper icons on a cold Jest cache.
+const COLD_START_TIMEOUT_MS = 15_000;
 
 describe("ReceiptViewer", () => {
   it("opens the photo on tap once it is loaded and closes it with the button", async () => {
@@ -20,7 +22,7 @@ describe("ReceiptViewer", () => {
     await fireEvent.press(screen.getByRole("button", { name: CLOSE_LABEL }));
 
     expect(screen.queryByRole("button", { name: CLOSE_LABEL })).toBeNull();
-  });
+  }, COLD_START_TIMEOUT_MS);
 
   it("closes on the Android back button (onRequestClose)", async () => {
     await renderWithProviders(<ReceiptViewer uri={URI} isLoading={false} loadFailed={false} />);
