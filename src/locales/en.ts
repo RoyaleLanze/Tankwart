@@ -217,9 +217,9 @@ export const en: Texts<typeof de> = {
     saveError: "The refuelling could not be saved. Check your internet connection and try again.",
     saveRejected: "The refuelling could not be saved. Check your input or try again later.",
     sendSessionExpired:
-      "Your sign-in has expired. Sign in again and then save the refuelling once more.",
+      "Your sign-in has expired. Sign in again and then enter the refuelling once more.",
     sendForeignUser:
-      "You are not signed in with the account you started this refuelling with. Sign in again and then save it once more.",
+      "You are not signed in with the account you started this refuelling with. Sign in again and then enter it once more.",
     savedNotice: "Refuelling saved",
     queuedNotice: "Saved. It will be sent once you are online.",
     sync: {
