@@ -1,9 +1,9 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useRef, useState } from "react";
 
 import { placeLocation } from "../logic/placeQuery";
 import type { PlaceResult } from "../logic/placeSearch";
 import type { PlaceSearchModel } from "../types";
+import { useChosenPlace } from "./useChosenPlace";
 import { useCurrentPosition } from "./useCurrentPosition";
 import { usePlaceSearch } from "./usePlaceSearch";
 import { STATIONS_KEY } from "./useStations";
@@ -18,14 +18,7 @@ import { STATIONS_KEY } from "./useStations";
  */
 export function usePlaceOrigin(forgetList: () => void, approximateBefore: boolean) {
   const queryClient = useQueryClient();
-  const [place, setPlaceState] = useState<PlaceResult | null>(null);
-  // Latest place: a refresh that awaited the device must see a place chosen meanwhile (its
-  // closure still holds the old render). Set together with the state, like `radiusRef`.
-  const placeRef = useRef<PlaceResult | null>(null);
-  const setPlace = (next: PlaceResult | null) => {
-    placeRef.current = next;
-    setPlaceState(next);
-  };
+  const { place, placeRef, setPlace } = useChosenPlace();
   const device = useCurrentPosition();
   const { locate, locateAsync } = device;
   const location = place ? placeLocation(place) : device.result;
