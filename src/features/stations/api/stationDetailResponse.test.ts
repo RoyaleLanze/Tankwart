@@ -106,6 +106,42 @@ describe("parseStationDetail", () => {
     expect(() => parseStationDetail(detailBody({ lat }))).toThrow();
   });
 
+  it.each(["id", "name", "lng"])("rejects a station without the required field %s", (field) => {
+    const station: Record<string, unknown> = { ...detailBody().station };
+    delete station[field];
+    expect(() => parseStationDetail({ station, fetchedAt: FETCHED_AT })).toThrow();
+  });
+
+  it("keeps a closed station as closed", () => {
+    expect(parseStationDetail(detailBody({ isOpen: false })).isOpen).toBe(false);
+  });
+
+  it("turns empty and blank address texts into null", () => {
+    const detail = parseStationDetail(
+      detailBody({ brand: "", street: "   ", houseNumber: null, place: undefined }),
+    );
+    expect([detail.brand, detail.street, detail.houseNumber, detail.place]).toEqual([
+      null,
+      null,
+      null,
+      null,
+    ]);
+  });
+
+  it("trims the address texts and the days text of an opening time", () => {
+    const openingTimes = [{ text: "  Mo-Fr ", start: "06:00:00", end: "22:00:00" }];
+    const detail = parseStationDetail(detailBody({ place: " Stuttgart ", openingTimes }));
+    expect(detail.place).toBe("Stuttgart");
+    expect(detail.openingTimes[0].text).toBe("Mo-Fr");
+  });
+
+  it("keeps an opening time with an empty days text", () => {
+    const openingTimes = [{ text: "  ", start: "06:00:00", end: "22:00:00" }];
+    expect(parseStationDetail(detailBody({ openingTimes })).openingTimes).toEqual([
+      { text: "", start: "06:00:00", end: "22:00:00" },
+    ]);
+  });
+
   it("reads wholeDay", () => {
     const detail = parseStationDetail(detailBody({ wholeDay: true, openingTimes: [] }));
     expect(detail.wholeDay).toBe(true);
