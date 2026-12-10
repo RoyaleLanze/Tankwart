@@ -147,16 +147,21 @@ describe("receiptErrorText", () => {
 });
 
 describe("sendFailureText", () => {
-  it("asks for a new sign-in instead of advising to check the input", () => {
-    for (const kind of ["sessionExpired", "foreignUser"] as const) {
-      expect(sendFailureText(kind)).toContain("Melde dich neu an");
-      expect(sendFailureText(kind)).not.toBe(SAVE_REJECTED_TEXT);
-    }
-    expect(sendFailureText("sessionExpired")).not.toBe(sendFailureText("foreignUser"));
+  it("asks for a new sign-in and to enter the refueling again when the session expired", () => {
+    expect(sendFailureText("sessionExpired")).toBe(
+      "Deine Anmeldung ist abgelaufen. Melde dich neu an und gib die Betankung dann noch einmal ein.",
+    );
+  });
+
+  it("asks for a new sign-in and to enter the refueling again for another user", () => {
+    expect(sendFailureText("foreignUser")).toBe(
+      "Du bist nicht mit dem Konto angemeldet, mit dem du die Betankung begonnen hast. Melde dich neu an und gib sie dann noch einmal ein.",
+    );
   });
 
   it("keeps the texts of the save error kinds", () => {
     expect(sendFailureText("network")).toBe(SAVE_ERROR_TEXT);
     expect(sendFailureText("rejected")).toBe(SAVE_REJECTED_TEXT);
+    expect(sendFailureText("gone")).toBe(saveErrorText("gone"));
   });
 });
