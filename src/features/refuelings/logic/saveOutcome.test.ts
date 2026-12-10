@@ -2,11 +2,33 @@ import type { SendErrorCode } from "./sendError";
 import type { SaveFieldError } from "./saveError";
 import {
   failedOutcome,
+  endsDraft,
   failedSendOutcome,
   formStateOf,
   isRowStored,
   type SaveOutcome,
 } from "./saveOutcome";
+
+// One entry per status: a new SaveOutcome status is a type error here until it is placed.
+const ENDS_DRAFT: Record<SaveOutcome["status"], { outcome: SaveOutcome; expected: boolean }> = {
+  saved: { outcome: { status: "saved" }, expected: true },
+  queued: { outcome: { status: "queued" }, expected: true },
+  differs: { outcome: { status: "differs", message: "x" }, expected: true },
+  fieldError: {
+    outcome: {
+      status: "fieldError",
+      error: { field: "odometerKm", code: "odometerNotAbovePrevious" },
+    },
+    expected: false,
+  },
+  failed: { outcome: { status: "failed", message: "x" }, expected: false },
+};
+
+describe("endsDraft", () => {
+  it.each(Object.entries(ENDS_DRAFT))("%s", (_status, { outcome, expected }) => {
+    expect(endsDraft(outcome)).toBe(expected);
+  });
+});
 
 describe("isRowStored", () => {
   it.each([

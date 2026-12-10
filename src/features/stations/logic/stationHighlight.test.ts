@@ -133,6 +133,17 @@ describe("stationHighlight", () => {
     });
   });
 
+  it("lets a far cheap station lose against a nearer one and claims no savings", () => {
+    // 7 L/100 km: at 10 km the detour eats the 5 ct/L (see cheapestStation)
+    const stations = [station("near", 1_000, 1799), station("far", 10_000, 1749)];
+    expect(stationHighlight(stations, "e5", TANK_ML)?.cheapestId).toBe("far");
+    expect(stationHighlight(stations, "e5", TANK_ML, INCLUDED)).toEqual({
+      cheapestId: "near",
+      detour: "included",
+      savings: null,
+    });
+  });
+
   describe("with the detour and another share of the tank", () => {
     // near 1 km at 1799, cheap 3 km at 1749: see the table in cheapestStation.test.ts
     const stations = [station("near", 1_000, 1799), station("cheap", 3_000, 1749)];
