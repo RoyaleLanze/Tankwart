@@ -1,3 +1,4 @@
+import { TANK_SHARE_OPTIONS_PERCENT } from "./cheapestStation";
 import {
   DEFAULT_SAVINGS_SETTINGS,
   parseSavingsSettings,
@@ -24,7 +25,7 @@ describe("parseSavingsSettings", () => {
   });
 
   it.each(
-    [25, 50, 80, 100].flatMap(
+    TANK_SHARE_OPTIONS_PERCENT.flatMap(
       (share) =>
         [
           [share, "on"],
