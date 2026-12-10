@@ -1,5 +1,8 @@
 import { screen } from "@testing-library/react-native";
+import { Dimensions, StyleSheet } from "react-native";
 
+import { LARGE_FONT_SCALE } from "@/lib/fontScale";
+import { lightTheme } from "@/lib/theme";
 import { renderWithProviders } from "@/test/renderWithProviders";
 
 import { TimelineRail } from "./TimelineRail";
@@ -11,7 +14,15 @@ function hasLine(side: "above" | "below"): boolean {
   return screen.queryByTestId(`timeline-line-${side}`, HIDDEN) !== null;
 }
 
+const DEFAULT_WINDOW = Dimensions.get("window");
+
+function probeStyle() {
+  return StyleSheet.flatten(screen.getByText(" ", HIDDEN).props.style);
+}
+
 describe("TimelineRail", () => {
+  afterEach(() => Dimensions.set({ window: DEFAULT_WINDOW }));
+
   it("runs the line through the row up to the month chip and on to the next row", async () => {
     await renderWithProviders(<TimelineRail isLast={false} />);
 
@@ -45,5 +56,19 @@ describe("TimelineRail", () => {
     await renderWithProviders(<TimelineRail isLast={false} />);
 
     expect(screen.queryByTestId("timeline-rail")).toBeNull();
+  });
+
+  it("sizes the dot box with a titleMedium probe just below the large font scale", async () => {
+    Dimensions.set({ window: { ...DEFAULT_WINDOW, fontScale: LARGE_FONT_SCALE - 0.1 } });
+    await renderWithProviders(<TimelineRail isLast={false} />);
+
+    expect(probeStyle().fontSize).toBe(lightTheme.fonts.titleMedium.fontSize);
+  });
+
+  it("sizes the dot box with a labelLarge probe from the large font scale on", async () => {
+    Dimensions.set({ window: { ...DEFAULT_WINDOW, fontScale: LARGE_FONT_SCALE } });
+    await renderWithProviders(<TimelineRail isLast={false} />);
+
+    expect(probeStyle().fontSize).toBe(lightTheme.fonts.labelLarge.fontSize);
   });
 });
