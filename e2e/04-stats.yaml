@@ -7,7 +7,8 @@
 #   consumption of the one interval 30 L / 600 km = 5,0 L/100 km.
 # Amounts and units are joined by a no-break space in the app, so the patterns use "." there.
 # The figures are matched by their spoken label (tiles, bars and month rows read "Liter pro 100
-# Kilometer" and so on, without word joiner), which binds each value to its name. Both refuelings are dated today, so the figures sit in the current month and year;
+# Kilometer" and so on, without word joiner), which binds each value to its name.
+# Both refuelings are dated today, so the figures sit in the current month and year;
 # month names and the year are therefore matched loosely (".*", "20..") and the flow does not
 # depend on the date it runs on.
 # Not proven: other years (the year stepper has no earlier year with a single month of data),

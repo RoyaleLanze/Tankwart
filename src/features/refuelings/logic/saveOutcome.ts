@@ -38,19 +38,38 @@ export function failedOutcome(
   return { status: "failed", message: textOf(saveErrorKind(error)) };
 }
 
+/** Why a send from the form failed: a save error kind, or a session that no longer fits. */
+export type SendFailureKind = SaveErrorKind | "foreignUser" | "sessionExpired";
+
+// Every send error code has an entry, so a new code is a type error here until it is placed.
+// The duplicate day is shown at its field instead (failedSendOutcome); differs only comes from the
+// queue and counts as rejected here.
+const FAILURE_KIND_OF_CODE: Record<
+  Exclude<SendErrorCode, "odometerDuplicateSameDay">,
+  SendFailureKind
+> = {
+  network: "network",
+  rejected: "rejected",
+  gone: "gone",
+  foreignUser: "foreignUser",
+  sessionExpired: "sessionExpired",
+  differs: "rejected",
+};
+
 /**
  * The outcome for a failed send of a new refueling (see sendError.ts). `code` is null for an
  * error that is no send error. foreignUser and sessionExpired mean the form's session has ended
- * or could not be renewed meanwhile; differs only comes from the queue.
+ * or could not be renewed meanwhile: trying again cannot work, so they get their own texts
+ * (sign in again). differs only comes from the queue and counts as rejected here.
  */
 export function failedSendOutcome(
   code: SendErrorCode | null,
-  textOf: (kind: SaveErrorKind) => string,
+  textOf: (kind: SendFailureKind) => string,
 ): SaveOutcome {
   if (code === "odometerDuplicateSameDay") {
     return { status: "fieldError", error: { field: "odometerKm", code } };
   }
-  const kind = code === "network" || code === "gone" ? code : "rejected";
+  const kind = code === null ? "rejected" : FAILURE_KIND_OF_CODE[code];
   return { status: "failed", message: textOf(kind) };
 }
 
