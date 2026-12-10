@@ -1,6 +1,5 @@
 import { screen } from "@testing-library/react-native";
 import { Dimensions, StyleSheet } from "react-native";
-import type { ReactTestInstance } from "react-test-renderer";
 
 import { LARGE_FONT_SCALE } from "@/lib/fontScale";
 import { spacing } from "@/lib/theme";
@@ -13,7 +12,8 @@ const DEFAULT_WINDOW = Dimensions.get("window");
 
 // The rail line is the first child of the header view.
 function lineStyle() {
-  const line = screen.getByRole("header").children[0] as ReactTestInstance;
+  const line = screen.getByRole("header").children[0];
+  if (typeof line === "string") throw new Error("expected the rail line view as first child");
   return StyleSheet.flatten(line.props.style);
 }
 
