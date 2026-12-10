@@ -1,7 +1,7 @@
 // The screen lives in src/app, where a test file would count as a route; so the test sits here.
 // The real useStationDetail runs on a real QueryClient; only the request is replaced.
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { Text as MockText } from "react-native";
 
 import StationDetailScreen from "@/app/stations/[id]";
@@ -16,9 +16,10 @@ const mockRouter = {
   replace: jest.fn(),
   canGoBack: jest.fn(),
 };
+const mockParams = jest.fn();
 jest.mock("expo-router", () => ({
   useRouter: () => mockRouter,
-  useLocalSearchParams: () => ({ id: "s1" }),
+  useLocalSearchParams: () => mockParams(),
   Stack: {
     Screen: ({ options }: { options: { title: string } }) => <MockText>{options.title}</MockText>,
   },
@@ -28,7 +29,10 @@ jest.mock("@/features/stations/api/stationsApi", () => ({
   ...jest.requireActual("@/features/stations/api/stationsApi"),
   fetchStationDetail: jest.fn(),
 }));
-jest.mock("@/features/stations/hooks/useStationCosts", () => ({ useStationCosts: () => null }));
+const mockUseStationCosts = jest.fn();
+jest.mock("@/features/stations/hooks/useStationCosts", () => ({
+  useStationCosts: (...args: unknown[]) => mockUseStationCosts(...args),
+}));
 jest.mock("@/features/stations/hooks/useStationRoute", () => ({
   useStationRoute: () => ({ open: jest.fn(), failed: false, dismissFailure: jest.fn() }),
 }));
@@ -72,6 +76,9 @@ function renderScreen() {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockParams.mockReturnValue({ id: "s1" });
+  mockUseStationCosts.mockReturnValue(null);
+  mockRouter.canGoBack.mockReset();
   queryClient = new QueryClient();
 });
 
@@ -106,7 +113,21 @@ describe("StationDetailScreen", () => {
     });
   });
 
+  it("passes the distance and fuel from the route to the cost calculation", async () => {
+    mockParams.mockReturnValue({ id: "s1", distance: "2500", fuel: "diesel" });
+    fetchMock.mockResolvedValue(STATION);
+    await renderScreen();
+
+    await screen.findByText("content of Aral");
+
+    expect(mockUseStationCosts).toHaveBeenLastCalledWith(STATION, {
+      fuelType: "diesel",
+      distanceMeters: 2500,
+    });
+  });
+
   it("keeps the old station and warns with the time if a reload failed", async () => {
+    // Older than the 5-minute staleTime of useStationDetail, so the mounted screen refetches.
     queryClient.setQueryData(["station-detail", "s1"], STATION, {
       updatedAt: Date.now() - 6 * MINUTE_MS,
     });
@@ -121,9 +142,13 @@ describe("StationDetailScreen", () => {
     fetchMock.mockRejectedValueOnce(new StationsError("network")).mockResolvedValueOnce(STATION);
     await renderScreen();
 
-    fireEvent.press(await screen.findByRole("button", { name: /Erneut versuchen/ }));
+    const retryButton = await screen.findByRole("button", { name: /Erneut versuchen/ });
+    await act(async () => {
+      fireEvent.press(retryButton);
+    });
 
     expect(await screen.findByText("content of Aral")).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: /Erneut versuchen/ })).not.toBeOnTheScreen();
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
@@ -137,7 +162,7 @@ describe("StationDetailScreen", () => {
 
   it("goes back from the not-found screen if there is a screen to go back to", async () => {
     fetchMock.mockRejectedValue(new StationsError("stationNotFound"));
-    mockRouter.canGoBack.mockReturnValue(true);
+    mockRouter.canGoBack.mockReturnValueOnce(true);
     await renderScreen();
 
     await screen.findByText(NOT_FOUND_TEXT);
@@ -149,7 +174,7 @@ describe("StationDetailScreen", () => {
 
   it("opens the station list from the not-found screen if there is nothing to go back to", async () => {
     fetchMock.mockRejectedValue(new StationsError("stationNotFound"));
-    mockRouter.canGoBack.mockReturnValue(false);
+    mockRouter.canGoBack.mockReturnValueOnce(false);
     await renderScreen();
 
     await screen.findByText(NOT_FOUND_TEXT);
