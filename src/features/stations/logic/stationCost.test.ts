@@ -85,6 +85,41 @@ describe("detourConsumption", () => {
     expect(detourConsumption([], vehicle, TODAY)).toBe(5_000);
   });
 
+  describe("at the edge of the 12-month window (today 2026-12-05: January to December 2026)", () => {
+    const closedOn = (date: string) => [
+      refueling({ refueledOn: "2026-01-01", odometerKm: 10_000 }),
+      refueling({ refueledOn: date, odometerKm: 11_000, volumeMl: 65_000 }),
+    ];
+
+    it("counts an interval closed on the first day of the window", () => {
+      expect(detourConsumption(closedOn("2026-01-01"), vehicle, TODAY)).toBe(6_500);
+    });
+
+    it("leaves out an interval closed the day before the window", () => {
+      expect(detourConsumption(closedOn("2025-12-31"), vehicle, TODAY)).toBe(5_000);
+    });
+
+    it("counts an interval closed later in the current month", () => {
+      expect(detourConsumption(closedOn("2026-12-31"), vehicle, TODAY)).toBe(6_500);
+    });
+
+    it("leaves out an interval closed in the next month", () => {
+      expect(detourConsumption(closedOn("2027-01-01"), vehicle, TODAY)).toBe(5_000);
+    });
+  });
+
+  it("keeps a manufacturer value of 0 as 0, not as unknown", () => {
+    const zero = { ...vehicle, manufacturerConsumptionMlPer100Km: 0 };
+    expect(detourConsumption([], zero, TODAY)).toBe(0);
+    expect(detourConsumption(undefined, zero, TODAY)).toBe(0);
+    expect(detourConsumption(twoFull.slice(0, 1), zero, TODAY)).toBe(0);
+  });
+
+  it("prefers the average over a manufacturer value of 0", () => {
+    const zero = { ...vehicle, manufacturerConsumptionMlPer100Km: 0 };
+    expect(detourConsumption(twoFull, zero, TODAY)).toBe(6_500);
+  });
+
   it("is null without either", () => {
     const noValue = { ...vehicle, manufacturerConsumptionMlPer100Km: null };
     expect(detourConsumption([], noValue, TODAY)).toBeNull();
