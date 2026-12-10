@@ -128,20 +128,20 @@ describe("uploadReceipt", () => {
   });
 
   it("keeps the original after a failed upload (retry), but deletes the copy", async () => {
-    mockUpload.mockResolvedValue({ data: null, error: { status: 500 } });
+    mockUpload.mockResolvedValue({ data: null, error: new StorageApiError("boom", 500, "500") });
     await codeOf(uploadReceipt("r1", PHOTO));
     expect(mockDelete).toHaveBeenCalledWith(CLEAN);
     expect(mockDelete).not.toHaveBeenCalledWith(PHOTO);
   });
 
   it("does not touch the row when the upload fails, and maps 413 to receiptTooLarge", async () => {
-    mockUpload.mockResolvedValue({ data: null, error: { status: 413, statusCode: "413" } });
+    mockUpload.mockResolvedValue({ data: null, error: new StorageApiError("too big", 413, "413") });
     expect(await codeOf(uploadReceipt("r1", PHOTO))).toBe("receiptTooLarge");
     expect(mockRowUpdate).not.toHaveBeenCalled();
   });
 
   it("maps a timeout to the network code", async () => {
-    const timeout = Object.assign(new Error("t"), { name: "AbortError" });
+    const timeout = new StorageUnknownError("Request timed out", new Error("aborted"));
     mockUpload.mockResolvedValue({ data: null, error: timeout });
     expect(await codeOf(uploadReceipt("r1", PHOTO))).toBe("network");
   });
@@ -280,13 +280,16 @@ describe("getReceiptUrl", () => {
     ["a server error (500)", new StorageApiError("boom", 500, "500"), "network"],
     ["a bad gateway (502)", new StorageApiError("gateway", 502, "502"), "network"],
     ["a timeout", new StorageUnknownError("Request timed out", new Error("aborted")), "network"],
-  ] as const)("maps %s to %s and keeps the Storage error as cause", async (_, error, code) => {
-    mockSignedUrl.mockResolvedValue({ data: null, error });
-    const thrown = await getReceiptUrl("u1/r1.jpg").catch((e: unknown) => e);
-    expect(thrown).toBeInstanceOf(ReceiptError);
-    expect((thrown as ReceiptError).code).toBe(code);
-    expect((thrown as ReceiptError).cause).toBe(error);
-  });
+  ] as const)(
+    "turns %s into a ReceiptError with the right code and the cause",
+    async (_, error, code) => {
+      mockSignedUrl.mockResolvedValue({ data: null, error });
+      const thrown = await getReceiptUrl("u1/r1.jpg").catch((e: unknown) => e);
+      expect(thrown).toBeInstanceOf(ReceiptError);
+      expect((thrown as ReceiptError).code).toBe(code);
+      expect((thrown as ReceiptError).cause).toBe(error);
+    },
+  );
 });
 
 describe("removeReceiptObjects", () => {
