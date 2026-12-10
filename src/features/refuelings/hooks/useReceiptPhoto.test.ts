@@ -1,12 +1,14 @@
 import { act, renderHook } from "@testing-library/react-native";
 
 import { deleteLocalFile } from "../api/localFiles";
+import { captureReceiptPhoto } from "../api/receiptCamera";
 import { applyReceiptChange } from "./receiptSave";
 import { useReceiptPhoto } from "./useReceiptPhoto";
 
 jest.mock("../api/localFiles", () => ({ deleteLocalFile: jest.fn() }));
 jest.mock("../api/receiptCamera", () => ({
-  captureReceiptPhoto: () => Promise.resolve({ kind: "photo", uri: "file:///p.jpg" }),
+  captureReceiptPhoto: jest.fn(),
+  isCameraPermissionGranted: jest.fn(),
 }));
 jest.mock("./receiptSave", () => ({ applyReceiptChange: jest.fn() }));
 jest.mock("./useRefuelings", () => ({ useInvalidateRefuelings: () => jest.fn() }));
@@ -20,6 +22,7 @@ jest.mock("@tanstack/react-query", () => ({
 
 const applyMock = jest.mocked(applyReceiptChange);
 const deleteMock = jest.mocked(deleteLocalFile);
+const captureMock = jest.mocked(captureReceiptPhoto);
 
 async function takePhoto() {
   const hook = await renderHook(() => useReceiptPhoto("v1", "r1", null));
@@ -27,7 +30,10 @@ async function takePhoto() {
   return hook;
 }
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+  jest.clearAllMocks();
+  captureMock.mockResolvedValue({ kind: "photo", uri: "file:///p.jpg" });
+});
 
 describe("useReceiptPhoto", () => {
   it("deletes the local photo when the form is left without saving", async () => {

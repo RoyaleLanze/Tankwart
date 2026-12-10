@@ -3,10 +3,10 @@ import { useEffect, useRef, useState } from "react";
 import { Linking } from "react-native";
 
 import { deleteLocalFile } from "../api/localFiles";
-import { captureReceiptPhoto } from "../api/receiptCamera";
 import { changeAfterRemove, KEEP_RECEIPT, receiptView } from "../logic/receiptChange";
-import type { CameraProblem, ReceiptFieldModel } from "../types";
+import type { ReceiptFieldModel } from "../types";
 import { applyReceiptChange } from "./receiptSave";
+import { useReceiptCapture } from "./useReceiptCapture";
 import { useInvalidateRefuelings } from "./useRefuelings";
 import { receiptUrlKey, useReceiptUrl } from "./useReceiptUrl";
 
@@ -17,7 +17,7 @@ import { receiptUrlKey, useReceiptUrl } from "./useReceiptUrl";
  */
 export function useReceiptPhoto(vehicleId: string, refuelingId: string, storedPath: string | null) {
   const [change, setChange] = useState(KEEP_RECEIPT);
-  const [cameraProblem, setCameraProblem] = useState<CameraProblem | null>(null);
+  const { cameraProblem, take } = useReceiptCapture((uri) => setChange({ kind: "replace", uri }));
   const invalidateRefuelings = useInvalidateRefuelings(vehicleId);
   const queryClient = useQueryClient();
   const view = receiptView(change, storedPath);
@@ -34,13 +34,6 @@ export function useReceiptPhoto(vehicleId: string, refuelingId: string, storedPa
       if (localUri && !isApplying.current) deleteLocalFile(localUri);
     };
   }, [localUri]);
-
-  async function take() {
-    const result = await captureReceiptPhoto();
-    setCameraProblem(result.kind === "problem" ? result.problem : null);
-    if (result.kind !== "photo") return;
-    setChange({ kind: "replace", uri: result.uri });
-  }
 
   function remove() {
     setChange(changeAfterRemove(storedPath));
