@@ -112,6 +112,39 @@ describe("mergePending", () => {
     expect(mergePending([], [queued("q1")], { userId: "u1", vehicleId: undefined })).toEqual([]);
   });
 
+  it("keeps the order of equal date and odometer: server rows first, then queued in queue order", () => {
+    const same = [stored("s1", "2026-11-20", 55000)];
+    const first = queued("q1", { input: { ...input, odometerKm: 55000 } });
+    const second = queued("q2", { input: { ...input, odometerKm: 55000 } });
+    expect(ids(mergePending(same, [first, second], owner))).toEqual(["s1", "q1", "q2"]);
+    expect(ids(mergePending(same, [second, first], owner))).toEqual(["s1", "q2", "q1"]);
+  });
+
+  it("shows a waiting and a failed copy of one id once, as waiting", () => {
+    const failed = queued("q1", { syncState: "failed", syncError: "rejected" });
+    const merged = mergePending([], [failed, queued("q1")], owner);
+    expect(merged).toEqual([expect.objectContaining({ id: "q1", syncState: "pending" })]);
+  });
+
+  it("shows a waiting one once, however the queue orders its failed copy", () => {
+    const failed = queued("q1", { syncState: "failed", syncError: "rejected" });
+    expect(ids(mergePending([], [queued("q1"), failed], owner))).toEqual(["q1"]);
+  });
+
+  it("mixes: leaves out the sent one and the foreign ones, sorts in the new own ones", () => {
+    const merged = mergePending(
+      server,
+      [
+        queued("s1"),
+        queued("foreign", { userId: "u2" }),
+        queued("q1", { input: { ...input, refueledOn: "2026-12-01" } }),
+        queued("q2"),
+      ],
+      owner,
+    );
+    expect(ids(merged)).toEqual(["q1", "s2", "q2", "s1"]);
+  });
+
   it("does not change the server list", () => {
     const copy = [...server];
     mergePending(server, [queued("q1")], owner);
@@ -137,6 +170,13 @@ describe("failedRefuelings", () => {
     expect(list).toEqual([
       expect.objectContaining({ id: "f1", syncState: "failed", syncError: "rejected" }),
     ]);
+  });
+
+  it("orders several failed ones newest first and keeps queue order for equal ones", () => {
+    const older = failed("f1", { input: { ...input, refueledOn: "2026-11-01" } });
+    const sameA = failed("f2");
+    const sameB = failed("f3");
+    expect(ids(failedRefuelings(server, [older, sameA, sameB], owner))).toEqual(["f2", "f3", "f1"]);
   });
 
   it("leaves out one whose id the list has", () => {
