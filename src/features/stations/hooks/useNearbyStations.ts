@@ -1,11 +1,8 @@
-import { useQueryClient } from "@tanstack/react-query";
-
 import { useActiveVehicle } from "@/features/vehicles/hooks/useActiveVehicle";
 
 import { usePlaceOrigin } from "./usePlaceOrigin";
 import { useRefreshActions } from "./useRefreshActions";
 import { useRefreshState } from "./useRefreshState";
-import { STATIONS_KEY } from "./useStations";
 import { useStationsSelection } from "./useStationsSelection";
 import { useStationsView } from "./useStationsView";
 
@@ -20,7 +17,6 @@ import { useStationsView } from "./useStationsView";
  * Any search other than a refresh forgets the list shown before (`forgetList`).
  */
 export function useNearbyStations() {
-  const queryClient = useQueryClient();
   const vehicle = useActiveVehicle();
   const refreshState = useRefreshState();
   const { forgetList, approximateBefore } = refreshState;
@@ -29,17 +25,14 @@ export function useNearbyStations() {
   const { view, list, search, priceRetry } = useStationsView({
     origin,
     selection: sel,
-    refresh: refreshState,
+    refreshState,
     tankCapacityMl: vehicle?.tankCapacityMl,
   });
   const { refresh, retry } = useRefreshActions({
     state: refreshState,
     view,
     list,
-    approximate: origin.approximate,
-    fromPlace: origin.place !== null,
-    location: origin.location,
-    locateAsync: origin.locateAsync,
+    origin,
     search,
     radiusRef: sel.radiusRef,
     priceRetry,
@@ -55,15 +48,7 @@ export function useNearbyStations() {
     approximate: origin.approximate,
     placeSearch: origin.placeSearch,
     locate: origin.switchToDevice,
-    // Around a place the way back to the device is `placeSearch.onUseDevice`, not this.
-    relocate: origin.place
-      ? undefined
-      : () => {
-          // The same position gives the same query key, so a cached (or failed) entry would
-          // answer without a new request. Dropping the entries makes "locate again" search again.
-          queryClient.removeQueries({ queryKey: STATIONS_KEY });
-          origin.switchToDevice();
-        },
+    relocate: origin.relocate,
     retry,
     refresh,
   };

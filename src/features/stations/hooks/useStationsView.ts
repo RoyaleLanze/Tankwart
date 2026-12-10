@@ -3,7 +3,7 @@ import { useUserRetry } from "@/lib/useUserRetry";
 import { sortStations } from "../logic/sortStations";
 import { stationHighlight } from "../logic/stationHighlight";
 import { needsStoredPrices, withStoredPrices } from "../logic/storedPricesView";
-import { toStationsView } from "../logic/stationsView";
+import { toStationsView, type StationsView } from "../logic/stationsView";
 import type { StationSearch } from "../types";
 import type { usePlaceOrigin } from "./usePlaceOrigin";
 import { usePriceCache } from "./usePriceCache";
@@ -14,7 +14,7 @@ import { useStations } from "./useStations";
 type ViewInput = {
   origin: ReturnType<typeof usePlaceOrigin>;
   selection: SelectionState;
-  refresh: RefreshState;
+  refreshState: RefreshState;
   tankCapacityMl: number | undefined;
 };
 
@@ -24,11 +24,12 @@ type ViewInput = {
  * The view carries the highlight of the cheapest open station for the chosen fuel (M10).
  * Returns what the refresh actions need as well (`list`, `search`, `priceRetry`).
  */
-export function useStationsView({ origin, selection: sel, refresh, tankCapacityMl }: ViewInput) {
+export function useStationsView(input: ViewInput) {
+  const { origin, selection: sel, refreshState, tankCapacityMl } = input;
   const { place, location, isLocating } = origin;
   const { selection, settings, detour, refill } = sel;
   const { fuelType, radiusKm, sortOrder } = selection;
-  const { isRefreshing, previousList, failureShown } = refresh;
+  const { isRefreshing, previousList, failureShown } = refreshState;
   const search: StationSearch | null =
     location?.kind === "located" ? { position: location.position, radiusKm } : null;
   const prices = useStations(search, { ...selection, refill });
@@ -56,16 +57,39 @@ export function useStationsView({ origin, selection: sel, refresh, tankCapacityM
     },
   });
 
+  const view = useStoredPricesView({ ...input, listView, prices });
+  return { view, list, search, priceRetry };
+}
+
+type StoredInput = ViewInput & {
+  listView: StationsView;
+  prices: ReturnType<typeof useStations>;
+};
+
+/**
+ * The list view, with the list stored on the device when the search failed (M15). It also ends
+ * the carried-over failure flag once a request succeeded.
+ */
+function useStoredPricesView({
+  origin,
+  selection: sel,
+  refreshState,
+  listView,
+  prices,
+}: StoredInput) {
+  const { selection, refill } = sel;
+  const { radiusKm } = selection;
+  const { isRefreshing, failureShown } = refreshState;
   // A failed search shows the list stored on the device (M15): an older state, never a refetch.
   const stored = usePriceCache(
     prices.data,
-    { placeLabel: place?.label ?? null, radiusKm },
+    { placeLabel: origin.place?.label ?? null, radiusKm },
     needsStoredPrices(listView, failureShown),
   );
   const view = withStoredPrices(listView, stored, { ...selection, failureShown, refill });
   // A request that succeeded ends the carried-over failure: a later search without data (e.g.
   // another position) must not bring the stored list back. While a pull runs the flag is needed.
   const succeeded = prices.data !== undefined && !prices.isFetching && !prices.error;
-  if (failureShown && succeeded && !isRefreshing) refresh.setFailureShown(false);
-  return { view, list, search, priceRetry };
+  if (failureShown && succeeded && !isRefreshing) refreshState.setFailureShown(false);
+  return view;
 }

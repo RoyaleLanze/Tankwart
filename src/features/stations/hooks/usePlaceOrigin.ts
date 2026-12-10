@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { placeLocation } from "../logic/placeQuery";
@@ -5,6 +6,7 @@ import type { PlaceResult } from "../logic/placeSearch";
 import type { PlaceSearchModel } from "../types";
 import { useCurrentPosition } from "./useCurrentPosition";
 import { usePlaceSearch } from "./usePlaceSearch";
+import { STATIONS_KEY } from "./useStations";
 
 /**
  * Where the search starts: at a place from the place field (`place`, M9 "gesuchter Ort") or at
@@ -15,6 +17,7 @@ import { usePlaceSearch } from "./usePlaceSearch";
  * position" while a refresh locates (the device has no result then).
  */
 export function usePlaceOrigin(forgetList: () => void, approximateBefore: boolean) {
+  const queryClient = useQueryClient();
   const [place, setPlace] = useState<PlaceResult | null>(null);
   const device = useCurrentPosition();
   const { locate, locateAsync } = device;
@@ -36,7 +39,34 @@ export function usePlaceOrigin(forgetList: () => void, approximateBefore: boolea
     forgetList();
     locate();
   };
-  const placeSearch: PlaceSearchModel = {
+  const placeSearch = toPlaceSearchModel(placeField, place, switchToDevice);
+  // Around a place the way back to the device is `placeSearch.onUseDevice`, not this.
+  const relocate = place
+    ? undefined
+    : () => {
+        // The same position gives the same query key, so a cached (or failed) entry would
+        // answer without a new request. Dropping the entries makes "locate again" search again.
+        queryClient.removeQueries({ queryKey: STATIONS_KEY });
+        switchToDevice();
+      };
+  return {
+    place,
+    location,
+    isLocating,
+    approximate,
+    locateAsync,
+    placeSearch,
+    switchToDevice,
+    relocate,
+  };
+}
+
+function toPlaceSearchModel(
+  placeField: ReturnType<typeof usePlaceSearch>,
+  place: PlaceResult | null,
+  onUseDevice: () => void,
+): PlaceSearchModel {
+  return {
     query: placeField.query,
     onQueryChange: placeField.setQuery,
     onSubmit: placeField.submit,
@@ -45,7 +75,6 @@ export function usePlaceOrigin(forgetList: () => void, approximateBefore: boolea
     onChoose: placeField.choose,
     onCancelChoice: placeField.cancelChoice,
     originLabel: place?.label ?? null,
-    onUseDevice: switchToDevice,
+    onUseDevice,
   };
-  return { place, location, isLocating, approximate, locateAsync, placeSearch, switchToDevice };
 }

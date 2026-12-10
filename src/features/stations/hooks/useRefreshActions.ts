@@ -3,10 +3,10 @@ import { useRef, type RefObject } from "react";
 
 import type { useUserRetry } from "@/lib/useUserRetry";
 
-import type { LocationResult } from "../logic/locationResult";
 import type { RadiusKm } from "../logic/sortStations";
 import { showsRefreshFailure, type StationsView } from "../logic/stationsView";
 import type { StationList, StationSearch } from "../types";
+import type { usePlaceOrigin } from "./usePlaceOrigin";
 import type { RefreshState } from "./useRefreshState";
 import { refetchStations } from "./useStations";
 
@@ -14,11 +14,7 @@ type RefreshInput = {
   state: RefreshState;
   view: StationsView;
   list: StationList | null;
-  approximate: boolean;
-  /** Whether the search starts at a place (then the device is not asked). */
-  fromPlace: boolean;
-  location: LocationResult | undefined;
-  locateAsync: () => Promise<LocationResult | undefined>;
+  origin: ReturnType<typeof usePlaceOrigin>;
   search: StationSearch | null;
   /** Latest radius: a refresh must see it after its awaits. */
   radiusRef: RefObject<RadiusKm>;
@@ -33,8 +29,7 @@ type RefreshInput = {
  */
 export function useRefreshActions(input: RefreshInput) {
   const queryClient = useQueryClient();
-  const { state, view, list, approximate, fromPlace, location, locateAsync } = input;
-  const { search, radiusRef, priceRetry } = input;
+  const { state, view, list, origin, search, radiusRef, priceRetry } = input;
   // A ref: two pulls before the next render must not both start (state would still say false).
   const refreshRunning = useRef(false);
 
@@ -44,9 +39,10 @@ export function useRefreshActions(input: RefreshInput) {
     state.setIsRefreshing(true);
     state.setFailureShown(showsRefreshFailure(view));
     state.setPreviousList(list);
-    state.setApproximateBefore(approximate);
+    state.setApproximateBefore(origin.approximate);
     try {
-      const outcome = fromPlace ? location : await locateAsync();
+      // Around a place the device is not asked.
+      const outcome = origin.place !== null ? origin.location : await origin.locateAsync();
       if (outcome?.kind === "located") {
         const { position } = outcome;
         await refetchStations(queryClient, { position, radiusKm: radiusRef.current });
