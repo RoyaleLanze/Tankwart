@@ -46,6 +46,29 @@ describe("toSendErrorCode", () => {
   ])("%s -> %s", (_case, error, expected) => {
     expect(toSendErrorCode(error)).toBe(expected);
   });
+
+  it("maps a missing row (PGRST116) to gone", () => {
+    expect(toSendErrorCode({ code: "PGRST116", message: "0 rows" })).toBe("gone");
+  });
+
+  it.each([null, undefined])("maps %p to network", (error) => {
+    expect(toSendErrorCode(error)).toBe("network");
+  });
+
+  it("reads the day-odometer constraint even if the message names the primary key too", () => {
+    const error = {
+      code: "23505",
+      message: "refuelings_pkey refuelings_vehicle_day_odometer_key",
+    };
+    expect(toSendErrorCode(error)).toBe("odometerDuplicateSameDay");
+  });
+
+  // Pinned: a stored error must be read with sendErrorCodeOf. Here its code is just an unknown
+  // server code, so even a stored foreignUser would be "rejected", never silently trusted.
+  it("treats an already stored { code } as an unknown server answer: rejected", () => {
+    expect(toSendErrorCode({ code: "sessionExpired" })).toBe("rejected");
+    expect(toSendErrorCode(JSON.parse(JSON.stringify(new SendError("network"))))).toBe("rejected");
+  });
 });
 
 describe("sendErrorCodeOf", () => {

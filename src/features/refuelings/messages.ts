@@ -7,6 +7,7 @@ import { TENTH_CENTS_PER_CENT } from "@/lib/units";
 import { decodeOdometerMessage } from "./logic/odometerMessage";
 import type { ReceiptErrorCode } from "./logic/receiptError";
 import type { SaveErrorKind } from "./logic/saveError";
+import type { SendFailureKind } from "./logic/saveOutcome";
 import type { SendErrorCode } from "./logic/sendError";
 import {
   DISTANCE_WARNING_KM,
@@ -98,6 +99,20 @@ export function saveErrorText(kind: SaveErrorKind): string {
   }
 }
 
+/** Text for a failed send from the open form; the sign-in cases need a new sign-in, not a retry. */
+export function sendFailureText(kind: SendFailureKind): string {
+  switch (kind) {
+    case "sessionExpired":
+      return i18n.t("refuelings.sendSessionExpired");
+    case "foreignUser":
+      return i18n.t("refuelings.sendForeignUser");
+    case "network":
+    case "rejected":
+    case "gone":
+      return saveErrorText(kind);
+  }
+}
+
 /**
  * Why a refueling recorded offline could not be sent (ADR 0023), from its stored code; null if
  * the reason is unknown. "foreignUser" and "differs" leave the queue at once and never show.
@@ -112,6 +127,8 @@ export function syncErrorText(code: SendErrorCode | null): string {
       return saveErrorText(code);
     case "sessionExpired":
       return i18n.t("refuelings.sync.sessionExpired");
+    // foreignUser leaves the queue at once and never shows (see above), so the general text
+    // is right here, not the sign-in text of sendFailureText.
     default:
       return i18n.t("refuelings.sync.unknownError");
   }
