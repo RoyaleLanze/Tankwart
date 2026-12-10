@@ -1,0 +1,143 @@
+import { act, renderHook } from "@testing-library/react-native";
+
+import type { Vehicle } from "@/features/vehicles/types";
+
+import { defaultFormValues } from "../logic/formSchema";
+import type { RefuelingFormValues } from "../logic/formValues";
+import type { PrefillStation } from "../logic/prefill";
+import { useNewRefuelingForm } from "./useNewRefuelingForm";
+
+// Only the start values and the station link are under test: draft storage, saving, the
+// nearest-station search and the recent stations are stand-ins.
+const mockDraft = {
+  restored: null as RefuelingFormValues | null,
+  save: jest.fn(),
+  clear: jest.fn(),
+  finish: jest.fn(),
+};
+const mockSave = jest.fn();
+jest.mock("./useRefuelingDraft", () => ({ useRefuelingDraft: () => mockDraft }));
+jest.mock("./useNewRefuelingSave", () => ({
+  useNewRefuelingSave: () => ({ save: mockSave, receipt: { hasPhoto: false, isOffline: false } }),
+}));
+jest.mock("./useNearestStationField", () => ({
+  useNearestStationField: () => ({ field: undefined, cancel: jest.fn() }),
+}));
+jest.mock("./useRecentStations", () => ({ useRecentStations: () => undefined }));
+jest.mock("@/lib/today", () => ({ todayIsoDate: () => "2026-11-30" }));
+
+const vehicle: Vehicle = {
+  id: "v1",
+  name: "Golf",
+  fuelType: "e10",
+  initialOdometerKm: 50_000,
+  tankCapacityMl: 50_000,
+  makeModel: null,
+  licensePlate: null,
+  manufacturerConsumptionMlPer100Km: null,
+  createdAt: "2026-01-01",
+};
+const station: PrefillStation = {
+  id: "st-1",
+  name: "Aral",
+  street: "Hauptstraße",
+  houseNumber: "12",
+  place: "Dortmund",
+  pricesTenthCents: { e5: 1799, e10: 1749, diesel: null },
+};
+const otherDraft: RefuelingFormValues = {
+  ...defaultFormValues("2026-11-29"),
+  stationId: "st-9",
+  stationName: "Shell",
+};
+
+function withE10Price(tenthCents: number | null): PrefillStation {
+  return { ...station, pricesTenthCents: { ...station.pricesTenthCents, e10: tenthCents } };
+}
+
+async function renderForm(chosen?: PrefillStation) {
+  return (await renderHook(() => useNewRefuelingForm("u1", vehicle, [], chosen))).result;
+}
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockDraft.restored = null;
+});
+
+describe("useNewRefuelingForm with a station (Refuel here)", () => {
+  it("starts with station, address and the price of the vehicle's fuel", async () => {
+    const form = await renderForm(station);
+
+    expect(form.current.getValues()).toMatchObject({
+      stationId: "st-1",
+      stationName: "Aral",
+      stationAddress: "Hauptstraße 12, Dortmund",
+      pricePerLiter: "1,749",
+    });
+    expect(form.current.showRestored).toBe(false);
+  });
+
+  it("ignores a stored draft of another station and leaves it stored", async () => {
+    mockDraft.restored = otherDraft;
+
+    const form = await renderForm(station);
+
+    expect(form.current.getValues()).toMatchObject({ stationId: "st-1", stationName: "Aral" });
+    expect(form.current.showRestored).toBe(false);
+    expect(mockDraft.clear).not.toHaveBeenCalled();
+  });
+
+  it("restores the draft without a station", async () => {
+    mockDraft.restored = otherDraft;
+
+    const form = await renderForm();
+
+    expect(form.current.getValues()).toMatchObject({ stationId: "st-9", stationName: "Shell" });
+    expect(form.current.showRestored).toBe(true);
+  });
+
+  it("turns the station into free text when the user types another name", async () => {
+    const form = await renderForm(station);
+
+    await act(() => form.current.setValue("stationName", "Shell"));
+
+    expect(form.current.getValues()).toMatchObject({ stationId: null, stationAddress: "" });
+  });
+
+  it("starts with an empty price if the station does not sell the fuel", async () => {
+    const form = await renderForm(withE10Price(null));
+
+    expect(form.current.getValues("pricePerLiter")).toBe("");
+  });
+
+  it("does not save a prefilled price above 4,00 EUR and reports it at the price field", async () => {
+    const form = await renderForm(withE10Price(4001));
+    await act(() => {
+      form.current.setValue("volumeLiters", "40");
+      form.current.setValue("odometerKm", "50500");
+    });
+
+    await act(() => form.current.submit());
+
+    expect(form.current.getValues("pricePerLiter")).toBe("4,001");
+    expect(form.current.control.getFieldState("pricePerLiter").error?.message).toBe(
+      "priceOutOfRange",
+    );
+    expect(mockSave).not.toHaveBeenCalled();
+  });
+
+  it("saves a prefilled price of exactly 4,00 EUR", async () => {
+    mockSave.mockResolvedValue({ status: "saved" });
+    const form = await renderForm(withE10Price(4000));
+    await act(() => {
+      form.current.setValue("volumeLiters", "40");
+      form.current.setValue("odometerKm", "50500");
+    });
+
+    await act(() => form.current.submit());
+
+    expect(mockSave).toHaveBeenCalledWith(
+      expect.objectContaining({ pricePerLiterTenthCents: 4000, stationId: "st-1" }),
+    );
+  });
+});
