@@ -88,3 +88,53 @@ describe("useRefuelingForm last-odometer hint", () => {
     expect(result.current.lastOdometer).toEqual({ km: INITIAL_KM, source: "initial" });
   });
 });
+
+describe("useRefuelingForm submit", () => {
+  const validValues = {
+    refueledOn: "2026-11-25",
+    volumeLiters: "40",
+    pricePerLiter: "1,749",
+    totalEuros: "69,96",
+    odometerKm: "52500",
+    stationName: "Aral",
+  } as const;
+
+  async function renderFilledForm(save: RefuelingFormSource["save"]) {
+    const { result } = await renderHook(() =>
+      useRefuelingForm(vehicle, refuelings, { ...source("new", "2026-12-01"), save }),
+    );
+    for (const [name, value] of Object.entries(validValues)) {
+      await act(async () => result.current.setValue(name as keyof typeof validValues, value));
+    }
+    return result;
+  }
+
+  it("returns null for a second submit while the first one is still saving", async () => {
+    let finishSave: (outcome: SaveOutcome) => void = () => undefined;
+    const save = jest.fn(() => new Promise<SaveOutcome>((resolve) => (finishSave = resolve)));
+    const result = await renderFilledForm(save);
+
+    let first: Promise<unknown> = Promise.resolve();
+    let second: unknown = "not run";
+    await act(async () => {
+      first = result.current.submit();
+      second = await result.current.submit();
+    });
+    expect(second).toBeNull();
+    expect(save).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      finishSave({ status: "saved" });
+      await first;
+    });
+    await expect(first).resolves.toBe("saved");
+  });
+
+  it("accepts a new submit once the first one has ended", async () => {
+    const save = jest.fn(async (): Promise<SaveOutcome> => ({ status: "failed", message: "x" }));
+    const result = await renderFilledForm(save);
+    await act(async () => void (await result.current.submit()));
+    await act(async () => void (await result.current.submit()));
+    expect(save).toHaveBeenCalledTimes(2);
+  });
+});
