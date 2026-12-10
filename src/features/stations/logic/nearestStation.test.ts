@@ -1,6 +1,21 @@
+import { compareStrings } from "@/lib/compare";
+
+import type { Station } from "../types";
 import { nearestStationWithin } from "./nearestStation";
 
 const at = (id: string, distanceMeters: number) => ({ id, distanceMeters });
+
+const station = (id: string, distanceMeters: number, isOpen: boolean): Station => ({
+  id,
+  name: `Station ${id}`,
+  brand: null,
+  street: null,
+  houseNumber: null,
+  place: null,
+  isOpen,
+  distanceMeters,
+  pricesTenthCents: { e5: 1799, e10: 1739, diesel: 1699 },
+});
 
 describe("nearestStationWithin", () => {
   it("returns null for an empty list", () => {
@@ -16,6 +31,38 @@ describe("nearestStationWithin", () => {
   it("breaks a tie with the smaller id", () => {
     expect(nearestStationWithin([at("b", 500), at("a", 500)])?.id).toBe("a");
     expect(nearestStationWithin([at("a", 500), at("b", 500)])?.id).toBe("a");
+  });
+
+  it("breaks a three-way tie with the smallest id in every order", () => {
+    const ids = ["b", "c", "a"];
+    const orders = [ids, [...ids].reverse(), ["c", "a", "b"]];
+    for (const order of orders) {
+      expect(nearestStationWithin(order.map((id) => at(id, 500)))?.id).toBe("a");
+    }
+  });
+
+  it("ties by the same order as compareStrings, which is by code unit", () => {
+    const ids = ["a", "B", "_", "10", "9"];
+    const expected = [...ids].sort(compareStrings)[0];
+    expect(nearestStationWithin(ids.map((id) => at(id, 100)))?.id).toBe(expected);
+  });
+
+  it("does not change the order of the given list", () => {
+    const stations = [at("c", 900), at("a", 300), at("b", 300)];
+    const copy = stations.map((s) => ({ ...s }));
+    nearestStationWithin(stations);
+    expect(stations).toEqual(copy);
+  });
+
+  it("returns the very object of the list, not a copy", () => {
+    const stations = [station("a", 700, true), station("b", 200, true)];
+    expect(nearestStationWithin(stations)).toBe(stations[1]);
+  });
+
+  it("prefers a closer closed station over a farther open one", () => {
+    const closed = station("closed", 300, false);
+    const open = station("open", 900, true);
+    expect(nearestStationWithin([open, closed])).toBe(closed);
   });
 
   it("ignores stations beyond 2 km but accepts exactly 2 km", () => {
