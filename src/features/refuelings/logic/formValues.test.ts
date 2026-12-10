@@ -2,7 +2,7 @@ import { MAX_DB_INTEGER } from "@/lib/units";
 
 import type { RefuelingInput } from "../types";
 import { createRefuelingFormSchema } from "./formSchema";
-import { formValuesOf, type RefuelingFormValues } from "./formValues";
+import { formValuesOf, pricePerLiterInputText, type RefuelingFormValues } from "./formValues";
 import { withoutRefueling, type RefuelingContext } from "./rules";
 
 const context: RefuelingContext = {
@@ -153,6 +153,21 @@ describe("editing with all three amounts filled", () => {
     expect(roundTrip(stored, context, edit).errors).toEqual({
       volumeLiters: "computedAmountInvalid",
     });
+  });
+});
+
+describe("pricePerLiterInputText", () => {
+  it.each([
+    [500, "0,500"],
+    [999, "0,999"],
+    [4_000, "4,000"],
+    [4_001, "4,001"],
+  ])("writes %d tenths of a cent as %s", (tenthCents, text) => {
+    expect(pricePerLiterInputText(tenthCents, ",")).toBe(text);
+  });
+
+  it("uses the given decimal separator", () => {
+    expect(pricePerLiterInputText(999, ".")).toBe("0.999");
   });
 });
 
