@@ -25,6 +25,14 @@ export function isRowStored(outcome: SaveOutcome): boolean {
 }
 
 /**
+ * True if the draft of the form is done: the row is stored, or the refueling waits in the queue
+ * to be sent (ADR 0023). Either way the data is taken over, so the draft must not come back.
+ */
+export function endsDraft(outcome: SaveOutcome): boolean {
+  return isRowStored(outcome) || outcome.status === "queued";
+}
+
+/**
  * The outcome for an error thrown while saving: a field error where the database checks a rule
  * the form also checks, otherwise a text for the kind of failure. The wording is passed in, so
  * the logic stays free of texts.
