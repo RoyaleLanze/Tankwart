@@ -131,6 +131,37 @@ Auch im Mock-Modus lehnt die Function Positionen außerhalb Deutschlands ab (`ou
 
 ## KI-Reflexion
 
-_Folgt zur Abgabe: eingesetzte Tools, typische Einsatzbereiche und pro Person mindestens ein Beispiel mit Commit, bei dem KI-Code korrigiert oder verworfen wurde._
+### Werkzeuge
+
+Den Großteil des Codes hat Claude Code (Anthropic) direkt im Repository geschrieben. Gesteuert wird das über `CLAUDE.md` und die Dateien unter `.claude/`. Die Hauptsitzung ist ein Orchestrator: Sie liest das Issue, schneidet es in PRs unter 300 Zeilen, gibt Aufträge an Subagents und mergt nach festen Regeln. Code und Tests schreiben nur die Subagents, jeder in einem eigenen Git-Worktree. Es gibt sechs davon: `backend`, `mobile`, `qa-tester` und die drei Prüfer `code-reviewer`, `security-reviewer` und `ux`, die nur lesen dürfen. Welches Modell ein Auftrag bekommt (Opus, Sonnet oder Haiku), steht als Tabelle in `.claude/orchestrator.md`.
+
+Dazu kamen zwei Plugins. Das Expo-Plugin liefert die Doku passend zu SDK 58. Das Android-CLI-Plugin bringt Claude bei, den Emulator zu starten, den UI-Baum zu lesen und Screenshots zu machen. Unter Windows lief das meist über die gleichwertigen adb-Befehle aus `CLAUDE.md`. Für die Barrierefreiheit war das der wichtigste Teil, weil Touch-Ziele und TalkBack-Labels nur im UI-Baum sichtbar sind.
+
+Entschieden haben immer wir beide: Architektur, neue Abhängigkeiten, Datenmodell und Scope liegen als ADR unter `docs/adr/`. Claude hat dafür Optionen mit Empfehlung vorbereitet.
+
+### Wofür wir KI eingesetzt haben
+
+- Umsetzung einzelner Issues, mit Tests in derselben PR (Jest, pgTAP, Deno, Maestro)
+- Reviews vor jedem Merge: `code-reviewer` immer, `security-reviewer` bei RLS, Auth, Storage und Konfiguration, `ux` bei Screens
+- Prüfung auf dem Emulator: Pixel in dp umrechnen, TalkBack-Labels lesen, große Systemschrift, Netz aus, Standort verweigert
+- PR-Beschreibungen mit den Abschnitten „Für das Übergabegespräch“ und „KI-Notiz“, die wir wöchentlich nachgelesen haben
+
+### Wo die KI danebenlag
+
+Die KI-Notizen in den PRs zeigen ein paar Fehler, die immer wieder vorkamen.
+
+Am häufigsten waren grüne Tests, die nichts prüfen. Die ersten pgTAP-Tests für RLS waren 18 von 18 grün, an drei Stellen aber ohne Aussage: Eine gelöschte Zeile lieferte NULL wie eine leere Notiz, `lives_ok` ist auch bei null betroffenen Zeilen grün, und anon lief noch mit den Claims von Nutzer A (#51). Ein Jest-Test hätte nie fehlschlagen können, weil `toContain` keine Asymmetric Matcher kennt (#58). Beim Timeout für Supabase-Anfragen hat der Test einen `DOMException("AbortError")` simuliert. React Native liefert aber einen namenlosen `Error`, und postgrest hat deshalb viermal wiederholt (#155). Die Gegenprobe ist einfach: den Test einmal ohne den Fix laufen lassen (#58).
+
+Vieles fiel erst auf dem Gerät auf, obwohl Lint und Jest grün waren. Der Auth-Guard nach dem Muster der Expo-Doku scheiterte beim Kaltstart (#63). Die Wiederholungen von supabase-js und TanStack Query addierten sich auf 35 Sekunden (#81). `hitSlop` am ⋮-Button wirkte auf Android gar nicht (#96). Bei großer Systemschrift brachen Zahlen und Wörter auseinander (#206, #362). Daraus ist die Regel in `CLAUDE.md` entstanden, dass eine UI-Aufgabe erst fertig ist, wenn sie auf dem Emulator lief.
+
+Einige Fehler kamen von den Werkzeugen und der Umgebung. Agents haben in mehr als zehn PRs Prettier über ganze Ordner laufen lassen. Unter Windows mit `core.autocrlf` hat das wegen der Zeilenenden fremde Dateien umgeschrieben, in #198 waren es 275 Dateien (auch #314). In #340 hat es eine große JSON-Datei neu formatiert, der erste Commit hatte rund 18.000 Zeilen Diff. Das Edit-Werkzeug hat Escapes wie `\u2060` als unsichtbares Rohzeichen geschrieben, ein Test hat das Zeichen dadurch nicht mehr geprüft (#206). Ein Metro-Server, den ein früherer Agent nicht beendet hatte, lieferte einem späteren Agent ein altes Bundle, und der hielt das fast für einen Codefehler (#172). Selbstauskünfte der Agents („alles beendet“, „Escapes geprüft“) prüft der Orchestrator deshalb nach.
+
+Auch die Aufträge des Orchestrators enthielten falsche Annahmen. Er nahm an, die Reihenfolge im JSX bestimme den Fallback der Expo-Router-Guards. Der Agent hat das auf dem Emulator widerlegt und im Quellcode die Sortierung nach Namenslänge gefunden (#176). Er setzte HTTP 401 mit „Sitzung abgelaufen“ gleich, die Edge Function meldet 401 aber auch bei einer Störung der Auth (#228). Anfangs hat er außerdem selbst implementiert statt zu delegieren. Daraus ist `.claude/orchestrator.md` entstanden (#85).
+
+Parallele Agents brauchen eine gemeinsame Grundlage. Drei Agents haben die Monatslogik für die Statistik je selbst gebaut, mit unterschiedlichen Definitionen für den Durchschnittspreis. Das haben wir verworfen und ein gemeinsames Modul gebaut (#71). Zwei parallele Migrationen hatten denselben Zeitstempel (#70).
+
+### Beispiele
+
+_Folgt zur Abgabe: pro Person ein eigenes Beispiel mit Commit, bei dem KI-Code korrigiert oder verworfen wurde._
 
 Preisdaten: [Tankerkönig.de](https://www.tankerkoenig.de) / MTS-K, Lizenz CC BY 4.0.
