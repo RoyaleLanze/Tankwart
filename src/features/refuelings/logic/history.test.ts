@@ -1,4 +1,5 @@
 import { refueling } from "@/features/stats/__fixtures__/statsFixture";
+import { formatEuro } from "@/lib/format";
 
 import {
   findEntry,
@@ -65,6 +66,54 @@ describe("historySections", () => {
       INITIAL_KM,
     );
     expect(section.data.map((entry) => entry.refueling.id)).toEqual(["high", "low"]);
+  });
+
+  it("orders entries with the same date and odometer by id, whatever the input order", () => {
+    const a = refueling({ id: "a", refueledOn: "2026-11-10", odometerKm: 10_000 });
+    const b = refueling({ id: "b", refueledOn: "2026-11-10", odometerKm: 10_000 });
+    const c = refueling({ id: "c", refueledOn: "2026-11-10", odometerKm: 10_000 });
+    for (const input of [
+      [a, b, c],
+      [c, b, a],
+      [b, c, a],
+    ]) {
+      const [section] = historySections(input, INITIAL_KM);
+      // Oldest first by id (a, b, c), so the list shows the newest, the highest id, on top.
+      expect(section.data.map((entry) => entry.refueling.id)).toEqual(["c", "b", "a"]);
+    }
+  });
+
+  it("sums totalCents of odd amounts exactly, without rounding errors", () => {
+    const [section] = historySections(
+      [
+        refueling({ refueledOn: "2026-11-01", odometerKm: 10_000, totalCents: 7_211 }),
+        refueling({ refueledOn: "2026-11-02", odometerKm: 10_400, totalCents: 7_199 }),
+        refueling({ refueledOn: "2026-11-03", odometerKm: 10_800, totalCents: 1 }),
+      ],
+      INITIAL_KM,
+    );
+    expect(section.stats.totalCents).toBe(14_411);
+    expect(formatEuro(section.stats.totalCents)).toBe(`144,11${String.fromCharCode(0xa0)}€`);
+  });
+
+  it("sums many small amounts per month separately", () => {
+    const small = Array.from({ length: 30 }, (_, day) =>
+      refueling({
+        refueledOn: `2026-11-${String(day + 1).padStart(2, "0")}`,
+        odometerKm: 10_000 + day * 10,
+        totalCents: 3_333,
+      }),
+    );
+    const [november] = historySections(
+      [...small, refueling({ refueledOn: "2026-10-31", odometerKm: 9_990, totalCents: 1_999 })],
+      INITIAL_KM,
+    );
+    expect(november.stats.totalCents).toBe(99_990);
+  });
+
+  it("throws for an entry whose date is not an ISO date instead of hiding it in a month", () => {
+    const broken = refueling({ refueledOn: "25.11.2026", odometerKm: 10_000 });
+    expect(() => historySections([broken], INITIAL_KM)).toThrow("Expected YYYY-MM-DD");
   });
 
   it("adds no section for a month without refuelings", () => {
@@ -311,5 +360,10 @@ describe("withFailedEntries", () => {
     const result = withFailedEntries(sections, [failedSep]);
     expect(result.map((section) => section.month)).toEqual(["2026-11", "2026-10", "2026-09"]);
     expect(result[2].stats).toMatchObject({ refuelingCount: 0, totalCents: 0 });
+  });
+
+  it("throws for a failed refueling with an invalid date", () => {
+    const broken = refueling({ id: "bad", refueledOn: "2026-13-01" });
+    expect(() => withFailedEntries(sections, [broken])).toThrow("Expected YYYY-MM-DD");
   });
 });
