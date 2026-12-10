@@ -145,6 +145,18 @@ describe("useHistory", () => {
     const [november] = result.current.sections ?? [];
     expect(november.data[0].refueling.id).toBe("failed");
     expect(november.stats).toMatchObject({ refuelingCount: 2, totalCents: 14_000 });
+    expect([...(result.current.bargains ?? [])]).toEqual(["nov2"]);
+    expect([...(result.current.insights?.keys() ?? [])]).not.toContain("failed");
+  });
+
+  it("hides a failed refueling of another user (useUserId never returns nothing, it throws)", async () => {
+    userIdMock.mockReturnValue("u2");
+    addFailed("failed", { refueledOn: "2026-11-25", odometerKm: 55_400 });
+    const { result } = await renderHook(() => useHistory(vehicle), { wrapper });
+    await waitFor(() => expect(result.current.sections).toBeDefined());
+    const ids = result.current.sections?.flatMap((s) => s.data.map((e) => e.refueling.id));
+    expect(ids).not.toContain("failed");
+    expect(ids).toHaveLength(3);
   });
 
   it("reports the load error and loads again on refetch", async () => {

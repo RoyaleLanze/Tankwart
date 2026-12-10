@@ -93,7 +93,7 @@ describe("historySections", () => {
       INITIAL_KM,
     );
     expect(section.stats.totalCents).toBe(14_411);
-    expect(formatEuro(section.stats.totalCents)).toBe(formatEuro(14_411));
+    expect(formatEuro(section.stats.totalCents)).toBe(`144,11${String.fromCharCode(0xa0)}€`);
   });
 
   it("sums many small amounts per month separately", () => {
