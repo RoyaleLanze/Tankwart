@@ -77,12 +77,15 @@ describe("withReceipt", () => {
     error: { field: "odometerKm", code: "odometerNotAbovePrevious" },
   };
   const failed: SaveOutcome = { status: "failed", message: "x" };
+  // Queued: not stored yet and the queue keeps no photo (ADR 0023), so there is nothing to attach.
+  const queued: SaveOutcome = { status: "queued" };
 
   it.each([
     ["saved", saved, true],
     ["differs", differs, true],
     ["fieldError", fieldError, false],
     ["failed", failed, false],
+    ["queued", queued, false],
   ])(
     "%s: handles the photo = %s, and returns the outcome of the save",
     async (_n, outcome, handled) => {
