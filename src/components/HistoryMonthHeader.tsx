@@ -77,6 +77,7 @@ export function HistoryMonthHeader({
       accessibilityLabel={label}
     >
       <View
+        testID="month-header-line"
         style={[
           styles.line,
           { left: lineLeft, backgroundColor: colors.outline },
