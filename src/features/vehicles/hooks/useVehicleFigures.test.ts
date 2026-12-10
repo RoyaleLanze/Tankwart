@@ -1,5 +1,5 @@
 import { type MutationState, QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { renderHook, waitFor } from "@testing-library/react-native";
+import { act, renderHook, waitFor } from "@testing-library/react-native";
 import { createElement, type ReactNode } from "react";
 
 import { useUserId } from "@/features/auth/hooks/sessionContext";
@@ -86,8 +86,8 @@ function addQueued(
 /** The odometer on the card of vehicle v1, once its figures are ready. */
 async function loadOdometer(): Promise<number | undefined> {
   const { result } = await renderHook(() => useVehicleFigures(vehicles), { wrapper });
-  await waitFor(() => expect(result.current("v1").state.status).toBe("ready"));
-  const { state } = result.current("v1");
+  await waitFor(() => expect(result.current.figuresOf("v1").state.status).toBe("ready"));
+  const { state } = result.current.figuresOf("v1");
   return state.status === "ready" ? state.figures.odometerKm : undefined;
 }
 
@@ -127,5 +127,27 @@ describe("useVehicleFigures", () => {
   it("does not count one of another vehicle", async () => {
     addQueued("pending", { vehicleId: "v2" });
     expect(await loadOdometer()).toBe(SERVER_KM);
+  });
+
+  it("flags a failed reload only while the old figures are shown, and retries it", async () => {
+    const { result } = await renderHook(() => useVehicleFigures(vehicles), { wrapper });
+    await waitFor(() => expect(result.current.figuresOf("v1").state.status).toBe("ready"));
+    expect(result.current.refreshFailed).toBe(false);
+
+    listMock.mockRejectedValue(new Error("offline"));
+    await act(() => queryClient.refetchQueries()); // a background reload, not the banner retry
+    await waitFor(() => expect(result.current.refreshFailed).toBe(true));
+    expect(result.current.figuresOf("v1").state.status).toBe("ready");
+
+    listMock.mockResolvedValue(server);
+    await act(() => result.current.retryFailed());
+    await waitFor(() => expect(result.current.refreshFailed).toBe(false));
+  });
+
+  it("does not flag a card that never loaded, its own error handles that", async () => {
+    listMock.mockRejectedValue(new Error("offline"));
+    const { result } = await renderHook(() => useVehicleFigures(vehicles), { wrapper });
+    await waitFor(() => expect(result.current.figuresOf("v1").state.status).toBe("error"));
+    expect(result.current.refreshFailed).toBe(false);
   });
 });

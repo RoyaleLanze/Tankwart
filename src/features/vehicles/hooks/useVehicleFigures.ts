@@ -18,11 +18,14 @@ const NOT_LOADED: VehicleFiguresEntry = { state: { status: "loading" }, retry: (
  * A slow or failed query only changes the state of its own card, never the list. Refuelings
  * recorded offline that still wait count like stored ones, as on Home, in the history and in
  * the statistics (ADR 0023); they are merged in from the queue on every read. Failed ones do not.
+ * `refreshFailed` is true when a reload failed while the old data of that card is still shown
+ * (M15); `retryFailed` reloads exactly those. A card without any data has its own error and retry.
  */
 export function useVehicleFigures(vehicles: readonly Vehicle[]) {
   const userId = useUserId();
   const queued = useQueuedRefuelings();
   const results = useQueries({ queries: vehicles.map((vehicle) => refuelingsQuery(vehicle.id)) });
+  const failedReloads = results.filter((result) => result.isError && result.data !== undefined);
   const entries = new Map<string, VehicleFiguresEntry>();
   vehicles.forEach((vehicle, index) => {
     const result = results[index];
@@ -34,5 +37,9 @@ export function useVehicleFigures(vehicles: readonly Vehicle[]) {
       : { status: result.isError ? "error" : "loading" };
     entries.set(vehicle.id, { state, retry });
   });
-  return (vehicleId: string) => entries.get(vehicleId) ?? NOT_LOADED;
+  return {
+    figuresOf: (vehicleId: string) => entries.get(vehicleId) ?? NOT_LOADED,
+    refreshFailed: failedReloads.length > 0,
+    retryFailed: () => Promise.all(failedReloads.map((result) => result.refetch())),
+  };
 }

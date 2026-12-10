@@ -174,8 +174,8 @@ export const en: Texts<typeof de> = {
     notFound: "This vehicle no longer exists.",
     figures: {
       odometer: "Odometer",
-      average: "Avg. consumption",
-      averageSpoken: "Average consumption",
+      average: "Consumption (all time)",
+      averageSpoken: "Average consumption over all refuellings",
       loading: "Loading key figures …",
       error: "Key figures could not be loaded.",
       tooFewFullRefuelings: "Too few full tanks",

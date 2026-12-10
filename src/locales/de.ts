@@ -176,8 +176,8 @@ export const de = {
     notFound: "Dieses Fahrzeug gibt es nicht mehr.",
     figures: {
       odometer: "Kilometerstand",
-      average: "Ø-Verbrauch",
-      averageSpoken: "Durchschnittsverbrauch",
+      average: "Ø-Verbrauch (gesamt)",
+      averageSpoken: "Durchschnittsverbrauch über alle Betankungen",
       loading: "Kennzahlen werden geladen …",
       error: "Kennzahlen konnten nicht geladen werden.",
       tooFewFullRefuelings: "Zu wenige Vollbetankungen",

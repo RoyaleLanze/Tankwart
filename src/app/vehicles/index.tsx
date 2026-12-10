@@ -7,11 +7,11 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ConfirmDeleteDialog } from "@/components/ConfirmDeleteDialog";
 import { LoadingScreen } from "@/components/LoadingScreen";
+import { RefreshFailedBanner } from "@/components/RefreshFailedBanner";
 import { VehicleCard } from "@/components/VehicleCard";
 import { useActiveVehicle, useSetActiveVehicle } from "@/features/vehicles/hooks/useActiveVehicle";
 import { useDeleteVehicle } from "@/features/vehicles/hooks/useDeleteVehicle";
-import { useVehicleFigures } from "@/features/vehicles/hooks/useVehicleFigures";
-import { useVehicles } from "@/features/vehicles/hooks/useVehicles";
+import { useVehicleList } from "@/features/vehicles/hooks/useVehicleList";
 import {
   DELETE_ERROR_TEXT,
   DELETE_VEHICLE_MESSAGE,
@@ -20,6 +20,7 @@ import {
 } from "@/features/vehicles/messages";
 import type { Vehicle } from "@/features/vehicles/types";
 import { sizes, spacing, useAppTheme } from "@/lib/theme";
+import { useUserRetry } from "@/lib/useUserRetry";
 
 /**
  * Managing the vehicles (M1, mockup 7.10). The root layout opens it only with a loaded list
@@ -30,8 +31,8 @@ export default function VehiclesScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const { colors } = useAppTheme();
-  const { data: vehicles } = useVehicles();
-  const figuresOf = useVehicleFigures(vehicles ?? []);
+  const { vehicles, figuresOf, refreshFailed, retry: reload } = useVehicleList();
+  const { retry, retrying } = useUserRetry(reload);
   const deletion = useDeleteVehicle();
   const active = useActiveVehicle();
   const setActive = useSetActiveVehicle();
@@ -48,6 +49,14 @@ export default function VehiclesScreen() {
 
   return (
     <View style={styles.screen}>
+      {/* Reloading failed, the cached vehicles and figures stay visible: say so (M15). */}
+      {refreshFailed && (
+        <RefreshFailedBanner
+          message={t("common.refreshFailed")}
+          onRetry={retry}
+          retrying={retrying}
+        />
+      )}
       <FlatList
         data={vehicles}
         keyExtractor={(vehicle) => vehicle.id}
