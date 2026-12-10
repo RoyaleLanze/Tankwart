@@ -20,6 +20,9 @@ describe("parseCostRoute", () => {
     ["-1", "e10"],
     ["Infinity", "e10"],
     ["5000", "super"],
+    ["5000", "E10"],
+    ["NaN", "e10"],
+    ["-Infinity", "e10"],
   ])("is null for distance %p and fuel %p", (distance, fuel) => {
     expect(parseCostRoute(distance, fuel)).toBeNull();
   });
@@ -52,6 +55,41 @@ describe("detailCosts", () => {
       refillCents: 525,
       detourCents: 9,
       totalCents: 534,
+    });
+  });
+
+  it.each([
+    [5_000, 40_000],
+    [300, 3_000],
+    [0, 40_000],
+    [25_000, 12_500],
+  ])("adds refill and detour up to the total at %i m and %i ml", (distanceMeters, volumeMl) => {
+    const costs = detailCosts(PRICES, { ...ROUTE, distanceMeters }, volumeMl, INCLUDED);
+    expect(costs).not.toBeNull();
+    expect(costs!.refillCents + costs!.detourCents).toBe(costs!.totalCents);
+  });
+
+  it("has no detour cost at distance 0, but the mode stays included", () => {
+    const costs = detailCosts(PRICES, { ...ROUTE, distanceMeters: 0 }, 40_000, INCLUDED);
+    expect(costs).toMatchObject({ detour: "included", detourMl: 0, detourCents: 0 });
+  });
+
+  it("has no detour cost with a consumption of 0", () => {
+    const zero: Detour = { mode: "included", consumptionMlPer100Km: 0 };
+    expect(detailCosts(PRICES, ROUTE, 40_000, zero)).toMatchObject({
+      detour: "included",
+      detourMl: 0,
+      detourCents: 0,
+      totalCents: 6996,
+    });
+  });
+
+  it("charges only the detour for a refill of 0 ml", () => {
+    expect(detailCosts(PRICES, ROUTE, 0, INCLUDED)).toMatchObject({
+      volumeMl: 0,
+      refillCents: 0,
+      detourCents: 159,
+      totalCents: 159,
     });
   });
 

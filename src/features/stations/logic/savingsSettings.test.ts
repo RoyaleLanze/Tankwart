@@ -1,8 +1,17 @@
+import { TANK_SHARE_OPTIONS_PERCENT } from "./cheapestStation";
 import {
   DEFAULT_SAVINGS_SETTINGS,
   parseSavingsSettings,
   serializeSavingsSettings,
 } from "./savingsSettings";
+
+describe("serializeSavingsSettings", () => {
+  it("writes exactly the two fields as JSON, the contract of the stored value", () => {
+    expect(serializeSavingsSettings({ tankSharePercent: 80, detourSetting: "on" })).toBe(
+      '{"tankSharePercent":80,"detourSetting":"on"}',
+    );
+  });
+});
 
 describe("parseSavingsSettings", () => {
   it("defaults to 80 % of the tank with the detour counted (M10)", () => {
@@ -13,6 +22,24 @@ describe("parseSavingsSettings", () => {
   it("reads back what was serialized", () => {
     const settings = { tankSharePercent: 25, detourSetting: "off" } as const;
     expect(parseSavingsSettings(serializeSavingsSettings(settings))).toEqual(settings);
+  });
+
+  it.each(
+    TANK_SHARE_OPTIONS_PERCENT.flatMap(
+      (share) =>
+        [
+          [share, "on"],
+          [share, "off"],
+        ] as const,
+    ),
+  )("reads back the combination %i %% and detour %s", (tankSharePercent, detourSetting) => {
+    const settings = { tankSharePercent, detourSetting } as const;
+    expect(parseSavingsSettings(serializeSavingsSettings(settings))).toEqual(settings);
+  });
+
+  it("ignores unknown extra fields", () => {
+    const raw = '{"tankSharePercent":50,"detourSetting":"off","theme":"dark","legacy":1}';
+    expect(parseSavingsSettings(raw)).toEqual({ tankSharePercent: 50, detourSetting: "off" });
   });
 
   it.each(["", "not json", "null", "42", "[]", '"text"'])("falls back for %j", (raw) => {
