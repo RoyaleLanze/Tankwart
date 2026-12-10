@@ -1,3 +1,5 @@
+import { StorageApiError, StorageUnknownError } from "@supabase/storage-js";
+
 import { ReceiptError } from "../logic/receiptError";
 import { getReceiptUrl, removeReceipt, removeReceiptObjects, uploadReceipt } from "./receiptsApi";
 
@@ -69,8 +71,10 @@ async function codeOf(promise: Promise<unknown>) {
   return (error as ReceiptError).code;
 }
 
+let fetchSpy: jest.SpyInstance;
+
 function expectNothingSent() {
-  expect(global.fetch).not.toHaveBeenCalled();
+  expect(fetchSpy).not.toHaveBeenCalled();
   expect(mockUpload).not.toHaveBeenCalled();
   expect(mockRemove).not.toHaveBeenCalled();
   expect(mockRowUpdate).not.toHaveBeenCalled();
@@ -84,7 +88,13 @@ beforeEach(() => {
   mockUpload.mockResolvedValue({ data: {}, error: null });
   mockRemove.mockResolvedValue({ data: [], error: null });
   mockReencode.mockResolvedValue(CLEAN);
-  global.fetch = jest.fn().mockResolvedValue({ arrayBuffer: () => Promise.resolve(bytes) });
+  fetchSpy = jest
+    .spyOn(global, "fetch")
+    .mockImplementation(() => Promise.resolve(new Response(bytes)));
+});
+
+afterEach(() => {
+  fetchSpy.mockRestore();
 });
 
 describe("uploadReceipt", () => {
@@ -93,15 +103,22 @@ describe("uploadReceipt", () => {
     expect(path).toBe("u1/r1.jpg");
     expect(mockReencode).toHaveBeenCalledWith(PHOTO);
     // Only the re-encoded copy is read and uploaded, never the original.
-    expect(global.fetch).toHaveBeenCalledWith(CLEAN);
-    expect(global.fetch).not.toHaveBeenCalledWith(PHOTO);
+    expect(fetchSpy).toHaveBeenNthCalledWith(1, CLEAN);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
     expect(mockUpload).toHaveBeenCalledWith("u1/r1.jpg", bytes, {
       contentType: "image/jpeg",
       upsert: true,
     });
     expect(mockRowUpdate).toHaveBeenCalledWith({ receipt_path: "u1/r1.jpg" });
     expect(mockEq).toHaveBeenCalledWith("id", "r1");
-    expect(mockLog.indexOf("storage.upload receipts")).toBeLessThan(mockLog.indexOf("db.update"));
+    expect(mockLog).toEqual([
+      "storage.upload receipts",
+      "db.from",
+      "db.update",
+      "db.eq",
+      "db.select",
+      "db.single",
+    ]);
   });
 
   it("deletes the re-encoded copy after reading it and the original after the upload", async () => {
@@ -144,22 +161,18 @@ describe("uploadReceipt", () => {
   });
 
   it("fails with rejected, not network, when the local file cannot be read", async () => {
-    global.fetch = jest.fn().mockRejectedValue(new TypeError("no such file"));
+    fetchSpy.mockRejectedValue(new TypeError("no such file"));
     expect(await codeOf(uploadReceipt("r1", "file:///gone.jpg"))).toBe("rejected");
     expect(mockUpload).not.toHaveBeenCalled();
   });
 
   it("rejects an empty file without uploading, and does not look at response.ok", async () => {
-    global.fetch = jest
-      .fn()
-      .mockResolvedValue({ ok: false, arrayBuffer: () => Promise.resolve(new ArrayBuffer(0)) });
+    fetchSpy.mockResolvedValue(new Response(new ArrayBuffer(0), { status: 404 }));
     expect(await codeOf(uploadReceipt("r1", PHOTO))).toBe("rejected");
     expect(mockUpload).not.toHaveBeenCalled();
 
     // A non-empty file with ok: false (platform dependent for file://) is still uploaded.
-    global.fetch = jest
-      .fn()
-      .mockResolvedValue({ ok: false, arrayBuffer: () => Promise.resolve(bytes) });
+    fetchSpy.mockResolvedValue(new Response(bytes, { status: 404 }));
     await expect(uploadReceipt("r1", PHOTO)).resolves.toBe("u1/r1.jpg");
   });
 
@@ -207,7 +220,14 @@ describe("removeReceipt", () => {
     expect(mockRemove).toHaveBeenCalledWith(["u1/r1.jpg"]);
     expect(mockRowUpdate).toHaveBeenCalledWith({ receipt_path: null });
     expect(mockEq).toHaveBeenCalledWith("id", "r1");
-    expect(mockLog.indexOf("storage.remove")).toBeLessThan(mockLog.indexOf("db.update"));
+    expect(mockLog).toEqual([
+      "storage.remove",
+      "db.from",
+      "db.update",
+      "db.eq",
+      "db.select",
+      "db.single",
+    ]);
   });
 
   it("keeps the path when the object delete fails", async () => {
@@ -252,6 +272,20 @@ describe("getReceiptUrl", () => {
       error: { status: 400, statusCode: "404", message: "Object not found" },
     });
     expect(await codeOf(getReceiptUrl("u1/r1.jpg"))).toBe("receiptNotFound");
+  });
+
+  it.each([
+    ["a policy refusal (403 in the body)", new StorageApiError("denied", 400, "403"), "rejected"],
+    ["a policy refusal (403 as status)", new StorageApiError("denied", 403, "403"), "rejected"],
+    ["a server error (500)", new StorageApiError("boom", 500, "500"), "network"],
+    ["a bad gateway (502)", new StorageApiError("gateway", 502, "502"), "network"],
+    ["a timeout", new StorageUnknownError("Request timed out", new Error("aborted")), "network"],
+  ] as const)("maps %s to %s and keeps the Storage error as cause", async (_, error, code) => {
+    mockSignedUrl.mockResolvedValue({ data: null, error });
+    const thrown = await getReceiptUrl("u1/r1.jpg").catch((e: unknown) => e);
+    expect(thrown).toBeInstanceOf(ReceiptError);
+    expect((thrown as ReceiptError).code).toBe(code);
+    expect((thrown as ReceiptError).cause).toBe(error);
   });
 });
 
