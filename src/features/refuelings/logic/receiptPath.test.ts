@@ -13,8 +13,10 @@ describe("receiptPath", () => {
     expect(receiptPath(USER_ID, REFUELING_ID)).toMatch(new RegExp(`^${uuid}/${uuid}\\.jpg$`));
   });
 
-  it("is the same for the same refueling, so a replacement overwrites", () => {
-    expect(receiptPath(USER_ID, REFUELING_ID)).toBe(receiptPath(USER_ID, REFUELING_ID));
+  it("depends only on user and refueling, so a replacement overwrites the same name", () => {
+    expect(receiptPath("u1", "r1")).toBe("u1/r1.jpg");
+    expect(receiptPath("u1", "r2")).toBe("u1/r2.jpg");
+    expect(receiptPath("u2", "r1")).toBe("u2/r1.jpg");
   });
 
   it("keeps the signed link short", () => {
