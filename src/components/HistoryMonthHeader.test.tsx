@@ -10,11 +10,8 @@ import { RAIL_WIDTH, ROW_PADDING_LEFT } from "./TimelineRail";
 
 const DEFAULT_WINDOW = Dimensions.get("window");
 
-// The rail line is the first child of the header view.
 function lineStyle() {
-  const line = screen.getByRole("header").children[0];
-  if (typeof line === "string") throw new Error("expected the rail line view as first child");
-  return StyleSheet.flatten(line.props.style);
+  return StyleSheet.flatten(screen.getByTestId("month-header-line").props.style);
 }
 
 function summaryStyle() {
