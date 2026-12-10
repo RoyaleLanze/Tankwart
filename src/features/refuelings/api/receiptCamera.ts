@@ -28,3 +28,12 @@ export async function captureReceiptPhoto(): Promise<CaptureResult> {
     return { kind: "problem", problem: "unavailable" };
   }
 }
+
+/** Whether the camera permission is granted now, read without asking (e.g. after the settings). */
+export async function isCameraPermissionGranted(): Promise<boolean> {
+  try {
+    return (await ImagePicker.getCameraPermissionsAsync()).granted;
+  } catch {
+    return false;
+  }
+}

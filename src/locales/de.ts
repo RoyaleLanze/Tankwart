@@ -344,6 +344,7 @@ export const de = {
       "Ohne Zugriff auf die Kamera kann die App kein Foto aufnehmen. Du kannst den Zugriff in den Einstellungen erlauben.",
     cameraMissing: "Die Kamera konnte nicht geöffnet werden. Versuche es noch einmal.",
     openSettings: "Einstellungen öffnen",
+    cameraGranted: "Kamerazugriff erlaubt. Du kannst jetzt ein Foto aufnehmen.",
     offlineHint:
       "Ohne Internet kannst du kein Foto aufnehmen. Du kannst es später in der Betankung ergänzen.",
     offlineWithPhoto:
