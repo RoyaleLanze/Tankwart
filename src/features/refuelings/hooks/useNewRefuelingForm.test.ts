@@ -59,8 +59,18 @@ async function renderForm(chosen?: PrefillStation) {
   return (await renderHook(() => useNewRefuelingForm("u1", vehicle, [], chosen))).result;
 }
 
+// 40 L and 50.500 km are valid: the vehicle starts at 50.000 km, so the odometer increases.
+async function fillValidAmounts(form: Awaited<ReturnType<typeof renderForm>>) {
+  await act(() => {
+    form.current.setValue("volumeLiters", "40");
+    form.current.setValue("odometerKm", "50500");
+  });
+}
+
 beforeEach(() => {
   jest.clearAllMocks();
+  mockSave.mockReset();
+  mockSave.mockResolvedValue({ status: "saved" });
   mockDraft.restored = null;
 });
 
@@ -86,8 +96,10 @@ describe("useNewRefuelingForm with a station (Refuel here)", () => {
     expect(form.current.showRestored).toBe(false);
     expect(mockDraft.clear).not.toHaveBeenCalled();
   });
+});
 
-  it("restores the draft without a station", async () => {
+describe("useNewRefuelingForm without a station", () => {
+  it("restores the draft", async () => {
     mockDraft.restored = otherDraft;
 
     const form = await renderForm();
@@ -95,7 +107,9 @@ describe("useNewRefuelingForm with a station (Refuel here)", () => {
     expect(form.current.getValues()).toMatchObject({ stationId: "st-9", stationName: "Shell" });
     expect(form.current.showRestored).toBe(true);
   });
+});
 
+describe("useNewRefuelingForm prefilled station: name edit and price", () => {
   it("turns the station into free text when the user types another name", async () => {
     const form = await renderForm(station);
 
@@ -112,10 +126,7 @@ describe("useNewRefuelingForm with a station (Refuel here)", () => {
 
   it("does not save a prefilled price above 4,00 EUR and reports it at the price field", async () => {
     const form = await renderForm(withE10Price(4001));
-    await act(() => {
-      form.current.setValue("volumeLiters", "40");
-      form.current.setValue("odometerKm", "50500");
-    });
+    await fillValidAmounts(form);
 
     await act(() => form.current.submit());
 
@@ -127,12 +138,8 @@ describe("useNewRefuelingForm with a station (Refuel here)", () => {
   });
 
   it("saves a prefilled price of exactly 4,00 EUR", async () => {
-    mockSave.mockResolvedValue({ status: "saved" });
     const form = await renderForm(withE10Price(4000));
-    await act(() => {
-      form.current.setValue("volumeLiters", "40");
-      form.current.setValue("odometerKm", "50500");
-    });
+    await fillValidAmounts(form);
 
     await act(() => form.current.submit());
 

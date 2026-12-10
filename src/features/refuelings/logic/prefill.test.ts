@@ -135,14 +135,9 @@ describe("startValues", () => {
     expect(startValues({ ...base, draft: null })).toEqual({ values: blank, isRestored: false });
   });
 
-  it("ignores a draft of another station: its fields do not leak into the form", () => {
+  it("ignores a draft of another station: fresh form with station and price, no leaked fields", () => {
     const other = { ...draft, stationId: "st-9", stationName: "Shell", stationAddress: "Weg 1" };
-    const { values } = startValues({ ...base, draft: other, station });
-    expect(values).toEqual(prefillFromStation(blank, station, "e10", ","));
-  });
-
-  it("ignores the draft with a station: fresh form with station and price", () => {
-    expect(startValues({ ...base, draft, station })).toEqual({
+    expect(startValues({ ...base, draft: other, station })).toEqual({
       values: prefillFromStation(blank, station, "e10", ","),
       isRestored: false,
     });
