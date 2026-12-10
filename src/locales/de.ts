@@ -219,6 +219,10 @@ export const de = {
       "Die Betankung konnte nicht gespeichert werden. Prüfe deine Internetverbindung und versuche es erneut.",
     saveRejected:
       "Die Betankung konnte nicht gespeichert werden. Prüfe deine Eingaben oder versuche es später noch einmal.",
+    sendSessionExpired:
+      "Deine Anmeldung ist abgelaufen. Melde dich neu an und speichere die Betankung dann noch einmal.",
+    sendForeignUser:
+      "Du bist nicht mit dem Konto angemeldet, mit dem du die Betankung begonnen hast. Melde dich neu an und speichere sie dann noch einmal.",
     savedNotice: "Betankung gespeichert",
     queuedNotice: "Gespeichert. Wird gesendet, sobald du online bist.",
     sync: {

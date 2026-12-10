@@ -7,6 +7,7 @@ import { TENTH_CENTS_PER_CENT } from "@/lib/units";
 import { decodeOdometerMessage } from "./logic/odometerMessage";
 import type { ReceiptErrorCode } from "./logic/receiptError";
 import type { SaveErrorKind } from "./logic/saveError";
+import type { SendFailureKind } from "./logic/saveOutcome";
 import type { SendErrorCode } from "./logic/sendError";
 import {
   DISTANCE_WARNING_KM,
@@ -95,6 +96,18 @@ export function saveErrorText(kind: SaveErrorKind): string {
       return i18n.t("refuelingForm.notFound");
     case "network":
       return SAVE_ERROR_TEXT;
+  }
+}
+
+/** Text for a failed send from the open form; the sign-in cases need a new sign-in, not a retry. */
+export function sendFailureText(kind: SendFailureKind): string {
+  switch (kind) {
+    case "sessionExpired":
+      return i18n.t("refuelings.sendSessionExpired");
+    case "foreignUser":
+      return i18n.t("refuelings.sendForeignUser");
+    default:
+      return saveErrorText(kind);
   }
 }
 

@@ -166,17 +166,37 @@ describe("failedSendOutcome", () => {
     });
   });
 
-  it.each(["network", "rejected", "gone"] as const)("shows the text for %s", (code) => {
-    expect(failedSendOutcome(code, textOf)).toEqual({ status: "failed", message: `text:${code}` });
-  });
-
-  it.each(["foreignUser", "sessionExpired", "differs", null] as const)(
-    "treats %p as rejected",
+  it.each(["network", "rejected", "gone", "foreignUser", "sessionExpired"] as const)(
+    "shows the text for %s",
     (code) => {
       expect(failedSendOutcome(code, textOf)).toEqual({
         status: "failed",
-        message: "text:rejected",
+        message: `text:${code}`,
       });
     },
   );
+
+  it.each(["differs", null] as const)("treats %p as rejected", (code) => {
+    expect(failedSendOutcome(code, textOf)).toEqual({ status: "failed", message: "text:rejected" });
+  });
+
+  it("does not ask for a text at a field error, and the form shows it at the field", () => {
+    const unused = jest.fn(() => "unused");
+    const outcome = failedSendOutcome("odometerDuplicateSameDay", unused);
+    expect(unused).not.toHaveBeenCalled();
+    expect(formStateOf(outcome).error).toEqual({
+      name: "odometerKm",
+      message: "odometerDuplicateSameDay",
+      shouldFocus: true,
+    });
+  });
+
+  it("carries the sign-in text to the form's root error", () => {
+    const outcome = failedSendOutcome("sessionExpired", textOf);
+    expect(formStateOf(outcome).error).toEqual({
+      name: "root",
+      message: "text:sessionExpired",
+      shouldFocus: false,
+    });
+  });
 });

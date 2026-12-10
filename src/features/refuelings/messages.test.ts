@@ -7,6 +7,7 @@ import {
   SAVE_ERROR_TEXT,
   SAVE_REJECTED_TEXT,
   saveErrorText,
+  sendFailureText,
   syncErrorText,
   UNKNOWN_ERROR_TEXT,
 } from "./messages";
@@ -142,5 +143,20 @@ describe("receiptErrorText", () => {
     // The refueling is saved in every case, and saving again is the way to retry.
     expect(text).toContain("Die Betankung ist gespeichert.");
     expect(text).toContain("Speichern");
+  });
+});
+
+describe("sendFailureText", () => {
+  it("asks for a new sign-in instead of advising to check the input", () => {
+    for (const kind of ["sessionExpired", "foreignUser"] as const) {
+      expect(sendFailureText(kind)).toContain("Melde dich neu an");
+      expect(sendFailureText(kind)).not.toBe(SAVE_REJECTED_TEXT);
+    }
+    expect(sendFailureText("sessionExpired")).not.toBe(sendFailureText("foreignUser"));
+  });
+
+  it("keeps the texts of the save error kinds", () => {
+    expect(sendFailureText("network")).toBe(SAVE_ERROR_TEXT);
+    expect(sendFailureText("rejected")).toBe(SAVE_REJECTED_TEXT);
   });
 });

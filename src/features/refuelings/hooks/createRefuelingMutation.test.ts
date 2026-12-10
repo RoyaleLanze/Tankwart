@@ -1,4 +1,6 @@
-import { MutationObserver, QueryClient } from "@tanstack/react-query";
+import { MutationObserver, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { renderHook, waitFor } from "@testing-library/react-native";
+import { createElement, type ReactNode } from "react";
 
 import { loadUserId } from "@/features/auth/api/authApi";
 
@@ -9,6 +11,7 @@ import {
   CREATE_REFUELING_MUTATION_KEY,
   type CreateRefuelingVariables,
   registerCreateRefuelingDefaults,
+  useCreateRefueling,
   type SentRefueling,
 } from "./createRefuelingMutation";
 import { refuelingsKey } from "./refuelingsKey";
@@ -167,5 +170,21 @@ describe("loading the list again", () => {
     finishInvalidation();
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(onSettled).toHaveBeenCalledWith({ row: stored, wasReadBack: false });
+  });
+});
+
+describe("useCreateRefueling", () => {
+  it("runs the sending registered for its mutationKey", async () => {
+    createMock.mockResolvedValue(stored);
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(QueryClientProvider, { client: queryClient }, children);
+    const { result } = await renderHook(() => useCreateRefueling(), { wrapper });
+    await result.current.mutateAsync(variables);
+    expect(createMock).toHaveBeenCalledWith("r-uuid", "v1", input);
+    await waitFor(() =>
+      expect(
+        queryClient.getMutationCache().find({ mutationKey: CREATE_REFUELING_MUTATION_KEY }),
+      ).toBeDefined(),
+    );
   });
 });
