@@ -7,6 +7,7 @@ import {
   SAVE_ERROR_TEXT,
   SAVE_REJECTED_TEXT,
   saveErrorText,
+  sendFailureText,
   syncErrorText,
   UNKNOWN_ERROR_TEXT,
 } from "./messages";
@@ -142,5 +143,25 @@ describe("receiptErrorText", () => {
     // The refueling is saved in every case, and saving again is the way to retry.
     expect(text).toContain("Die Betankung ist gespeichert.");
     expect(text).toContain("Speichern");
+  });
+});
+
+describe("sendFailureText", () => {
+  it("asks for a new sign-in and to enter the refueling again when the session expired", () => {
+    expect(sendFailureText("sessionExpired")).toBe(
+      "Deine Anmeldung ist abgelaufen. Melde dich neu an und gib die Betankung dann noch einmal ein.",
+    );
+  });
+
+  it("asks for a new sign-in and to enter the refueling again for another user", () => {
+    expect(sendFailureText("foreignUser")).toBe(
+      "Du bist nicht mit dem Konto angemeldet, mit dem du die Betankung begonnen hast. Melde dich neu an und gib sie dann noch einmal ein.",
+    );
+  });
+
+  it("keeps the texts of the save error kinds", () => {
+    expect(sendFailureText("network")).toBe(SAVE_ERROR_TEXT);
+    expect(sendFailureText("rejected")).toBe(SAVE_REJECTED_TEXT);
+    expect(sendFailureText("gone")).toBe(saveErrorText("gone"));
   });
 });

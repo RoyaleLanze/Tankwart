@@ -1,14 +1,19 @@
-import { MutationObserver, QueryClient } from "@tanstack/react-query";
+import { MutationObserver, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { renderHook } from "@testing-library/react-native";
+import { createElement, type ReactNode } from "react";
 
 import { loadUserId } from "@/features/auth/api/authApi";
 
 import { createRefueling, getRefueling } from "../api/refuelingsApi";
-import { SendError, type SendErrorCode } from "../logic/sendError";
+import { failedSendOutcome } from "../logic/saveOutcome";
+import { SendError, type SendErrorCode, sendErrorCodeOf } from "../logic/sendError";
+import { sendFailureText } from "../messages";
 import type { Refueling, RefuelingInput } from "../types";
 import {
   CREATE_REFUELING_MUTATION_KEY,
   type CreateRefuelingVariables,
   registerCreateRefuelingDefaults,
+  useCreateRefueling,
   type SentRefueling,
 } from "./createRefuelingMutation";
 import { refuelingsKey } from "./refuelingsKey";
@@ -107,11 +112,23 @@ describe("sending", () => {
     ["a duplicate odometer", odometerError, "odometerDuplicateSameDay"],
     ["a lost request", networkError, "network"],
     ["another unique constraint", otherUniqueError, "rejected"],
+    ["a refused token (PostgREST)", { code: "PGRST301", message: "JWT expired" }, "sessionExpired"],
   ])("turns %s into its code without reading back", async (_case, error, code) => {
     createMock.mockRejectedValue(error);
     await expectSendError(run(queryClient), code);
     expect(createMock).toHaveBeenCalledTimes(1); // no silent retry, the form shows the error
     expect(getMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("the text the form shows for an expired session", () => {
+  it("is the sign-in text, from a real server error through the form's outcome", async () => {
+    createMock.mockRejectedValue({ code: "PGRST301", message: "JWT expired" });
+    const error = await run(queryClient).catch((caught: unknown) => caught);
+    expect(failedSendOutcome(sendErrorCodeOf(error), sendFailureText)).toEqual({
+      status: "failed",
+      message: sendFailureText("sessionExpired"),
+    });
   });
 });
 
@@ -167,5 +184,20 @@ describe("loading the list again", () => {
     finishInvalidation();
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(onSettled).toHaveBeenCalledWith({ row: stored, wasReadBack: false });
+  });
+});
+
+describe("useCreateRefueling", () => {
+  it("runs the sending registered for its mutationKey", async () => {
+    createMock.mockResolvedValue(stored);
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(QueryClientProvider, { client: queryClient }, children);
+    const { result } = await renderHook(() => useCreateRefueling(), { wrapper });
+    await result.current.mutateAsync(variables);
+    expect(createMock).toHaveBeenCalledWith("r-uuid", "v1", input);
+    const mutation = queryClient
+      .getMutationCache()
+      .find({ mutationKey: CREATE_REFUELING_MUTATION_KEY });
+    expect(mutation?.state.status).toBe("success");
   });
 });
