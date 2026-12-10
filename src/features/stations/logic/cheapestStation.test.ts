@@ -281,6 +281,49 @@ describe("cheapestStation", () => {
       });
     });
 
+    describe("when the costs are equal", () => {
+      // 10 L/100 km, 40 L: near 1.5 km at 1770 burns 390 ml, far 5 km at 1731 burns 1300 ml.
+      // 1770 × 40 390 = 1731 × 41 300 = 71 490 300, so only the tie-break decides.
+      const CONSUMPTION_10L = 10_000;
+      const tied = [station("near", 1_500, 1770), station("far", 5_000, 1731)];
+
+      it("takes the lower price, and saves nothing as the rounded totals are equal", () => {
+        expect(cheapestStation(tied, "e5", TANK_ML, CONSUMPTION_10L)).toEqual({
+          cheapestId: "far",
+          nearestId: "near",
+          volumeMl: 40_000,
+          savingsCents: 0,
+          detourIncluded: true,
+        });
+      });
+
+      it("gives the same result for the reversed input", () => {
+        const reversed = [...tied].reverse();
+        expect(cheapestStation(reversed, "e5", TANK_ML, CONSUMPTION_10L)).toEqual(
+          cheapestStation(tied, "e5", TANK_ML, CONSUMPTION_10L),
+        );
+      });
+
+      it("takes the nearer station if cost and price are equal, whatever the id", () => {
+        // 1000 m and 1001 m both burn 260 ml, so the cost is the same
+        const stations = [station("a", 1_001, 1749), station("z", 1_000, 1749)];
+        for (const input of [stations, [...stations].reverse()]) {
+          expect(cheapestStation(input, "e5", TANK_ML, CONSUMPTION_10L)).toMatchObject({
+            cheapestId: "z",
+            nearestId: "z",
+            savingsCents: 0,
+          });
+        }
+      });
+
+      it("takes the lowest id if cost, price and distance are equal", () => {
+        const stations = [station("b", 1_000, 1749), station("a", 1_000, 1749)];
+        for (const input of [stations, [...stations].reverse()]) {
+          expect(cheapestStation(input, "e5", TANK_ML, CONSUMPTION_10L)?.cheapestId).toBe("a");
+        }
+      });
+    });
+
     it("is null if no open station has a price", () => {
       const stations = [
         station("closed", 100, 1749, { isOpen: false }),
