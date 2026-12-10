@@ -112,12 +112,19 @@ describe("mergePending", () => {
     expect(mergePending([], [queued("q1")], { userId: "u1", vehicleId: undefined })).toEqual([]);
   });
 
-  it("keeps the order of equal date and odometer: server rows first, then queued in queue order", () => {
+  it("keeps server rows before queued ones and the queue order on a full tie (stable sort)", () => {
     const same = [stored("s1", "2026-11-20", 55000)];
-    const first = queued("q1", { input: { ...input, odometerKm: 55000 } });
-    const second = queued("q2", { input: { ...input, odometerKm: 55000 } });
+    const first = queued("q1", { input: { ...input, odometerKm: 55000 }, queuedAt: 2000 });
+    const second = queued("q2", { input: { ...input, odometerKm: 55000 }, queuedAt: 1000 });
     expect(ids(mergePending(same, [first, second], owner))).toEqual(["s1", "q1", "q2"]);
     expect(ids(mergePending(same, [second, first], owner))).toEqual(["s1", "q2", "q1"]);
+  });
+
+  it("sorts queued ones around a server row of the same date by odometer, highest first", () => {
+    const same = [stored("s1", "2026-11-20", 55000)];
+    const higher = queued("q1", { input: { ...input, odometerKm: 55100 } });
+    const lower = queued("q2", { input: { ...input, odometerKm: 54900 } });
+    expect(ids(mergePending(same, [higher, lower], owner))).toEqual(["q1", "s1", "q2"]);
   });
 
   it("shows a waiting and a failed copy of one id once, as waiting", () => {

@@ -2,6 +2,7 @@ import { screen } from "@testing-library/react-native";
 
 import RefuelingDetailScreen from "@/app/refuelings/[id]/index";
 import { useRefuelingDetail } from "@/features/refuelings/hooks/useRefuelingDetail";
+import type { useRefuelingNotice as UseRefuelingNotice } from "@/features/refuelings/hooks/useRefuelingNotice";
 import type { ListedRefueling } from "@/features/refuelings/types";
 import type { Vehicle } from "@/features/vehicles/types";
 import { renderWithProviders } from "@/test/renderWithProviders";
@@ -44,7 +45,11 @@ jest.mock("@/features/refuelings/hooks/useRefuelingDeletion", () => ({
   }),
 }));
 jest.mock("@/features/refuelings/hooks/useRefuelingNotice", () => ({
-  useRefuelingNotice: () => ({ message: "", isVisible: false, dismiss: jest.fn() }),
+  useRefuelingNotice: (): ReturnType<typeof UseRefuelingNotice> => ({
+    message: "",
+    isVisible: false,
+    dismiss: jest.fn(),
+  }),
 }));
 jest.mock("@/features/refuelings/hooks/failedRefuelings", () => ({
   useFailedRefuelingActions: () => ({ resend: jest.fn(), discard: jest.fn() }),
