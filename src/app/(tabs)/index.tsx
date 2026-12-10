@@ -26,7 +26,7 @@ export default function HomeScreen() {
 
   return (
     <View style={styles.screen}>
-      {/* Only without a vehicle while signed out: the root layout shows the tabs only with one. */}
+      {/* Only while the tabs close: sign-out empties the cache before the guard unmounts them. */}
       {vehicle ? <Home vehicle={vehicle} /> : <LoadingScreen label={t("home.loading")} />}
       <RefuelingNoticeSnackbar {...notice} placement="aboveFab" />
     </View>
