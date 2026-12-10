@@ -929,6 +929,22 @@ describe("useNearbyStations", () => {
       });
     });
 
+    it("asks no prices for the device when a place was chosen while locating", async () => {
+      const ULM: PlaceResult = { label: "Ulm", lat: 48.4, lng: 9.99 };
+      const { hook, choosePlace, locateAsync } = callHook({ location: LOCATED });
+      let finishLocating: (result: LocationResult) => void = () => undefined;
+      locateAsync.mockImplementation(
+        () => new Promise<LocationResult>((resolve) => (finishLocating = resolve)),
+      );
+
+      const refreshing = hook.refresh();
+      choosePlace(ULM);
+      finishLocating(MOVED);
+      await refreshing;
+
+      expect(refetchStationsMock).not.toHaveBeenCalled();
+    });
+
     it("uses the radius chosen while it ran, not the one it started with", async () => {
       const { hook, render, locateAsync } = callHook({ location: LOCATED, located: MOVED });
       locateAsync.mockImplementation(async () => {
