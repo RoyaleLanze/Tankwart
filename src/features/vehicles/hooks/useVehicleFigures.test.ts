@@ -150,4 +150,31 @@ describe("useVehicleFigures", () => {
     await waitFor(() => expect(result.current.figuresOf("v1").state.status).toBe("error"));
     expect(result.current.refreshFailed).toBe(false);
   });
+
+  it("is loading until the refuelings arrive, without a flag or a retry target", async () => {
+    listMock.mockReturnValue(new Promise(() => {}));
+    const { result } = await renderHook(() => useVehicleFigures(vehicles), { wrapper });
+    expect(result.current.figuresOf("v1").state).toEqual({ status: "loading" });
+    expect(result.current.refreshFailed).toBe(false);
+  });
+
+  it("shows an error for a card without data, and its retry loads the figures", async () => {
+    listMock.mockRejectedValue(new Error("offline"));
+    const { result } = await renderHook(() => useVehicleFigures(vehicles), { wrapper });
+    await waitFor(() => expect(result.current.figuresOf("v1").state.status).toBe("error"));
+
+    listMock.mockResolvedValue(server);
+    await act(() => result.current.figuresOf("v1").retry());
+    await waitFor(() => expect(result.current.figuresOf("v1").state.status).toBe("ready"));
+  });
+
+  it("keeps the other card ready when one card fails", async () => {
+    const second: Vehicle = { ...vehicle, id: "v2", name: "Polo" };
+    listMock.mockImplementation((id) =>
+      id === "v2" ? Promise.reject(new Error("offline")) : Promise.resolve(server),
+    );
+    const { result } = await renderHook(() => useVehicleFigures([vehicle, second]), { wrapper });
+    await waitFor(() => expect(result.current.figuresOf("v2").state.status).toBe("error"));
+    expect(result.current.figuresOf("v1").state.status).toBe("ready");
+  });
 });
