@@ -68,7 +68,10 @@ describe("findPlaces (bundled list)", () => {
     const labels = findPlaces("Hausen").map(({ label }) => label);
     expect(labels).toHaveLength(MAX_PLACE_RESULTS);
     expect(new Set(labels).size).toBe(MAX_PLACE_RESULTS);
-    expect(labels).toContain("Hausen (Landkreis Miltenberg)");
+    // Which Hausen make the top 5 depends on the GeoNames snapshot, so only the shape is checked:
+    // same-named places in one Bundesland are told apart by their Kreis.
+    expect(labels.every((label) => label.startsWith("Hausen"))).toBe(true);
+    expect(labels.some((label) => /^Hausen \(Landkreis .+\)$/.test(label))).toBe(true);
   });
 
   it("returns nothing for an unknown place", () => {
@@ -77,5 +80,52 @@ describe("findPlaces (bundled list)", () => {
 
   it("returns nothing for empty input", () => {
     expect(findPlaces("  ")).toEqual([]);
+  });
+});
+
+// The module caches the prepared list in a module variable, so each test loads a fresh copy of it.
+describe("findPlaces (lazy loading)", () => {
+  const ROW = ["44135", "Dortmund", "Nordrhein-Westfalen", "", 51.514, 7.465];
+
+  function loadFreshWith(factory: () => unknown): typeof findPlaces {
+    let fresh: typeof findPlaces | undefined;
+    jest.isolateModules(() => {
+      jest.doMock("../data/places-de.json", factory);
+      fresh = (require("./places") as { findPlaces: typeof findPlaces }).findPlaces;
+    });
+    if (fresh === undefined) throw new Error("module was not loaded");
+    return fresh;
+  }
+
+  // find() requires the list after isolateModules has returned, so the mock result is cached in the
+  // shared registry: reset it so no test sees the list of another.
+  afterEach(() => {
+    jest.resetModules();
+    jest.dontMock("../data/places-de.json");
+  });
+
+  it("loads the list only on the first search, not on import", () => {
+    const factory = jest.fn(() => ({ places: [ROW] }));
+    const find = loadFreshWith(factory);
+    expect(factory).not.toHaveBeenCalled();
+
+    expect(find("Dortmund")).toHaveLength(1);
+    expect(find("44135")).toHaveLength(1);
+    expect(find("Atlantis")).toEqual([]);
+    expect(factory).toHaveBeenCalledTimes(1);
+  });
+
+  it("caches nothing if loading throws and tries again on the next search", () => {
+    const factory = jest
+      .fn()
+      .mockImplementationOnce(() => {
+        throw new Error("cannot load");
+      })
+      .mockImplementation(() => ({ places: [ROW] }));
+    const find = loadFreshWith(factory);
+
+    expect(() => find("Dortmund")).toThrow("cannot load");
+    expect(find("Dortmund").map(({ label }) => label)).toEqual(["Dortmund"]);
+    expect(factory).toHaveBeenCalledTimes(2);
   });
 });
