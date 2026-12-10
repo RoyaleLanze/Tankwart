@@ -54,12 +54,15 @@ let queryClient: QueryClient;
 const wrapper = ({ children }: { children: ReactNode }) =>
   createElement(QueryClientProvider, { client: queryClient }, children);
 
-type Owner = { userId?: string; vehicleId?: string };
+type Owner = { userId?: string; vehicleId?: string; id?: string };
 
 /** Puts a newer refueling into the queue, as a paused or failed mutation would be. */
-function addQueued(status: "pending" | "error", { userId = "u1", vehicleId = "v1" }: Owner = {}) {
+function addQueued(
+  status: "pending" | "error",
+  { userId = "u1", vehicleId = "v1", id = "q1" }: Owner = {},
+) {
   const variables: CreateRefuelingVariables = {
-    id: "q1",
+    id,
     userId,
     vehicleId,
     input: { ...input, refueledOn: "2026-11-25", odometerKm: QUEUED_KM },
@@ -113,6 +116,11 @@ describe("useVehicleFigures", () => {
 
   it("does not count one of another user", async () => {
     addQueued("pending", { userId: "u2" });
+    expect(await loadOdometer()).toBe(SERVER_KM);
+  });
+
+  it("does not count one twice that the server list already has", async () => {
+    addQueued("pending", { id: "s1" });
     expect(await loadOdometer()).toBe(SERVER_KM);
   });
 
