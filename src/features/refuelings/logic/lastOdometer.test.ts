@@ -83,6 +83,13 @@ describe("lastOdometer", () => {
     },
   );
 
+  it.each(["2026-11-1", " 2026-11-15 ", "2026-13-45"])(
+    "does not filter by the date %j, which is not a complete ISO date as the form writes it",
+    (date) => {
+      expect(lastOdometer(date, context)).toEqual(fromRefueling(85_500));
+    },
+  );
+
   it("does not show the refueling being edited as the last one", () => {
     const all = [
       { id: "a", refueledOn: "2026-11-10", odometerKm: 84_000 },
