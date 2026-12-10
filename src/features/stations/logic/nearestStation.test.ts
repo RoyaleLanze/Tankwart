@@ -1,9 +1,14 @@
-import { compareStrings } from "@/lib/compare";
-
 import type { Station } from "../types";
 import { nearestStationWithin } from "./nearestStation";
 
 const at = (id: string, distanceMeters: number) => ({ id, distanceMeters });
+
+const permutations = <T>(items: T[]): T[][] =>
+  items.length <= 1
+    ? [items]
+    : items.flatMap((item, i) =>
+        permutations([...items.slice(0, i), ...items.slice(i + 1)]).map((rest) => [item, ...rest]),
+      );
 
 const station = (id: string, distanceMeters: number, isOpen: boolean): Station => ({
   id,
@@ -34,17 +39,16 @@ describe("nearestStationWithin", () => {
   });
 
   it("breaks a three-way tie with the smallest id in every order", () => {
-    const ids = ["b", "c", "a"];
-    const orders = [ids, [...ids].reverse(), ["c", "a", "b"]];
+    const orders = permutations(["b", "c", "a"]);
+    expect(orders).toHaveLength(6);
     for (const order of orders) {
       expect(nearestStationWithin(order.map((id) => at(id, 500)))?.id).toBe("a");
     }
   });
 
-  it("ties by the same order as compareStrings, which is by code unit", () => {
+  it("ties by code unit, so digits come before uppercase, underscore and lowercase", () => {
     const ids = ["a", "B", "_", "10", "9"];
-    const expected = [...ids].sort(compareStrings)[0];
-    expect(nearestStationWithin(ids.map((id) => at(id, 100)))?.id).toBe(expected);
+    expect(nearestStationWithin(ids.map((id) => at(id, 100)))?.id).toBe("10");
   });
 
   it("does not change the order of the given list", () => {
