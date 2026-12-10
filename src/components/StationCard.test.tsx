@@ -8,6 +8,8 @@ import { renderWithProviders } from "@/test/renderWithProviders";
 
 import { StationCard } from "./StationCard";
 
+const NBSP = String.fromCharCode(0xa0);
+
 const STATION: Station = {
   id: "s1",
   name: "Aral Musterstadt",
@@ -104,7 +106,7 @@ describe("StationCard", () => {
 
     expect(screen.getByRole("button")).toHaveProp(
       "accessibilityLabel",
-      "günstigste Tankstelle inklusive Umweg, Aral Musterstadt, Hauptstraße 12, Dortmund, 800 m, 1 Euro 74,9 Cent pro Liter, Geöffnet, spart 2,00 € inklusive Umweg gegenüber Shell, 1,2 km entfernt",
+      `günstigste Tankstelle inklusive Umweg, Aral Musterstadt, Hauptstraße 12, Dortmund, 800${NBSP}m, 1 Euro 74,9 Cent pro Liter, Geöffnet, spart 2,00${NBSP}€ inklusive Umweg gegenüber Shell, 1,2${NBSP}km entfernt`,
     );
   });
 
