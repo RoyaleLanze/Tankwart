@@ -81,6 +81,6 @@ Für eine offline erfasste Betankung, die der Server später ablehnt, gibt es ke
 ## Stolpersteine
 
 - Eine `android layout`-Sitzung belegt UiAutomation, danach startet der Maestro-Treiber nicht mehr („driver did not start up in time“). Vor dem Flow `adb -s <serial> shell am force-stop com.android.cli.interact.instrumentation`.
-- Beträge und Einheiten verbindet die App mit geschütztem Leerzeichen, `€/L` und `L/100 km` mit unsichtbarem Wortverbinder (U+2060). Die Muster nutzen dafür `.`. Vorgelesene Beschriftungen (Kacheln, Diagramm, Tankstellenkarte) schreiben Einheiten aus ("5,0 Liter pro 100 Kilometer", "1.100 Kilometer", "1 Euro 75,9 Cent pro Liter") und enthalten dafür keinen Wortverbinder, die Flows matchen sie als Klartext. Nur Euro-Beträge behalten das geschützte Leerzeichen (`.€`).
+- Beträge und Einheiten verbindet die App mit geschütztem Leerzeichen, `€/L` und `L/100 km` mit unsichtbarem Wortverbinder (U+2060). Die Muster nutzen dafür `.`. Vorgelesene Beschriftungen (Kacheln, Diagramm, Tankstellenkarte) schreiben Einheiten aus ("5,0 Liter pro 100 Kilometer", "1.100 Kilometer", "1 Euro 75,9 Cent pro Liter") und enthalten dafür keinen Wortverbinder, die Flows matchen sie als Klartext. Nur Beträge mit €-Zeichen behalten das geschützte Leerzeichen, etwa „spart 1,60 €“, in Flows `1,60.€`.
 - Unterflows (`common/`) haben keinen `env`-Kopf, der würde den Aufrufer überschreiben.
 - Die Systemdialoge des Emulators sind englisch („Don’t allow“), die Muster akzeptieren auch die deutschen Texte.
