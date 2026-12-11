@@ -80,6 +80,14 @@ describe("findPlaces (bundled list)", () => {
     expect(findPlaces("06108 Halle (Saale)").map(({ label }) => label)).toEqual(["06108 Halle"]);
   });
 
+  it.each([
+    ["Muhlberg (Elbe)", "Mühlberg (Elbe)"],
+    ["Schonberg (Holstein)", "Schönberg (Holstein)"],
+    ["Grunheide (Mark) Hangelsberg", "Grünheide (Mark) Hangelsberg"],
+  ])("finds %j without umlauts and with a parenthetical in the name", (input, name) => {
+    expect(findPlaces(input).map(({ label }) => label)).toContain(name);
+  });
+
   it("finds Sankt Georgen im Schwarzwald via St. and St", () => {
     for (const input of ["St. Georgen", "St Georgen"]) {
       const labels = findPlaces(input).map(({ label }) => label);

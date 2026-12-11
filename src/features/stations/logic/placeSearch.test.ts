@@ -406,6 +406,14 @@ describe("searchPlaces: parenthetical", () => {
     expect(labels("Halle (Saale)", rows)[0]).toBe("Halle");
   });
 
+  it("keeps a parenthetical in the name if the umlaut is typed without its dots", () => {
+    const rows: PlaceRow[] = [
+      ["25489", "Mühlberg (Elbe)", "Brandenburg", "", 1, 2],
+      ["99999", "Mühlberg", "Thüringen", "", 3, 4],
+    ];
+    expect(labels("Muhlberg (Elbe)", rows)).toEqual(["Mühlberg (Elbe)"]);
+  });
+
   it("returns nothing for a parenthetical alone", () => {
     expect(labels("(Saale)")).toEqual([]);
     expect(labels("(")).toEqual([]);
