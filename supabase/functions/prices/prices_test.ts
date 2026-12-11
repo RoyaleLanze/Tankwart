@@ -113,15 +113,45 @@ Deno.test("mock mode works without an API key and never calls Tankerkoenig", asy
   equal(calls.length, 0);
 });
 
-Deno.test("mock detail has opening times, unknown station is 404", async () => {
+Deno.test("mock detail: unknown station is 404", async () => {
   const { handle } = setup({ mock: true, apiKey: undefined });
   const detail = await (await handle(post({ action: "detail", stationId: STATION_ID }))).json();
   equal(detail.station.id, STATION_ID);
   equal(typeof detail.station.lat, "number");
   equal(typeof detail.station.lng, "number");
-  ok(detail.station.openingTimes.length > 0);
+  deepStrictEqual(detail.station.overrideOpeningTimes, []);
   const missing = await handle(post({ action: "detail", stationId: crypto.randomUUID() }));
   equal(missing.status, 404);
+});
+
+Deno.test("mock detail: stations show different opening-times cases", async () => {
+  const { handle } = setup({ mock: true, apiKey: undefined });
+  const detailOf = async (n: number) =>
+    (await (await handle(post({ action: "detail", stationId: `00000000-0000-4000-8000-00000000000${n}` }))).json())
+      .station;
+  const north = await detailOf(1);
+  equal(north.wholeDay, true);
+  deepStrictEqual(north.openingTimes, []);
+  const south = await detailOf(2);
+  equal(south.wholeDay, false);
+  deepStrictEqual(
+    south.openingTimes.map((t: { text: string; start: string }) => `${t.text} ${t.start}`),
+    ["Mo-Fr 06:00:00", "Sa, So 08:00:00"],
+  );
+  const closed = await detailOf(3);
+  equal(closed.wholeDay, false);
+  deepStrictEqual(
+    closed.openingTimes.map((t: { text: string; start: string }) => `${t.text} ${t.start}`),
+    ["Mo-Fr 06:00:00", "Mo-Fr 13:00:00", "Sa, So 08:00:00"],
+  );
+});
+
+Deno.test("mock list has no opening times", async () => {
+  const { handle } = setup({ mock: true, apiKey: undefined });
+  const { stations } = await (await handle(post(LIST))).json();
+  for (const station of stations) {
+    ok(!("openingTimes" in station) && !("wholeDay" in station));
+  }
 });
 
 Deno.test("without mock mode a missing API key is a server error", async () => {
