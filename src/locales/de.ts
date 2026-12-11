@@ -636,6 +636,7 @@ export const de = {
       credit: "Ortsdaten: GeoNames (CC BY 4.0)",
       origin: "Tankstellen bei {{place}}",
       choose: "Welchen Ort meinst du?",
+      moreHint: "Dein Ort ist nicht dabei? Gib PLZ und Ort ein.",
       problem: {
         tooShort: "Gib mindestens {{min}} Zeichen ein.",
         notFound: "Ort nicht gefunden. Versuche die PLZ.",
