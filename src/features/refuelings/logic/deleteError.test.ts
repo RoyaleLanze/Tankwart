@@ -1,3 +1,5 @@
+import { StorageApiError, StorageUnknownError } from "@supabase/supabase-js";
+
 import { i18n } from "@/lib/i18n";
 
 import { ReceiptError } from "./receiptError";
@@ -65,9 +67,37 @@ describe("deleteErrorKind", () => {
     expect(deleteErrorKind(Object.assign(new Error(), { code: "PGRST116" }))).toBe("rejected");
   });
 
-  // Open product question: an HTTP status alone (no code) is not read, so a 401 counts as network.
-  it("reports a 401 without a code as network", () => {
-    expect(deleteErrorKind({ status: 401, message: "x" })).toBe("network");
+  // A raw Storage error (removeReceiptObjects) has a status and usually no code.
+  it.each([
+    ["401", 401],
+    ["403", 403],
+    ["404", 404],
+  ])("reports a StorageApiError %s without a code as rejected", (_name, status) => {
+    expect(deleteErrorKind(new StorageApiError("x", status, String(status)))).toBe("rejected");
+  });
+
+  it.each([
+    ["408", 408],
+    ["429", 429],
+    ["500", 500],
+    ["503", 503],
+  ])("reports a StorageApiError %s as network, a retry can help", (_name, status) => {
+    expect(deleteErrorKind(new StorageApiError("x", status, String(status)))).toBe("network");
+  });
+
+  it("lets the statusCode string in the body win over the HTTP status", () => {
+    // Storage answers a missing object with status 400 but statusCode "404".
+    expect(deleteErrorKind(new StorageApiError("x", 400, "404"))).toBe("rejected");
+    expect(deleteErrorKind({ status: 400, statusCode: "503" })).toBe("network");
+  });
+
+  it("reports a plain status without a code as rejected", () => {
+    expect(deleteErrorKind({ status: 401, message: "x" })).toBe("rejected");
+  });
+
+  it("reports a real timeout (StorageUnknownError, no status) as network", () => {
+    const timeout = new StorageUnknownError("Request timed out", new Error("aborted"));
+    expect(deleteErrorKind(timeout)).toBe("network");
   });
 });
 
