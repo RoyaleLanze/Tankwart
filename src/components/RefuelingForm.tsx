@@ -22,6 +22,7 @@ import { useRevealOnGrow } from "@/lib/useRevealOnGrow";
 import { FormDateField } from "./FormDateField";
 import { OdometerField } from "./OdometerField";
 import { ReceiptField } from "./ReceiptField";
+import { useReceiptReveal } from "@/features/refuelings/hooks/useReceiptReveal";
 import { RefuelingAmountFields } from "./RefuelingAmountFields";
 import { RefuelingDetailFields } from "./RefuelingDetailFields";
 
@@ -81,7 +82,8 @@ export function RefuelingForm({
   const isBusy = isSubmitting || isDeleting;
   // A warning below the odometer field must not stay behind the keyboard and the save button.
   const [isOdometerFocused, setOdometerFocused] = useState(false);
-  const { scrollProps, onTargetLayout } = useRevealOnGrow(isOdometerFocused);
+  const { scrollProps, onTargetLayoutFor } = useRevealOnGrow();
+  const receiptReveal = useReceiptReveal(receipt, onTargetLayoutFor);
 
   return (
     // The app is drawn edge to edge, so keep the button above the system navigation.
@@ -111,7 +113,7 @@ export function RefuelingForm({
             computed={computed}
             hint={amountsHint}
           />
-          <View onLayout={onTargetLayout}>
+          <View onLayout={(event) => onTargetLayoutFor("odometer", isOdometerFocused, event)}>
             <OdometerField
               control={control}
               setFocus={setFocus}
@@ -126,7 +128,7 @@ export function RefuelingForm({
             stationSuggestion={stationSuggestion}
             recentStations={recentStations}
           />
-          <ReceiptField {...receipt} disabled={isBusy} />
+          <ReceiptField {...receipt} {...receiptReveal} disabled={isBusy} />
           {onDelete && (
             <Button
               mode="contained"

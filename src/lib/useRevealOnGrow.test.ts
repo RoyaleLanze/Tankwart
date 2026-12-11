@@ -38,12 +38,15 @@ describe("revealOffset", () => {
 
 describe("useRevealOnGrow", () => {
   async function setup(isActive = true) {
-    const hook = await renderHook(() => useRevealOnGrow(isActive));
+    const hook = await renderHook(() => useRevealOnGrow());
     const scrollTo = jest.fn();
     // The hook owns the ref; stands in for the real ScrollView.
     (hook.result.current.scrollProps.ref as { current: unknown }).current = { scrollTo };
     hook.result.current.scrollProps.onLayout(layoutEvent(0, VIEWPORT_HEIGHT));
-    return { ...hook.result.current, scrollTo };
+    const { scrollProps, onTargetLayoutFor } = hook.result.current;
+    const onTargetLayout = (event: LayoutChangeEvent) =>
+      onTargetLayoutFor("target", isActive, event);
+    return { scrollProps, onTargetLayoutFor, onTargetLayout, scrollTo };
   }
 
   it("scrolls down when the target grows below the visible area", async () => {
@@ -100,5 +103,34 @@ describe("useRevealOnGrow", () => {
     onTargetLayout(layoutEvent(380, 50));
 
     expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  it("keeps a separate height and activity per target", async () => {
+    const { onTargetLayoutFor, onTargetLayout, scrollTo } = await setup(false);
+
+    onTargetLayout(layoutEvent(0, 50));
+    onTargetLayoutFor("second", true, layoutEvent(380, 50));
+    onTargetLayout(layoutEvent(0, 90));
+    expect(scrollTo).not.toHaveBeenCalled();
+
+    onTargetLayoutFor("second", true, layoutEvent(380, 90));
+    expect(scrollTo).toHaveBeenCalledWith({ y: 380 + 90 + MARGIN - VIEWPORT_HEIGHT });
+  });
+
+  it("does not scroll for an inactive additional target", async () => {
+    const { onTargetLayoutFor, scrollTo } = await setup();
+
+    onTargetLayoutFor("second", false, layoutEvent(380, 50));
+    onTargetLayoutFor("second", false, layoutEvent(380, 90));
+
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  it("reports whether the target grew while active", async () => {
+    const { onTargetLayoutFor } = await setup();
+
+    expect(onTargetLayoutFor("second", true, layoutEvent(0, 50))).toBe(false);
+    expect(onTargetLayoutFor("second", false, layoutEvent(0, 90))).toBe(false);
+    expect(onTargetLayoutFor("second", true, layoutEvent(0, 120))).toBe(true);
   });
 });

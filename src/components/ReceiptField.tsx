@@ -1,14 +1,17 @@
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View } from "react-native";
+import { type LayoutChangeEvent, StyleSheet, View } from "react-native";
 import { Button, Text } from "react-native-paper";
 
 import type { ReceiptFieldModel } from "@/features/refuelings/types";
 import { sizes, spacing, useAppTheme } from "@/lib/theme";
 
 import { ReceiptPreview } from "./ReceiptPreview";
+import { WrappingButton } from "./WrappingButton";
 
 type Props = ReceiptFieldModel & {
   disabled: boolean;
+  /** Lets the form scroll the whole block into view, see `useReceiptReveal`. */
+  onLayout?: (event: LayoutChangeEvent) => void;
 };
 
 /**
@@ -28,6 +31,7 @@ export function ReceiptField({
   onOpenSettings,
   isOffline = false,
   disabled,
+  onLayout,
 }: Props) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
@@ -41,8 +45,10 @@ export function ReceiptField({
     ? t(hasPhoto ? "receipt.offlineWithPhoto" : "receipt.offlineHint")
     : undefined;
 
+  const hasHints = cameraProblem !== null || hasPendingChange || offlineText !== undefined;
+
   return (
-    <View style={styles.field}>
+    <View style={styles.field} onLayout={onLayout}>
       <Text variant="titleSmall" accessibilityRole="header">
         {t("receipt.title")}
       </Text>
@@ -54,6 +60,28 @@ export function ReceiptField({
           loadFailed={loadFailed}
         />
       )}
+      {/* Above the buttons so the hint stays in view at the form's end. Always mounted: a live region only announces changes below a node that exists. */}
+      <View
+        testID="receipt-hints"
+        accessibilityLiveRegion="polite"
+        style={[styles.hints, !hasHints && styles.emptyHints]}
+      >
+        {cameraProblem === "denied" && (
+          <>
+            {hint(t("receipt.cameraDenied"))}
+            <WrappingButton
+              mode="text"
+              icon="cog-outline"
+              label={t("receipt.openSettings")}
+              onPress={onOpenSettings}
+              style={styles.settingsButton}
+            />
+          </>
+        )}
+        {cameraProblem === "unavailable" && hint(t("receipt.cameraMissing"))}
+        {hasPendingChange && hint(t("receipt.pendingHint"))}
+        {offlineText && hint(offlineText)}
+      </View>
       <View style={styles.actions}>
         {hasPhoto ? (
           <>
@@ -90,20 +118,6 @@ export function ReceiptField({
           </Button>
         )}
       </View>
-      {/* Always mounted: a live region only announces changes below a node that exists. */}
-      <View accessibilityLiveRegion="polite" style={styles.hints}>
-        {cameraProblem === "denied" && (
-          <>
-            {hint(t("receipt.cameraDenied"))}
-            <Button icon="cog-outline" onPress={onOpenSettings} contentStyle={styles.button}>
-              {t("receipt.openSettings")}
-            </Button>
-          </>
-        )}
-        {cameraProblem === "unavailable" && hint(t("receipt.cameraMissing"))}
-        {hasPendingChange && hint(t("receipt.pendingHint"))}
-        {offlineText && hint(offlineText)}
-      </View>
     </View>
   );
 }
@@ -120,6 +134,11 @@ const styles = StyleSheet.create({
   hints: {
     gap: spacing("space-2"),
   },
+  // Stays mounted for TalkBack but takes back the field gap it would add while it is empty.
+  emptyHints: {
+    marginTop: -spacing("space-2"),
+  },
+  settingsButton: { alignSelf: "flex-start" },
   button: {
     minHeight: sizes("touch-min"),
   },
