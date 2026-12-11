@@ -19,6 +19,12 @@ const PLACES: PlaceRow[] = [
   ["66482", "Zweibrücken", "Rheinland-Pfalz", "", 49.247, 7.369],
   ["37073", "Göttingen", "Niedersachsen", "", 51.533, 9.935],
   ["60311", "Frankfurt am Main", "Hessen", "", 50.11, 8.682],
+  ["15230", "Frankfurt (Oder)", "Brandenburg", "", 52.347, 14.55],
+  ["06108", "Halle", "Sachsen-Anhalt", "", 51.482, 11.97],
+  ["78112", "Sankt Georgen im Schwarzwald", "Baden-Württemberg", "", 48.12, 8.33],
+  ["94227", "St. Oswald", "Bayern", "", 48.9, 13.4],
+  ["70173", "Stuttgart", "Baden-Württemberg", "", 48.78, 9.18],
+  ["59348", "Stadtlohn", "Nordrhein-Westfalen", "", 51.99, 7.01],
 ];
 
 const char = String.fromCharCode;
@@ -36,6 +42,11 @@ describe("normalizePlaceText", () => {
     ["Straße", "strasse"],
     ["  Bad   Homburg ", "bad homburg"],
     ["Halle (Saale)", "halle saale"],
+    ["St. Georgen", "sankt georgen"],
+    ["St Georgen", "sankt georgen"],
+    ["Bad St. Peter", "bad sankt peter"],
+    ["St", "st"],
+    ["Stuttgart", "stuttgart"],
     ["Saint-Étienne", "saint etienne"],
     ["Mu\u0308nchen", "muenchen"],
     ["Garmisch-Partenkirchen", "garmisch partenkirchen"],
@@ -365,5 +376,97 @@ describe("searchPlaces: ambiguity and ordering", () => {
       i,
     ]);
     expect(search(rows, "12345")).toHaveLength(MAX_PLACE_RESULTS);
+  });
+});
+
+describe("searchPlaces: parenthetical", () => {
+  it.each(["Halle (Saale)", "halle(saale)", "Halle (Saale", "Halle (Saale) "])(
+    "finds Halle via %j",
+    (input) => {
+      expect(labels(input)).toEqual(["Halle"]);
+    },
+  );
+
+  it("works together with a postcode", () => {
+    expect(labels("06108 Halle (Saale)")).toEqual(["06108 Halle"]);
+    expect(labels("Halle (Saale) 06108")).toEqual(["06108 Halle"]);
+  });
+
+  it("keeps a parenthetical that is part of the name", () => {
+    expect(labels("Frankfurt (Oder)")).toEqual(["Frankfurt (Oder)"]);
+    expect(labels("Frankfurt (Oder")).toEqual(["Frankfurt (Oder)"]);
+    expect(labels("Frankfurt")[0]).toBe("Frankfurt (Oder)");
+  });
+
+  it("drops the parenthetical although a name only contains it further inside", () => {
+    const rows: PlaceRow[] = [
+      ["06103", "Finanzämter in Halle ( Saale)", "Sachsen-Anhalt", "", 1, 2],
+      ["06108", "Halle", "Sachsen-Anhalt", "", 3, 4],
+    ];
+    expect(labels("Halle (Saale)", rows)[0]).toBe("Halle");
+  });
+
+  it("keeps a parenthetical in the name if the umlaut is typed without its dots", () => {
+    const rows: PlaceRow[] = [
+      ["25489", "Mühlberg (Elbe)", "Brandenburg", "", 1, 2],
+      ["99999", "Mühlberg", "Thüringen", "", 3, 4],
+    ];
+    expect(labels("Muhlberg (Elbe)", rows)).toEqual(["Mühlberg (Elbe)"]);
+  });
+
+  it("works with a postcode and a wrong or lone parenthetical", () => {
+    expect(labels("06108 Halle (Foo)")).toEqual(["06108 Halle"]);
+    expect(labels("06108 (Saale)")).toEqual(["06108 Halle"]);
+    expect(labels("06108 Berlin (Saale)")).toEqual([]);
+  });
+
+  it.each(["Mühlberg (Elbe)", "Muehlberg (Elbe)", "Muhlberg (Elbe)"])(
+    "puts Mühlberg (Elbe) first for %j",
+    (input) => {
+      const rows: PlaceRow[] = [
+        ["99999", "Mühlberg", "Thüringen", "", 3, 4],
+        ["25489", "Mühlberg (Elbe)", "Brandenburg", "", 1, 2],
+      ];
+      expect(labels(input, rows)[0]).toBe("Mühlberg (Elbe)");
+    },
+  );
+
+  it("finds the place for a label as it is shown, with its Kreis", () => {
+    const rows: PlaceRow[] = [["63840", "Hausen", "Bayern", "Landkreis Miltenberg", 1, 2]];
+    expect(labels("Hausen (Landkreis Miltenberg)", rows)).toEqual(["Hausen"]);
+  });
+
+  it("returns nothing for a parenthetical alone", () => {
+    expect(labels("(Saale)")).toEqual([]);
+    expect(labels("(")).toEqual([]);
+    expect(labels("()")).toEqual([]);
+  });
+
+  it("returns nothing if the place is unknown even without the parenthetical", () => {
+    expect(labels("Atlantis (Meer)")).toEqual([]);
+  });
+});
+
+describe("searchPlaces: St. and Sankt", () => {
+  it.each(["St. Georgen", "St Georgen", "st. georgen", "Sankt Georgen"])(
+    "finds Sankt Georgen via %j",
+    (input) => {
+      expect(labels(input)).toEqual(["Sankt Georgen im Schwarzwald"]);
+    },
+  );
+
+  it("finds a name that is written St. in the data via Sankt", () => {
+    expect(labels("Sankt Oswald")).toEqual(["St. Oswald"]);
+    expect(labels("St Oswald")).toEqual(["St. Oswald"]);
+  });
+
+  it("keeps St in front of a postcode a prefix", () => {
+    expect(labels("St 70173")).toEqual(["70173 Stuttgart"]);
+  });
+
+  it("still finds places for St alone and for names starting with st", () => {
+    expect(labels("St")).toEqual(["Stadtlohn", "Stuttgart"]);
+    expect(labels("Stuttgart")).toEqual(["Stuttgart"]);
+    expect(labels("Stadt")).toEqual(["Stadtlohn"]);
   });
 });
