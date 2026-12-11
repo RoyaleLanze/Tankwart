@@ -15,8 +15,13 @@ export const POSTAL_CODE_LENGTH = 5;
 const POSTAL_CODE_PATTERN = new RegExp(`^\\d{${POSTAL_CODE_LENGTH}}$`);
 const UMLAUT_EXPANSIONS: Record<string, string> = { ä: "ae", ö: "oe", ü: "ue" };
 const COMBINING_MARKS = /[\u0300-\u036f]/g; // accents left over after Unicode decomposition
+const SAINT_ABBREVIATION = /(^| )st(?= \S)/g; // "st" as a word with another word after it
+const PARENTHETICAL = /\([^)]*\)?/g; // "(Saale)", or an unclosed "(Saale" up to the end
 
-/** Lower case, umlauts replaced via `umlauts`, "ß" -> "ss", accents dropped, punctuation -> one space. */
+/**
+ * Lower case, umlauts replaced via `umlauts`, "ß" -> "ss", accents dropped, punctuation -> one space,
+ * and "St." -> "sankt" ("St" alone stays, so it still finds Stuttgart).
+ */
 function fold(text: string, umlauts: Record<string, string>): string {
   return text
     .normalize("NFC")
@@ -26,7 +31,8 @@ function fold(text: string, umlauts: Record<string, string>): string {
     .normalize("NFD")
     .replace(COMBINING_MARKS, "")
     .replace(/[^a-z0-9]+/g, " ")
-    .trim();
+    .trim()
+    .replace(SAINT_ABBREVIATION, "$1sankt");
 }
 
 /** The canonical form: "ä" -> "ae". Typed queries are folded this way. */
@@ -143,17 +149,38 @@ function searchByPostalCode(
     .map(({ result }) => result);
 }
 
+/** Splits the input into its postcode (if any) and the folded place name. */
+function splitInput(input: string): { postalCode: string | undefined; name: string } {
+  const words = normalizePlaceText(input).split(" ").filter(Boolean);
+  const postalCode = words.find((word) => POSTAL_CODE_PATTERN.test(word));
+  return { postalCode, name: words.filter((word) => word !== postalCode).join(" ") };
+}
+
+function searchWords(places: readonly PreparedPlace[], input: string): PlaceResult[] {
+  const { postalCode, name } = splitInput(input);
+  if (postalCode !== undefined) return searchByPostalCode(places, postalCode, name);
+  return name === "" ? [] : searchByName(places, name);
+}
+
+/** True if a result name starts with the typed name; a hit further inside a name does not count. */
+function hasPrefixMatch(results: PlaceResult[], input: string): boolean {
+  const { name } = splitInput(input);
+  return results.some(({ label }) =>
+    normalizePlaceText(label.replace(/^\d+ /, "")).startsWith(name),
+  );
+}
+
 /**
  * Finds places for the input "place or postcode". A five-digit part is a postcode, alone or next
  * to a place name ("44137 Dortmund"); anything else is matched against place names (exact
- * first, then word prefixes). Empty if nothing matches.
+ * first, then word prefixes). Empty if nothing matches. If the whole input finds no name that
+ * starts with it, a parenthetical is dropped and the search repeats: "Halle (Saale)" -> "Halle"
+ * (#191). A name that contains one, like "Frankfurt (Oder)", is found by the first search.
+ * Checking only for "empty" is not enough: GeoNames has "Finanzaemter in Halle ( Saale)".
  */
 export function searchPlaces(places: readonly PreparedPlace[], input: string): PlaceResult[] {
-  const words = normalizePlaceText(input).split(" ").filter(Boolean);
-  const postalCode = words.find((word) => POSTAL_CODE_PATTERN.test(word));
-  if (postalCode === undefined) {
-    return words.length === 0 ? [] : searchByName(places, words.join(" "));
-  }
-  const name = words.filter((word) => word !== postalCode).join(" ");
-  return searchByPostalCode(places, postalCode, name);
+  const results = searchWords(places, input);
+  const withoutParenthetical = input.replace(PARENTHETICAL, " ");
+  if (withoutParenthetical === input || hasPrefixMatch(results, input)) return results;
+  return searchWords(places, withoutParenthetical);
 }

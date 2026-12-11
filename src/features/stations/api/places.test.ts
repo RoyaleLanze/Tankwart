@@ -74,6 +74,19 @@ describe("findPlaces (bundled list)", () => {
     expect(labels.some((label) => /^Hausen \(Landkreis .+\)$/.test(label))).toBe(true);
   });
 
+  it("finds Halle (Saale) although GeoNames calls it Halle", () => {
+    const labels = findPlaces("Halle (Saale)").map(({ label }) => label);
+    expect(labels).toContain("Halle, Sachsen-Anhalt");
+    expect(findPlaces("06108 Halle (Saale)").map(({ label }) => label)).toEqual(["06108 Halle"]);
+  });
+
+  it("finds Sankt Georgen im Schwarzwald via St. and St", () => {
+    for (const input of ["St. Georgen", "St Georgen"]) {
+      const labels = findPlaces(input).map(({ label }) => label);
+      expect(labels.some((label) => label.includes("Georgen im Schwarzwald"))).toBe(true);
+    }
+  });
+
   it("returns nothing for an unknown place", () => {
     expect(findPlaces("Atlantis")).toEqual([]);
   });
