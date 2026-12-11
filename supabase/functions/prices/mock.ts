@@ -51,10 +51,23 @@ const MOCK_STATIONS = [
   },
 ];
 
-const MOCK_OPENING_TIMES = [
-  { text: "Mo-Fr", start: "06:00:00", end: "22:00:00" },
-  { text: "Sa, So", start: "08:00:00", end: "20:00:00" },
-];
+// Each station shows another opening-times case in the detail: several ranges per day, around the
+// clock, and unknown times. They are not part of the list response.
+const MOCK_OPENING_HOURS: Record<
+  string,
+  { openingTimes: { text: string; start: string; end: string }[]; wholeDay: boolean }
+> = {
+  "00000000-0000-4000-8000-000000000001": {
+    openingTimes: [
+      { text: "Mo-Fr", start: "06:00:00", end: "12:00:00" },
+      { text: "Mo-Fr", start: "13:00:00", end: "22:00:00" },
+      { text: "Sa, So", start: "08:00:00", end: "20:00:00" },
+    ],
+    wholeDay: false,
+  },
+  "00000000-0000-4000-8000-000000000002": { openingTimes: [], wholeDay: true },
+  "00000000-0000-4000-8000-000000000003": { openingTimes: [], wholeDay: false },
+};
 
 export function mockList(lat: number, lng: number, radiusKm: number) {
   const stations = MOCK_STATIONS.filter((s) => s.dist <= radiusKm).map((s) => ({
@@ -74,9 +87,8 @@ export function mockDetail(stationId: string) {
       ...rest,
       lat: MOCK_DETAIL_ORIGIN.lat + station.dist / KM_PER_DEGREE_LATITUDE,
       lng: MOCK_DETAIL_ORIGIN.lng,
-      openingTimes: MOCK_OPENING_TIMES,
+      ...MOCK_OPENING_HOURS[station.id],
       overrideOpeningTimes: [],
-      wholeDay: false,
     },
   };
 }
