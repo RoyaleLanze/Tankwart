@@ -124,23 +124,26 @@ Deno.test("mock detail: unknown station is 404", async () => {
   equal(missing.status, 404);
 });
 
-Deno.test("mock detail: every station shows another opening-times case", async () => {
+Deno.test("mock detail: stations show different opening-times cases", async () => {
   const { handle } = setup({ mock: true, apiKey: undefined });
   const detailOf = async (n: number) =>
     (await (await handle(post({ action: "detail", stationId: `00000000-0000-4000-8000-00000000000${n}` }))).json())
       .station;
   const north = await detailOf(1);
-  equal(north.wholeDay, false);
-  deepStrictEqual(
-    north.openingTimes.map((t: { text: string; start: string }) => `${t.text} ${t.start}`),
-    ["Mo-Fr 06:00:00", "Mo-Fr 13:00:00", "Sa, So 08:00:00"],
-  );
+  equal(north.wholeDay, true);
+  deepStrictEqual(north.openingTimes, []);
   const south = await detailOf(2);
-  equal(south.wholeDay, true);
-  deepStrictEqual(south.openingTimes, []);
+  equal(south.wholeDay, false);
+  deepStrictEqual(
+    south.openingTimes.map((t: { text: string; start: string }) => `${t.text} ${t.start}`),
+    ["Mo-Fr 06:00:00", "Sa, So 08:00:00"],
+  );
   const closed = await detailOf(3);
   equal(closed.wholeDay, false);
-  deepStrictEqual(closed.openingTimes, []);
+  deepStrictEqual(
+    closed.openingTimes.map((t: { text: string; start: string }) => `${t.text} ${t.start}`),
+    ["Mo-Fr 06:00:00", "Mo-Fr 13:00:00", "Sa, So 08:00:00"],
+  );
 });
 
 Deno.test("mock list has no opening times", async () => {

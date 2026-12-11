@@ -51,13 +51,20 @@ const MOCK_STATIONS = [
   },
 ];
 
-// Each station shows another opening-times case in the detail: several ranges per day, around the
-// clock, and unknown times. They are not part of the list response.
+// Nord and the closed Autohof show other opening-times cases in the detail (around the clock,
+// several ranges per day). Süd keeps the usual times because the E2E flow opens it. They are
+// not part of the list response.
+const USUAL_TIMES = [
+  { text: "Mo-Fr", start: "06:00:00", end: "22:00:00" },
+  { text: "Sa, So", start: "08:00:00", end: "20:00:00" },
+];
 const MOCK_OPENING_HOURS: Record<
   string,
   { openingTimes: { text: string; start: string; end: string }[]; wholeDay: boolean }
 > = {
-  "00000000-0000-4000-8000-000000000001": {
+  "00000000-0000-4000-8000-000000000001": { openingTimes: [], wholeDay: true },
+  "00000000-0000-4000-8000-000000000002": { openingTimes: USUAL_TIMES, wholeDay: false },
+  "00000000-0000-4000-8000-000000000003": {
     openingTimes: [
       { text: "Mo-Fr", start: "06:00:00", end: "12:00:00" },
       { text: "Mo-Fr", start: "13:00:00", end: "22:00:00" },
@@ -65,8 +72,6 @@ const MOCK_OPENING_HOURS: Record<
     ],
     wholeDay: false,
   },
-  "00000000-0000-4000-8000-000000000002": { openingTimes: [], wholeDay: true },
-  "00000000-0000-4000-8000-000000000003": { openingTimes: [], wholeDay: false },
 };
 
 export function mockList(lat: number, lng: number, radiusKm: number) {
