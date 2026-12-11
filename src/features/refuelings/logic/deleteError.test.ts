@@ -1,4 +1,4 @@
-import { StorageApiError, StorageUnknownError } from "@supabase/supabase-js";
+import { StorageApiError } from "@supabase/supabase-js";
 
 import { i18n } from "@/lib/i18n";
 
@@ -96,7 +96,8 @@ describe("deleteErrorKind", () => {
   });
 
   it("reports a real timeout (StorageUnknownError, no status) as network", () => {
-    const timeout = new StorageUnknownError("Request timed out", new Error("aborted"));
+    // supabase-js does not export StorageUnknownError; its instances have no status or code.
+    const timeout = Object.assign(new Error("Request timed out"), { name: "StorageUnknownError" });
     expect(deleteErrorKind(timeout)).toBe("network");
   });
 });
