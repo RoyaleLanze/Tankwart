@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View } from "react-native";
+import { type LayoutChangeEvent, StyleSheet, View } from "react-native";
 import { Button, Text } from "react-native-paper";
 
 import type { ReceiptFieldModel } from "@/features/refuelings/types";
@@ -10,6 +10,8 @@ import { WrappingButton } from "./WrappingButton";
 
 type Props = ReceiptFieldModel & {
   disabled: boolean;
+  /** Lets the form scroll the whole block into view, see `useReceiptReveal`. */
+  onLayout?: (event: LayoutChangeEvent) => void;
 };
 
 /**
@@ -29,6 +31,7 @@ export function ReceiptField({
   onOpenSettings,
   isOffline = false,
   disabled,
+  onLayout,
 }: Props) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
@@ -45,7 +48,7 @@ export function ReceiptField({
   const hasHints = cameraProblem !== null || hasPendingChange || offlineText !== undefined;
 
   return (
-    <View style={styles.field}>
+    <View style={styles.field} onLayout={onLayout}>
       <Text variant="titleSmall" accessibilityRole="header">
         {t("receipt.title")}
       </Text>

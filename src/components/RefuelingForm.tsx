@@ -22,6 +22,7 @@ import { useRevealOnGrow } from "@/lib/useRevealOnGrow";
 import { FormDateField } from "./FormDateField";
 import { OdometerField } from "./OdometerField";
 import { ReceiptField } from "./ReceiptField";
+import { useReceiptReveal } from "./useReceiptReveal";
 import { RefuelingAmountFields } from "./RefuelingAmountFields";
 import { RefuelingDetailFields } from "./RefuelingDetailFields";
 
@@ -81,12 +82,8 @@ export function RefuelingForm({
   const isBusy = isSubmitting || isDeleting;
   // A warning below the odometer field must not stay behind the keyboard and the save button.
   const [isOdometerFocused, setOdometerFocused] = useState(false);
-  const { scrollProps, onTargetLayout, onTargetLayoutFor } = useRevealOnGrow(isOdometerFocused);
-  // The receipt block reveals itself only after the user's own receipt action (camera hint or
-  // new photo), not for the offline hint or while another field is edited.
-  // The state remembers the offline flag at the tap, so a later change of it ends the reveal.
-  const [receiptTakenOffline, setReceiptTakenOffline] = useState<boolean | null>(null);
-  const isReceiptActive = receiptTakenOffline === (receipt.isOffline ?? false);
+  const { scrollProps, onTargetLayoutFor } = useRevealOnGrow();
+  const receiptReveal = useReceiptReveal(receipt, onTargetLayoutFor);
 
   return (
     // The app is drawn edge to edge, so keep the button above the system navigation.
@@ -116,16 +113,13 @@ export function RefuelingForm({
             computed={computed}
             hint={amountsHint}
           />
-          <View onLayout={onTargetLayout}>
+          <View onLayout={(event) => onTargetLayoutFor("odometer", isOdometerFocused, event)}>
             <OdometerField
               control={control}
               setFocus={setFocus}
               warning={odometerWarning}
               lastOdometer={lastOdometer}
-              onFocusChange={(focused) => {
-                setOdometerFocused(focused);
-                if (focused) setReceiptTakenOffline(null);
-              }}
+              onFocusChange={setOdometerFocused}
             />
           </View>
           <RefuelingDetailFields
@@ -134,16 +128,7 @@ export function RefuelingForm({
             stationSuggestion={stationSuggestion}
             recentStations={recentStations}
           />
-          <View onLayout={(event) => onTargetLayoutFor("receipt", isReceiptActive, event)}>
-            <ReceiptField
-              {...receipt}
-              onTake={() => {
-                setReceiptTakenOffline(receipt.isOffline ?? false);
-                receipt.onTake();
-              }}
-              disabled={isBusy}
-            />
-          </View>
+          <ReceiptField {...receipt} {...receiptReveal} disabled={isBusy} />
           {onDelete && (
             <Button
               mode="contained"

@@ -31,11 +31,11 @@ export function revealOffset({ offset, height }: Viewport, { top, bottom }: Targ
  * Scrolls a ScrollView down when a child grows while it is active, e.g. when a warning appears
  * below the focused field and the keyboard covers the lower part of the screen. Without
  * activity (another field is being edited) nothing moves. Spread `scrollProps` on the
- * ScrollView and give a layout handler to a View that is a direct child of it: `onTargetLayout`
- * for the first target (active while `isActive`), `onTargetLayoutFor(id, active, event)` for further
- * ones, each with its own height and activity.
+ * ScrollView and give `onTargetLayoutFor(id, active, event)` to each View that is a direct child
+ * of it. Every target has its own height and activity. The call returns true if the target grew
+ * while active, so a caller can make the reveal one-shot.
  */
-export function useRevealOnGrow(isActive: boolean) {
+export function useRevealOnGrow() {
   const scrollRef = useRef<ScrollViewInstance>(null);
   const viewport = useRef<Viewport>({ offset: 0, height: 0 });
   // Not set before the first layout, so a warning that is there from the start does not scroll.
@@ -57,19 +57,17 @@ export function useRevealOnGrow(isActive: boolean) {
     id: string,
     active: boolean,
     { nativeEvent: { layout } }: LayoutChangeEvent,
-  ) => {
+  ): boolean => {
     const previousHeight = targetHeights.current.get(id);
     targetHeights.current.set(id, layout.height);
-    if (!active || previousHeight === undefined || layout.height <= previousHeight) return;
+    if (!active || previousHeight === undefined || layout.height <= previousHeight) return false;
     const offset = revealOffset(viewport.current, {
       top: layout.y,
       bottom: layout.y + layout.height,
     });
     if (offset !== null) scrollRef.current?.scrollTo({ y: offset });
+    return true;
   };
 
-  const onTargetLayout = (event: LayoutChangeEvent) =>
-    onTargetLayoutFor("default", isActive, event);
-
-  return { scrollProps, onTargetLayout, onTargetLayoutFor };
+  return { scrollProps, onTargetLayoutFor };
 }
