@@ -74,6 +74,11 @@ describe("findPlaces (bundled list)", () => {
     expect(labels.some((label) => /^Hausen \(Landkreis .+\)$/.test(label))).toBe(true);
   });
 
+  it("narrows a postcode with many places down by adding the place name", () => {
+    expect(findPlaces("54636")).toHaveLength(MAX_PLACE_RESULTS);
+    expect(findPlaces("54636 Sülm").map(({ label }) => label)).toEqual(["54636 Sülm"]);
+  });
+
   it("finds Halle (Saale) although GeoNames calls it Halle", () => {
     const labels = findPlaces("Halle (Saale)").map(({ label }) => label);
     expect(labels).toContain("Halle, Sachsen-Anhalt");

@@ -45,6 +45,7 @@ export function PlaceChoices({ places, onChoose, onCancel }: Props) {
           style={styles.item}
         />
       ))}
+      {/* A full list may be cut off. The text names postcode and place: a postcode alone can match more than five places, too. */}
       {places.length === MAX_PLACE_RESULTS && (
         <Text variant="bodyMedium" style={[styles.hint, { color: colors.onSurfaceVariant }]}>
           {t("stations.place.moreHint")}

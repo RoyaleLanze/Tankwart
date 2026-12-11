@@ -13,7 +13,7 @@ const PLACES = [
 
 const manyPlaces = (count: number) =>
   Array.from({ length: count }, (_, i) => ({ label: `Hausen ${i}`, lat: 49 + i, lng: 11 }));
-const HINT = "Dein Ort ist nicht dabei? Gib die Postleitzahl ein.";
+const HINT = "Dein Ort ist nicht dabei? Gib PLZ und Ort ein.";
 
 describe("PlaceChoices", () => {
   it("hints at the postcode when the list is full", async () => {
