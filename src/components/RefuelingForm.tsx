@@ -22,7 +22,7 @@ import { useRevealOnGrow } from "@/lib/useRevealOnGrow";
 import { FormDateField } from "./FormDateField";
 import { OdometerField } from "./OdometerField";
 import { ReceiptField } from "./ReceiptField";
-import { useReceiptReveal } from "./useReceiptReveal";
+import { useReceiptReveal } from "@/features/refuelings/hooks/useReceiptReveal";
 import { RefuelingAmountFields } from "./RefuelingAmountFields";
 import { RefuelingDetailFields } from "./RefuelingDetailFields";
 
