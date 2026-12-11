@@ -15,7 +15,7 @@ export const POSTAL_CODE_LENGTH = 5;
 const POSTAL_CODE_PATTERN = new RegExp(`^\\d{${POSTAL_CODE_LENGTH}}$`);
 const UMLAUT_EXPANSIONS: Record<string, string> = { ä: "ae", ö: "oe", ü: "ue" };
 const COMBINING_MARKS = /[\u0300-\u036f]/g; // accents left over after Unicode decomposition
-const SAINT_ABBREVIATION = /(^| )st(?= \S)/g; // "st" as a word with another word after it
+const SAINT_ABBREVIATION = /(^| )st(?= [a-z])/g; // "st" as a word before a word, not before a postcode
 const PARENTHETICAL = /\([^)]*\)?/g; // "(Saale)", or an unclosed "(Saale" up to the end
 
 /**

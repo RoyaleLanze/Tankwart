@@ -414,6 +414,28 @@ describe("searchPlaces: parenthetical", () => {
     expect(labels("Muhlberg (Elbe)", rows)).toEqual(["Mühlberg (Elbe)"]);
   });
 
+  it("works with a postcode and a wrong or lone parenthetical", () => {
+    expect(labels("06108 Halle (Foo)")).toEqual(["06108 Halle"]);
+    expect(labels("06108 (Saale)")).toEqual(["06108 Halle"]);
+    expect(labels("06108 Berlin (Saale)")).toEqual([]);
+  });
+
+  it.each(["Mühlberg (Elbe)", "Muehlberg (Elbe)", "Muhlberg (Elbe)"])(
+    "puts Mühlberg (Elbe) first for %j",
+    (input) => {
+      const rows: PlaceRow[] = [
+        ["99999", "Mühlberg", "Thüringen", "", 3, 4],
+        ["25489", "Mühlberg (Elbe)", "Brandenburg", "", 1, 2],
+      ];
+      expect(labels(input, rows)[0]).toBe("Mühlberg (Elbe)");
+    },
+  );
+
+  it("finds the place for a label as it is shown, with its Kreis", () => {
+    const rows: PlaceRow[] = [["63840", "Hausen", "Bayern", "Landkreis Miltenberg", 1, 2]];
+    expect(labels("Hausen (Landkreis Miltenberg)", rows)).toEqual(["Hausen"]);
+  });
+
   it("returns nothing for a parenthetical alone", () => {
     expect(labels("(Saale)")).toEqual([]);
     expect(labels("(")).toEqual([]);
@@ -436,6 +458,10 @@ describe("searchPlaces: St. and Sankt", () => {
   it("finds a name that is written St. in the data via Sankt", () => {
     expect(labels("Sankt Oswald")).toEqual(["St. Oswald"]);
     expect(labels("St Oswald")).toEqual(["St. Oswald"]);
+  });
+
+  it("keeps St in front of a postcode a prefix", () => {
+    expect(labels("St 70173")).toEqual(["70173 Stuttgart"]);
   });
 
   it("still finds places for St alone and for names starting with st", () => {
