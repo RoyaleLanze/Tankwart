@@ -91,6 +91,19 @@ describe("deleteErrorKind", () => {
     expect(deleteErrorKind({ status: 400, statusCode: "503" })).toBe("network");
   });
 
+  it("lets the status win over a server code on purpose, since a retry can help after a 500", () => {
+    const error = new StorageApiError("x", 500, "500", "storage", "InternalError");
+    expect(deleteErrorKind(error)).toBe("network");
+  });
+
+  it("falls back to status when statusCode is not numeric", () => {
+    expect(deleteErrorKind(new StorageApiError("x", 401, "InvalidJWT"))).toBe("rejected");
+  });
+
+  it("reports status 0 (no response) as network", () => {
+    expect(deleteErrorKind({ status: 0, message: "x" })).toBe("network");
+  });
+
   it("reports a plain status without a code as rejected", () => {
     expect(deleteErrorKind({ status: 401, message: "x" })).toBe("rejected");
   });
