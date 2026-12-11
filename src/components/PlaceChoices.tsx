@@ -4,7 +4,7 @@ import { Button, List, Text } from "react-native-paper";
 
 import { RowIcon } from "@/components/RowIcon";
 import { PLACE_SOURCE_TEXT } from "@/features/stations/messages";
-import type { PlaceResult } from "@/features/stations/logic/placeSearch";
+import { MAX_PLACE_RESULTS, type PlaceResult } from "@/features/stations/logic/placeSearch";
 import { sizes, spacing, useAppTheme } from "@/lib/theme";
 import { useCloseOnBack } from "@/lib/useCloseOnBack";
 
@@ -45,6 +45,11 @@ export function PlaceChoices({ places, onChoose, onCancel }: Props) {
           style={styles.item}
         />
       ))}
+      {places.length === MAX_PLACE_RESULTS && (
+        <Text variant="bodyMedium" style={[styles.hint, { color: colors.onSurfaceVariant }]}>
+          {t("stations.place.moreHint")}
+        </Text>
+      )}
       <Button mode="text" onPress={onCancel} contentStyle={styles.buttonContent}>
         {t("common.cancel")}
       </Button>
@@ -59,6 +64,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, paddingTop: spacing("space-2") },
   title: { paddingHorizontal: spacing("space-4"), paddingVertical: spacing("space-2") },
   item: { minHeight: sizes("touch-min"), paddingHorizontal: spacing("space-2") },
+  hint: { paddingHorizontal: spacing("space-4"), paddingVertical: spacing("space-2") },
   credit: { padding: spacing("space-4") },
   buttonContent: { minHeight: sizes("touch-min") },
 });

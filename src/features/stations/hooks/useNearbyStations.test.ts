@@ -893,6 +893,68 @@ describe("useNearbyStations", () => {
     });
   });
 
+  describe("searched place after a list was shown (M9)", () => {
+    const ULM: PlaceResult = { label: "Ulm", lat: 48.4, lng: 9.99 };
+    const BERLIN: PlaceResult = { label: "Berlin", lat: 52.5, lng: 13.4 };
+
+    it("forgets the list of the first place when a second place is chosen", () => {
+      const { choosePlace, render } = callHook({ prices: { data: LIST } });
+      choosePlace(ULM);
+      void render().refresh(); // a pull remembers the list shown (previousList)
+      useStationsMock.mockReturnValue({
+        isFetching: true,
+        error: null,
+        data: undefined,
+        refetch: jest.fn(),
+      } as never);
+      expect(render().view.kind).toBe("list");
+
+      choosePlace(BERLIN);
+
+      const next = render();
+      expect(next.view).toEqual({ kind: "loading" });
+      expect(next.placeSearch.originLabel).toBe("Berlin");
+    });
+
+    it("retries the search around the place without locating the device", () => {
+      const { choosePlace, render, refetch, locate, locateAsync } = callHook();
+      choosePlace(ULM);
+
+      render().retry();
+
+      expect(refetch).toHaveBeenCalledTimes(1);
+      expect(locate).not.toHaveBeenCalled();
+      expect(locateAsync).not.toHaveBeenCalled();
+    });
+
+    it("keeps the place when the radius changes", () => {
+      const { choosePlace, render } = callHook({ location: LOCATED });
+      choosePlace(ULM);
+
+      render().setRadiusKm(10);
+
+      const next = render();
+      expect(lastStationsCall().search).toEqual({
+        position: { lat: 48.4, lng: 9.99 },
+        radiusKm: 10,
+      });
+      expect(next.placeSearch.originLabel).toBe("Ulm");
+    });
+
+    it("prefers the place over an approximate device location", () => {
+      const { hook, choosePlace, render } = callHook({
+        location: { kind: "located", position: POSITION, approximate: true },
+      });
+      expect(hook.approximate).toBe(true);
+
+      choosePlace(ULM);
+
+      const next = render();
+      expect(next.approximate).toBe(false);
+      expect(lastStationsCall().search?.position).toEqual({ lat: 48.4, lng: 9.99 });
+    });
+  });
+
   describe("refresh (pull-to-refresh and button)", () => {
     const MOVED: LocationResult = {
       kind: "located",

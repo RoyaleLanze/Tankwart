@@ -623,6 +623,7 @@ export const en: Texts<typeof de> = {
       credit: "Place data: GeoNames (CC BY 4.0)",
       origin: "Stations near {{place}}",
       choose: "Which place do you mean?",
+      moreHint: "Your place is not listed? Enter the postcode.",
       problem: {
         tooShort: "Enter at least {{min}} characters.",
         notFound: "Place not found. Try the postcode.",
