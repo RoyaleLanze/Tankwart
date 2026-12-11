@@ -101,4 +101,25 @@ describe("useRevealOnGrow", () => {
 
     expect(scrollTo).not.toHaveBeenCalled();
   });
+
+  it("keeps a separate height and activity per target", async () => {
+    const { onTargetLayoutFor, onTargetLayout, scrollTo } = await setup(false);
+
+    onTargetLayout(layoutEvent(0, 50));
+    onTargetLayoutFor("second", true, layoutEvent(380, 50));
+    onTargetLayout(layoutEvent(0, 90));
+    expect(scrollTo).not.toHaveBeenCalled();
+
+    onTargetLayoutFor("second", true, layoutEvent(380, 90));
+    expect(scrollTo).toHaveBeenCalledWith({ y: 380 + 90 + MARGIN - VIEWPORT_HEIGHT });
+  });
+
+  it("does not scroll for an inactive additional target", async () => {
+    const { onTargetLayoutFor, scrollTo } = await setup();
+
+    onTargetLayoutFor("second", false, layoutEvent(380, 50));
+    onTargetLayoutFor("second", false, layoutEvent(380, 90));
+
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
 });

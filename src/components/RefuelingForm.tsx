@@ -81,7 +81,12 @@ export function RefuelingForm({
   const isBusy = isSubmitting || isDeleting;
   // A warning below the odometer field must not stay behind the keyboard and the save button.
   const [isOdometerFocused, setOdometerFocused] = useState(false);
-  const { scrollProps, onTargetLayout } = useRevealOnGrow(isOdometerFocused);
+  const { scrollProps, onTargetLayout, onTargetLayoutFor } = useRevealOnGrow(isOdometerFocused);
+  // The receipt block reveals itself only after the user's own receipt action (camera hint or
+  // new photo), not for the offline hint or while another field is edited.
+  // The state remembers the offline flag at the tap, so a later change of it ends the reveal.
+  const [receiptTakenOffline, setReceiptTakenOffline] = useState<boolean | null>(null);
+  const isReceiptActive = receiptTakenOffline === (receipt.isOffline ?? false);
 
   return (
     // The app is drawn edge to edge, so keep the button above the system navigation.
@@ -117,7 +122,10 @@ export function RefuelingForm({
               setFocus={setFocus}
               warning={odometerWarning}
               lastOdometer={lastOdometer}
-              onFocusChange={setOdometerFocused}
+              onFocusChange={(focused) => {
+                setOdometerFocused(focused);
+                if (focused) setReceiptTakenOffline(null);
+              }}
             />
           </View>
           <RefuelingDetailFields
@@ -126,7 +134,16 @@ export function RefuelingForm({
             stationSuggestion={stationSuggestion}
             recentStations={recentStations}
           />
-          <ReceiptField {...receipt} disabled={isBusy} />
+          <View onLayout={(event) => onTargetLayoutFor("receipt", isReceiptActive, event)}>
+            <ReceiptField
+              {...receipt}
+              onTake={() => {
+                setReceiptTakenOffline(receipt.isOffline ?? false);
+                receipt.onTake();
+              }}
+              disabled={isBusy}
+            />
+          </View>
           {onDelete && (
             <Button
               mode="contained"
