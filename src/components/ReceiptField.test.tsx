@@ -1,4 +1,5 @@
-import { screen } from "@testing-library/react-native";
+import { screen, within } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 
 import type { ReceiptFieldModel } from "@/features/refuelings/types";
 import { renderWithProviders } from "@/test/renderWithProviders";
@@ -21,11 +22,32 @@ describe("ReceiptField", () => {
   it("shows the denied camera hint and the settings button above the take button", async () => {
     await renderWithProviders(<ReceiptField {...model} disabled={false} />);
 
-    const rendered = JSON.stringify(screen.toJSON());
-    const position = (text: string) => rendered.indexOf(text);
+    const region = screen.getByTestId("receipt-hints");
+    const inRegion = within(region);
+    const actions = screen.getByText("Foto aufnehmen", { exact: true });
 
-    expect(position("Ohne Zugriff auf die Kamera")).toBeGreaterThan(-1);
-    expect(position("Einstellungen öffnen")).toBeGreaterThan(position("Ohne Zugriff"));
-    expect(rendered.lastIndexOf("Foto aufnehmen")).toBeGreaterThan(position("Einstellungen öffnen"));
+    expect(inRegion.getByText(/Ohne Zugriff auf die Kamera/)).toBeTruthy();
+    expect(inRegion.getByText("Einstellungen öffnen")).toBeTruthy();
+    expect(inRegion.queryByText("Foto aufnehmen")).toBeNull();
+    const siblings = region.parent?.children ?? [];
+    const actionsRow = siblings[siblings.length - 1];
+    expect(siblings.indexOf(region)).toBe(siblings.length - 2);
+    expect(within(actionsRow as typeof region).getByText("Foto aufnehmen")).toBe(actions);
+  });
+
+  it("keeps an empty live region mounted without adding a gap", async () => {
+    await renderWithProviders(<ReceiptField {...model} cameraProblem={null} disabled={false} />);
+
+    const region = screen.getByTestId("receipt-hints");
+
+    expect(StyleSheet.flatten(region.props.style).marginTop).toBeLessThan(0);
+  });
+
+  it("adds no negative margin while a hint is shown", async () => {
+    await renderWithProviders(<ReceiptField {...model} disabled={false} />);
+
+    const region = screen.getByTestId("receipt-hints");
+
+    expect(StyleSheet.flatten(region.props.style).marginTop).toBeUndefined();
   });
 });

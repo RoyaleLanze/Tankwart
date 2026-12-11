@@ -42,6 +42,8 @@ export function ReceiptField({
     ? t(hasPhoto ? "receipt.offlineWithPhoto" : "receipt.offlineHint")
     : undefined;
 
+  const hasHints = cameraProblem !== null || hasPendingChange || offlineText !== undefined;
+
   return (
     <View style={styles.field}>
       <Text variant="titleSmall" accessibilityRole="header">
@@ -56,7 +58,11 @@ export function ReceiptField({
         />
       )}
       {/* Above the buttons so the hint stays in view at the form's end. Always mounted: a live region only announces changes below a node that exists. */}
-      <View accessibilityLiveRegion="polite" style={styles.hints}>
+      <View
+        testID="receipt-hints"
+        accessibilityLiveRegion="polite"
+        style={[styles.hints, !hasHints && styles.emptyHints]}
+      >
         {cameraProblem === "denied" && (
           <>
             {hint(t("receipt.cameraDenied"))}
@@ -124,6 +130,10 @@ const styles = StyleSheet.create({
   },
   hints: {
     gap: spacing("space-2"),
+  },
+  // Stays mounted for TalkBack but takes back the field gap it would add while it is empty.
+  emptyHints: {
+    marginTop: -spacing("space-2"),
   },
   settingsButton: { alignSelf: "flex-start" },
   button: {
