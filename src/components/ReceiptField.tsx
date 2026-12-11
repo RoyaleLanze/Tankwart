@@ -6,6 +6,7 @@ import type { ReceiptFieldModel } from "@/features/refuelings/types";
 import { sizes, spacing, useAppTheme } from "@/lib/theme";
 
 import { ReceiptPreview } from "./ReceiptPreview";
+import { WrappingButton } from "./WrappingButton";
 
 type Props = ReceiptFieldModel & {
   disabled: boolean;
@@ -54,6 +55,24 @@ export function ReceiptField({
           loadFailed={loadFailed}
         />
       )}
+      {/* Above the buttons so the hint stays in view at the form's end. Always mounted: a live region only announces changes below a node that exists. */}
+      <View accessibilityLiveRegion="polite" style={styles.hints}>
+        {cameraProblem === "denied" && (
+          <>
+            {hint(t("receipt.cameraDenied"))}
+            <WrappingButton
+              mode="text"
+              icon="cog-outline"
+              label={t("receipt.openSettings")}
+              onPress={onOpenSettings}
+              style={styles.settingsButton}
+            />
+          </>
+        )}
+        {cameraProblem === "unavailable" && hint(t("receipt.cameraMissing"))}
+        {hasPendingChange && hint(t("receipt.pendingHint"))}
+        {offlineText && hint(offlineText)}
+      </View>
       <View style={styles.actions}>
         {hasPhoto ? (
           <>
@@ -90,20 +109,6 @@ export function ReceiptField({
           </Button>
         )}
       </View>
-      {/* Always mounted: a live region only announces changes below a node that exists. */}
-      <View accessibilityLiveRegion="polite" style={styles.hints}>
-        {cameraProblem === "denied" && (
-          <>
-            {hint(t("receipt.cameraDenied"))}
-            <Button icon="cog-outline" onPress={onOpenSettings} contentStyle={styles.button}>
-              {t("receipt.openSettings")}
-            </Button>
-          </>
-        )}
-        {cameraProblem === "unavailable" && hint(t("receipt.cameraMissing"))}
-        {hasPendingChange && hint(t("receipt.pendingHint"))}
-        {offlineText && hint(offlineText)}
-      </View>
     </View>
   );
 }
@@ -120,6 +125,7 @@ const styles = StyleSheet.create({
   hints: {
     gap: spacing("space-2"),
   },
+  settingsButton: { alignSelf: "flex-start" },
   button: {
     minHeight: sizes("touch-min"),
   },
