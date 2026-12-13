@@ -27,9 +27,28 @@ type Listed = StatsInput & { stationName: string; syncState?: "pending" | "faile
 
 export type StationOption = { key: string; name: string };
 
+/**
+ * The filters as they take effect: a station that is not in `stations` (its last refueling is
+ * gone) counts as "all stations". Returns `filters` itself if nothing changes.
+ */
+export function effectiveFilters(
+  filters: HistoryFilters,
+  stations: readonly StationOption[],
+): HistoryFilters {
+  const known =
+    filters.stationKey === ALL_STATIONS ||
+    stations.some((station) => station.key === filters.stationKey);
+  return known ? filters : { ...filters, stationKey: ALL_STATIONS };
+}
+
 /** True as soon as a filter narrows the list. */
 export function isFiltering(filters: HistoryFilters): boolean {
   return filters.stationKey !== ALL_STATIONS || filters.period !== DEFAULT_HISTORY_PERIOD;
+}
+
+/** The name as shown: trimmed, inner runs of whitespace collapsed (like `nameKey`). */
+function displayName(name: string): string {
+  return name.trim().replace(/\s+/g, " ");
 }
 
 /**
@@ -40,7 +59,7 @@ export function historyStations(sections: readonly HistorySection<Listed>[]): St
   const byKey = new Map<string, string>();
   for (const { refueling } of sections.flatMap((section) => section.data)) {
     const key = nameKey(refueling.stationName);
-    if (key !== "" && !byKey.has(key)) byKey.set(key, refueling.stationName.trim());
+    if (key !== "" && !byKey.has(key)) byKey.set(key, displayName(refueling.stationName));
   }
   return [...byKey]
     .map(([key, name]) => ({ key, name }))
