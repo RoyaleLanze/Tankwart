@@ -74,6 +74,56 @@ const MOCK_OPENING_HOURS: Record<
   },
 };
 
+// Special opening times as Tankerkoenig detail.php sends them in `overrides`:
+// "DD.MM.YYYY, HH:MM:SS - DD.MM.YYYY, HH:MM:SS: <text>", in German local time.
+const MS_PER_HOUR = 3_600_000;
+const MS_PER_DAY = 24 * MS_PER_HOUR;
+const GERMAN_TIME_ZONE = "Europe/Berlin";
+const OVERRIDE_RUNNING_FROM_DAYS_AGO = 1;
+const OVERRIDE_RUNNING_UNTIL_DAYS_AHEAD = 1;
+const OVERRIDE_UPCOMING_IN_DAYS = 3;
+const OVERRIDE_UPCOMING_HOURS = 6;
+const AUTOHOF_ID = "00000000-0000-4000-8000-000000000003";
+
+const germanTime = new Intl.DateTimeFormat("en-GB", {
+  timeZone: GERMAN_TIME_ZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hourCycle: "h23",
+});
+
+function formatGermanTime(date: Date): string {
+  const p = Object.fromEntries(germanTime.formatToParts(date).map((x) => [x.type, x.value]));
+  return `${p.day}.${p.month}.${p.year}, ${p.hour}:${p.minute}:${p.second}`;
+}
+
+function formatOverride(from: Date, to: Date, text: string): string {
+  return `${formatGermanTime(from)} - ${formatGermanTime(to)}: ${text}`;
+}
+
+// Relative to the request time so the mock never goes stale: one entry applies right now
+// (explains the closed Autohof), one starts in a few days.
+function autohofOverrides(now: Date): string[] {
+  const t = now.getTime();
+  const upcomingFrom = new Date(t + OVERRIDE_UPCOMING_IN_DAYS * MS_PER_DAY);
+  return [
+    formatOverride(
+      new Date(t - OVERRIDE_RUNNING_FROM_DAYS_AGO * MS_PER_DAY),
+      new Date(t + OVERRIDE_RUNNING_UNTIL_DAYS_AHEAD * MS_PER_DAY),
+      "geschlossen",
+    ),
+    formatOverride(
+      upcomingFrom,
+      new Date(upcomingFrom.getTime() + OVERRIDE_UPCOMING_HOURS * MS_PER_HOUR),
+      "Sonderöffnungszeit, nur Kasse geöffnet",
+    ),
+  ];
+}
+
 export function mockList(lat: number, lng: number, radiusKm: number) {
   const stations = MOCK_STATIONS.filter((s) => s.dist <= radiusKm).map((s) => ({
     ...s,
@@ -83,7 +133,7 @@ export function mockList(lat: number, lng: number, radiusKm: number) {
   return { stations };
 }
 
-export function mockDetail(stationId: string) {
+export function mockDetail(stationId: string, now: Date) {
   const station = MOCK_STATIONS.find((s) => s.id === stationId);
   if (!station) return null;
   const { dist: _dist, ...rest } = station;
@@ -93,7 +143,7 @@ export function mockDetail(stationId: string) {
       lat: MOCK_DETAIL_ORIGIN.lat + station.dist / KM_PER_DEGREE_LATITUDE,
       lng: MOCK_DETAIL_ORIGIN.lng,
       ...MOCK_OPENING_HOURS[station.id],
-      overrideOpeningTimes: [],
+      overrides: station.id === AUTOHOF_ID ? autohofOverrides(now) : [],
     },
   };
 }

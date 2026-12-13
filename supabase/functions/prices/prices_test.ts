@@ -119,9 +119,23 @@ Deno.test("mock detail: unknown station is 404", async () => {
   equal(detail.station.id, STATION_ID);
   equal(typeof detail.station.lat, "number");
   equal(typeof detail.station.lng, "number");
-  deepStrictEqual(detail.station.overrideOpeningTimes, []);
+  deepStrictEqual(detail.station.overrides, []);
+  equal(detail.station.overrideOpeningTimes, undefined);
   const missing = await handle(post({ action: "detail", stationId: crypto.randomUUID() }));
   equal(missing.status, 404);
+});
+
+Deno.test("mock detail: Autohof has a running and an upcoming override in German time", async () => {
+  // 2026-11-25 12:00:30 UTC is 13:00:30 in Germany (CET); +3 days stays in winter time.
+  const { handle } = setup({ mock: true, apiKey: undefined });
+  const res = await handle(
+    post({ action: "detail", stationId: "00000000-0000-4000-8000-000000000003" }),
+  );
+  const { station } = await res.json();
+  deepStrictEqual(station.overrides, [
+    "24.11.2026, 13:00:30 - 26.11.2026, 13:00:30: geschlossen",
+    "28.11.2026, 13:00:30 - 28.11.2026, 19:00:30: Sonderöffnungszeit, nur Kasse geöffnet",
+  ]);
 });
 
 Deno.test("mock detail: stations show different opening-times cases", async () => {
