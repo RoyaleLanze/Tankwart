@@ -16,6 +16,7 @@ const STATION: StationDetail = {
   coordinates: { lat: 48.78, lng: 9.18 },
   pricesTenthCents: { e5: null, e10: 1729, diesel: null },
   openingTimes: [],
+  overrides: [],
   wholeDay: false,
   fetchedAt: new Date(2026, 10, 30, 9, 52),
 };

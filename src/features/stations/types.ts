@@ -33,6 +33,8 @@ export type OpeningTime = { text: string; start: string; end: string };
 export type StationDetail = Omit<Station, "distanceMeters"> & {
   coordinates: Coordinates;
   openingTimes: OpeningTime[];
+  /** Special times (holidays, closures) as Tankerkönig sends them; read by `currentSpecialOpeningTimes`. */
+  overrides: string[];
   wholeDay: boolean;
   fetchedAt: Date;
 };

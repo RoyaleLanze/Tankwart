@@ -9,6 +9,7 @@ import { StationCosts } from "@/components/StationCosts";
 import { StationOpeningHours } from "@/components/StationOpeningHours";
 import { StationPrices } from "@/components/StationPrices";
 import { StationRouteButton } from "@/components/StationRouteButton";
+import { StationSpecialHours } from "@/components/StationSpecialHours";
 import { WrappingButton } from "@/components/WrappingButton";
 import type { FuelType } from "@/features/stations/logic/cheapestStation";
 import type { DetailCosts } from "@/features/stations/logic/detailCosts";
@@ -33,7 +34,7 @@ type Props = {
 
 /**
  * All facts of one station (M11) in sections: who and where, prices, cost of a refill (#100),
- * opening times, source.
+ * opening times, special times, source.
  * "Hier tanken" is the one main action, fixed at the bottom like the save button of a form, with
  * the route (#102) as the secondary action beside it. At a large system font the buttons stack,
  * "Hier tanken" on top, so no label breaks inside a word.
@@ -69,6 +70,7 @@ export function StationDetailContent({ station, costs, highlightFuel, onRefuel, 
         <StationPrices prices={station.pricesTenthCents} highlightFuel={highlightFuel} />
         {costs && <StationCosts costs={costs} />}
         <StationOpeningHours openingTimes={station.openingTimes} wholeDay={station.wholeDay} />
+        <StationSpecialHours overrides={station.overrides} />
         <View>
           <Text variant="bodySmall" style={noteStyle}>
             {formatFetchedAt(station.fetchedAt)}

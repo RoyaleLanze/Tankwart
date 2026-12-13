@@ -82,6 +82,13 @@ const stationDetailSchema = z.object({
         .array(z.unknown())
         .nullish()
         .transform((times) => times ?? []),
+      // Special times as strings; anything else is skipped, an unreadable string later on.
+      overrides: z
+        .array(z.unknown())
+        .nullish()
+        .transform((entries) =>
+          (entries ?? []).filter((entry): entry is string => typeof entry === "string"),
+        ),
       wholeDay: z
         .boolean()
         .nullish()
