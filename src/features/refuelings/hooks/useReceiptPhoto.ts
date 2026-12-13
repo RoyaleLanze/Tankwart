@@ -3,7 +3,12 @@ import { useEffect, useRef, useState } from "react";
 import { Linking } from "react-native";
 
 import { deleteLocalFile } from "../api/localFiles";
-import { changeAfterRemove, KEEP_RECEIPT, receiptView } from "../logic/receiptChange";
+import {
+  changeAfterRemove,
+  KEEP_RECEIPT,
+  receiptView,
+  type UploadAttempt,
+} from "../logic/receiptChange";
 import type { ReceiptFieldModel } from "../types";
 import { applyReceiptChange } from "./receiptSave";
 import { useReceiptCapture } from "./useReceiptCapture";
@@ -35,13 +40,18 @@ export function useReceiptPhoto(vehicleId: string, refuelingId: string, storedPa
     };
   }, [localUri]);
 
+  // Set once an upload starts and never reset: the object may be in the bucket even if the
+  // upload or the storing of the path failed, and "Entfernen" must then delete it on save.
+  const uploadAttempt = useRef<UploadAttempt>("never");
+
   function remove() {
-    setChange(changeAfterRemove(storedPath));
+    setChange(changeAfterRemove(storedPath, uploadAttempt.current));
   }
 
   /** Called once the refueling is saved. The list is loaded again, so it knows the new path. */
   async function apply() {
     isApplying.current = true;
+    if (change.kind === "replace") uploadAttempt.current = "started";
     let outcome;
     try {
       outcome = await applyReceiptChange(refuelingId, change);
