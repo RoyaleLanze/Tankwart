@@ -15,11 +15,11 @@ M10 vergleicht nur Literpreise. Wer für 3 Cent weniger 8 km weiter fährt, spar
 
 ADR 0022 · Code: `src/features/stations/logic/stationCost.ts`, `cheapestStation.ts`, `detailCosts.ts`, `savingsSettings.ts`
 
-### 2. Texte über Schlüssel, bereit für weitere Sprachen
+### 2. Englische Oberfläche nach Gerätesprache
 
-Kein Text der Oberfläche steht fest im Code. Alle Texte liegen als Schlüssel in `src/locales/` (i18next), und die Schlüssel sind typisiert: Ein falscher Schlüssel ist ein Typfehler. Ausgeliefert wird Deutsch. Eine weitere Sprache braucht nur eine Übersetzungsdatei in `src/locales/` mit derselben Struktur, die App wählt dann die passende Gerätesprache und formatiert Zahlen, Beträge und Datum dazu. Fehler aus der Logik bleiben Codes (ADR 0014), erst die Oberfläche übersetzt sie in Text.
+Die App gibt es auf Deutsch und Englisch. Sie nimmt die erste Gerätesprache, die sie kennt, sonst Deutsch. Kein Text der Oberfläche steht fest im Code: Alle Texte liegen als Schlüssel in `src/locales/` (i18next), und die Schlüssel sind typisiert. Ein falscher Schlüssel und eine fehlende Übersetzung sind deshalb Typfehler. Zahlen, Beträge und Datum werden passend zur Sprache formatiert, im Englischen britisch (Tag vor Monat, 24-Stunden-Uhr, € hinter dem Betrag), weil die App nur Tankstellen in Deutschland kennt. Fehler aus der Logik bleiben Codes (ADR 0014), erst die Oberfläche übersetzt sie in Text.
 
-ADR 0016 · Code: `src/lib/i18n.ts`, `src/lib/language.ts`, `src/locales/`
+ADR 0016 · Code: `src/lib/i18n.ts`, `src/lib/language.ts`, `src/locales/de.ts`, `en.ts`
 
 ### 3. Dunkelmodus
 
@@ -52,23 +52,47 @@ Code: `src/features/refuelings/logic/recentStations.ts`
 
 Code: `src/features/stations/logic/routeUrl.ts`, `priceGap.ts`
 
+### 8. Betankungen offline erfassen
+
+Eine neue Betankung lässt sich auch ohne Netz speichern. Sie steht sofort in Verlauf, Home und Statistik mit dem Hinweis „Noch nicht gesendet“ und wird automatisch gesendet, sobald wieder Netz da ist, auch nach einem Neustart der App.
+
+- Der Weg sind die Bordmittel von TanStack Query: Die wartende Betankung ist eine pausierte Mutation, die mit Fahrzeugen und Betankungen in SQLite gespeichert wird. Es gibt keine zweite lokale Datenbank, der Query-Cache bleibt die einzige Quelle.
+- Die Anzeige leitet wartende Einträge aus den Mutationen ab, statt sie in die Liste zu kopieren. So kann derselbe Eintrag nie doppelt erscheinen.
+- Lehnt der Server einen Eintrag ab (z. B. doppelter Kilometerstand), bleibt er als „Nicht gespeichert“ sichtbar und lässt sich korrigieren, verwerfen oder erneut senden. Er zählt dann in keiner Summe.
+- Eine wartende Betankung gehört zu einem Konto. Beim Abmelden warnt die App, dass ungesendete Einträge verloren gehen, und unter einem anderen Konto wird nichts gesendet.
+- Bearbeiten, Löschen und Belegfotos brauchen weiter Netz und sagen das verständlich.
+
+ADR 0023 · Code: `src/lib/queryPersister.ts`, `src/lib/onlineManager.ts`, `src/features/refuelings/logic/mergePending.ts`, `failedActions.ts`
+
+### 9. Verbrauch gegen Herstellerangabe
+
+Ist beim Fahrzeug ein Herstellerverbrauch eingetragen, zeigt die Verbrauchskachel auf Home darunter den Abstand zum Ø-Verbrauch der letzten 12 Monate, z. B. „↑ 0,6 L/100 km über Hersteller“, als Pfeil und Text. Abweichungen bis 0,1 L/100 km gelten als gleich. Die Differenz wird vor dem Vergleich auf ganze Milliliter gerundet, damit an der Grenze keine Rechenungenauigkeit entscheidet.
+
+Code: `src/features/stats/logic/manufacturerComparison.ts`
+
+### 10. Filter im Verlauf
+
+Der Verlauf lässt sich nach Tankstelle und Zeitraum (3 Monate, 12 Monate, gesamter Zeitraum) filtern, nur im Gerät und ohne zusätzliche Abfrage. Gefiltert werden die fertig berechneten Monatsabschnitte, nicht die Liste davor: Der Verbrauch hängt nach der Volltank-Methode an der vorigen Volltankung, eine vorher gefilterte Liste würde ihn verfälschen. Die Monatssummen gelten dann für die gezeigten Einträge.
+
+Code: `src/features/refuelings/logic/historyFilter.ts`, `src/features/refuelings/hooks/useHistoryFilters.ts`
+
 ## Technische Erweiterungen
 
 Diese Punkte sieht man in der App nicht direkt. Sie machen sie sicherer und unabhängiger von externen Diensten.
 
-### 8. Abfragelimit für die Preis-API
+### 11. Abfragelimit für die Preis-API
 
 Die App fragt Tankerkönig nie selbst an, sondern über die Edge Function `prices`, die Ergebnisse 5 Minuten lang zwischenspeichert (ADR 0005). Darüber hinaus sind echte Abfragen auf 10 pro Minute und Nutzer und auf 10 pro Minute insgesamt begrenzt. Ist das Limit erreicht, liefert die Function bis zu einer Stunde alte Preise aus dem Cache, falls für den Ort ein Eintrag vorliegt, sonst eine Meldung mit Wartezeit. Das schützt den gemeinsamen API-Key, auch wenn jemand die Liste ständig neu lädt oder viele Konten gleichzeitig suchen.
 
 ADR 0015 · Code: `supabase/functions/prices/handler.ts`, Tests in `prices_test.ts`
 
-### 9. Kein doppeltes Speichern
+### 12. Kein doppeltes Speichern
 
 Die ID einer neuen Betankung erzeugt das Gerät (`expo-crypto`), nicht die Datenbank. Bricht die Verbindung nach dem Senden ab und wiederholt man das Speichern, erkennt die App den schon angelegten Eintrag an derselben ID und legt keinen zweiten an.
 
 ADR 0017 · Code: `src/lib/id.ts`, `src/features/refuelings/logic/retryDecision.ts`
 
-### 10. Ortssuche ohne externen Dienst
+### 13. Ortssuche ohne externen Dienst
 
 Die Ortssuche selbst verlangen M9 und M15. Statt eines Online-Geocoders liegt die GeoNames-Liste der deutschen Postleitzahlen und Orte (CC BY 4.0) in der App. Die Suche funktioniert deshalb auch ohne Netz, kostet nichts und gibt keine Suchbegriffe an Dritte weiter. Mehrdeutige Ortsnamen erscheinen als Auswahl mit Bundesland.
 
