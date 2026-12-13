@@ -218,9 +218,9 @@ describe("StationCard", () => {
     });
   });
 
-  it("clips the ripple at the inner edge of the border with a parent of the button", async () => {
+  it("clips the ripple at the inner edge of the border with a wrapper around the button", async () => {
     await renderWithProviders(<StationCard station={STATION} fuelType="e10" onPress={jest.fn()} />);
-    expect(screen.getByRole("button").parent).toHaveStyle({
+    expect(screen.getByTestId("station-card-ripple-clip")).toHaveStyle({
       borderRadius: 14,
       overflow: "hidden",
     });

@@ -121,7 +121,7 @@ export function StationCard({ station, fuelType, cheapest, priceGap, onPress }: 
       {onPress ? (
         // The ripple is the background of the TouchableRipple: its own overflow does not clip it,
         // a parent view does. Without this wrapper the ripple pokes out of the rounded corners.
-        <View style={styles.rippleClip}>
+        <View style={styles.rippleClip} testID="station-card-ripple-clip">
           <TouchableRipple
             onPress={onPress}
             accessibilityRole="button"
