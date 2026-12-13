@@ -94,4 +94,42 @@ describe("useReceiptPhoto", () => {
     });
     expect(hook.result.current.field.hasPhoto).toBe(true);
   });
+
+  it('deletes on save after a failed upload and "Entfernen", the object may be in the bucket', async () => {
+    applyMock.mockResolvedValue({ status: "failed", message: "x" });
+    const hook = await takePhoto();
+    await act(async () => {
+      await hook.result.current.applyPhoto();
+    });
+    await act(async () => hook.result.current.field.onRemove());
+    expect(hook.result.current.field.hasPhoto).toBe(false);
+    applyMock.mockResolvedValue({ status: "saved" });
+    await act(async () => {
+      await hook.result.current.applyPhoto();
+    });
+    expect(applyMock).toHaveBeenLastCalledWith("r1", { kind: "remove" });
+  });
+
+  it("does not delete anything for a photo that was taken and removed without an upload", async () => {
+    applyMock.mockResolvedValue({ status: "saved" });
+    const hook = await takePhoto();
+    await act(async () => hook.result.current.field.onRemove());
+    await act(async () => {
+      await hook.result.current.applyPhoto();
+    });
+    expect(applyMock).toHaveBeenLastCalledWith("r1", { kind: "keep" });
+  });
+
+  it('still deletes on save after a successful upload and "Entfernen", the mark is never reset', async () => {
+    applyMock.mockResolvedValue({ status: "saved" });
+    const hook = await takePhoto();
+    await act(async () => {
+      await hook.result.current.applyPhoto();
+    });
+    await act(async () => hook.result.current.field.onRemove());
+    await act(async () => {
+      await hook.result.current.applyPhoto();
+    });
+    expect(applyMock).toHaveBeenLastCalledWith("r1", { kind: "remove" });
+  });
 });

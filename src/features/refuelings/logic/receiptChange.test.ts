@@ -23,10 +23,15 @@ describe("receiptView", () => {
 
 describe("changeAfterRemove", () => {
   it("marks a stored photo for removal on save", () => {
-    expect(changeAfterRemove(PATH)).toEqual({ kind: "remove" });
+    expect(changeAfterRemove(PATH, "never")).toEqual({ kind: "remove" });
+    expect(changeAfterRemove(PATH, "started")).toEqual({ kind: "remove" });
   });
 
   it("drops a photo that was only taken, nothing to delete", () => {
-    expect(changeAfterRemove(null)).toEqual(KEEP_RECEIPT);
+    expect(changeAfterRemove(null, "never")).toEqual(KEEP_RECEIPT);
+  });
+
+  it("removes on save once an upload was started, the object may be in the bucket", () => {
+    expect(changeAfterRemove(null, "started")).toEqual({ kind: "remove" });
   });
 });
