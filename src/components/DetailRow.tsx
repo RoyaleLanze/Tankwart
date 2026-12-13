@@ -13,11 +13,13 @@ type Props = {
   spokenLabel?: string;
   /** Spoken value when it differs from the shown one, e.g. the price as "1 Euro 82,5 Cent pro Liter". */
   valueLabel?: string;
+  /** Marks the row (e.g. "Deine Sorte"): shown under the label, which turns bold, and spoken with it. */
+  mark?: string;
 };
 
 /** One fact of a detail screen: label at the start, value at the end. Read as one element. */
-export function DetailRow({ label, value, spokenLabel = label, valueLabel }: Props) {
-  const { colors } = useAppTheme();
+export function DetailRow({ label, value, spokenLabel = label, valueLabel, mark }: Props) {
+  const { colors, fonts } = useAppTheme();
   const spokenValue = valueLabel ?? (typeof value === "string" ? value : undefined);
 
   return (
@@ -25,12 +27,27 @@ export function DetailRow({ label, value, spokenLabel = label, valueLabel }: Pro
       style={styles.row}
       accessible
       accessibilityLabel={
-        spokenValue === undefined ? undefined : toSpokenText(`${spokenLabel}: ${spokenValue}`)
+        spokenValue === undefined
+          ? undefined
+          : toSpokenText(`${mark ? `${spokenLabel}, ${mark}` : spokenLabel}: ${spokenValue}`)
       }
     >
-      <Text variant="bodyMedium" style={[styles.label, { color: colors.onSurfaceVariant }]}>
-        {label}
-      </Text>
+      <View style={styles.label}>
+        <Text
+          variant="bodyMedium"
+          style={{
+            color: colors.onSurfaceVariant,
+            fontWeight: mark ? fonts.labelLarge.fontWeight : undefined,
+          }}
+        >
+          {label}
+        </Text>
+        {mark ? (
+          <Text variant="labelSmall" style={{ color: colors.primary }}>
+            {mark}
+          </Text>
+        ) : null}
+      </View>
       <View testID="detail-row-value" style={styles.value}>
         {typeof value === "string" ? (
           <Text variant="bodyLarge" style={styles.valueText}>
