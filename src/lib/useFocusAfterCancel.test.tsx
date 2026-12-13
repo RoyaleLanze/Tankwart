@@ -1,12 +1,12 @@
 import { createRef, type ComponentRef } from "react";
-import { AccessibilityInfo, TextInput } from "react-native";
+import { AccessibilityInfo, View } from "react-native";
 import { render, renderHook } from "@testing-library/react-native";
 
 import { useFocusAfterCancel } from "./useFocusAfterCancel";
 
 function mountedField() {
-  const ref = createRef<ComponentRef<typeof TextInput>>();
-  return render(<TextInput ref={ref} />).then(() => ref);
+  const ref = createRef<ComponentRef<typeof View>>();
+  return render(<View ref={ref} />).then(() => ref);
 }
 
 // The test renderer has no native node, so findNodeHandle would return null.

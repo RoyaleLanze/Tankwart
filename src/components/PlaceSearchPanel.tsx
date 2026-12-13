@@ -6,6 +6,7 @@ import { HelperText, Text, TextInput } from "react-native-paper";
 import { MIN_PLACE_QUERY_LENGTH } from "@/features/stations/logic/placeQuery";
 import type { PlaceSearchModel } from "@/features/stations/types";
 import { useIsStationsHeaderStacked } from "@/lib/fontScale";
+import type { ViewRef } from "@/lib/useFocusAfterCancel";
 import { ICON_BUTTON_TOUCH, spacing, useAppTheme } from "@/lib/theme";
 
 import { WrappingButton } from "./WrappingButton";
@@ -13,7 +14,12 @@ import { WrappingButton } from "./WrappingButton";
 /** Handle of the place field, so the screen can put the cursor there (error "outside Germany"). */
 export type PlaceFieldRef = RefObject<ComponentRef<typeof NativeTextInput> | null>;
 
-type Props = { placeSearch: PlaceSearchModel; fieldRef: PlaceFieldRef };
+type Props = {
+  placeSearch: PlaceSearchModel;
+  fieldRef: PlaceFieldRef;
+  /** Native view around the field: the target of the screen reader focus (see useFocusAfterCancel). */
+  a11yTargetRef: ViewRef;
+};
 
 /**
  * "Ort oder PLZ" above every state of the stations screen, so a search without the device
@@ -21,7 +27,7 @@ type Props = { placeSearch: PlaceSearchModel; fieldRef: PlaceFieldRef };
  * place the list is for with the way back to the device (the place data credit is shown
  * next to the places it is used for, see PlaceChoices and StationsList).
  */
-export function PlaceSearchPanel({ placeSearch, fieldRef }: Props) {
+export function PlaceSearchPanel({ placeSearch, fieldRef, a11yTargetRef }: Props) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   const { problem, originLabel, choices } = placeSearch;
@@ -30,31 +36,33 @@ export function PlaceSearchPanel({ placeSearch, fieldRef }: Props) {
 
   return (
     <View style={[styles.panel, { backgroundColor: colors.background }]}>
-      <TextInput
-        ref={fieldRef}
-        mode="outlined"
-        label={label}
-        accessibilityLabel={label}
-        value={placeSearch.query}
-        onChangeText={placeSearch.onQueryChange}
-        onSubmitEditing={placeSearch.onSubmit}
-        returnKeyType="search"
-        autoCapitalize="words"
-        autoCorrect={false}
-        selectTextOnFocus
-        error={problem !== null}
-        right={
-          <TextInput.Icon
-            icon="magnify"
-            onPress={() => {
-              Keyboard.dismiss();
-              placeSearch.onSubmit();
-            }}
-            style={ICON_BUTTON_TOUCH}
-            accessibilityLabel={t("stations.place.search")}
-          />
-        }
-      />
+      <View ref={a11yTargetRef}>
+        <TextInput
+          ref={fieldRef}
+          mode="outlined"
+          label={label}
+          accessibilityLabel={label}
+          value={placeSearch.query}
+          onChangeText={placeSearch.onQueryChange}
+          onSubmitEditing={placeSearch.onSubmit}
+          returnKeyType="search"
+          autoCapitalize="words"
+          autoCorrect={false}
+          selectTextOnFocus
+          error={problem !== null}
+          right={
+            <TextInput.Icon
+              icon="magnify"
+              onPress={() => {
+                Keyboard.dismiss();
+                placeSearch.onSubmit();
+              }}
+              style={ICON_BUTTON_TOUCH}
+              accessibilityLabel={t("stations.place.search")}
+            />
+          }
+        />
+      </View>
       {problem && (
         <HelperText type="error" accessibilityLiveRegion="polite">
           {t(`stations.place.problem.${problem}`, { min: MIN_PLACE_QUERY_LENGTH })}
