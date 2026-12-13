@@ -19,6 +19,8 @@ type Props<T> = {
   onChange: (value: T) => void;
   /** Replaces the chip text ("Tankmenge 80 %") and its spoken label where the value alone is unclear. */
   chip?: { text: string; spokenLabel: string };
+  /** Marks the chip as active (container colour and check mark): the value differs from the default. */
+  highlighted?: boolean;
   /** Extra rows below the options, e.g. a switch. The menu stays open while they are used. */
   footer?: ReactNode;
 };
@@ -34,6 +36,7 @@ export function FilterMenuChip<T extends string | number>({
   value,
   onChange,
   chip,
+  highlighted = false,
   footer,
 }: Props<T>) {
   const { colors } = useAppTheme();
@@ -57,7 +60,9 @@ export function FilterMenuChip<T extends string | number>({
       anchor={
         <Chip
           mode="outlined"
-          style={{ backgroundColor: colors.background }}
+          // Highlighted: the chip keeps its own selected container colour.
+          style={highlighted ? undefined : { backgroundColor: colors.background }}
+          selected={highlighted}
           onPress={() => setIsOpen(true)}
           // Paper's Menu wraps the anchor in a 32 dp view, but the slop still works on Android
           // (checked on a device: taps 6 dp above and below the chip open the menu).

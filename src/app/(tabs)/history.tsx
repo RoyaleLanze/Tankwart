@@ -1,23 +1,20 @@
 import { useRouter } from "expo-router";
-import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { SectionList, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { ErrorScreen } from "@/components/ErrorScreen";
-import { HistoryMonthHeader } from "@/components/HistoryMonthHeader";
+import { HistoryFilters } from "@/components/HistoryFilters";
+import { HistoryList } from "@/components/HistoryList";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { MessageScreen } from "@/components/MessageScreen";
 import { RefreshFailedBanner } from "@/components/RefreshFailedBanner";
 import { RefuelingFab } from "@/components/RefuelingFab";
 import { RefuelingNoticeSnackbar } from "@/components/RefuelingNoticeSnackbar";
-import { RefuelingListItem } from "@/components/RefuelingListItem";
 import { useHistory } from "@/features/refuelings/hooks/useHistory";
 import { useRefuelingNotice } from "@/features/refuelings/hooks/useRefuelingNotice";
-import { isLastEntry } from "@/features/refuelings/logic/history";
 import { LOAD_ERROR_TEXT } from "@/features/refuelings/messages";
 import { useActiveVehicle } from "@/features/vehicles/hooks/useActiveVehicle";
 import type { Vehicle } from "@/features/vehicles/types";
-import { LIST_BOTTOM_PADDING, useAppTheme } from "@/lib/theme";
 import { useUserRetry } from "@/lib/useUserRetry";
 
 /** History of the active vehicle, grouped by month (M6). */
@@ -29,7 +26,11 @@ export default function HistoryScreen() {
   return (
     <View style={styles.screen}>
       {/* No vehicle only while the guard closes the tabs (sign-out, last vehicle deleted). */}
-      {vehicle ? <History vehicle={vehicle} /> : <LoadingScreen label={t("history.loading")} />}
+      {vehicle ? (
+        <History key={vehicle.id} vehicle={vehicle} />
+      ) : (
+        <LoadingScreen label={t("history.loading")} />
+      )}
       <RefuelingNoticeSnackbar {...notice} placement="aboveFab" />
     </View>
   );
@@ -38,10 +39,9 @@ export default function HistoryScreen() {
 function History({ vehicle }: { vehicle: Vehicle }) {
   const { t } = useTranslation();
   const router = useRouter();
-  const { sections, bargains, insights, isError, refetch } = useHistory(vehicle);
+  const history = useHistory(vehicle);
+  const { sections, bargains, insights, isError, refetch } = history;
   const { retry, retrying } = useUserRetry(refetch);
-  const { colors } = useAppTheme();
-  const listStyle = useMemo(() => ({ backgroundColor: colors.surface }), [colors.surface]);
 
   if (sections === undefined) {
     return (
@@ -60,7 +60,7 @@ function History({ vehicle }: { vehicle: Vehicle }) {
     <RefreshFailedBanner message={t("common.refreshFailed")} onRetry={retry} retrying={retrying} />
   );
 
-  if (sections.length === 0) {
+  if (!history.hasEntries) {
     // No FAB here: the button of the message is the one primary action.
     return (
       <>
@@ -78,40 +78,30 @@ function History({ vehicle }: { vehicle: Vehicle }) {
   return (
     <>
       {banner}
-      <SectionList
-        sections={sections}
-        keyExtractor={(entry) => entry.refueling.id}
-        renderSectionHeader={({ section }) => (
-          <HistoryMonthHeader
-            month={section.month}
-            refuelingCount={section.stats.refuelingCount}
-            volumeMl={section.stats.volumeMl}
-            totalCents={section.stats.totalCents}
-            isFirst={section === sections[0]}
-          />
-        )}
-        renderItem={({ item, index, section }) => (
-          <RefuelingListItem
-            refueling={item.refueling}
-            consumption={item.consumption}
-            insight={insights?.get(item.refueling.id)}
-            isBargain={bargains?.has(item.refueling.id) ?? false}
-            isLast={isLastEntry(sections, section, index)}
-            onPress={() => router.navigate(`/refuelings/${item.refueling.id}`)}
-          />
-        )}
-        // The month chips scroll with the rows: the rail runs through them.
-        stickySectionHeadersEnabled={false}
-        // Timeline sits on surface like the month headers, as in the mockup.
-        style={listStyle}
-        contentContainerStyle={styles.list}
+      <HistoryFilters
+        filters={history.filters}
+        stations={history.stations}
+        onStationChange={history.setStationKey}
+        onPeriodChange={history.setPeriod}
       />
-      <RefuelingFab />
+      {sections.length === 0 ? (
+        // The filters hide everything: say so and offer the way back (M15). No FAB here either.
+        <MessageScreen
+          icon="filter-off-outline"
+          message={t("history.filters.noMatch")}
+          actionLabel={t("history.filters.reset")}
+          onAction={history.resetFilters}
+        />
+      ) : (
+        <>
+          <HistoryList sections={sections} bargains={bargains} insights={insights} />
+          <RefuelingFab />
+        </>
+      )}
     </>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  list: { paddingBottom: LIST_BOTTOM_PADDING },
 });

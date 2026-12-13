@@ -10,9 +10,15 @@ const OPTIONS = [
   { value: 10, label: "10 km" },
 ] as const;
 
-function renderChip(onChange = jest.fn()) {
+function renderChip(onChange = jest.fn(), highlighted = false) {
   return renderWithProviders(
-    <FilterMenuChip groupLabel="Umkreis" options={OPTIONS} value={5} onChange={onChange} />,
+    <FilterMenuChip
+      groupLabel="Umkreis"
+      options={OPTIONS}
+      value={5}
+      onChange={onChange}
+      highlighted={highlighted}
+    />,
   );
 }
 
@@ -45,5 +51,19 @@ describe("FilterMenuChip", () => {
     expect(onChange).toHaveBeenCalledWith(10);
     // Paper's menu fades out before it unmounts.
     await waitFor(() => expect(screen.queryByRole("menuitem")).not.toBeOnTheScreen());
+  });
+
+  it("is not selected by default", async () => {
+    await renderChip();
+
+    expect(
+      screen.getByRole("button", { name: "Umkreis: 5 km", selected: false }),
+    ).toBeOnTheScreen();
+  });
+
+  it("is selected when highlighted", async () => {
+    await renderChip(jest.fn(), true);
+
+    expect(screen.getByRole("button", { name: "Umkreis: 5 km", selected: true })).toBeOnTheScreen();
   });
 });

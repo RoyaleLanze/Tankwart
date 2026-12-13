@@ -436,6 +436,15 @@ export const de = {
     trendWorse: "schlechter als im Schnitt",
     trendEqual: "wie im Schnitt",
     best: "Bester Verbrauch",
+    filters: {
+      station: "Tankstelle",
+      periodGroup: "Zeitraum",
+      allStations: "Alle Tankstellen",
+      period: { "3m": "3 Monate", "12m": "12 Monate", all: "Gesamter Zeitraum" },
+      noMatch:
+        "Mit diesen Filtern gibt es keine Betankungen. Ändere die Filter oder setze sie zurück.",
+      reset: "Filter zurücksetzen",
+    },
     itemHint: "Öffnet die Betankung",
     // Spoken label of a row: "Shell, 18. Nov., 42,5 L, 1 Euro 74,9 Cent pro Liter, 74,10 €"
     itemLabel: "{{station}}, {{date}}, {{liters}}, {{price}}, {{total}}",
