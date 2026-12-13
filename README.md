@@ -8,6 +8,20 @@ Android-App zum Erfassen von Betankungen, mit Verbrauch und Kosten pro Monat und
 - Architekturentscheidungen: [`docs/adr/`](docs/adr/)
 - Design und Mockups: [`docs/design/`](docs/design/)
 
+## Abgabe und Bewertung
+
+Für die Bewertung läuft das Backend in der Supabase Cloud (Region EU, Irland). Dort sind alle Migrationen eingespielt, der Storage-Bucket für Belegfotos mit seinen Policies ist aktiv, und die Edge Function `prices` liefert echte Preise von Tankerkönig. Der API-Key liegt nur als Secret in Supabase, nicht in der App.
+
+**APK und Zugänge:** Die fertige APK und die Zugangsdaten für zwei Testkonten liegen in der Moodle-Abgabe, nicht im Repository. Beide Konten haben Fahrzeuge und Betankungen über mehrere Monate, damit Verlauf und Statistik gefüllt sind. Die APK ist ein lokaler Release-Build (kein EAS) mit den Cloud-Werten und läuft auf Android ab Version 7. Zur Installation muss auf dem Gerät „Unbekannte Apps installieren“ für den Dateimanager bzw. Browser erlaubt sein.
+
+Die Auth-Einstellungen entsprechen der lokalen Instanz: keine E-Mail-Bestätigung bei der Registrierung, Passwort mit mindestens 8 Zeichen. Man kann also auch ein eigenes Konto anlegen.
+
+**Einschränkungen:**
+
+- Die APK ist mit dem Debug-Schlüssel von Android signiert. Für die Bewertung reicht das, für eine Veröffentlichung im Play Store bräuchte es einen eigenen Release-Schlüssel.
+- Die Registrierung ist offen. Supabase lässt pro IP-Adresse 30 Anmelde- und Registrierungsversuche in 5 Minuten zu. Weil es keine E-Mail-Bestätigung gibt, verrät die Registrierung, ob eine Adresse schon ein Konto hat. Dieses Risiko haben wir bewusst in Kauf genommen. Fremde Daten sind trotzdem nicht erreichbar, dafür sorgt RLS.
+- Das kostenlose Supabase-Projekt pausiert nach etwa einer Woche ohne Zugriffe. Wir nutzen es bis zur Bewertung regelmäßig. Antwortet die App trotzdem nur mit Verbindungsfehlern, bitte kurz bei @SealJonny oder @RoyaleLanze melden, dann reaktivieren wir es im Dashboard.
+
 ## Setup
 
 ### Voraussetzungen
