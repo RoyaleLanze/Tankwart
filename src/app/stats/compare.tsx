@@ -2,12 +2,14 @@ import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
+import { AppBar, type AppBarAction } from "@/components/AppBar";
 import { ErrorScreen } from "@/components/ErrorScreen";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { MessageScreen } from "@/components/MessageScreen";
 import { MonthComparisonContent } from "@/components/MonthComparisonContent";
 import { RefreshFailedBanner } from "@/components/RefreshFailedBanner";
 import { RefuelingNoticeSnackbar } from "@/components/RefuelingNoticeSnackbar";
+import { useExportRefuelings } from "@/features/refuelings/hooks/useExportRefuelings";
 import { useRefuelingNotice } from "@/features/refuelings/hooks/useRefuelingNotice";
 import { LOAD_ERROR_TEXT } from "@/features/refuelings/messages";
 import { useMonthComparison } from "@/features/stats/hooks/useMonthComparison";
@@ -18,19 +20,57 @@ import { useUserRetry } from "@/lib/useUserRetry";
 /** Month comparison of the active vehicle: two months, differences and savings (M13). */
 export default function CompareScreen() {
   const { t } = useTranslation();
+  const router = useRouter();
   const vehicle = useActiveVehicle();
   const notice = useRefuelingNotice();
 
   return (
     <View style={styles.screen}>
       {/* Only without a vehicle while signed out: the root layout shows this screen only with one. */}
-      {vehicle ? <Compare vehicle={vehicle} /> : <LoadingScreen label={t("comparison.loading")} />}
+      {vehicle ? (
+        <Compare vehicle={vehicle} />
+      ) : (
+        <>
+          <AppBar title={t("comparison.title")} onBack={router.back} />
+          <LoadingScreen label={t("comparison.loading")} />
+        </>
+      )}
       <RefuelingNoticeSnackbar {...notice} placement="bottom" />
     </View>
   );
 }
 
+/** The app bar is drawn here, not by the stack: it has the export (ADR 0024) and shows in every state. */
 function Compare({ vehicle }: { vehicle: Vehicle }) {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const csvExport = useExportRefuelings(vehicle);
+  const actions: AppBarAction[] = csvExport.onExport
+    ? [
+        {
+          icon: "export-variant",
+          label: t("export.action"),
+          onPress: csvExport.onExport,
+          disabled: csvExport.isExporting,
+        },
+      ]
+    : [];
+
+  return (
+    <>
+      <AppBar title={t("comparison.title")} onBack={router.back} actions={actions} />
+      <CompareBody vehicle={vehicle} />
+      <RefuelingNoticeSnackbar
+        message={csvExport.errorMessage}
+        isVisible={csvExport.isErrorVisible}
+        dismiss={csvExport.dismissError}
+        placement="bottom"
+      />
+    </>
+  );
+}
+
+function CompareBody({ vehicle }: { vehicle: Vehicle }) {
   const { t } = useTranslation();
   const router = useRouter();
   const { comparison, months, canMoveLater, moveMonth, isEmpty, isError, refetch } =
@@ -46,11 +86,7 @@ function Compare({ vehicle }: { vehicle: Vehicle }) {
   }
   // Reloading failed, but there is data to show: tell the user instead of hiding the failure.
   const banner = isError && (
-    <RefreshFailedBanner
-      message={t("common.refreshFailed")}
-      onRetry={retry}
-      retrying={retrying}
-    />
+    <RefreshFailedBanner message={t("common.refreshFailed")} onRetry={retry} retrying={retrying} />
   );
 
   if (isEmpty) {
