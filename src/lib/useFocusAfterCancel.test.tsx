@@ -9,21 +9,9 @@ function mountedField() {
   return render(<View ref={ref} />).then(() => ref);
 }
 
-// The test renderer has no native node, so findNodeHandle would return null.
-jest.mock("react-native", () => {
-  const actual = jest.requireActual("react-native");
-  return new Proxy(actual, {
-    get: (target, key) => (key === "findNodeHandle" ? () => 42 : target[key]),
-  });
-});
-
 describe("useFocusAfterCancel", () => {
-  let focus: jest.SpyInstance;
-  beforeEach(() => {
-    focus = jest.spyOn(AccessibilityInfo, "setAccessibilityFocus").mockImplementation(() => {});
-    focus.mockClear(); // restoreAllMocks does not reset the calls of a spy that was reused
-  });
-  afterEach(() => jest.restoreAllMocks());
+  const focus = jest.spyOn(AccessibilityInfo, "sendAccessibilityEvent").mockImplementation();
+  afterEach(() => focus.mockClear());
 
   it("focuses the field after the list was closed by cancel", async () => {
     const ref = await mountedField();
@@ -35,7 +23,7 @@ describe("useFocusAfterCancel", () => {
     expect(focus).not.toHaveBeenCalled();
     await hook.rerender(false);
 
-    expect(focus).toHaveBeenCalledWith(42);
+    expect(focus).toHaveBeenCalledWith(ref.current, "focus");
     expect(focus).toHaveBeenCalledTimes(1);
   });
 
@@ -58,5 +46,18 @@ describe("useFocusAfterCancel", () => {
     hook.result.current();
 
     expect(cancel).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not focus when a cancel while closed is followed by a later close", async () => {
+    const ref = await mountedField();
+    const hook = await renderHook((open: boolean) => useFocusAfterCancel(open, jest.fn(), ref), {
+      initialProps: false,
+    });
+
+    hook.result.current(); // e.g. back pressed twice, the second one after the list was closed
+    await hook.rerender(true);
+    await hook.rerender(false); // closed by picking a place
+
+    expect(focus).not.toHaveBeenCalled();
   });
 });

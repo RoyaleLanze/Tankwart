@@ -36,7 +36,7 @@ export function PlaceSearchPanel({ placeSearch, fieldRef, a11yTargetRef }: Props
 
   return (
     <View style={[styles.panel, { backgroundColor: colors.background }]}>
-      <View ref={a11yTargetRef}>
+      <View ref={a11yTargetRef} collapsable={false}>
         <TextInput
           ref={fieldRef}
           mode="outlined"
