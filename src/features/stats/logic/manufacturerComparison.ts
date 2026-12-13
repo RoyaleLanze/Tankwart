@@ -10,14 +10,14 @@ export type ManufacturerComparison = {
   differenceMl: number;
 };
 
-/** Null without an average or without a usable manufacturer figure, so the tile shows no line. */
+/** Null without a usable average or manufacturer figure (missing, not finite, zero or negative), so the tile shows no line. */
 export function compareWithManufacturer(
   averageMlPer100Km: number | null,
   manufacturerMlPer100Km: number | null,
 ): ManufacturerComparison | null {
   if (averageMlPer100Km === null || manufacturerMlPer100Km === null) return null;
   if (!Number.isFinite(averageMlPer100Km) || !Number.isFinite(manufacturerMlPer100Km)) return null;
-  if (manufacturerMlPer100Km <= 0) return null;
+  if (averageMlPer100Km <= 0 || manufacturerMlPer100Km <= 0) return null;
 
   // Whole ml first, so the tolerance border is not decided by floating point noise.
   const differenceMl = Math.round(Math.abs(averageMlPer100Km - manufacturerMlPer100Km));
