@@ -1,11 +1,11 @@
-import { createRef } from "react";
+import { createRef, type ComponentRef } from "react";
 import { AccessibilityInfo, TextInput } from "react-native";
 import { render, renderHook } from "@testing-library/react-native";
 
 import { useFocusAfterCancel } from "./useFocusAfterCancel";
 
 function mountedField() {
-  const ref = createRef<TextInput>();
+  const ref = createRef<ComponentRef<typeof TextInput>>();
   return render(<TextInput ref={ref} />).then(() => ref);
 }
 
