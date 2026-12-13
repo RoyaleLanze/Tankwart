@@ -12,6 +12,8 @@ export type AppBarAction = {
   /** Icon-only button: TalkBack reads this. */
   label: string;
   onPress: () => void;
+  /** E.g. while the action runs; TalkBack then reads the button as unavailable. */
+  disabled?: boolean;
 };
 
 type Props = {
@@ -76,7 +78,9 @@ export function AppBar({ title, start, onBack, onSettings, actions = [] }: Props
           <Appbar.Action
             key={action.label}
             icon={action.icon}
+            iconColor={colors.onSurface}
             onPress={action.onPress}
+            disabled={action.disabled}
             accessibilityLabel={action.label}
             style={ICON_BUTTON_TOUCH}
           />
