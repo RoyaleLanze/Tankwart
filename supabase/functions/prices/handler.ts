@@ -130,7 +130,7 @@ function mockResponse(input: PricesRequest, now: Date): Response {
   const payload =
     input.action === "list"
       ? mockList(input.lat, input.lng, input.radiusKm)
-      : mockDetail(input.stationId);
+      : mockDetail(input.stationId, now);
   if (!payload) return errorResponse(404, "stationNotFound");
   return jsonResponse(200, { ...payload, fetchedAt: now.toISOString() });
 }
