@@ -1,4 +1,4 @@
-import { clusterByDistance, haversineKm, SAME_PLACE_MAX_KM } from "./placeClusters";
+import { clusterByDistance, haversineKm, SAME_PLACE_MAX_KM, type GeoPoint } from "./placeClusters";
 
 const point = (lat: number) => ({ lat, lng: 10 });
 /** One-dimensional distance in km, so the limit can be hit exactly. */
@@ -28,7 +28,7 @@ describe("haversineKm", () => {
 
 const lats = (clusters: { lat: number }[][]) =>
   clusters.map((c) => c.map((p) => p.lat).sort((a, b) => a - b)).sort((a, b) => a[0] - b[0]);
-const cluster = (points: { lat: number }[]) => clusterByDistance(points, SAME_PLACE_MAX_KM, lineKm);
+const cluster = (points: GeoPoint[]) => clusterByDistance(points, SAME_PLACE_MAX_KM, lineKm);
 
 describe("clusterByDistance", () => {
   it("returns no cluster for no points", () => {
