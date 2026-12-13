@@ -5,6 +5,8 @@ const KM_PER_DEGREE_LATITUDE = 111;
 // A detail request has no position; detail coordinates are placed north of Stuttgart centre.
 const MOCK_DETAIL_ORIGIN = { lat: 48.7758, lng: 9.1829 };
 
+export const AUTOHOF_ID = "00000000-0000-4000-8000-000000000003";
+
 const MOCK_STATIONS = [
   {
     id: "00000000-0000-4000-8000-000000000001",
@@ -36,7 +38,7 @@ const MOCK_STATIONS = [
   },
   // Cheapest but closed, so the app must not highlight it (M10).
   {
-    id: "00000000-0000-4000-8000-000000000003",
+    id: AUTOHOF_ID,
     name: "Mock Autohof",
     brand: "ESSO",
     street: "Industriestraße",
@@ -64,7 +66,7 @@ const MOCK_OPENING_HOURS: Record<
 > = {
   "00000000-0000-4000-8000-000000000001": { openingTimes: [], wholeDay: true },
   "00000000-0000-4000-8000-000000000002": { openingTimes: USUAL_TIMES, wholeDay: false },
-  "00000000-0000-4000-8000-000000000003": {
+  [AUTOHOF_ID]: {
     openingTimes: [
       { text: "Mo-Fr", start: "06:00:00", end: "12:00:00" },
       { text: "Mo-Fr", start: "13:00:00", end: "22:00:00" },
@@ -83,7 +85,6 @@ const OVERRIDE_RUNNING_FROM_DAYS_AGO = 1;
 const OVERRIDE_RUNNING_UNTIL_DAYS_AHEAD = 1;
 const OVERRIDE_UPCOMING_IN_DAYS = 3;
 const OVERRIDE_UPCOMING_HOURS = 6;
-const AUTOHOF_ID = "00000000-0000-4000-8000-000000000003";
 
 const germanTime = new Intl.DateTimeFormat("en-GB", {
   timeZone: GERMAN_TIME_ZONE,

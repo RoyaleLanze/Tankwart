@@ -9,6 +9,7 @@ import {
   GLOBAL_RATE_LIMIT_PER_MINUTE,
   RATE_LIMIT_PER_MINUTE,
 } from "./handler.ts";
+import { AUTOHOF_ID, mockDetail } from "./mock.ts";
 
 const NOW = new Date("2026-11-25T12:00:30Z");
 const USER_ID = "aaaaaaaa-0000-0000-0000-000000000000";
@@ -129,7 +130,7 @@ Deno.test("mock detail: Autohof has a running and an upcoming override in German
   // 2026-11-25 12:00:30 UTC is 13:00:30 in Germany (CET); +3 days stays in winter time.
   const { handle } = setup({ mock: true, apiKey: undefined });
   const res = await handle(
-    post({ action: "detail", stationId: "00000000-0000-4000-8000-000000000003" }),
+    post({ action: "detail", stationId: AUTOHOF_ID }),
   );
   const { station } = await res.json();
   deepStrictEqual(station.overrides, [
@@ -475,4 +476,17 @@ Deno.test("a failing global counter does not block prices", async () => {
   }
   equal(calls.length, 1);
   equal(errors.length, 1);
+});
+
+const firstOverrideStart = (now: string) =>
+  mockDetail(AUTOHOF_ID, new Date(now))!.station.overrides[1].split(" - ")[0];
+
+Deno.test("mock overrides use summer time (CEST) in July", () => {
+  // 2026-07-15 10:00 UTC is 12:00 in Germany; the upcoming entry starts 3 days later.
+  equal(firstOverrideStart("2026-07-15T10:00:00Z"), "18.07.2026, 12:00:00");
+});
+
+Deno.test("mock overrides roll over midnight in winter time without hour 24", () => {
+  equal(firstOverrideStart("2026-11-25T22:30:00Z"), "28.11.2026, 23:30:00");
+  equal(firstOverrideStart("2026-11-25T23:00:00Z"), "29.11.2026, 00:00:00");
 });
