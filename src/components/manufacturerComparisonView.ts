@@ -1,5 +1,5 @@
 import type { ManufacturerComparison } from "@/features/stats/logic/manufacturerComparison";
-import { formatLiters, formatLitersSpoken } from "@/lib/format";
+import { formatLiters, formatLitersSpoken, toSpokenText } from "@/lib/format";
 
 import type { Translate } from "./insightBadges";
 
@@ -36,6 +36,6 @@ export function manufacturerComparisonView(
   return {
     icon,
     text: text(formatLiters(differenceMl)),
-    spokenText: text(formatLitersSpoken(differenceMl)),
+    spokenText: toSpokenText(text(formatLitersSpoken(differenceMl))),
   };
 }

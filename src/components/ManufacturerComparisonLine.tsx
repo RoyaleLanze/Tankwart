@@ -1,4 +1,4 @@
-import { StyleSheet, View } from "react-native";
+import { StyleSheet } from "react-native";
 import { Icon, Text } from "react-native-paper";
 
 import { spacing, useAppTheme } from "@/lib/theme";
@@ -9,20 +9,19 @@ const ICON_SIZE_SMALL = 16;
 
 type Props = { view: ManufacturerComparisonView };
 
-/** "↑ 0,6 L über Herstellerangabe" below the consumption value; arrow and text, not color, carry the meaning. */
+/**
+ * "↑ 0,6 L über Herstellerangabe" below the consumption value; arrow and text, not color, carry
+ * the meaning. The icon sits inside the text, so a wrapped line can use the full width of the narrow tile.
+ */
 export function ManufacturerComparisonLine({ view }: Props) {
   const { colors } = useAppTheme();
   return (
-    <View style={styles.line}>
-      <Icon source={view.icon} size={ICON_SIZE_SMALL} color={colors.onSurface} />
-      <Text variant="labelSmall" style={[styles.text, { color: colors.onSurface }]}>
-        {view.text}
-      </Text>
-    </View>
+    <Text variant="labelSmall" style={[styles.line, { color: colors.onSurface }]}>
+      <Icon source={view.icon} size={ICON_SIZE_SMALL} color={colors.onSurface} /> {view.text}
+    </Text>
   );
 }
 
 const styles = StyleSheet.create({
-  line: { flexDirection: "row", alignItems: "flex-start", gap: spacing("space-1") },
-  text: { flex: 1 },
+  line: { marginTop: spacing("space-1") },
 });

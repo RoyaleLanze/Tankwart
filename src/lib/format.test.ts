@@ -89,6 +89,7 @@ describe("number formats", () => {
   it("toSpokenText drops word joiners and keeps the rest", () => {
     expect(toSpokenText(formatConsumption(6400))).toBe("6,4\u00A0L/100\u00A0km");
     expect(toSpokenText("1,800 €/L")).toBe("1,800 €/L");
+    expect(toSpokenText("Hersteller\u00ADangabe")).toBe("Herstellerangabe");
   });
 
   it.each([

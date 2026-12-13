@@ -109,7 +109,7 @@ describe("HomeOverviewContent", () => {
       />,
     );
 
-    expect(screen.getByText(/^0,6.L über Herstellerangabe$/)).toBeOnTheScreen();
+    expect(screen.getByText(/0,6.L über Hersteller.angabe$/)).toBeOnTheScreen();
     expect(
       screen.getByLabelText(
         "Durchschnittsverbrauch der letzten 12 Monate: 6,4 Liter pro 100 Kilometer. 0,6 Liter über Herstellerangabe",

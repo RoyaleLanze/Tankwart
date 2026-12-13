@@ -384,9 +384,10 @@ export const de = {
     price: "Ø-Preis (Monat)",
     priceSpokenLabel: "Durchschnittlicher Literpreis in diesem Monat",
     // The arrow beside it is added by the component; "{{amount}}" is e.g. "0,6 L"
-    aboveManufacturer: "{{amount}} über Herstellerangabe",
-    belowManufacturer: "{{amount}} unter Herstellerangabe",
-    equalManufacturer: "Entspricht der Herstellerangabe",
+    // "\u00AD" is a soft hyphen: the long word may wrap in the narrow tile ("Hersteller-/angabe")
+    aboveManufacturer: "{{amount}} über Hersteller\u00ADangabe",
+    belowManufacturer: "{{amount}} unter Hersteller\u00ADangabe",
+    equalManufacturer: "Entspricht der Hersteller\u00ADangabe",
     range: "Reichweite voller Tank",
     rangeSpokenLabel: "Geschätzte Reichweite mit vollem Tank",
     recent: "Zuletzt getankt",
