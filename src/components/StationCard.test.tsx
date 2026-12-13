@@ -218,6 +218,14 @@ describe("StationCard", () => {
     });
   });
 
+  it("clips the ripple at the inner edge of the border with a parent of the button", async () => {
+    await renderWithProviders(<StationCard station={STATION} fuelType="e10" onPress={jest.fn()} />);
+    expect(screen.getByRole("button").parent).toHaveStyle({
+      borderRadius: 14,
+      overflow: "hidden",
+    });
+  });
+
   it("says that the fuel has no price", async () => {
     await renderWithProviders(
       <StationCard station={STATION} fuelType="diesel" onPress={jest.fn()} />,
