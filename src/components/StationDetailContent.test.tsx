@@ -47,3 +47,26 @@ describe("StationDetailContent", () => {
     expect(screen.queryByText(/Dortmund/)).not.toBeOnTheScreen();
   });
 });
+
+describe("StationDetailContent fuel highlight", () => {
+  it("marks the row of the fuel the list was sorted for", async () => {
+    await renderWithProviders(
+      <StationDetailContent
+        station={STATION}
+        costs={null}
+        highlightFuel="e10"
+        onRefuel={jest.fn()}
+        route={ROUTE}
+      />,
+    );
+
+    expect(screen.getAllByText("Deine Sorte")).toHaveLength(1);
+    expect(screen.getByLabelText(/^Super E10, Deine Sorte: /)).toBeOnTheScreen();
+  });
+
+  it("marks nothing without a fuel", async () => {
+    await renderContent(STATION);
+
+    expect(screen.queryByText("Deine Sorte")).not.toBeOnTheScreen();
+  });
+});

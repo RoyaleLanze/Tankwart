@@ -536,6 +536,7 @@ export const en: Texts<typeof de> = {
     loading: "Loading petrol station …",
     prices: "Prices",
     noPrice: "not available",
+    yourFuel: "Your fuel",
     openingHours: "Opening hours",
     // "06:00–22:00" or "06:00–12:00, 14:00–22:00"
     timeRange: "{{times}}",

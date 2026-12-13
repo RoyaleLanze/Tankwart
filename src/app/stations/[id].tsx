@@ -29,7 +29,8 @@ export default function StationDetailScreen() {
   }>();
   const { data, error, isError, refetch } = useStationDetail(id);
   const { retry, retrying } = useUserRetry(refetch);
-  const costs = useStationCosts(data, parseCostRoute(distance, fuel));
+  const costRoute = parseCostRoute(distance, fuel);
+  const costs = useStationCosts(data, costRoute);
   const route = useStationRoute(data);
 
   if (data) {
@@ -47,6 +48,7 @@ export default function StationDetailScreen() {
         <StationDetailContent
           station={data}
           costs={costs}
+          highlightFuel={costRoute?.fuelType}
           route={{
             onPress: route.open,
             failed: route.failed,

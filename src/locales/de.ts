@@ -546,6 +546,7 @@ export const de = {
     loading: "Tankstelle wird geladen …",
     prices: "Preise",
     noPrice: "nicht verfügbar",
+    yourFuel: "Deine Sorte",
     openingHours: "Öffnungszeiten",
     // "06:00–22:00 Uhr" or "06:00–12:00, 14:00–22:00 Uhr"
     timeRange: "{{times}} Uhr",

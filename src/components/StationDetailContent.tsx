@@ -10,6 +10,7 @@ import { StationOpeningHours } from "@/components/StationOpeningHours";
 import { StationPrices } from "@/components/StationPrices";
 import { StationRouteButton } from "@/components/StationRouteButton";
 import { WrappingButton } from "@/components/WrappingButton";
+import type { FuelType } from "@/features/stations/logic/cheapestStation";
 import type { DetailCosts } from "@/features/stations/logic/detailCosts";
 import { formatStationAddress } from "@/features/stations/logic/stationAddress";
 import { PRICE_SOURCE_TEXT } from "@/features/stations/messages";
@@ -22,6 +23,8 @@ type Props = {
   station: StationDetail;
   /** What a refill here costs; null if it cannot be calculated (see useStationCosts). */
   costs: DetailCosts | null;
+  /** The fuel the list was sorted for, if the detail was opened from it; its price is marked. */
+  highlightFuel?: FuelType | null;
   /** Opens the refueling form for this station. */
   onRefuel: () => void;
   /** The route to the station in a map app; `failed` if none could open it (#102). */
@@ -35,7 +38,7 @@ type Props = {
  * the route (#102) as the secondary action beside it. At a large system font the buttons stack,
  * "Hier tanken" on top, so no label breaks inside a word.
  */
-export function StationDetailContent({ station, costs, onRefuel, route }: Props) {
+export function StationDetailContent({ station, costs, highlightFuel, onRefuel, route }: Props) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   const address = formatStationAddress(station);
@@ -63,7 +66,7 @@ export function StationDetailContent({ station, costs, onRefuel, route }: Props)
           ) : null}
           <OpenBadge isOpen={station.isOpen} />
         </View>
-        <StationPrices prices={station.pricesTenthCents} />
+        <StationPrices prices={station.pricesTenthCents} highlightFuel={highlightFuel} />
         {costs && <StationCosts costs={costs} />}
         <StationOpeningHours openingTimes={station.openingTimes} wholeDay={station.wholeDay} />
         <View>
