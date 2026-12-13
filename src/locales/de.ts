@@ -561,10 +561,10 @@ export const de = {
     specialRange: "{{start}} – {{end}}",
     // Same day: "24. Dez., 06:00 – 14:00"; spoken "24. Dez., von 06:00 bis 14:00 Uhr"
     specialSameDay: "{{date}}, {{start}} – {{end}}",
-    specialSameDaySpoken: "{{date}}, von {{start}} bis {{end}} Uhr",
+    specialSameDaySpoken: "{{date}}, {{times}}",
     // Whole day: "24. Dez., ganztägig"; whole days: "24. Dez. – 26. Dez." (range key), spoken below
     specialAllDay: "{{date}}, ganztägig",
-    specialAllDaysSpoken: "{{start}} bis {{end}}",
+    specialAllDaysSpoken: "vom {{start}} bis {{end}}",
     specialNow: "Jetzt",
     closed: "Geschlossen",
     refuelHere: "Hier tanken",

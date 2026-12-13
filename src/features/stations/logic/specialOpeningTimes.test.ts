@@ -160,15 +160,29 @@ describe("specialRangeKind", () => {
     expect(specialRangeKind(new Date(2026, 11, 24, 22), new Date(2026, 11, 25, 6))).toBe("range");
   });
 
-  it("is allDay on the day the clocks change (31 Oct 2027 has 25 hours)", () => {
-    expect(specialRangeKind(new Date(2027, 9, 31), new Date(2027, 9, 31, 23, 59, 59))).toBe(
-      "allDay",
-    );
+  it("is range when the end is exactly 00:00 on the next day (only 23:59 ends a day)", () => {
+    expect(specialRangeKind(new Date(2026, 11, 24), new Date(2026, 11, 25))).toBe("range");
   });
 
-  it("is allDay on 28 Mar 2027 (23-hour day)", () => {
-    expect(specialRangeKind(new Date(2027, 2, 28), new Date(2027, 2, 28, 23, 59, 59))).toBe(
-      "allDay",
+  it("is range across the turn of the year", () => {
+    expect(specialRangeKind(new Date(2026, 11, 31, 22), new Date(2027, 0, 1, 6))).toBe("range");
+  });
+
+  it("reads a whole day on the day the clocks change, also without seconds", () => {
+    const [entry] = currentSpecialOpeningTimes(
+      ["28.03.2027, 00:00 - 28.03.2027, 23:59: geschlossen"],
+      new Date(2027, 2, 1),
     );
+
+    expect(specialRangeKind(entry.start, entry.end)).toBe("allDay");
+  });
+
+  it("skips an entry at the non-existent 02:30 of 28 Mar 2027", () => {
+    expect(
+      currentSpecialOpeningTimes(
+        ["28.03.2027, 02:30 - 28.03.2027, 04:00: geschlossen"],
+        new Date(2027, 2, 1),
+      ),
+    ).toEqual([]);
   });
 });

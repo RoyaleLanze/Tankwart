@@ -8,8 +8,7 @@ import {
   isClosedText,
   specialRangeKind,
 } from "@/features/stations/logic/specialOpeningTimes";
-import { formatDayAndTime, formatDayWithYearIfOld, formatTimeOfDay } from "@/lib/format";
-import { todayIsoDate } from "@/lib/today";
+import { formatDayAndTime, formatDayRelativeTo, formatTimeOfDay } from "@/lib/format";
 
 type Props = {
   /** The `overrides` of the station detail, as sent. */
@@ -20,11 +19,15 @@ type Props = {
 
 type Labels = { label: string; spokenLabel: string };
 
+/** Like the regular times: "von … bis … Uhr", not a dash between numbers. */
+function spokenTimes(t: TFunction, start: string, end: string): string {
+  return t("stationDetail.timeRange", { times: t("stationDetail.spokenRange", { start, end }) });
+}
+
 /** The shown and the spoken range, worded by specialRangeKind (date once, "all day", dates only). */
 function rangeLabels(t: TFunction, start: Date, end: Date, now: Date): Labels {
-  const today = todayIsoDate(now);
-  const startDay = formatDayWithYearIfOld(todayIsoDate(start), today);
-  const endDay = formatDayWithYearIfOld(todayIsoDate(end), today);
+  const startDay = formatDayRelativeTo(start, now);
+  const endDay = formatDayRelativeTo(end, now);
   switch (specialRangeKind(start, end)) {
     case "allDay": {
       const label = t("stationDetail.specialAllDay", { date: startDay });
@@ -39,7 +42,10 @@ function rangeLabels(t: TFunction, start: Date, end: Date, now: Date): Labels {
       const times = { start: formatTimeOfDay(start), end: formatTimeOfDay(end) };
       return {
         label: t("stationDetail.specialSameDay", { date: startDay, ...times }),
-        spokenLabel: t("stationDetail.specialSameDaySpoken", { date: startDay, ...times }),
+        spokenLabel: t("stationDetail.specialSameDaySpoken", {
+          date: startDay,
+          times: spokenTimes(t, times.start, times.end),
+        }),
       };
     }
     case "range": {
@@ -47,10 +53,7 @@ function rangeLabels(t: TFunction, start: Date, end: Date, now: Date): Labels {
       const to = formatDayAndTime(end, now);
       return {
         label: t("stationDetail.specialRange", { start: from, end: to }),
-        // Like the regular times: "von … bis … Uhr", not a dash between numbers.
-        spokenLabel: t("stationDetail.timeRange", {
-          times: t("stationDetail.spokenRange", { start: from, end: to }),
-        }),
+        spokenLabel: spokenTimes(t, from, to),
       };
     }
   }

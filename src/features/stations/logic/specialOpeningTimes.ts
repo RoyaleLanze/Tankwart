@@ -75,6 +75,7 @@ export function currentSpecialOpeningTimes(
 export type SpecialRangeKind = "sameDay" | "allDay" | "allDays" | "range";
 
 const END_OF_DAY_HOUR = 23;
+// Only 23:59 counts as the end of a day; an end at exactly 00:00 of the next day is a plain range.
 const END_OF_DAY_MINUTE = 59;
 
 function isSameDay(a: Date, b: Date): boolean {

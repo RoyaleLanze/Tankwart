@@ -551,10 +551,10 @@ export const en: Texts<typeof de> = {
     specialRange: "{{start}} – {{end}}",
     // Same day: "24 Dec, 06:00 – 14:00"; spoken "24 Dec, from 06:00 to 14:00"
     specialSameDay: "{{date}}, {{start}} – {{end}}",
-    specialSameDaySpoken: "{{date}}, from {{start}} to {{end}}",
+    specialSameDaySpoken: "{{date}}, {{times}}",
     // Whole day: "24 Dec, all day"; whole days: "24 Dec – 26 Dec" (range key), spoken below
     specialAllDay: "{{date}}, all day",
-    specialAllDaysSpoken: "{{start}} to {{end}}",
+    specialAllDaysSpoken: "from {{start}} to {{end}}",
     specialNow: "Now",
     closed: "Closed",
     refuelHere: "Refuel here",

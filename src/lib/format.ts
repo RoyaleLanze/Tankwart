@@ -394,10 +394,15 @@ export function formatFetchedAt(fetchedAt: Date, now: Date = new Date()): string
   return i18n.t("format.fetchedAtOn", { date: formatDayWithYearIfOld(day, today), time });
 }
 
+/** Local day of an instant → "18. Nov." (with the year if it is not the year of `now`). */
+export function formatDayRelativeTo(date: Date, now: Date = new Date()): string {
+  return formatDayWithYearIfOld(todayIsoDate(date), todayIsoDate(now));
+}
+
 /** Local day and time of an instant → "18. Nov., 15:00" (with the year if it is not the current one). */
 export function formatDayAndTime(date: Date, now: Date = new Date()): string {
   return i18n.t("format.dayAndTime", {
-    date: formatDayWithYearIfOld(todayIsoDate(date), todayIsoDate(now)),
+    date: formatDayRelativeTo(date, now),
     time: formatTimeOfDay(date),
   });
 }

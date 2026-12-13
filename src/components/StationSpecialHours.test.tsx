@@ -81,7 +81,31 @@ describe("StationSpecialHours", () => {
     );
 
     expect(screen.getByText("24. Dez. – 26. Dez.")).toBeOnTheScreen();
-    expect(screen.getByLabelText("24. Dez. bis 26. Dez.: Geschlossen")).toBeOnTheScreen();
+    expect(screen.getByLabelText("vom 24. Dez. bis 26. Dez.: Geschlossen")).toBeOnTheScreen();
+  });
+
+  it("names the year of a date outside the current year, as formatDayWithYearIfOld does", async () => {
+    await renderWithProviders(
+      <StationSpecialHours
+        overrides={["31.12.2026, 00:00:00 - 02.01.2027, 23:59:59: geschlossen"]}
+        now={NOW}
+      />,
+    );
+
+    expect(screen.getByText("31. Dez. – 2. Januar 2027")).toBeOnTheScreen();
+  });
+
+  it("marks a running all-day entry with 'Jetzt'", async () => {
+    await renderWithProviders(
+      <StationSpecialHours
+        overrides={["13.12.2026, 00:00:00 - 13.12.2026, 23:59:59: geschlossen"]}
+        now={NOW}
+      />,
+    );
+
+    expect(screen.getByText("13. Dez., ganztägig")).toBeOnTheScreen();
+    expect(screen.getByText("Jetzt")).toBeOnTheScreen();
+    expect(screen.getByLabelText("13. Dez., ganztägig, Jetzt: Geschlossen")).toBeOnTheScreen();
   });
 
   it("shows other texts unchanged", async () => {
