@@ -119,4 +119,17 @@ describe("useReceiptPhoto", () => {
     });
     expect(applyMock).toHaveBeenLastCalledWith("r1", { kind: "keep" });
   });
+
+  it('still deletes on save after a successful upload and "Entfernen", the mark is never reset', async () => {
+    applyMock.mockResolvedValue({ status: "saved" });
+    const hook = await takePhoto();
+    await act(async () => {
+      await hook.result.current.applyPhoto();
+    });
+    await act(async () => hook.result.current.field.onRemove());
+    await act(async () => {
+      await hook.result.current.applyPhoto();
+    });
+    expect(applyMock).toHaveBeenLastCalledWith("r1", { kind: "remove" });
+  });
 });

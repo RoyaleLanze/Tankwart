@@ -21,6 +21,10 @@ import { receiptUrlKey, useReceiptUrl } from "./useReceiptUrl";
  * what the photo field shows, `storedPath` the photo already stored (editing).
  */
 export function useReceiptPhoto(vehicleId: string, refuelingId: string, storedPath: string | null) {
+  // Set once an upload starts and never reset: the object may be in the bucket even if the
+  // upload or the storing of the path failed, and "Entfernen" must then delete it on save.
+  const uploadAttempt = useRef<UploadAttempt>("never");
+
   const [change, setChange] = useState(KEEP_RECEIPT);
   const { cameraProblem, take } = useReceiptCapture((uri) => setChange({ kind: "replace", uri }));
   const invalidateRefuelings = useInvalidateRefuelings(vehicleId);
@@ -39,10 +43,6 @@ export function useReceiptPhoto(vehicleId: string, refuelingId: string, storedPa
       if (localUri && !isApplying.current) deleteLocalFile(localUri);
     };
   }, [localUri]);
-
-  // Set once an upload starts and never reset: the object may be in the bucket even if the
-  // upload or the storing of the path failed, and "Entfernen" must then delete it on save.
-  const uploadAttempt = useRef<UploadAttempt>("never");
 
   function remove() {
     setChange(changeAfterRemove(storedPath, uploadAttempt.current));
