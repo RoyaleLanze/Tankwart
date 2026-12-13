@@ -485,7 +485,7 @@ export const de = {
     noPrice: "Kein Preis",
     noPriceSpoken: "kein Preis für diesen Kraftstoff",
     label: "{{name}}, {{place}}, {{price}}, {{state}}",
-    hint: "Öffnet die Tankstelle",
+    hint: "Zeigt Preise, Öffnungszeiten und Route",
     cheapest: "Günstigste",
     cheapestSpoken: "günstigste Tankstelle",
     // "+4 ct zum günstigsten geöffneten Preis": the gap to the cheapest open station (#102).

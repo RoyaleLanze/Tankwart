@@ -13,10 +13,15 @@ import { formatStationAddress } from "@/features/stations/logic/stationAddress";
 import type { StationHighlight } from "@/features/stations/logic/stationHighlight";
 import type { FuelType, Station } from "@/features/stations/types";
 import { STATION_CARD_STACK_SCALE, useIsFontScaleFrom } from "@/lib/fontScale";
-import { formatDistance, formatEuro, formatPricePerLiterSpoken, joinDetails } from "@/lib/format";
+import {
+  formatDistance,
+  formatEuro,
+  formatPricePerLiterSpoken,
+  joinDetails,
+  joinSpoken,
+} from "@/lib/format";
 import { radius, spacing, useAppTheme } from "@/lib/theme";
 
-const SPOKEN_SEPARATOR = ", ";
 const CHEAPEST_BORDER_WIDTH = 2;
 const SPOKEN_SAVINGS_KEYS = {
   included: "stationCard.savingsSpoken",
@@ -56,21 +61,19 @@ export function StationCard({ station, fuelType, cheapest, priceGap, onPress }: 
   // focusable element itself: Paper's Card would put it on a wrapper TalkBack does not focus.
   const baseLabel = t("stationCard.label", {
     name: station.name,
-    place: [address, distance].filter(Boolean).join(SPOKEN_SEPARATOR),
+    place: joinSpoken([address, distance]),
     price: price === null ? t("stationCard.noPriceSpoken") : formatPricePerLiterSpoken(price),
     state: station.isOpen ? t("stationCard.open") : t("stationCard.closed"),
   });
   // "Cheapest station" comes first, so TalkBack users hear at once what is special; the savings close the label.
   const detourIncluded = cheapest?.detour === "included";
-  const label = [
+  const label = joinSpoken([
     cheapest &&
       t(detourIncluded ? "stationCard.cheapestDetourSpoken" : "stationCard.cheapestSpoken"),
     baseLabel,
     gap !== undefined && priceGapSpoken(gap),
     cheapest?.savings && spokenSavings(cheapest.savings, cheapest.detour, t),
-  ]
-    .filter(Boolean)
-    .join(SPOKEN_SEPARATOR);
+  ]);
 
   const content = (
     <Card.Content style={styles.content}>
