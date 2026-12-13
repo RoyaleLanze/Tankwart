@@ -56,12 +56,17 @@ describe("clearPhotoCaches", () => {
     expect(mockDirDelete).toHaveBeenCalledWith("file:///cache/image_cache");
   });
 
+  it("deletes the exports folder", () => {
+    clearPhotoCaches();
+    expect(mockDirDelete).toHaveBeenCalledWith("file:///cache/exports");
+  });
+
   it("goes on with the next folder and logs when one fails", () => {
     mockDirDelete.mockImplementationOnce(() => {
       throw new Error("denied");
     });
     expect(() => clearPhotoCaches()).not.toThrow();
-    expect(mockDirDelete).toHaveBeenCalledTimes(3);
+    expect(mockDirDelete).toHaveBeenCalledTimes(4);
     expect(console.warn).toHaveBeenCalledTimes(1);
   });
 });
@@ -69,7 +74,8 @@ describe("clearPhotoCaches", () => {
 describe("clearUnsentPhotos", () => {
   it("leaves the image cache alone", () => {
     clearUnsentPhotos();
-    expect(mockDirDelete).toHaveBeenCalledTimes(2);
+    expect(mockDirDelete).toHaveBeenCalledTimes(3);
+    expect(mockDirDelete).toHaveBeenCalledWith("file:///cache/exports");
     expect(mockDirDelete).not.toHaveBeenCalledWith("file:///cache/image_cache");
   });
 });

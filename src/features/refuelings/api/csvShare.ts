@@ -1,5 +1,7 @@
-import { File, Paths } from "expo-file-system";
+import { Directory, File, Paths } from "expo-file-system";
 import { isAvailableAsync, shareAsync } from "expo-sharing";
+
+import { EXPORT_FOLDER } from "./localFiles";
 
 const CSV_MIME_TYPE = "text/csv";
 
@@ -11,13 +13,17 @@ export class SharingUnavailableError extends Error {
 }
 
 /**
- * Writes the text into the app's cache and opens the system share dialog for it. The file is
- * overwritten by the next export of the same name, so no old copies pile up. Resolves when the
- * dialog is open, not when the user picked a target (Android reports no result).
+ * Writes the text into the exports folder of the app's cache and opens the system share dialog
+ * for it. The file is not deleted right away, the receiving app may still read it. It is
+ * overwritten by the next export of the same name and the folder is emptied at app start and on
+ * sign-out (localFiles.ts). Resolves when the dialog is open, not when the user picked a target
+ * (Android reports no result).
  */
 export async function shareCsvFile(fileName: string, content: string, dialogTitle: string) {
   if (!(await isAvailableAsync())) throw new SharingUnavailableError();
-  const file = new File(Paths.cache, fileName);
+  const folder = new Directory(Paths.cache, EXPORT_FOLDER);
+  folder.create({ idempotent: true, intermediates: true });
+  const file = new File(folder, fileName);
   file.create({ overwrite: true });
   await file.write(content);
   await shareAsync(file.uri, { mimeType: CSV_MIME_TYPE, dialogTitle });
