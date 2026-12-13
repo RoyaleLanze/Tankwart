@@ -31,13 +31,15 @@ export function DetailRow({ label, value, spokenLabel = label, valueLabel }: Pro
       <Text variant="bodyMedium" style={[styles.label, { color: colors.onSurfaceVariant }]}>
         {label}
       </Text>
-      {typeof value === "string" ? (
-        <Text variant="bodyLarge" style={styles.value}>
-          {value}
-        </Text>
-      ) : (
-        value
-      )}
+      <View style={styles.value}>
+        {typeof value === "string" ? (
+          <Text variant="bodyLarge" style={styles.valueText}>
+            {value}
+          </Text>
+        ) : (
+          value
+        )}
+      </View>
     </View>
   );
 }
@@ -53,5 +55,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing("space-2"),
   },
   label: { flexShrink: 1 },
-  value: { flexShrink: 1, textAlign: "right" },
+  // Auto margin keeps the value at the end of its line, also when it wraps below a long label.
+  value: { flexShrink: 1, marginLeft: "auto", alignItems: "flex-end" },
+  valueText: { textAlign: "right" },
 });

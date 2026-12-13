@@ -32,6 +32,7 @@ import {
   formatPricePerLiterText,
   formatPricePerLiterTextParts,
   joinDetails,
+  joinSpoken,
   speakNoValue,
   toSpokenText,
 } from "./format";
@@ -84,6 +85,14 @@ describe("number formats", () => {
     [["", null], ""],
   ])("joinDetails(%j) = %s", (parts, expected) => {
     expect(joinDetails(parts)).toBe(expected);
+  });
+
+  it.each([
+    [["ARAL", "Hauptstr. 1"], "ARAL, Hauptstr. 1"],
+    [["ARAL", null, false, "850 m"], "ARAL, 850 m"],
+    [[undefined, ""], ""],
+  ])("joinSpoken(%j) = %s", (parts, expected) => {
+    expect(joinSpoken(parts)).toBe(expected);
   });
 
   it("toSpokenText drops word joiners and keeps the rest", () => {

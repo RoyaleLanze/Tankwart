@@ -476,7 +476,7 @@ export const en: Texts<typeof de> = {
     noPrice: "No price",
     noPriceSpoken: "no price for this fuel",
     label: "{{name}}, {{place}}, {{price}}, {{state}}",
-    hint: "Opens station details",
+    hint: "Shows prices, opening times and route",
     cheapest: "Cheapest",
     cheapestSpoken: "cheapest station",
     // "+4 cents vs. cheapest open station": the gap to the cheapest open station (#102).
