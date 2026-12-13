@@ -7,6 +7,7 @@ import { StationsContent } from "@/components/StationsContent";
 import { useLocationAccess } from "@/features/stations/hooks/useLocationAccess";
 import { useNearbyStations } from "@/features/stations/hooks/useNearbyStations";
 import { withGrantedPermission } from "@/features/stations/logic/permissionGranted";
+import { useFocusAfterCancel } from "@/lib/useFocusAfterCancel";
 
 /**
  * Stations around the device or a searched place (M9). Locating and the price request start on
@@ -27,6 +28,12 @@ export default function StationsScreen() {
     placeField.current?.focus();
   };
 
+  const cancelChoice = useFocusAfterCancel(
+    placeSearch.choices !== null,
+    placeSearch.onCancelChoice,
+    placeField,
+  );
+
   return (
     <View style={styles.screen}>
       <PlaceSearchPanel placeSearch={placeSearch} fieldRef={placeField} />
@@ -34,7 +41,7 @@ export default function StationsScreen() {
         <PlaceChoices
           places={placeSearch.choices}
           onChoose={placeSearch.onChoose}
-          onCancel={placeSearch.onCancelChoice}
+          onCancel={cancelChoice}
         />
       ) : (
         <StationsContent
