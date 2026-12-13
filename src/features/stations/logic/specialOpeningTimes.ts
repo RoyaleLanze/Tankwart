@@ -13,10 +13,19 @@ const SUNDAY = 0;
 /** The EU switches at 01:00 UTC; the wall-clock hours below follow from the two offsets. */
 const SWITCH_HOUR_UTC = 1;
 
-/** "TT.MM.JJJJ, HH:MM[:SS]", twice, joined by " - ", then ": text". Text may contain colons. */
+/**
+ * "TT.MM.JJJJ, HH:MM[:SS]", twice, joined by " - ", then ": text". Text may contain colons. The
+ * space after the colon is required, else "10:00:" would be read as a time plus the text "00:".
+ */
 const TIMESTAMP = String.raw`(\d{2})\.(\d{2})\.(\d{4}),\s*(\d{2}):(\d{2})(?::(\d{2}))?`;
-const OVERRIDE_PATTERN = new RegExp(String.raw`^\s*${TIMESTAMP}\s*-\s*${TIMESTAMP}\s*:\s*(.+?)\s*$`);
+const OVERRIDE_PATTERN = new RegExp(
+  String.raw`^\s*${TIMESTAMP}\s*-\s*${TIMESTAMP}\s*:\s+(.+?)\s*$`,
+);
 const TIMESTAMP_FIELDS = 6;
+
+/** Bounds for foreign input: a longer entry is skipped, more entries than this are not shown. */
+export const MAX_OVERRIDE_LENGTH = 200;
+export const MAX_SPECIAL_ENTRIES = 10;
 
 /** The shown text for a closure; the app translates exactly this word, other texts stay as sent. */
 const CLOSED_TEXT = "geschlossen";
@@ -57,6 +66,7 @@ function toInstant(fields: readonly string[]): Date | null {
 }
 
 function parseEntry(entry: string): SpecialOpeningTime | null {
+  if (entry.length > MAX_OVERRIDE_LENGTH) return null;
   const match = OVERRIDE_PATTERN.exec(entry);
   if (!match) return null;
   const fields = match.slice(1, 1 + 2 * TIMESTAMP_FIELDS).map((field) => field ?? "0");
@@ -69,7 +79,7 @@ function parseEntry(entry: string): SpecialOpeningTime | null {
 
 /**
  * The entries that run now or start later (end after `now`), earliest start first. An entry
- * that cannot be read is skipped, the others stay.
+ * that cannot be read (or is too long) is skipped, the others stay; at most MAX_SPECIAL_ENTRIES.
  */
 export function currentSpecialOpeningTimes(
   overrides: readonly string[],
@@ -78,5 +88,6 @@ export function currentSpecialOpeningTimes(
   return overrides
     .flatMap((entry) => parseEntry(entry) ?? [])
     .filter(({ end }) => end.getTime() > now.getTime())
-    .sort((a, b) => a.start.getTime() - b.start.getTime());
+    .sort((a, b) => a.start.getTime() - b.start.getTime())
+    .slice(0, MAX_SPECIAL_ENTRIES);
 }
