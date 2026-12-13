@@ -1,0 +1,60 @@
+import { useTranslation } from "react-i18next";
+import { StyleSheet, View } from "react-native";
+
+import { FilterMenuChip } from "@/components/FilterMenuChip";
+import {
+  ALL_STATIONS,
+  HISTORY_PERIODS,
+  type HistoryFilters as Filters,
+  type HistoryPeriod,
+  type StationOption,
+} from "@/features/refuelings/logic/historyFilter";
+import { spacing, useAppTheme } from "@/lib/theme";
+
+type Props = {
+  filters: Filters;
+  stations: readonly StationOption[];
+  onStationChange: (stationKey: string) => void;
+  onPeriodChange: (period: HistoryPeriod) => void;
+};
+
+/** Dropdown chips above the history: station of the user's own refuelings and period. */
+export function HistoryFilters({ filters, stations, onStationChange, onPeriodChange }: Props) {
+  const { t } = useTranslation();
+  const { colors } = useAppTheme();
+  const stationOptions = [
+    { value: ALL_STATIONS, label: t("history.filters.allStations") },
+    ...stations.map((station) => ({ value: station.key, label: station.name })),
+  ];
+  const periodOptions = HISTORY_PERIODS.map((value) => ({
+    value,
+    label: t(`history.filters.period.${value}`),
+  }));
+  return (
+    <View style={[styles.filters, { backgroundColor: colors.background }]}>
+      <FilterMenuChip
+        groupLabel={t("history.filters.station")}
+        options={stationOptions}
+        value={filters.stationKey}
+        onChange={onStationChange}
+      />
+      <FilterMenuChip
+        groupLabel={t("history.filters.periodGroup")}
+        options={periodOptions}
+        value={filters.period}
+        onChange={onPeriodChange}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  // Wraps at a large font; 16 dp between rows keep the 48 dp touch areas apart (as on the stations screen).
+  filters: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    columnGap: spacing("space-2"),
+    rowGap: spacing("space-4"),
+    padding: spacing("space-4"),
+  },
+});

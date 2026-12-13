@@ -73,7 +73,8 @@ export function filterSections<T extends Listed>(
   if (!isFiltering(filters)) return sections;
   const start = periodStart(filters.period, today);
   const matches = ({ refueling }: HistorySection<T>["data"][number]) =>
-    (filters.stationKey === ALL_STATIONS || nameKey(refueling.stationName) === filters.stationKey) &&
+    (filters.stationKey === ALL_STATIONS ||
+      nameKey(refueling.stationName) === filters.stationKey) &&
     (start === null || refueling.refueledOn >= start);
   return sections.flatMap((section) => {
     const data = section.data.filter(matches);
