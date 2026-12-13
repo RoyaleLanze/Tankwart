@@ -470,3 +470,84 @@ describe("searchPlaces: St. and Sankt", () => {
     expect(labels("Stadt")).toEqual(["Stadtlohn"]);
   });
 });
+
+describe("same name, far apart postcodes (#191)", () => {
+  const MV = "Mecklenburg-Vorpommern";
+  // 0.09 degrees of latitude are about 10 km
+  const villages: PlaceRow[] = [
+    ["19089", "Bülow", MV, "Landkreis Rostock", 53.5, 11.9],
+    ["19090", "Bülow", MV, "Landkreis Rostock", 53.5, 11.95],
+    ["18276", "Bülow", MV, "Landkreis Rostock", 53.9, 12.2],
+  ];
+
+  it("returns one hit per area with its own coordinates and the smallest postcode", () => {
+    expect(search(villages, "Bülow")).toEqual([
+      { label: "18276 Bülow", lat: 53.9, lng: 12.2 },
+      { label: "19089 Bülow", lat: 53.5, lng: 11.925 },
+    ]);
+  });
+
+  it("keeps the plain label if all postcodes are near", () => {
+    expect(search(villages.slice(0, 2), "Bülow")).toEqual([
+      { label: "Bülow", lat: 53.5, lng: 11.925 },
+    ]);
+  });
+
+  it("keeps a city with a chain of postcodes as one hit", () => {
+    const step = 0.06; // about 6.7 km: neighbours are near, the ends are 13 km apart
+    const city: PlaceRow[] = [0, 1, 2].map((i) => [
+      `1000${i}`,
+      "Berlin",
+      "Berlin",
+      "",
+      52 + i * step,
+      13,
+    ]);
+    expect(labels("Berlin", city)).toEqual(["Berlin"]);
+  });
+
+  it("splits just beyond the limit and joins just inside it", () => {
+    const pair = (dLat: number): PlaceRow[] => [
+      ["10000", "Lang", MV, "", 53, 12],
+      ["10001", "Lang", MV, "", 53 + dLat, 12],
+    ];
+    expect(labels("Lang", pair(0.0899))).toEqual(["Lang"]); // 9.99 km
+    expect(labels("Lang", pair(0.0902))).toEqual(["10000 Lang", "10001 Lang"]); // 10.03 km
+  });
+
+  it("cuts at the maximum and labels the same whatever the cut", () => {
+    const far = (i: number): PlaceRow => [`1${i}000`, "Bülow", MV, "K", 50 + i, 12];
+    const rows = [0, 1, 2, 3, 4, 5].map(far);
+    const result = labels("Bülow", rows);
+    expect(result).toEqual([
+      "10000 Bülow",
+      "11000 Bülow",
+      "12000 Bülow",
+      "13000 Bülow",
+      "14000 Bülow",
+    ]);
+    expect(result).toHaveLength(MAX_PLACE_RESULTS);
+  });
+
+  it("keeps the Bundesland label for a same-named place elsewhere", () => {
+    const rows: PlaceRow[] = [...villages, ["91000", "Bülow", "Bayern", "", 49, 11]];
+    expect(labels("Bülow", rows)).toEqual(["Bülow, Bayern", "18276 Bülow", "19089 Bülow"]);
+  });
+
+  it("gives the postcode search the same label and the row's own coordinates", () => {
+    const [hit] = search(villages, "19089 Bülow");
+    expect(hit).toEqual({ label: "19089 Bülow", lat: 53.5, lng: 11.9 });
+    expect(labels("Bülow", villages)).toContain(hit.label);
+  });
+
+  it("splits the two real Stralendorf rows", () => {
+    const rows: PlaceRow[] = [
+      ["19073", "Stralendorf", MV, "", 53.575, 11.304],
+      ["19372", "Stralendorf", MV, "", 53.474, 11.915],
+    ];
+    expect(search(rows, "Stralendorf")).toEqual([
+      { label: "19073 Stralendorf", lat: 53.575, lng: 11.304 },
+      { label: "19372 Stralendorf", lat: 53.474, lng: 11.915 },
+    ]);
+  });
+});
