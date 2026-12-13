@@ -12,7 +12,7 @@ Bereits entschieden (@SealJonny, 13.12.2026):
 - **Umfang:** alle Betankungen des aktiven Fahrzeugs, Knopf in der Kopfzeile des Monatsvergleichs (wie im Mockup).
 - **Format nach App-Sprache:** Deutsch mit Semikolon und Dezimalkomma, damit die Datei in einem deutschen Excel direkt richtig aufgeht. Englisch mit Komma und Dezimalpunkt. Spaltennamen in der App-Sprache.
 
-Offen war nur, wie die Datei das Gerät verlässt. `expo-file-system` ist schon installiert (Belegfotos, ADR 0011), damit lässt sich die Datei schreiben.
+Offen war nur, wie die Datei das Gerät verlässt. `expo-file-system` ist schon installiert (lokale Belegfotos, ADR 0020), damit lässt sich die Datei schreiben.
 
 ### Was die aktuelle Doku sagt (geprüft am 13.12.2026)
 
