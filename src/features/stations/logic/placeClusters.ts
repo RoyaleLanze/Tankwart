@@ -27,7 +27,8 @@ export const haversineKm: DistanceKm = (a, b) => {
 
 /**
  * Connected groups: a point joins a group if it is closer than `maxKm` to any member, so a
- * chain of near points (a big city with many postcodes) stays one group. Order is kept.
+ * chain of near points (a big city with many postcodes) stays one group. Cluster and member
+ * order are not specified.
  */
 export function clusterByDistance<T extends GeoPoint>(
   points: readonly T[],
