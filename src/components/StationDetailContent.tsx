@@ -15,7 +15,7 @@ import { formatStationAddress } from "@/features/stations/logic/stationAddress";
 import { PRICE_SOURCE_TEXT } from "@/features/stations/messages";
 import type { StationDetail } from "@/features/stations/types";
 import { STATION_FOOTER_STACK_SCALE, useIsFontScaleFrom } from "@/lib/fontScale";
-import { formatFetchedAt, joinDetails } from "@/lib/format";
+import { formatFetchedAt, joinDetails, joinSpoken } from "@/lib/format";
 import { ABOVE_FIXED_BUTTON_OFFSET, spacing, useAppTheme } from "@/lib/theme";
 
 type Props = {
@@ -38,7 +38,8 @@ type Props = {
 export function StationDetailContent({ station, costs, onRefuel, route }: Props) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
-  const subtitle = joinDetails([station.brand, formatStationAddress(station)]);
+  const address = formatStationAddress(station);
+  const subtitle = joinDetails([station.brand, address]);
   const noteStyle = [styles.note, { color: colors.onSurfaceVariant }];
   const stacked = useIsFontScaleFrom(STATION_FOOTER_STACK_SCALE);
   // The footer grows with wrapped labels or stacked buttons; a message must stay above it.
@@ -51,7 +52,12 @@ export function StationDetailContent({ station, costs, onRefuel, route }: Props)
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.header}>
           {subtitle ? (
-            <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
+            <Text
+              variant="bodyMedium"
+              style={{ color: colors.onSurfaceVariant }}
+              // TalkBack would read the "·" as "Mittelpunkt".
+              accessibilityLabel={joinSpoken([station.brand, address])}
+            >
               {subtitle}
             </Text>
           ) : null}

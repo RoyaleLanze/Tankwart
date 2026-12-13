@@ -427,6 +427,14 @@ export const en: Texts<typeof de> = {
     trendWorse: "worse than average",
     trendEqual: "same as average",
     best: "Best consumption",
+    filters: {
+      station: "Station",
+      periodGroup: "Period",
+      allStations: "All stations",
+      period: { "3m": "3 months", "12m": "12 months", all: "All time" },
+      noMatch: "No refuelling matches these filters. Change the filters or reset them.",
+      reset: "Reset filters",
+    },
     itemHint: "Opens refuelling details",
     // Spoken label of a row: "Shell, 18 Nov, 42.5 L, 1 euro 74.9 cents per litre, 74.10 €"
     itemLabel: "{{station}}, {{date}}, {{liters}}, {{price}}, {{total}}",
@@ -476,7 +484,7 @@ export const en: Texts<typeof de> = {
     noPrice: "No price",
     noPriceSpoken: "no price for this fuel",
     label: "{{name}}, {{place}}, {{price}}, {{state}}",
-    hint: "Opens station details",
+    hint: "Shows prices, opening times and route",
     cheapest: "Cheapest",
     cheapestSpoken: "cheapest station",
     // "+4 cents vs. cheapest open station": the gap to the cheapest open station (#102).

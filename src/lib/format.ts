@@ -183,6 +183,14 @@ export function joinDetails(parts: readonly (string | null | undefined)[]): stri
   return parts.filter(Boolean).join(DETAILS_SEPARATOR);
 }
 
+/** What a screen reader hears between the parts of a line instead of the visible "·". */
+const SPOKEN_SEPARATOR = ", ";
+
+/** Spoken twin of `joinDetails`: ["ARAL", "Hauptstr. 1"] → "ARAL, Hauptstr. 1". Skips `false` for `cond && text`. */
+export function joinSpoken(parts: readonly (string | false | null | undefined)[]): string {
+  return parts.filter(Boolean).join(SPOKEN_SEPARATOR);
+}
+
 /** 6400 ml per 100 km → { value: "6,4", unit: "L/100 km" } */
 export function formatConsumptionParts(mlPer100Km: number): ValueWithUnit {
   return {

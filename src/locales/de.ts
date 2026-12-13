@@ -436,6 +436,15 @@ export const de = {
     trendWorse: "schlechter als im Schnitt",
     trendEqual: "wie im Schnitt",
     best: "Bester Verbrauch",
+    filters: {
+      station: "Tankstelle",
+      periodGroup: "Zeitraum",
+      allStations: "Alle Tankstellen",
+      period: { "3m": "3 Monate", "12m": "12 Monate", all: "Gesamter Zeitraum" },
+      noMatch:
+        "Mit diesen Filtern gibt es keine Betankungen. Ändere die Filter oder setze sie zurück.",
+      reset: "Filter zurücksetzen",
+    },
     itemHint: "Öffnet die Betankung",
     // Spoken label of a row: "Shell, 18. Nov., 42,5 L, 1 Euro 74,9 Cent pro Liter, 74,10 €"
     itemLabel: "{{station}}, {{date}}, {{liters}}, {{price}}, {{total}}",
@@ -485,7 +494,7 @@ export const de = {
     noPrice: "Kein Preis",
     noPriceSpoken: "kein Preis für diesen Kraftstoff",
     label: "{{name}}, {{place}}, {{price}}, {{state}}",
-    hint: "Öffnet die Tankstelle",
+    hint: "Zeigt Preise, Öffnungszeiten und Route",
     cheapest: "Günstigste",
     cheapestSpoken: "günstigste Tankstelle",
     // "+4 ct zum günstigsten geöffneten Preis": the gap to the cheapest open station (#102).

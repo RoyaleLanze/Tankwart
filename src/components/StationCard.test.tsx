@@ -44,6 +44,15 @@ describe("StationCard", () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
+  it("hints at what the card opens", async () => {
+    await renderWithProviders(<StationCard station={STATION} fuelType="e10" onPress={jest.fn()} />);
+
+    expect(screen.getByRole("button")).toHaveProp(
+      "accessibilityHint",
+      "Zeigt Preise, Öffnungszeiten und Route",
+    );
+  });
+
   it("starts the spoken label with 'cheapest' for the cheapest station", async () => {
     await renderWithProviders(
       <StationCard

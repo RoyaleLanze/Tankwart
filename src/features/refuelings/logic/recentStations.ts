@@ -11,7 +11,7 @@ export type StationRefueling = ConsumptionInput & {
 };
 
 /** Compares station names as the user sees them: case and spacing do not make a new station. */
-function nameKey(name: string): string {
+export function nameKey(name: string): string {
   return name.trim().replace(/\s+/g, " ").toLowerCase();
 }
 
