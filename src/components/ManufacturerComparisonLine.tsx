@@ -1,32 +1,39 @@
-import { StyleSheet } from "react-native";
-import { Icon, Text } from "react-native-paper";
+import { StyleSheet, View } from "react-native";
+import { Text } from "react-native-paper";
 
 import { spacing, useAppTheme } from "@/lib/theme";
 
+import { DetailIcon } from "./DetailIcon";
 import type { ManufacturerComparisonView } from "./manufacturerComparisonView";
-
-const ICON_SIZE_SMALL = 16;
 
 type Props = { view: ManufacturerComparisonView };
 
 /**
- * "↑ 0,6 L über Herstellerangabe" below the consumption value; arrow and text, not color, carry
- * the meaning. The icon sits inside the text, so a wrapped line can use the full width of the narrow tile.
+ * "↑ 0,6 L/100 km" with "über Hersteller" below, as an annotation under a consumption tile.
+ * Arrow and text, not color, carry the meaning; the tile's spoken label says it in full.
  */
 export function ManufacturerComparisonLine({ view }: Props) {
   const { colors } = useAppTheme();
+  const color = { color: colors.onSurface };
   return (
-    // "normal": Android only wraps at the soft hyphen in the German word with hyphenation on.
-    <Text
-      variant="labelSmall"
-      android_hyphenationFrequency="normal"
-      style={[styles.line, { color: colors.onSurface }]}
-    >
-      <Icon source={view.icon} size={ICON_SIZE_SMALL} color={colors.onSurface} /> {view.text}
-    </Text>
+    <View style={styles.line}>
+      <DetailIcon source={view.icon} color={colors.onSurface} />
+      <View style={styles.texts}>
+        {view.amount !== null && (
+          <Text variant="labelSmall" style={[styles.amount, color]}>
+            {view.amount}
+          </Text>
+        )}
+        <Text variant="labelSmall" style={color}>
+          {view.label}
+        </Text>
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  line: { marginTop: spacing("space-1") },
+  line: { flexDirection: "row", alignItems: "flex-start", gap: spacing("space-1") },
+  texts: { flexShrink: 1 },
+  amount: { fontVariant: ["tabular-nums"] },
 });

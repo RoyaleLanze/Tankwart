@@ -21,7 +21,7 @@ export type KpiTileProps = {
   spokenValue?: string;
   /** Decorative icon above the content (name from the Paper icon set); not spoken. */
   icon?: string;
-  /** Extra content below the unit, e.g. a comparison line; its spoken form goes in `spokenFooter`. */
+  /** Annotation below the label, e.g. a comparison line; its spoken form goes in `spokenFooter`. */
   footer?: ReactNode;
   spokenFooter?: string;
   layout?: KpiTileLayout;
@@ -74,9 +74,9 @@ export function KpiTile({
             {unit}
           </Text>
         )}
-        {footer}
       </View>
       {layout === "valueFirst" && labelText}
+      {footer}
     </View>
   );
 }

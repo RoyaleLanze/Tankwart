@@ -1,41 +1,47 @@
 import type { ManufacturerComparison } from "@/features/stats/logic/manufacturerComparison";
-import { formatLiters, formatLitersSpoken, toSpokenText } from "@/lib/format";
+import { formatConsumption, formatConsumptionSpoken } from "@/lib/format";
 
 import type { Translate } from "./insightBadges";
 
 export type ManufacturerComparisonView = {
   icon: string;
-  text: string;
-  /** Same sentence with "Liter" written out, because TalkBack reads a lone "L" as a letter. */
+  /** The difference as consumption, e.g. "0,6 L/100 km"; null when the average matches. */
+  amount: string | null;
+  /** Short second line, e.g. "über Hersteller". */
+  label: string;
+  /** The whole sentence with units written out, e.g. "0,6 Liter pro 100 Kilometer über Herstellerangabe". */
   spokenText: string;
 };
 
-const ICONS: Record<ManufacturerComparison["kind"], string> = {
-  above: "arrow-up",
-  below: "arrow-down",
-  equal: "equal",
-};
-
-/** Icon and sentence of the comparison; the icon only supports what the text already says. */
+/** Icon and texts of the comparison; the icon only supports what the texts already say. */
 export function manufacturerComparisonView(
   comparison: ManufacturerComparison,
   t: Translate,
 ): ManufacturerComparisonView {
   const { kind, differenceMl } = comparison;
-  const icon = ICONS[kind];
-  const text = (amount: string) => {
-    switch (kind) {
-      case "above":
-        return t("home.aboveManufacturer", { amount });
-      case "below":
-        return t("home.belowManufacturer", { amount });
-      case "equal":
-        return t("home.equalManufacturer");
-    }
-  };
-  return {
-    icon,
-    text: text(formatLiters(differenceMl)),
-    spokenText: toSpokenText(text(formatLitersSpoken(differenceMl))),
-  };
+  const amount = formatConsumption(differenceMl);
+  const spokenAmount = formatConsumptionSpoken(differenceMl);
+  switch (kind) {
+    case "above":
+      return {
+        icon: "arrow-up",
+        amount,
+        label: t("home.aboveManufacturer"),
+        spokenText: t("home.aboveManufacturerSpoken", { amount: spokenAmount }),
+      };
+    case "below":
+      return {
+        icon: "arrow-down",
+        amount,
+        label: t("home.belowManufacturer"),
+        spokenText: t("home.belowManufacturerSpoken", { amount: spokenAmount }),
+      };
+    case "equal":
+      return {
+        icon: "equal",
+        amount: null,
+        label: t("home.equalManufacturer"),
+        spokenText: t("home.equalManufacturerSpoken"),
+      };
+  }
 }

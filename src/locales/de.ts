@@ -383,11 +383,13 @@ export const de = {
     distanceSpokenLabel: "Gefahrene Kilometer in diesem Monat",
     price: "Ø-Preis (Monat)",
     priceSpokenLabel: "Durchschnittlicher Literpreis in diesem Monat",
-    // The arrow beside it is added by the component; "{{amount}}" is e.g. "0,6 L"
-    // "\u00AD" is a soft hyphen: the long word may wrap in the narrow tile ("Hersteller-/angabe")
-    aboveManufacturer: "{{amount}} über Hersteller\u00ADangabe",
-    belowManufacturer: "{{amount}} unter Hersteller\u00ADangabe",
-    equalManufacturer: "Entspricht der Hersteller\u00ADangabe",
+    // Second line under the amount "0,6 L/100 km"; the arrow icon is added by the component
+    aboveManufacturer: "über Hersteller",
+    belowManufacturer: "unter Hersteller",
+    equalManufacturer: "wie Hersteller",
+    aboveManufacturerSpoken: "{{amount}} über Herstellerangabe",
+    belowManufacturerSpoken: "{{amount}} unter Herstellerangabe",
+    equalManufacturerSpoken: "Entspricht der Herstellerangabe",
     range: "Reichweite voller Tank",
     rangeSpokenLabel: "Geschätzte Reichweite mit vollem Tank",
     recent: "Zuletzt getankt",

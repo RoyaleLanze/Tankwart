@@ -7,8 +7,6 @@ import type { ManufacturerComparison } from "@/features/stats/logic/manufacturer
 import type { ConsumptionReason, HomeOverview } from "@/features/stats/logic/overview";
 import type { StatsEntry } from "@/features/stats/logic/period";
 import {
-  formatConsumptionParts,
-  formatConsumptionSpoken,
   formatKmParts,
   formatKmSpoken,
   formatPricePerLiterSpoken,
@@ -17,12 +15,11 @@ import {
 import { HOME_KPI_STACK_SCALE, useIsFontScaleFrom } from "@/lib/fontScale";
 import { LIST_BOTTOM_PADDING, spacing } from "@/lib/theme";
 
+import { HomeConsumptionTile } from "./HomeConsumptionTile";
 import { HomeRangeLine } from "./HomeRangeLine";
 import { HomeRecentRefuelings } from "./HomeRecentRefuelings";
 import { HomeSummaryCard } from "./HomeSummaryCard";
 import { KpiTile } from "./KpiTile";
-import { ManufacturerComparisonLine } from "./ManufacturerComparisonLine";
-import { manufacturerComparisonView } from "./manufacturerComparisonView";
 import { NoValueTile } from "./NoValueTile";
 
 type Props = {
@@ -62,8 +59,6 @@ export function HomeOverviewContent({
   // Side by side the tiles break numbers and words at a large system font, so they stack then.
   const stacked = useIsFontScaleFrom(HOME_KPI_STACK_SCALE);
   const tileProps = { layout: "valueFirst", style: stacked ? undefined : styles.tile } as const;
-  const comparisonView =
-    manufacturerComparison && manufacturerComparisonView(manufacturerComparison, t);
   const noConsumptionHint = t(CONSUMPTION_REASON_KEYS[overview.consumptionReason]);
 
   return (
@@ -74,26 +69,12 @@ export function HomeOverviewContent({
         costDifferenceCents={overview.costDifferenceCents}
       />
       <View style={stacked ? styles.kpisStacked : styles.kpisRow}>
-        {consumption === null ? (
-          <NoValueTile
-            {...tileProps}
-            icon="speedometer"
-            label={t("home.consumption")}
-            spokenLabel={t("home.consumptionSpokenLabel")}
-            hint={noConsumptionHint}
-          />
-        ) : (
-          <KpiTile
-            {...tileProps}
-            icon="speedometer"
-            label={t("home.consumption")}
-            spokenLabel={t("home.consumptionSpokenLabel")}
-            {...formatConsumptionParts(consumption)}
-            spokenValue={formatConsumptionSpoken(consumption)}
-            footer={comparisonView && <ManufacturerComparisonLine view={comparisonView} />}
-            spokenFooter={comparisonView?.spokenText}
-          />
-        )}
+        <HomeConsumptionTile
+          consumption={consumption}
+          noValueHint={noConsumptionHint}
+          comparison={manufacturerComparison}
+          tileProps={tileProps}
+        />
         <KpiTile
           {...tileProps}
           icon="road-variant"

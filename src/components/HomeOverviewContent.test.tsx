@@ -1,6 +1,7 @@
 import { fireEvent, screen } from "@testing-library/react-native";
 
 import { historySections } from "@/features/refuelings/logic/history";
+import type { ManufacturerComparison } from "@/features/stats/logic/manufacturerComparison";
 import { homeOverview, type HomeOverview } from "@/features/stats/logic/overview";
 import type { MonthStats } from "@/features/stats/logic/period";
 import type { Refueling } from "@/features/refuelings/types";
@@ -88,33 +89,60 @@ describe("HomeOverviewContent", () => {
     ).toBeTruthy();
   });
 
-  it("shows the manufacturer comparison in the consumption tile, spoken with written-out liters", async () => {
-    const overview: HomeOverview = {
+  describe("manufacturer comparison in the consumption tile", () => {
+    const consumptionOverview: HomeOverview = {
       current: month,
       previous: { ...month, month: "2026-11", refuelingCount: 0 },
       costDifferenceCents: month.totalCents,
       averageConsumptionMlPer100Km: 6400,
       consumptionReason: "tooFewData",
     };
-    await renderWithProviders(
-      <HomeOverviewContent
-        overview={overview}
-        rangeKm={null}
-        manufacturerComparison={{ kind: "above", differenceMl: 600 }}
-        recent={[]}
-        insights={undefined}
-        bargains={undefined}
-        onOpenRefueling={jest.fn()}
-        onOpenHistory={jest.fn()}
-      />,
-    );
+    const TILE = "Durchschnittsverbrauch der letzten 12 Monate: 6,4 Liter pro 100 Kilometer";
 
-    expect(screen.getByText(/0,6.L über Hersteller.angabe$/)).toBeOnTheScreen();
-    expect(
-      screen.getByLabelText(
-        "Durchschnittsverbrauch der letzten 12 Monate: 6,4 Liter pro 100 Kilometer. 0,6 Liter über Herstellerangabe",
-      ),
-    ).toBeTruthy();
+    async function renderWith(manufacturerComparison: ManufacturerComparison | null) {
+      await renderWithProviders(
+        <HomeOverviewContent
+          overview={consumptionOverview}
+          rangeKm={null}
+          manufacturerComparison={manufacturerComparison}
+          recent={[]}
+          insights={undefined}
+          bargains={undefined}
+          onOpenRefueling={jest.fn()}
+          onOpenHistory={jest.fn()}
+        />,
+      );
+    }
+
+    it("shows the amount and the word above, spoken in full", async () => {
+      await renderWith({ kind: "above", differenceMl: 600 });
+      expect(screen.getByText(/^0,6.L\/.100.km$/)).toBeOnTheScreen();
+      expect(screen.getByText("über Hersteller")).toBeOnTheScreen();
+      expect(
+        screen.getByLabelText(`${TILE}. 0,6 Liter pro 100 Kilometer über Herstellerangabe`),
+      ).toBeTruthy();
+    });
+
+    it("shows the amount and the word below, spoken in full", async () => {
+      await renderWith({ kind: "below", differenceMl: 400 });
+      expect(screen.getByText(/^0,4.L\/.100.km$/)).toBeOnTheScreen();
+      expect(screen.getByText("unter Hersteller")).toBeOnTheScreen();
+      expect(
+        screen.getByLabelText(`${TILE}. 0,4 Liter pro 100 Kilometer unter Herstellerangabe`),
+      ).toBeTruthy();
+    });
+
+    it("shows only the short word when the average matches", async () => {
+      await renderWith({ kind: "equal", differenceMl: 50 });
+      expect(screen.getByText("wie Hersteller")).toBeOnTheScreen();
+      expect(screen.getByLabelText(`${TILE}. Entspricht der Herstellerangabe`)).toBeTruthy();
+    });
+
+    it("adds nothing to the spoken label without a comparison", async () => {
+      await renderWith(null);
+      expect(screen.getByLabelText(TILE)).toBeTruthy();
+      expect(screen.queryByText(/Hersteller/)).toBeNull();
+    });
   });
 
   it("says there is too little data for the consumption when the window has refuelings", async () => {
