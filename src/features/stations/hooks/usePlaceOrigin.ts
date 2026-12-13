@@ -29,6 +29,13 @@ export function usePlaceOrigin(forgetList: () => void, approximateBefore: boolea
 
   const placeField = usePlaceSearch((chosen) => {
     forgetList();
+    // A failed search for this place is still cached (no automatic retry, see
+    // NO_AUTOMATIC_REQUESTS) and would be shown again. Choosing means "search here", so drop
+    // failures; a successful list stays and spares the request.
+    queryClient.removeQueries({
+      queryKey: STATIONS_KEY,
+      predicate: (query) => query.state.status === "error",
+    });
     setPlace(chosen);
   });
   const switchToDevice = () => {

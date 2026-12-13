@@ -2,6 +2,7 @@ import { createRef } from "react";
 import { fireEvent, screen } from "@testing-library/react-native";
 
 import type { PlaceSearchModel } from "@/features/stations/types";
+import type { ViewRef } from "@/lib/useFocusAfterCancel";
 import { renderWithProviders } from "@/test/renderWithProviders";
 
 import { PlaceSearchPanel, type PlaceFieldRef } from "./PlaceSearchPanel";
@@ -23,7 +24,11 @@ function model(overrides: Partial<PlaceSearchModel> = {}): PlaceSearchModel {
 
 const renderPanel = (placeSearch: PlaceSearchModel) =>
   renderWithProviders(
-    <PlaceSearchPanel placeSearch={placeSearch} fieldRef={createRef() as PlaceFieldRef} />,
+    <PlaceSearchPanel
+      placeSearch={placeSearch}
+      fieldRef={createRef() as PlaceFieldRef}
+      a11yTargetRef={createRef() as ViewRef}
+    />,
   );
 
 describe("PlaceSearchPanel", () => {
