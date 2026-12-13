@@ -76,23 +76,34 @@ Der Verlauf lässt sich nach Tankstelle und Zeitraum (3 Monate, 12 Monate, gesam
 
 Code: `src/features/refuelings/logic/historyFilter.ts`, `src/features/refuelings/hooks/useHistoryFilters.ts`
 
+### 11. CSV-Export
+
+Im Monatsvergleich exportiert ein Knopf alle gespeicherten Betankungen des aktiven Fahrzeugs als CSV-Datei und öffnet den Teilen-Dialog von Android (Mail, Drive, Dateien …). Die Daten kommen aus dem vorhandenen Cache, es gibt keine zusätzliche Abfrage.
+
+- Format nach App-Sprache: Deutsch mit Semikolon, Dezimalkomma und UTF-8-BOM, damit die Datei in einem deutschen Excel mit Umlauten richtig aufgeht. Englisch mit Komma und Dezimalpunkt. Datum als ISO (`2026-12-13`), älteste Betankung zuerst.
+- Beträge werden aus den gespeicherten Ganzzahlen ohne Kommazahl-Rechnung gebildet, es gibt also keine Rundungsfehler.
+- Tankstellenname und Adresse sind Freitext. Beginnt eine Zelle mit `=`, `+`, `-` oder `@`, setzt die App ein `'` davor, damit Excel sie nicht als Formel ausführt (CSV-Injection).
+- Noch nicht gesendete Offline-Einträge kommen nicht in die Datei. Die Datei liegt in einem eigenen Ordner im Cache, der beim Abmelden und beim App-Start gelöscht wird.
+
+ADR 0024 · Code: `src/features/refuelings/logic/csv.ts`, `src/features/refuelings/api/csvShare.ts`
+
 ## Technische Erweiterungen
 
 Diese Punkte sieht man in der App nicht direkt. Sie machen sie sicherer und unabhängiger von externen Diensten.
 
-### 11. Abfragelimit für die Preis-API
+### 12. Abfragelimit für die Preis-API
 
 Die App fragt Tankerkönig nie selbst an, sondern über die Edge Function `prices`, die Ergebnisse 5 Minuten lang zwischenspeichert (ADR 0005). Darüber hinaus sind echte Abfragen auf 10 pro Minute und Nutzer und auf 10 pro Minute insgesamt begrenzt. Ist das Limit erreicht, liefert die Function bis zu einer Stunde alte Preise aus dem Cache, falls für den Ort ein Eintrag vorliegt, sonst eine Meldung mit Wartezeit. Das schützt den gemeinsamen API-Key, auch wenn jemand die Liste ständig neu lädt oder viele Konten gleichzeitig suchen.
 
 ADR 0015 · Code: `supabase/functions/prices/handler.ts`, Tests in `prices_test.ts`
 
-### 12. Kein doppeltes Speichern
+### 13. Kein doppeltes Speichern
 
 Die ID einer neuen Betankung erzeugt das Gerät (`expo-crypto`), nicht die Datenbank. Bricht die Verbindung nach dem Senden ab und wiederholt man das Speichern, erkennt die App den schon angelegten Eintrag an derselben ID und legt keinen zweiten an.
 
 ADR 0017 · Code: `src/lib/id.ts`, `src/features/refuelings/logic/retryDecision.ts`
 
-### 13. Ortssuche ohne externen Dienst
+### 14. Ortssuche ohne externen Dienst
 
 Die Ortssuche selbst verlangen M9 und M15. Statt eines Online-Geocoders liegt die GeoNames-Liste der deutschen Postleitzahlen und Orte (CC BY 4.0) in der App. Die Suche funktioniert deshalb auch ohne Netz, kostet nichts und gibt keine Suchbegriffe an Dritte weiter. Mehrdeutige Ortsnamen erscheinen als Auswahl mit Bundesland.
 
