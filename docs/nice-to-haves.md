@@ -54,11 +54,11 @@ Code: `src/features/stations/logic/routeUrl.ts`, `priceGap.ts`
 
 ### 8. Betankungen offline erfassen
 
-Eine neue Betankung lässt sich auch ohne Netz speichern. Sie steht sofort in Verlauf, Home und Statistik mit dem Hinweis „Noch nicht gesendet“ und wird automatisch gesendet, sobald wieder Netz da ist, auch nach einem Neustart der App.
+Eine neue Betankung lässt sich auch ohne Netz speichern. Sie steht sofort im Verlauf (mit dem Hinweis „Noch nicht gesendet“), zählt in Home und Statistik mit und wird automatisch gesendet, sobald wieder Netz da ist, auch nach einem Neustart der App.
 
 - Der Weg sind die Bordmittel von TanStack Query: Die wartende Betankung ist eine pausierte Mutation, die mit Fahrzeugen und Betankungen in SQLite gespeichert wird. Es gibt keine zweite lokale Datenbank, der Query-Cache bleibt die einzige Quelle.
 - Die Anzeige leitet wartende Einträge aus den Mutationen ab, statt sie in die Liste zu kopieren. So kann derselbe Eintrag nie doppelt erscheinen.
-- Lehnt der Server einen Eintrag ab (z. B. doppelter Kilometerstand), bleibt er als „Nicht gespeichert“ sichtbar und lässt sich korrigieren, verwerfen oder erneut senden. Er zählt dann in keiner Summe.
+- Lehnt der Server einen Eintrag ab (z. B. doppelter Kilometerstand), bleibt er als „Nicht gespeichert“ sichtbar und lässt sich korrigieren oder verwerfen. Scheitert das Senden nur am Netz oder an einer abgelaufenen Anmeldung, lässt er sich auch erneut senden. Ein nicht gespeicherter Eintrag zählt in keiner Summe.
 - Eine wartende Betankung gehört zu einem Konto. Beim Abmelden warnt die App, dass ungesendete Einträge verloren gehen, und unter einem anderen Konto wird nichts gesendet.
 - Bearbeiten, Löschen und Belegfotos brauchen weiter Netz und sagen das verständlich.
 
