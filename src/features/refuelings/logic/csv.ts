@@ -1,5 +1,11 @@
 import type { SupportedLanguage } from "@/lib/language";
-import { CENTS_PER_EURO, ML_PER_LITER, TENTH_CENTS_PER_EURO } from "@/lib/units";
+import {
+  CENTS_PER_EURO,
+  EURO_FRACTION_DIGITS,
+  ML_PER_LITER,
+  PRICE_PER_LITER_FRACTION_DIGITS,
+  TENTH_CENTS_PER_EURO,
+} from "@/lib/units";
 
 import type { ListedRefueling } from "../types";
 
@@ -39,17 +45,17 @@ export type CsvTexts = {
   no: string;
 };
 
-const BOM = "﻿";
+const BOM = "\uFEFF";
 const LINE_END = "\r\n";
 const QUOTE = '"';
 /** Digits after the decimal sign: the exact stored precision (ml, tenths of a cent, cents). */
-const LITER_DIGITS = 3;
-const PRICE_DIGITS = 3;
-const TOTAL_DIGITS = 2;
+const LITER_DIGITS = Math.log10(ML_PER_LITER);
 /** A cell that starts with one of these is a formula for spreadsheet programs (CSV injection). */
 const FORMULA_STARTS = ["=", "+", "-", "@", "\t", "\r"];
 const FORMULA_GUARD = "'";
 const MAX_FILE_NAME_PART = 40;
+/** Accents and umlaut dots that "NFD" splits off a letter (U+0300 to U+036F). */
+const COMBINING_MARKS = /[\u0300-\u036f]/g;
 
 /** 52400, 1000, 3, "," → "52,400". Integer arithmetic only, so no rounding errors. */
 function scaled(amount: number, perUnit: number, digits: number, decimal: string): string {
@@ -66,14 +72,25 @@ function cell(text: string, separator: string): string {
   return needsQuotes ? `${QUOTE}${safe.replaceAll(QUOTE, QUOTE + QUOTE)}${QUOTE}` : safe;
 }
 
+/** Oldest first; ISO dates sort as text, the same day by odometer (ADR 0012). */
+function byDateThenOdometer(a: ListedRefueling, b: ListedRefueling): number {
+  if (a.refueledOn !== b.refueledOn) return a.refueledOn < b.refueledOn ? -1 : 1;
+  return a.odometerKm - b.odometerKm;
+}
+
 function row(refueling: ListedRefueling, format: CsvFormat, texts: CsvTexts): string[] {
   const { decimal } = format;
   return [
     refueling.refueledOn,
     String(refueling.odometerKm),
     scaled(refueling.volumeMl, ML_PER_LITER, LITER_DIGITS, decimal),
-    scaled(refueling.pricePerLiterTenthCents, TENTH_CENTS_PER_EURO, PRICE_DIGITS, decimal),
-    scaled(refueling.totalCents, CENTS_PER_EURO, TOTAL_DIGITS, decimal),
+    scaled(
+      refueling.pricePerLiterTenthCents,
+      TENTH_CENTS_PER_EURO,
+      PRICE_PER_LITER_FRACTION_DIGITS,
+      decimal,
+    ),
+    scaled(refueling.totalCents, CENTS_PER_EURO, EURO_FRACTION_DIGITS, decimal),
     refueling.isFullTank ? texts.yes : texts.no,
     refueling.stationName,
     refueling.stationAddress ?? "",
@@ -90,7 +107,7 @@ export function buildRefuelingsCsv(
   format: CsvFormat,
   texts: CsvTexts,
 ): string {
-  const stored = refuelings.filter((refueling) => !refueling.syncState).reverse();
+  const stored = refuelings.filter((refueling) => !refueling.syncState).sort(byDateThenOdometer);
   const lines = [
     CSV_COLUMNS.map((column) => texts.headers[column]),
     ...stored.map((refueling) => row(refueling, format, texts)),
@@ -105,8 +122,9 @@ export function buildRefuelingsCsv(
 export function csvFileName(vehicleName: string, isoDate: string): string {
   const part = vehicleName
     .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(COMBINING_MARKS, "")
     .toLowerCase()
+    .replaceAll("ß", "ss")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, MAX_FILE_NAME_PART)
