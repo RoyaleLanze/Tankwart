@@ -4,6 +4,7 @@ import { StyleSheet, View } from "react-native";
 import { FilterMenuChip } from "@/components/FilterMenuChip";
 import {
   ALL_STATIONS,
+  DEFAULT_HISTORY_PERIOD,
   HISTORY_PERIODS,
   type HistoryFilters as Filters,
   type HistoryPeriod,
@@ -37,12 +38,14 @@ export function HistoryFilters({ filters, stations, onStationChange, onPeriodCha
         options={stationOptions}
         value={filters.stationKey}
         onChange={onStationChange}
+        highlighted={filters.stationKey !== ALL_STATIONS}
       />
       <FilterMenuChip
         groupLabel={t("history.filters.periodGroup")}
         options={periodOptions}
         value={filters.period}
         onChange={onPeriodChange}
+        highlighted={filters.period !== DEFAULT_HISTORY_PERIOD}
       />
     </View>
   );

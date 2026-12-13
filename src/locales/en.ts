@@ -431,7 +431,7 @@ export const en: Texts<typeof de> = {
       station: "Station",
       periodGroup: "Period",
       allStations: "All stations",
-      period: { "3m": "3 months", "12m": "12 months", all: "All" },
+      period: { "3m": "3 months", "12m": "12 months", all: "All time" },
       noMatch: "No refuelling matches these filters. Change the filters or reset them.",
       reset: "Reset filters",
     },
