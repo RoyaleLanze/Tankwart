@@ -70,3 +70,19 @@ describe("StationDetailContent fuel highlight", () => {
     expect(screen.queryByText("Deine Sorte")).not.toBeOnTheScreen();
   });
 });
+
+describe("StationDetailContent fuel highlight without a price", () => {
+  it("speaks the mark and 'not available' for a highlighted fuel the station does not sell", async () => {
+    await renderWithProviders(
+      <StationDetailContent
+        station={STATION}
+        costs={null}
+        highlightFuel="e5"
+        onRefuel={jest.fn()}
+        route={ROUTE}
+      />,
+    );
+
+    expect(screen.getByLabelText("Super E5, Deine Sorte: nicht verfügbar")).toBeOnTheScreen();
+  });
+});

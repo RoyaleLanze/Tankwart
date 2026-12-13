@@ -19,7 +19,7 @@ type Props = {
 
 /** One fact of a detail screen: label at the start, value at the end. Read as one element. */
 export function DetailRow({ label, value, spokenLabel = label, valueLabel, mark }: Props) {
-  const { colors } = useAppTheme();
+  const { colors, fonts } = useAppTheme();
   const spokenValue = valueLabel ?? (typeof value === "string" ? value : undefined);
 
   return (
@@ -35,7 +35,10 @@ export function DetailRow({ label, value, spokenLabel = label, valueLabel, mark 
       <View style={styles.label}>
         <Text
           variant="bodyMedium"
-          style={{ color: colors.onSurfaceVariant, fontWeight: mark ? "bold" : undefined }}
+          style={{
+            color: colors.onSurfaceVariant,
+            fontWeight: mark ? fonts.labelLarge.fontWeight : undefined,
+          }}
         >
           {label}
         </Text>
