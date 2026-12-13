@@ -16,7 +16,12 @@ type Props = { view: ManufacturerComparisonView };
 export function ManufacturerComparisonLine({ view }: Props) {
   const { colors } = useAppTheme();
   return (
-    <Text variant="labelSmall" style={[styles.line, { color: colors.onSurface }]}>
+    // "normal": Android only wraps at the soft hyphen in the German word with hyphenation on.
+    <Text
+      variant="labelSmall"
+      android_hyphenationFrequency="normal"
+      style={[styles.line, { color: colors.onSurface }]}
+    >
       <Icon source={view.icon} size={ICON_SIZE_SMALL} color={colors.onSurface} /> {view.text}
     </Text>
   );
