@@ -23,17 +23,18 @@ export function StationSpecialHours({ overrides, now = new Date() }: Props) {
 
   return (
     <DetailSection title={t("stationDetail.specialHours")}>
-      {entries.map(({ start, end, text }) => {
+      {entries.map(({ start, end, text, isActive }, index) => {
         const from = formatDayAndTime(start, now);
         const to = formatDayAndTime(end, now);
         return (
           <DetailRow
-            key={`${start.getTime()}-${end.getTime()}-${text}`}
+            key={`${index}-${start.getTime()}-${end.getTime()}`}
             label={t("stationDetail.specialRange", { start: from, end: to })}
             // Like the regular times: "von … bis … Uhr", not a dash between numbers.
             spokenLabel={t("stationDetail.timeRange", {
               times: t("stationDetail.spokenRange", { start: from, end: to }),
             })}
+            mark={isActive ? t("stationDetail.specialNow") : undefined}
             // The text is German free text from the API; only the known "geschlossen" is translated.
             value={isClosedText(text) ? t("stationDetail.closed") : text}
           />

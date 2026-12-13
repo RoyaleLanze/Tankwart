@@ -557,8 +557,9 @@ export const de = {
     wholeDay: "Rund um die Uhr geöffnet",
     noHours: "Keine Öffnungszeiten bekannt",
     specialHours: "Sonderöffnungszeiten",
-    // "18. Nov., 15:00 – 20. Nov., 18:00"; spoken with spokenRange and timeRange
+    // Shown only, e.g. "18. Nov., 15:00 – 20. Nov., 18:00"; spoken via spokenRange and timeRange
     specialRange: "{{start}} – {{end}}",
+    specialNow: "Jetzt",
     closed: "Geschlossen",
     refuelHere: "Hier tanken",
     route: "Route",

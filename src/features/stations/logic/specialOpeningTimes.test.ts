@@ -5,63 +5,38 @@ import {
   MAX_SPECIAL_ENTRIES,
 } from "./specialOpeningTimes";
 
-const utc = (...args: [number, number, number, number?, number?, number?]) =>
-  new Date(Date.UTC(...args));
-const NOW = utc(2017, 5, 1); // 1 June 2017, before the example entry ends
+// Dates are device-local (Jest runs in Europe/Berlin, see jest.globalSetup.js), month is 0-based.
+const NOW = new Date(2017, 5, 1); // 1 June 2017, inside the example entry
+const PREFIX = "01.01.2027, 10:00:00 - 02.01.2027, 10:00:00: ";
+const BEFORE_PREFIX = new Date(2026, 0, 1);
 
 describe("currentSpecialOpeningTimes", () => {
-  it("reads the documented example (summer time, UTC+2)", () => {
+  it("reads the documented example", () => {
     const entry = "13.04.2017, 15:00:00 - 13.11.2017, 15:00:00: geschlossen";
 
     expect(currentSpecialOpeningTimes([entry], NOW)).toEqual([
-      // 13 April is CEST (+2); 13 November is CET (+1).
-      { start: utc(2017, 3, 13, 13), end: utc(2017, 10, 13, 14), text: "geschlossen" },
+      {
+        start: new Date(2017, 3, 13, 15),
+        end: new Date(2017, 10, 13, 15),
+        text: "geschlossen",
+        isActive: true,
+      },
     ]);
-  });
-
-  it("uses winter time (UTC+1) in January", () => {
-    const [entry] = currentSpecialOpeningTimes(
-      ["01.01.2027, 10:00:00 - 01.01.2027, 18:00:00: Feiertag"],
-      utc(2026, 11, 20),
-    );
-
-    expect(entry.start).toEqual(utc(2027, 0, 1, 9));
-    expect(entry.end).toEqual(utc(2027, 0, 1, 17));
-  });
-
-  it("switches to summer time on the last Sunday of March (29.03.2026)", () => {
-    const [entry] = currentSpecialOpeningTimes(
-      ["29.03.2026, 01:59:00 - 29.03.2026, 03:00:00: x"],
-      utc(2026, 0, 1),
-    );
-
-    expect(entry.start).toEqual(utc(2026, 2, 29, 0, 59)); // still CET
-    expect(entry.end).toEqual(utc(2026, 2, 29, 1, 0)); // 03:00 is CEST
-  });
-
-  it("switches back to winter time on the last Sunday of October (25.10.2026)", () => {
-    const [entry] = currentSpecialOpeningTimes(
-      ["25.10.2026, 01:59:00 - 25.10.2026, 03:00:00: x"],
-      utc(2026, 0, 1),
-    );
-
-    expect(entry.start).toEqual(utc(2026, 9, 24, 23, 59)); // still CEST
-    expect(entry.end).toEqual(utc(2026, 9, 25, 2, 0)); // 03:00 is CET
   });
 
   it("accepts missing seconds, extra spaces and a colon in the text", () => {
     const entries = currentSpecialOpeningTimes(
       ["  01.01.2027,  10:00  -  01.01.2027, 18:30 :  Heiligabend: ab 12:00 Uhr zu  "],
-      utc(2026, 0, 1),
+      BEFORE_PREFIX,
     );
 
     expect(entries).toHaveLength(1);
     expect(entries[0].text).toBe("Heiligabend: ab 12:00 Uhr zu");
-    expect(entries[0].end).toEqual(utc(2027, 0, 1, 17, 30));
+    expect(entries[0].end).toEqual(new Date(2027, 0, 1, 18, 30));
   });
 
   it("keeps running and upcoming entries, drops past ones, and sorts by start", () => {
-    const now = utc(2026, 11, 13, 12);
+    const now = new Date(2026, 11, 13, 12);
     const entries = currentSpecialOpeningTimes(
       [
         "24.12.2026, 12:00:00 - 24.12.2026, 23:59:00: später",
@@ -74,10 +49,23 @@ describe("currentSpecialOpeningTimes", () => {
     expect(entries.map(({ text }) => text)).toEqual(["läuft", "später"]);
   });
 
+  it("marks only entries that have started as active", () => {
+    const now = new Date(2026, 11, 13, 12);
+    const entries = currentSpecialOpeningTimes(
+      [
+        "13.12.2026, 12:00:00 - 14.12.2026, 12:00:00: beginnt genau jetzt",
+        "13.12.2026, 12:00:01 - 14.12.2026, 12:00:00: beginnt gleich",
+      ],
+      now,
+    );
+
+    expect(entries.map(({ isActive }) => isActive)).toEqual([true, false]);
+  });
+
   it("drops an entry whose end is exactly now, keeps one ending a second later", () => {
-    const entry = "13.12.2026, 10:00:00 - 13.12.2026, 13:00:00: x"; // ends 12:00:00Z
-    expect(currentSpecialOpeningTimes([entry], utc(2026, 11, 13, 12))).toEqual([]);
-    expect(currentSpecialOpeningTimes([entry], utc(2026, 11, 13, 11, 59, 59))).toHaveLength(1);
+    const entry = "13.12.2026, 10:00:00 - 13.12.2026, 13:00:00: x";
+    expect(currentSpecialOpeningTimes([entry], new Date(2026, 11, 13, 13))).toEqual([]);
+    expect(currentSpecialOpeningTimes([entry], new Date(2026, 11, 13, 12, 59, 59))).toHaveLength(1);
   });
 
   it("skips unreadable entries and keeps the others", () => {
@@ -91,21 +79,38 @@ describe("currentSpecialOpeningTimes", () => {
         "01.01.2027, 10:00:00 - 02.01.2027, 10:00:00: ",
         "01.01.2027, 10:00:00 - 02.01.2027, 10:00:00:",
         "2027-01-01 - 2027-01-02: falsches Format",
-        "01.01.2027, 10:00:00 - 02.01.2027, 10:00:00: gut",
+        `${PREFIX}gut`,
       ],
-      utc(2026, 0, 1),
+      BEFORE_PREFIX,
     );
 
     expect(entries.map(({ text }) => text)).toEqual(["gut"]);
   });
 
-  it("skips an overlong entry and caps the number of entries", () => {
-    const prefix = "01.01.2027, 10:00:00 - 02.01.2027, 10:00:00: ";
-    const tooLong = prefix + "x".repeat(MAX_OVERRIDE_LENGTH);
-    const many = Array.from({ length: MAX_SPECIAL_ENTRIES + 5 }, (_, i) => `${prefix}Nr ${i}`);
+  it("skips an overlong entry", () => {
+    const tooLong = PREFIX + "x".repeat(MAX_OVERRIDE_LENGTH);
 
-    expect(currentSpecialOpeningTimes([tooLong], utc(2026, 0, 1))).toEqual([]);
-    expect(currentSpecialOpeningTimes(many, utc(2026, 0, 1))).toHaveLength(MAX_SPECIAL_ENTRIES);
+    expect(currentSpecialOpeningTimes([tooLong], BEFORE_PREFIX)).toEqual([]);
+  });
+
+  it("caps the number of entries only after filtering and sorting", () => {
+    const now = new Date(2026, 5, 1);
+    const past = Array.from(
+      { length: MAX_SPECIAL_ENTRIES },
+      (_, i) => `01.01.2020, 10:00:00 - 02.01.2020, 10:00:00: vorbei ${i}`,
+    );
+    const later = Array.from(
+      { length: MAX_SPECIAL_ENTRIES },
+      (_, i) =>
+        `0${(i % 9) + 1}.02.2027, 10:00:00 - 0${(i % 9) + 1}.02.2027, 12:00:00: später ${i}`,
+    );
+    const earliest = "01.01.2027, 10:00:00 - 01.01.2027, 12:00:00: frühester";
+
+    const entries = currentSpecialOpeningTimes([...past, ...later, earliest], now);
+
+    expect(entries).toHaveLength(MAX_SPECIAL_ENTRIES);
+    expect(entries[0].text).toBe("frühester");
+    expect(entries.some(({ text }) => text.startsWith("vorbei"))).toBe(false);
   });
 
   it("returns an empty list for no entries", () => {

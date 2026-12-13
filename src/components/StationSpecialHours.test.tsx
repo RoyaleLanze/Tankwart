@@ -5,9 +5,10 @@ import { renderWithProviders } from "@/test/renderWithProviders";
 
 import { StationSpecialHours } from "./StationSpecialHours";
 
-const NOW = new Date(Date.UTC(2026, 11, 13, 12));
-const START = new Date(Date.UTC(2026, 11, 24, 11)); // 12:00 Berlin
-const END = new Date(Date.UTC(2026, 11, 26, 11));
+// Device-local times (Jest runs in Europe/Berlin), month is 0-based.
+const NOW = new Date(2026, 11, 13, 12);
+const START = new Date(2026, 11, 24, 12);
+const END = new Date(2026, 11, 26, 12);
 const CLOSED = "24.12.2026, 12:00:00 - 26.12.2026, 12:00:00: geschlossen";
 
 describe("StationSpecialHours", () => {
@@ -16,6 +17,25 @@ describe("StationSpecialHours", () => {
 
     expect(screen.getByText("Sonderöffnungszeiten")).toBeOnTheScreen();
     expect(screen.getByText("Geschlossen")).toBeOnTheScreen();
+    expect(
+      screen.getByText(`${formatDayAndTime(START, NOW)} – ${formatDayAndTime(END, NOW)}`),
+    ).toBeOnTheScreen();
+  });
+
+  it("marks only the running entry with 'Jetzt', also in the spoken text", async () => {
+    await renderWithProviders(
+      <StationSpecialHours
+        overrides={[
+          "12.12.2026, 12:00:00 - 14.12.2026, 12:00:00: geschlossen",
+          "24.12.2026, 12:00:00 - 26.12.2026, 12:00:00: Kasse",
+        ]}
+        now={NOW}
+      />,
+    );
+
+    expect(screen.getAllByText("Jetzt")).toHaveLength(1);
+    expect(screen.getByLabelText(/Uhr, Jetzt: Geschlossen$/)).toBeOnTheScreen();
+    expect(screen.getByLabelText(/Uhr: Kasse$/)).toBeOnTheScreen();
   });
 
   it("speaks the range like the regular hours", async () => {
