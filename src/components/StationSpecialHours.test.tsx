@@ -46,6 +46,44 @@ describe("StationSpecialHours", () => {
     expect(screen.getByLabelText(`von ${from} bis ${to} Uhr: Geschlossen`)).toBeOnTheScreen();
   });
 
+  it("names the date once for a range within one day", async () => {
+    await renderWithProviders(
+      <StationSpecialHours
+        overrides={["24.12.2026, 06:00:00 - 24.12.2026, 14:00:00: geschlossen"]}
+        now={NOW}
+      />,
+    );
+
+    expect(screen.getByText("24. Dez., 06:00 – 14:00")).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText("24. Dez., von 06:00 bis 14:00 Uhr: Geschlossen"),
+    ).toBeOnTheScreen();
+  });
+
+  it("says 'ganztägig' for a whole day, spoken without 'Uhr'", async () => {
+    await renderWithProviders(
+      <StationSpecialHours
+        overrides={["24.12.2026, 00:00:00 - 24.12.2026, 23:59:59: geschlossen"]}
+        now={NOW}
+      />,
+    );
+
+    expect(screen.getByText("24. Dez., ganztägig")).toBeOnTheScreen();
+    expect(screen.getByLabelText("24. Dez., ganztägig: Geschlossen")).toBeOnTheScreen();
+  });
+
+  it("shows only the dates for whole days over several days", async () => {
+    await renderWithProviders(
+      <StationSpecialHours
+        overrides={["24.12.2026, 00:00:00 - 26.12.2026, 23:59:00: geschlossen"]}
+        now={NOW}
+      />,
+    );
+
+    expect(screen.getByText("24. Dez. – 26. Dez.")).toBeOnTheScreen();
+    expect(screen.getByLabelText("24. Dez. bis 26. Dez.: Geschlossen")).toBeOnTheScreen();
+  });
+
   it("shows other texts unchanged", async () => {
     await renderWithProviders(
       <StationSpecialHours

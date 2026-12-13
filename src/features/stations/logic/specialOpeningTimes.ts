@@ -70,3 +70,35 @@ export function currentSpecialOpeningTimes(
     .slice(0, MAX_SPECIAL_ENTRIES)
     .map((entry) => ({ ...entry, isActive: entry.start.getTime() <= now.getTime() }));
 }
+
+/** How an entry's range is worded: see specialRangeKind. */
+export type SpecialRangeKind = "sameDay" | "allDay" | "allDays" | "range";
+
+const END_OF_DAY_HOUR = 23;
+const END_OF_DAY_MINUTE = 59;
+
+function isSameDay(a: Date, b: Date): boolean {
+  return (
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate()
+  );
+}
+
+/** 00:00:00 to 23:59:xx counts as whole days; the seconds of the end are ignored. */
+function coversWholeDays(start: Date, end: Date): boolean {
+  const startsAtMidnight =
+    start.getHours() === 0 && start.getMinutes() === 0 && start.getSeconds() === 0;
+  const endsAtDayEnd = end.getHours() === END_OF_DAY_HOUR && end.getMinutes() === END_OF_DAY_MINUTE;
+  return startsAtMidnight && endsAtDayEnd;
+}
+
+/**
+ * sameDay: both times on one day, so the date is named once. allDay: that day from 00:00 to
+ * 23:59. allDays: whole days over several days, only the dates are named. range: everything else.
+ */
+export function specialRangeKind(start: Date, end: Date): SpecialRangeKind {
+  const wholeDays = coversWholeDays(start, end);
+  if (isSameDay(start, end)) return wholeDays ? "allDay" : "sameDay";
+  return wholeDays ? "allDays" : "range";
+}

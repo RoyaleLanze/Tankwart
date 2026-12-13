@@ -3,6 +3,7 @@ import {
   isClosedText,
   MAX_OVERRIDE_LENGTH,
   MAX_SPECIAL_ENTRIES,
+  specialRangeKind,
 } from "./specialOpeningTimes";
 
 // Dates are device-local (Jest runs in Europe/Berlin, see jest.globalSetup.js), month is 0-based.
@@ -122,5 +123,52 @@ describe("isClosedText", () => {
   it("knows 'geschlossen' regardless of case and spaces", () => {
     expect(isClosedText(" Geschlossen ")).toBe(true);
     expect(isClosedText("geschlossen ab 12 Uhr")).toBe(false);
+  });
+});
+
+describe("specialRangeKind", () => {
+  it("is sameDay for two times on one day", () => {
+    expect(specialRangeKind(new Date(2026, 11, 24, 6), new Date(2026, 11, 24, 14))).toBe("sameDay");
+  });
+
+  it("is allDay for 00:00 to 23:59, whatever the seconds of the end", () => {
+    const start = new Date(2026, 11, 24);
+    expect(specialRangeKind(start, new Date(2026, 11, 24, 23, 59, 0))).toBe("allDay");
+    expect(specialRangeKind(start, new Date(2026, 11, 24, 23, 59, 59))).toBe("allDay");
+  });
+
+  it("is sameDay when the start is not exactly midnight or the end is before 23:59", () => {
+    expect(specialRangeKind(new Date(2026, 11, 24, 0, 0, 1), new Date(2026, 11, 24, 23, 59))).toBe(
+      "sameDay",
+    );
+    expect(specialRangeKind(new Date(2026, 11, 24), new Date(2026, 11, 24, 23, 58, 59))).toBe(
+      "sameDay",
+    );
+  });
+
+  it("is allDays for whole days over several days", () => {
+    expect(specialRangeKind(new Date(2026, 11, 24), new Date(2026, 11, 26, 23, 59, 59))).toBe(
+      "allDays",
+    );
+  });
+
+  it("is range when it starts at midnight but ends mid-day on a later day", () => {
+    expect(specialRangeKind(new Date(2026, 11, 24), new Date(2026, 11, 25, 12))).toBe("range");
+  });
+
+  it("is range across midnight, e.g. 22:00 to 06:00", () => {
+    expect(specialRangeKind(new Date(2026, 11, 24, 22), new Date(2026, 11, 25, 6))).toBe("range");
+  });
+
+  it("is allDay on the day the clocks change (31 Oct 2027 has 25 hours)", () => {
+    expect(specialRangeKind(new Date(2027, 9, 31), new Date(2027, 9, 31, 23, 59, 59))).toBe(
+      "allDay",
+    );
+  });
+
+  it("is allDay on 28 Mar 2027 (23-hour day)", () => {
+    expect(specialRangeKind(new Date(2027, 2, 28), new Date(2027, 2, 28, 23, 59, 59))).toBe(
+      "allDay",
+    );
   });
 });
