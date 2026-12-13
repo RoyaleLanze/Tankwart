@@ -25,6 +25,7 @@ export const de = {
   format: {
     fetchedAt: "abgerufen um {{time}}",
     fetchedAtOn: "abgerufen am {{date}} um {{time}}",
+    dayAndTime: "{{date}}, {{time}}",
     centPerLiter: "{{value}} Cent pro Liter",
     euroAndCentPerLiter_one: "{{euros}} Euro {{value}} Cent pro Liter",
     euroAndCentPerLiter_other: "{{euros}} Euro {{value}} Cent pro Liter",
@@ -555,6 +556,11 @@ export const de = {
     spokenRangeJoin: " und ",
     wholeDay: "Rund um die Uhr geöffnet",
     noHours: "Keine Öffnungszeiten bekannt",
+    specialHours: "Sonderöffnungszeiten",
+    // Shown only, e.g. "18. Nov., 15:00 – 20. Nov., 18:00"; spoken via spokenRange and timeRange
+    specialRange: "{{start}} – {{end}}",
+    specialNow: "Jetzt",
+    closed: "Geschlossen",
     refuelHere: "Hier tanken",
     route: "Route",
     // Starts with the visible label (WCAG 2.5.3, label in name), then names the station.
