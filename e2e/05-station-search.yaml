@@ -63,7 +63,8 @@ appId: de.dhbw.tankwart
 # All three fuels with their price, the opening hours and the source (M11).
 - assertVisible: "Super E5: 1 Euro 74,9 Cent pro Liter"
 - assertVisible: "Super E10: 1 Euro 68,9 Cent pro Liter"
-- assertVisible: "Diesel: 1 Euro 61,9 Cent pro Liter"
+# The sorted fuel (Diesel) is marked "Deine Sorte", which the row reads out after the label.
+- assertVisible: "Diesel, Deine Sorte: 1 Euro 61,9 Cent pro Liter"
 - assertVisible: "Mo-Fr: von 06:00 bis 22:00 Uhr"
 - assertVisible: "Sa, So: von 08:00 bis 20:00 Uhr"
 - assertVisible: "Preisdaten: Tankerkönig.*"
