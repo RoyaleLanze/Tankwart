@@ -87,7 +87,7 @@ describe("number formats", () => {
     expect(joinDetails(parts)).toBe(expected);
   });
 
-  it.each([
+  it.each<[Parameters<typeof joinSpoken>[0], string]>([
     [["ARAL", "Hauptstr. 1"], "ARAL, Hauptstr. 1"],
     [["ARAL", null, false, "850 m"], "ARAL, 850 m"],
     [[undefined, ""], ""],
