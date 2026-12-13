@@ -20,10 +20,11 @@ describe("DetailRow", () => {
     expect(screen.getByLabelText("Diesel: 1 Euro 74 Cent")).toBeOnTheScreen();
   });
 
-  it("keeps the value at the end of its line when it wraps below the label", async () => {
+  // Jest has no layout: this checks the style that does it. The wrapped case was seen on the emulator.
+  it("styles the value wrapper to stay at the line end (marginLeft auto)", async () => {
     await renderWithProviders(<DetailRow label="Diesel" value={<Text>1,74</Text>} />);
 
-    const valueBox = screen.getByText("1,74").parent;
-    expect(StyleSheet.flatten(valueBox?.props.style)).toMatchObject({ marginLeft: "auto" });
+    const valueBox = screen.getByTestId("detail-row-value");
+    expect(StyleSheet.flatten(valueBox.props.style)).toMatchObject({ marginLeft: "auto" });
   });
 });

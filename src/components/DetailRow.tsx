@@ -31,7 +31,7 @@ export function DetailRow({ label, value, spokenLabel = label, valueLabel }: Pro
       <Text variant="bodyMedium" style={[styles.label, { color: colors.onSurfaceVariant }]}>
         {label}
       </Text>
-      <View style={styles.value}>
+      <View testID="detail-row-value" style={styles.value}>
         {typeof value === "string" ? (
           <Text variant="bodyLarge" style={styles.valueText}>
             {value}
