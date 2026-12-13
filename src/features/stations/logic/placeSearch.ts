@@ -1,5 +1,6 @@
 // Place search over the bundled GeoNames list (ADR 0018). Pure: the prepared list is a parameter.
 
+import { clusterByDistance } from "./placeClusters";
 import { COORDINATE_DECIMALS, type PlaceRow } from "./parsePlaces";
 
 export type { PlaceRow };
@@ -74,29 +75,45 @@ function rankPlace(names: string[], query: string): MatchRank | null {
 type Ranked = { rank: MatchRank; name: string; state: string; kreis: string };
 
 type Candidate = Ranked & {
-  lats: number[];
-  lngs: number[];
+  postalCode: string;
+  /** True if another candidate has the same name, Bundesland and Kreis (distant postcodes, #191). */
+  split: boolean;
+  lat: number;
+  lng: number;
 };
+
+type PlacePoint = { code: string; lat: number; lng: number };
 
 const mean = (values: number[]) =>
   roundCoordinate(values.reduce((a, b) => a + b, 0) / values.length);
 
-/** Merges rows of the same place, Bundesland and Kreis (several postcodes) into one candidate. */
+/**
+ * Merges rows of the same place, Bundesland and Kreis (several postcodes) into one candidate.
+ * Postcodes far apart are different places of the same name and stay separate candidates.
+ */
 function groupByPlace(places: readonly PreparedPlace[], query: string): Candidate[] {
-  const groups = new Map<string, Candidate>();
+  const groups = new Map<string, { head: Ranked; points: PlacePoint[] }>();
   for (const {
-    row: [, name, state, kreis, lat, lng],
+    row: [code, name, state, kreis, lat, lng],
     names,
   } of places) {
     const rank = rankPlace(names, query);
     if (rank === null) continue;
     const key = `${name}\t${state}\t${kreis}`;
-    const group = groups.get(key) ?? { rank, name, state, kreis, lats: [], lngs: [] };
-    group.lats.push(lat);
-    group.lngs.push(lng);
+    const group = groups.get(key) ?? { head: { rank, name, state, kreis }, points: [] };
+    group.points.push({ code, lat, lng });
     groups.set(key, group);
   }
-  return [...groups.values()];
+  return [...groups.values()].flatMap(({ head, points }) => {
+    const clusters = clusterByDistance(points);
+    return clusters.map((cluster) => ({
+      ...head,
+      postalCode: cluster.map(({ code }) => code).sort()[0],
+      split: clusters.length > 1,
+      lat: mean(cluster.map((p) => p.lat)),
+      lng: mean(cluster.map((p) => p.lng)),
+    }));
+  });
 }
 
 function byRankThenName(a: Ranked, b: Ranked): number {
@@ -108,11 +125,15 @@ function byRankThenName(a: Ranked, b: Ranked): number {
   );
 }
 
+const bySmallestPostalCode = (a: Candidate, b: Candidate) =>
+  a.postalCode.localeCompare(b.postalCode);
+
 /**
  * The name alone if it is unique, else with the Bundesland, and with the Kreis where the
  * Bundesland does not tell two places apart (#161).
  */
 function labelFor(place: Candidate, sameName: Candidate[]): string {
+  if (place.split) return `${place.postalCode} ${place.name}`; // same format as a postcode hit
   if (sameName.length === 1) return place.name;
   const sameState = sameName.filter(({ state }) => state === place.state).length;
   return sameState > 1 && place.kreis !== ""
@@ -124,14 +145,16 @@ function labelFor(place: Candidate, sameName: Candidate[]): string {
 type Outcome = { results: PlaceResult[]; bestRank: MatchRank | null };
 
 function searchByName(places: readonly PreparedPlace[], query: string): Outcome {
-  const candidates = groupByPlace(places, query).sort(byRankThenName);
+  const candidates = groupByPlace(places, query).sort(
+    (a, b) => byRankThenName(a, b) || bySmallestPostalCode(a, b),
+  );
   // Counted over all matches, so a label does not change depending on where the cut falls.
   const byName = new Map<string, Candidate[]>();
   candidates.forEach((c) => byName.set(c.name, [...(byName.get(c.name) ?? []), c]));
   const results = candidates.slice(0, MAX_PLACE_RESULTS).map((place) => ({
     label: labelFor(place, byName.get(place.name) ?? []),
-    lat: mean(place.lats),
-    lng: mean(place.lngs),
+    lat: place.lat,
+    lng: place.lng,
   }));
   return { results, bestRank: candidates[0]?.rank ?? null };
 }
