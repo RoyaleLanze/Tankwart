@@ -105,6 +105,23 @@ describe("usePlaceSearch", () => {
       expect(render().choices).toBeNull();
     });
 
+    it("choose puts the label of the place into the field instead of the typed text", () => {
+      findPlacesMock.mockReturnValue([ULM, NEU_ULM]);
+      const { next, render } = submitted("Ulm");
+
+      next.choose(NEU_ULM);
+
+      expect(render().query).toBe("Neu-Ulm");
+    });
+
+    it("a single hit puts its label into the field", () => {
+      findPlacesMock.mockReturnValue([ULM]);
+
+      const { render } = submitted("ulm");
+
+      expect(render().query).toBe("Ulm");
+    });
+
     it("cancelChoice clears the choices but keeps the typed text", () => {
       findPlacesMock.mockReturnValue([ULM, NEU_ULM]);
       const { next, render, onChosen } = submitted("Ulm");

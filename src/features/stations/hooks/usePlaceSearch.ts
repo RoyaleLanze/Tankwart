@@ -18,6 +18,7 @@ function findPlacesLogged(query: string): PlaceResult[] {
  * The place field (M9, M15): the text, and what a submit led to. Search only runs on submit,
  * never while typing. A single hit (or a pick from the choice list) goes to `onChosen`,
  * everything else stays here as `problem` or `choices`. Typing again drops an old outcome.
+ * A chosen place puts its label into the field.
  * The search is synchronous, so there is no loading state; a failure to load the bundled list
  * is the problem `loadError`.
  */
@@ -26,6 +27,7 @@ export function usePlaceSearch(onChosen: (place: PlaceResult) => void) {
   const [outcome, setOutcome] = useState<PlaceSearchOutcome | null>(null);
 
   const choose = (place: PlaceResult) => {
+    setQueryState(place.label); // the field shows the place, not the typed text; the label finds it again
     setOutcome(null);
     onChosen(place);
   };
