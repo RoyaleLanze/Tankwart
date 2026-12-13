@@ -375,6 +375,10 @@ export const en: Texts<typeof de> = {
     distanceSpokenLabel: "Kilometres driven this month",
     price: "Avg. price (month)",
     priceSpokenLabel: "Average price per litre this month",
+    // The arrow beside it is added by the component; "{{amount}}" is e.g. "0.6 L"
+    aboveManufacturer: "{{amount}} above manufacturer figure",
+    belowManufacturer: "{{amount}} below manufacturer figure",
+    equalManufacturer: "Matches manufacturer figure",
     range: "Range on a full tank",
     rangeSpokenLabel: "Estimated range on a full tank",
     recent: "Recent refuellings",

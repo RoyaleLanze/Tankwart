@@ -40,6 +40,7 @@ describe("HomeOverviewContent", () => {
       <HomeOverviewContent
         overview={overview}
         rangeKm={null}
+        manufacturerComparison={null}
         recent={[]}
         insights={undefined}
         bargains={undefined}
@@ -69,6 +70,7 @@ describe("HomeOverviewContent", () => {
       <HomeOverviewContent
         overview={overview}
         rangeKm={null}
+        manufacturerComparison={null}
         recent={[]}
         insights={undefined}
         bargains={undefined}
@@ -86,6 +88,35 @@ describe("HomeOverviewContent", () => {
     ).toBeTruthy();
   });
 
+  it("shows the manufacturer comparison in the consumption tile, spoken with written-out liters", async () => {
+    const overview: HomeOverview = {
+      current: month,
+      previous: { ...month, month: "2026-11", refuelingCount: 0 },
+      costDifferenceCents: month.totalCents,
+      averageConsumptionMlPer100Km: 6400,
+      consumptionReason: "tooFewData",
+    };
+    await renderWithProviders(
+      <HomeOverviewContent
+        overview={overview}
+        rangeKm={null}
+        manufacturerComparison={{ kind: "above", differenceMl: 600 }}
+        recent={[]}
+        insights={undefined}
+        bargains={undefined}
+        onOpenRefueling={jest.fn()}
+        onOpenHistory={jest.fn()}
+      />,
+    );
+
+    expect(screen.getByText(/^0,6.L über Herstellerangabe$/)).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText(
+        "Durchschnittsverbrauch der letzten 12 Monate: 6,4 Liter pro 100 Kilometer. 0,6 Liter über Herstellerangabe",
+      ),
+    ).toBeTruthy();
+  });
+
   it("says there is too little data for the consumption when the window has refuelings", async () => {
     const overview: HomeOverview = {
       ...homeOverview([], 0, "2026-12-03"),
@@ -96,6 +127,7 @@ describe("HomeOverviewContent", () => {
       <HomeOverviewContent
         overview={overview}
         rangeKm={null}
+        manufacturerComparison={null}
         recent={[]}
         insights={undefined}
         bargains={undefined}
@@ -115,6 +147,7 @@ describe("HomeOverviewContent", () => {
       <HomeOverviewContent
         overview={overview}
         rangeKm={780}
+        manufacturerComparison={null}
         recent={[]}
         insights={undefined}
         bargains={undefined}
@@ -131,6 +164,7 @@ describe("HomeOverviewContent", () => {
       <HomeOverviewContent
         overview={overview}
         rangeKm={null}
+        manufacturerComparison={null}
         recent={[]}
         insights={undefined}
         bargains={undefined}
@@ -147,6 +181,7 @@ describe("HomeOverviewContent", () => {
       <HomeOverviewContent
         overview={overview}
         rangeKm={null}
+        manufacturerComparison={null}
         recent={[]}
         insights={undefined}
         bargains={undefined}
@@ -168,6 +203,7 @@ describe("HomeOverviewContent", () => {
       <HomeOverviewContent
         overview={homeOverview([], 0, "2026-12-03")}
         rangeKm={null}
+        manufacturerComparison={null}
         recent={[]}
         insights={undefined}
         bargains={undefined}
@@ -193,6 +229,7 @@ describe("HomeOverviewContent", () => {
       <HomeOverviewContent
         overview={homeOverview([], 0, "2026-12-03")}
         rangeKm={null}
+        manufacturerComparison={null}
         recent={entries}
         insights={undefined}
         bargains={undefined}

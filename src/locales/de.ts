@@ -383,6 +383,10 @@ export const de = {
     distanceSpokenLabel: "Gefahrene Kilometer in diesem Monat",
     price: "Ø-Preis (Monat)",
     priceSpokenLabel: "Durchschnittlicher Literpreis in diesem Monat",
+    // The arrow beside it is added by the component; "{{amount}}" is e.g. "0,6 L"
+    aboveManufacturer: "{{amount}} über Herstellerangabe",
+    belowManufacturer: "{{amount}} unter Herstellerangabe",
+    equalManufacturer: "Entspricht der Herstellerangabe",
     range: "Reichweite voller Tank",
     rangeSpokenLabel: "Geschätzte Reichweite mit vollem Tank",
     recent: "Zuletzt getankt",

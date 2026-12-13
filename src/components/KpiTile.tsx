@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import { Icon, Text } from "react-native-paper";
 
@@ -20,6 +21,9 @@ export type KpiTileProps = {
   spokenValue?: string;
   /** Decorative icon above the content (name from the Paper icon set); not spoken. */
   icon?: string;
+  /** Extra content below the unit, e.g. a comparison line; its spoken form goes in `spokenFooter`. */
+  footer?: ReactNode;
+  spokenFooter?: string;
   layout?: KpiTileLayout;
   /** Placement in the parent, e.g. equal widths in a row. */
   style?: StyleProp<ViewStyle>;
@@ -33,6 +37,8 @@ export function KpiTile({
   unit,
   spokenValue = `${value} ${unit ?? ""}`.trim(),
   icon,
+  footer,
+  spokenFooter,
   layout = "labelFirst",
   style,
 }: KpiTileProps) {
@@ -55,7 +61,9 @@ export function KpiTile({
         style,
       ]}
       accessible
-      accessibilityLabel={toSpokenText(`${spokenLabel}: ${spokenValue}`)}
+      accessibilityLabel={toSpokenText(
+        [`${spokenLabel}: ${spokenValue}`, spokenFooter].filter(Boolean).join(". "),
+      )}
     >
       {icon !== undefined && <Icon source={icon} size={ICON_SIZE} color={theme.colors.primary} />}
       {layout === "labelFirst" && labelText}
@@ -66,6 +74,7 @@ export function KpiTile({
             {unit}
           </Text>
         )}
+        {footer}
       </View>
       {layout === "valueFirst" && labelText}
     </View>
