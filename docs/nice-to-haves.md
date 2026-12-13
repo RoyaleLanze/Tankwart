@@ -78,12 +78,12 @@ Code: `src/features/refuelings/logic/historyFilter.ts`, `src/features/refuelings
 
 ### 11. CSV-Export
 
-Im Monatsvergleich exportiert ein Knopf alle gespeicherten Betankungen des aktiven Fahrzeugs als CSV-Datei und öffnet den Teilen-Dialog von Android (Mail, Drive, Dateien …). Die Daten kommen aus dem vorhandenen Cache, es gibt keine zusätzliche Abfrage.
+Im Monatsvergleich exportiert ein Knopf, sobald es mindestens eine gespeicherte Betankung gibt, alle gespeicherten Betankungen des aktiven Fahrzeugs als CSV-Datei und öffnet den Teilen-Dialog von Android (Mail, Drive, Dateien …). Die Daten kommen aus dem vorhandenen Cache, es gibt keine zusätzliche Abfrage.
 
 - Format nach App-Sprache: Deutsch mit Semikolon, Dezimalkomma und UTF-8-BOM, damit die Datei in einem deutschen Excel mit Umlauten richtig aufgeht. Englisch mit Komma und Dezimalpunkt. Datum als ISO (`2026-12-13`), älteste Betankung zuerst.
 - Beträge werden aus den gespeicherten Ganzzahlen ohne Kommazahl-Rechnung gebildet, es gibt also keine Rundungsfehler.
-- Tankstellenname und Adresse sind Freitext. Beginnt eine Zelle mit `=`, `+`, `-` oder `@`, setzt die App ein `'` davor, damit Excel sie nicht als Formel ausführt (CSV-Injection).
-- Noch nicht gesendete Offline-Einträge kommen nicht in die Datei. Die Datei liegt in einem eigenen Ordner im Cache, der beim Abmelden und beim App-Start gelöscht wird.
+- Tankstellenname und Adresse sind Freitext. Beginnt eine Zelle mit `=`, `+`, `-`, `@`, einem Tabulator oder Zeilenumbruch, setzt die App ein `'` davor, damit Excel sie nicht als Formel ausführt (CSV-Injection).
+- Noch nicht gesendete oder nicht gespeicherte Offline-Einträge kommen nicht in die Datei. Die Datei liegt in einem eigenen Ordner im Cache, der beim Abmelden und beim App-Start gelöscht wird.
 
 ADR 0024 · Code: `src/features/refuelings/logic/csv.ts`, `src/features/refuelings/api/csvShare.ts`
 
