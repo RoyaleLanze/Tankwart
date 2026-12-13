@@ -5,6 +5,7 @@ import type { Vehicle } from "@/features/vehicles/types";
 import { useToday } from "@/lib/useToday";
 
 import { fullTankRangeKm } from "../logic/fullTankRange";
+import { compareWithManufacturer } from "../logic/manufacturerComparison";
 import { homeOverview } from "../logic/overview";
 
 /**
@@ -25,9 +26,15 @@ export function useHomeOverview(vehicle: Vehicle) {
     () => fullTankRangeKm(vehicle.tankCapacityMl, averageConsumption),
     [vehicle.tankCapacityMl, averageConsumption],
   );
+  const manufacturerMlPer100Km = vehicle.manufacturerConsumptionMlPer100Km;
+  const manufacturerComparison = useMemo(
+    () => compareWithManufacturer(averageConsumption, manufacturerMlPer100Km),
+    [averageConsumption, manufacturerMlPer100Km],
+  );
   return {
     overview,
     rangeKm,
+    manufacturerComparison,
     isEmpty: list?.length === 0,
     isError: refuelings.isError,
     refetch: refuelings.refetch,

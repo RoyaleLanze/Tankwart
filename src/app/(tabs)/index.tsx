@@ -36,7 +36,8 @@ export default function HomeScreen() {
 function Home({ vehicle }: { vehicle: Vehicle }) {
   const { t } = useTranslation();
   const router = useRouter();
-  const { overview, rangeKm, isEmpty, isError, refetch } = useHomeOverview(vehicle);
+  const { overview, rangeKm, manufacturerComparison, isEmpty, isError, refetch } =
+    useHomeOverview(vehicle);
   // Same cached list as the overview: the history hook only adds the rows' consumption and badges.
   const { sections, insights, bargains } = useHistory(vehicle);
   const { retry, retrying } = useUserRetry(refetch);
@@ -84,6 +85,7 @@ function Home({ vehicle }: { vehicle: Vehicle }) {
       <HomeOverviewContent
         overview={overview}
         rangeKm={rangeKm}
+        manufacturerComparison={manufacturerComparison}
         recent={sections ? latestEntries(sections, HOME_RECENT_COUNT) : []}
         insights={insights}
         bargains={bargains}

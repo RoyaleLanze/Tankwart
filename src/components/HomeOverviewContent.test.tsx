@@ -1,6 +1,7 @@
 import { fireEvent, screen } from "@testing-library/react-native";
 
 import { historySections } from "@/features/refuelings/logic/history";
+import type { ManufacturerComparison } from "@/features/stats/logic/manufacturerComparison";
 import { homeOverview, type HomeOverview } from "@/features/stats/logic/overview";
 import type { MonthStats } from "@/features/stats/logic/period";
 import type { Refueling } from "@/features/refuelings/types";
@@ -40,6 +41,7 @@ describe("HomeOverviewContent", () => {
       <HomeOverviewContent
         overview={overview}
         rangeKm={null}
+        manufacturerComparison={null}
         recent={[]}
         insights={undefined}
         bargains={undefined}
@@ -69,6 +71,7 @@ describe("HomeOverviewContent", () => {
       <HomeOverviewContent
         overview={overview}
         rangeKm={null}
+        manufacturerComparison={null}
         recent={[]}
         insights={undefined}
         bargains={undefined}
@@ -86,6 +89,62 @@ describe("HomeOverviewContent", () => {
     ).toBeTruthy();
   });
 
+  describe("manufacturer comparison in the consumption tile", () => {
+    const consumptionOverview: HomeOverview = {
+      current: month,
+      previous: { ...month, month: "2026-11", refuelingCount: 0 },
+      costDifferenceCents: month.totalCents,
+      averageConsumptionMlPer100Km: 6400,
+      consumptionReason: "tooFewData",
+    };
+    const TILE = "Durchschnittsverbrauch der letzten 12 Monate: 6,4 Liter pro 100 Kilometer";
+
+    async function renderWith(manufacturerComparison: ManufacturerComparison | null) {
+      await renderWithProviders(
+        <HomeOverviewContent
+          overview={consumptionOverview}
+          rangeKm={null}
+          manufacturerComparison={manufacturerComparison}
+          recent={[]}
+          insights={undefined}
+          bargains={undefined}
+          onOpenRefueling={jest.fn()}
+          onOpenHistory={jest.fn()}
+        />,
+      );
+    }
+
+    it("shows the amount and the word above, spoken in full", async () => {
+      await renderWith({ kind: "above", differenceMl: 600 });
+      expect(screen.getByText(/^0,6.L\/.100.km$/)).toBeOnTheScreen();
+      expect(screen.getByText("über Hersteller")).toBeOnTheScreen();
+      expect(
+        screen.getByLabelText(`${TILE}. 0,6 Liter pro 100 Kilometer über Herstellerangabe`),
+      ).toBeTruthy();
+    });
+
+    it("shows the amount and the word below, spoken in full", async () => {
+      await renderWith({ kind: "below", differenceMl: 400 });
+      expect(screen.getByText(/^0,4.L\/.100.km$/)).toBeOnTheScreen();
+      expect(screen.getByText("unter Hersteller")).toBeOnTheScreen();
+      expect(
+        screen.getByLabelText(`${TILE}. 0,4 Liter pro 100 Kilometer unter Herstellerangabe`),
+      ).toBeTruthy();
+    });
+
+    it("shows only the short word when the average matches", async () => {
+      await renderWith({ kind: "equal", differenceMl: 50 });
+      expect(screen.getByText("wie Hersteller")).toBeOnTheScreen();
+      expect(screen.getByLabelText(`${TILE}. Entspricht der Herstellerangabe`)).toBeTruthy();
+    });
+
+    it("adds nothing to the spoken label without a comparison", async () => {
+      await renderWith(null);
+      expect(screen.getByLabelText(TILE)).toBeTruthy();
+      expect(screen.queryByText(/Hersteller/)).toBeNull();
+    });
+  });
+
   it("says there is too little data for the consumption when the window has refuelings", async () => {
     const overview: HomeOverview = {
       ...homeOverview([], 0, "2026-12-03"),
@@ -96,6 +155,7 @@ describe("HomeOverviewContent", () => {
       <HomeOverviewContent
         overview={overview}
         rangeKm={null}
+        manufacturerComparison={null}
         recent={[]}
         insights={undefined}
         bargains={undefined}
@@ -115,6 +175,7 @@ describe("HomeOverviewContent", () => {
       <HomeOverviewContent
         overview={overview}
         rangeKm={780}
+        manufacturerComparison={null}
         recent={[]}
         insights={undefined}
         bargains={undefined}
@@ -131,6 +192,7 @@ describe("HomeOverviewContent", () => {
       <HomeOverviewContent
         overview={overview}
         rangeKm={null}
+        manufacturerComparison={null}
         recent={[]}
         insights={undefined}
         bargains={undefined}
@@ -147,6 +209,7 @@ describe("HomeOverviewContent", () => {
       <HomeOverviewContent
         overview={overview}
         rangeKm={null}
+        manufacturerComparison={null}
         recent={[]}
         insights={undefined}
         bargains={undefined}
@@ -168,6 +231,7 @@ describe("HomeOverviewContent", () => {
       <HomeOverviewContent
         overview={homeOverview([], 0, "2026-12-03")}
         rangeKm={null}
+        manufacturerComparison={null}
         recent={[]}
         insights={undefined}
         bargains={undefined}
@@ -193,6 +257,7 @@ describe("HomeOverviewContent", () => {
       <HomeOverviewContent
         overview={homeOverview([], 0, "2026-12-03")}
         rangeKm={null}
+        manufacturerComparison={null}
         recent={entries}
         insights={undefined}
         bargains={undefined}
