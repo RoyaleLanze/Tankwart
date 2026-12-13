@@ -23,6 +23,8 @@ import {
 import { radius, spacing, useAppTheme } from "@/lib/theme";
 
 const CHEAPEST_BORDER_WIDTH = 2;
+// The ripple lies inside the card border, so it is clipped at the inner edge of the border.
+const RIPPLE_RADIUS = radius("radius-lg") - CHEAPEST_BORDER_WIDTH;
 const SPOKEN_SAVINGS_KEYS = {
   included: "stationCard.savingsSpoken",
   unknown: "stationCard.savingsUnknownDetourSpoken",
@@ -117,14 +119,18 @@ export function StationCard({ station, fuelType, cheapest, priceGap, onPress }: 
       style={[styles.card, { borderColor: cheapest ? colors.primary : "transparent" }]}
     >
       {onPress ? (
-        <TouchableRipple
-          onPress={onPress}
-          accessibilityRole="button"
-          accessibilityLabel={label}
-          accessibilityHint={t("stationCard.hint")}
-        >
-          {content}
-        </TouchableRipple>
+        // The ripple is the background of the TouchableRipple: its own overflow does not clip it,
+        // a parent view does. Without this wrapper the ripple pokes out of the rounded corners.
+        <View style={styles.rippleClip} testID="station-card-ripple-clip">
+          <TouchableRipple
+            onPress={onPress}
+            accessibilityRole="button"
+            accessibilityLabel={label}
+            accessibilityHint={t("stationCard.hint")}
+          >
+            {content}
+          </TouchableRipple>
+        </View>
       ) : (
         // A TouchableRipple without onPress is disabled, and TalkBack announces that.
         <View accessible accessibilityRole="text" accessibilityLabel={label}>
@@ -150,6 +156,7 @@ function spokenSavings(
 
 const styles = StyleSheet.create({
   card: { borderRadius: radius("radius-lg"), borderWidth: CHEAPEST_BORDER_WIDTH },
+  rippleClip: { borderRadius: RIPPLE_RADIUS, overflow: "hidden" },
   content: { gap: spacing("space-3"), paddingVertical: spacing("space-4") },
   row: { flexDirection: "row", alignItems: "flex-start", gap: spacing("space-3") },
   texts: { flex: 1, gap: spacing("space-1") },
