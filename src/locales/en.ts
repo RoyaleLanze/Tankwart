@@ -389,7 +389,7 @@ export const en: Texts<typeof de> = {
     recentHistoryLabel: "Show full history",
   },
   export: {
-    action: "Export refuellings",
+    action: "Export all refuellings as CSV",
     dialogTitle: "Share refuellings as CSV",
     columns: {
       date: "Date",

@@ -78,6 +78,7 @@ export function AppBar({ title, start, onBack, onSettings, actions = [] }: Props
           <Appbar.Action
             key={action.label}
             icon={action.icon}
+            iconColor={colors.onSurface}
             onPress={action.onPress}
             disabled={action.disabled}
             accessibilityLabel={action.label}

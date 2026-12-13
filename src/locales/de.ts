@@ -397,7 +397,7 @@ export const de = {
     recentHistoryLabel: "Gesamten Verlauf anzeigen",
   },
   export: {
-    action: "Betankungen exportieren",
+    action: "Alle Betankungen als CSV exportieren",
     dialogTitle: "Betankungen als CSV teilen",
     columns: {
       date: "Datum",

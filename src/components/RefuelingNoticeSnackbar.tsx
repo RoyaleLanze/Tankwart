@@ -13,16 +13,23 @@ type Props = {
    * "aboveNavigationBar" only the bar, "bottom" neither.
    */
   placement: "aboveFab" | "aboveNavigationBar" | "bottom";
+  /** A button in the snackbar, e.g. to try a failed export again. */
+  action?: { label: string; onPress: () => void };
 };
 
 /**
  * Confirms a finished action (refueling saved or deleted) on the screen the user lands on.
  * Without an action: nothing to undo. Paper announces it to TalkBack as a polite live region.
  */
-export function RefuelingNoticeSnackbar({ message, isVisible, dismiss, placement }: Props) {
+export function RefuelingNoticeSnackbar({ message, isVisible, dismiss, placement, action }: Props) {
   return (
     <Portal>
-      <Snackbar visible={isVisible} onDismiss={dismiss} wrapperStyle={WRAPPER_STYLES[placement]}>
+      <Snackbar
+        visible={isVisible}
+        onDismiss={dismiss}
+        wrapperStyle={WRAPPER_STYLES[placement]}
+        action={action}
+      >
         {message}
       </Snackbar>
     </Portal>

@@ -1,4 +1,5 @@
-import { useState } from "react";
+import type { TFunction } from "i18next";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { Vehicle } from "@/features/vehicles/types";
@@ -9,20 +10,8 @@ import { SharingUnavailableError, shareCsvFile } from "../api/csvShare";
 import { buildRefuelingsCsv, CSV_FORMATS, csvFileName, type CsvTexts } from "../logic/csv";
 import { useRefuelings } from "./useRefuelings";
 
-/**
- * CSV export of all stored refuelings of the vehicle (ADR 0024), from the cached list the
- * screens already show. `onExport` is undefined while there is nothing to export; a failed
- * export sets `errorMessage` and shows it until `dismissError`. The text stays after dismissing,
- * so the snackbar does not fade out as an empty bar.
- */
-export function useExportRefuelings(vehicle: Vehicle) {
-  const { t, i18n } = useTranslation();
-  const refuelings = useRefuelings(vehicle.id).data;
-  const [isExporting, setIsExporting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState("");
-  const [isErrorVisible, setIsErrorVisible] = useState(false);
-
-  const texts: CsvTexts = {
+function csvTexts(t: TFunction): CsvTexts {
+  return {
     headers: {
       date: t("export.columns.date"),
       odometer: t("export.columns.odometer"),
@@ -36,21 +25,43 @@ export function useExportRefuelings(vehicle: Vehicle) {
     yes: t("export.yes"),
     no: t("export.no"),
   };
+}
+
+/**
+ * CSV export of all stored refuelings of the vehicle (ADR 0024), from the cached list the
+ * screens already show. `onExport` is undefined while there is nothing to export. A failed
+ * export sets `errorMessage` and shows it until `dismissError`; `errorAction` retries it, but is
+ * missing if a retry cannot help (no share dialog on the device). The text stays after
+ * dismissing, so the snackbar does not fade out as an empty bar.
+ */
+export function useExportRefuelings(vehicle: Vehicle) {
+  const { t, i18n } = useTranslation();
+  const refuelings = useRefuelings(vehicle.id).data;
+  const [isExporting, setIsExporting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
+  const [isErrorVisible, setIsErrorVisible] = useState(false);
+  const [canRetry, setCanRetry] = useState(false);
+  // State is only updated after a render, so a double tap could start two exports before the
+  // disabled button shows; the ref blocks the second one at once.
+  const isRunning = useRef(false);
 
   async function exportCsv() {
-    if (!refuelings) return;
-    const language = isSupportedLanguage(i18n.language) ? i18n.language : FALLBACK_LANGUAGE;
+    if (!refuelings || isRunning.current) return;
+    isRunning.current = true;
     setIsExporting(true);
+    setIsErrorVisible(false);
     try {
-      const csv = buildRefuelingsCsv(refuelings, CSV_FORMATS[language], texts);
+      const language = isSupportedLanguage(i18n.language) ? i18n.language : FALLBACK_LANGUAGE;
+      const csv = buildRefuelingsCsv(refuelings, CSV_FORMATS[language], csvTexts(t));
       await shareCsvFile(csvFileName(vehicle.name, todayIsoDate()), csv, t("export.dialogTitle"));
     } catch (error) {
       console.warn("CSV export failed", error);
-      setErrorMessage(
-        error instanceof SharingUnavailableError ? t("export.unavailable") : t("export.failed"),
-      );
+      const isUnavailable = error instanceof SharingUnavailableError;
+      setErrorMessage(isUnavailable ? t("export.unavailable") : t("export.failed"));
+      setCanRetry(!isUnavailable);
       setIsErrorVisible(true);
     } finally {
+      isRunning.current = false;
       setIsExporting(false);
     }
   }
@@ -60,6 +71,7 @@ export function useExportRefuelings(vehicle: Vehicle) {
     isExporting,
     errorMessage,
     isErrorVisible,
+    errorAction: canRetry ? { label: t("common.retry"), onPress: exportCsv } : undefined,
     dismissError: () => setIsErrorVisible(false),
   };
 }

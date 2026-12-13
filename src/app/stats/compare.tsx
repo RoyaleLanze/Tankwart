@@ -22,50 +22,55 @@ export default function CompareScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const vehicle = useActiveVehicle();
-  const notice = useRefuelingNotice();
+  // Like the stack header: a back arrow only if there is a screen to go back to.
+  const onBack = router.canGoBack() ? () => router.back() : undefined;
 
   return (
     <View style={styles.screen}>
       {/* Only without a vehicle while signed out: the root layout shows this screen only with one. */}
       {vehicle ? (
-        <Compare vehicle={vehicle} />
+        <Compare vehicle={vehicle} onBack={onBack} />
       ) : (
         <>
-          <AppBar title={t("comparison.title")} onBack={router.back} />
+          <AppBar title={t("comparison.title")} onBack={onBack} />
           <LoadingScreen label={t("comparison.loading")} />
         </>
       )}
-      <RefuelingNoticeSnackbar {...notice} placement="bottom" />
     </View>
   );
 }
 
 /** The app bar is drawn here, not by the stack: it has the export (ADR 0024) and shows in every state. */
-function Compare({ vehicle }: { vehicle: Vehicle }) {
+function Compare({ vehicle, onBack }: { vehicle: Vehicle; onBack?: () => void }) {
   const { t } = useTranslation();
-  const router = useRouter();
   const csvExport = useExportRefuelings(vehicle);
+  const notice = useRefuelingNotice();
   const actions: AppBarAction[] = csvExport.onExport
     ? [
         {
-          icon: "export-variant",
+          icon: "share-variant",
           label: t("export.action"),
           onPress: csvExport.onExport,
           disabled: csvExport.isExporting,
         },
       ]
     : [];
+  // One snackbar for the screen: the export error (with "try again") wins over a notice.
+  const isExportShown = csvExport.isErrorVisible || !notice.isVisible;
+  const snackbar = isExportShown
+    ? {
+        message: csvExport.errorMessage || notice.message,
+        isVisible: csvExport.isErrorVisible,
+        dismiss: csvExport.dismissError,
+        action: csvExport.errorAction,
+      }
+    : notice;
 
   return (
     <>
-      <AppBar title={t("comparison.title")} onBack={router.back} actions={actions} />
+      <AppBar title={t("comparison.title")} onBack={onBack} actions={actions} />
       <CompareBody vehicle={vehicle} />
-      <RefuelingNoticeSnackbar
-        message={csvExport.errorMessage}
-        isVisible={csvExport.isErrorVisible}
-        dismiss={csvExport.dismissError}
-        placement="bottom"
-      />
+      <RefuelingNoticeSnackbar {...snackbar} placement="bottom" />
     </>
   );
 }
