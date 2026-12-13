@@ -18,9 +18,19 @@ export function receiptView(change: ReceiptChange, storedPath: string | null): R
 }
 
 /**
- * The change after "Entfernen". Without a stored photo there is nothing to delete on save, so
- * a photo that was only taken is simply dropped.
+ * Whether an upload of this photo was started for the row. Then the object may exist in the
+ * bucket although the row has no path (the upload worked, storing the path failed, or a timeout).
  */
-export function changeAfterRemove(storedPath: string | null): ReceiptChange {
-  return storedPath === null ? KEEP_RECEIPT : { kind: "remove" };
+export type UploadAttempt = "never" | "started";
+
+/**
+ * The change after "Entfernen". A photo that was only taken, with no stored path and no upload
+ * attempt, is simply dropped: there is nothing to delete. After an attempt the object may be in
+ * the bucket, so it is removed on save (removing a missing object is no error).
+ */
+export function changeAfterRemove(
+  storedPath: string | null,
+  attempt: UploadAttempt,
+): ReceiptChange {
+  return storedPath === null && attempt === "never" ? KEEP_RECEIPT : { kind: "remove" };
 }
