@@ -54,9 +54,6 @@ const NBSP = "\u00A0";
 /** Word joiner: invisible, stops Android from breaking a line after the slash in "€/L" (issue #55). */
 const WJ = "\u2060";
 
-/** Soft hyphen: invisible unless a long German word has to wrap (e.g. "Hersteller­angabe" in a narrow tile). */
-const SHY = "\u00AD";
-
 /** Units as shown in input fields (affixes) and after values. */
 export const UNIT_LITER = "L";
 export const UNIT_EURO = "€";
@@ -176,9 +173,9 @@ export const DETAILS_SEPARATOR = ` ${DETAILS_DOT}${NBSP}`;
 // Between a title and a small word behind it: the dot stays at the title, the word may wrap.
 export const SUFFIX_SEPARATOR = `${NBSP}${DETAILS_DOT} `;
 
-/** Text for screen readers: drops the invisible word joiners and soft hyphens, which only steer line breaks. */
+/** Text for screen readers: drops the invisible word joiners, which only steer line breaks. */
 export function toSpokenText(text: string): string {
-  return text.replaceAll(WJ, "").replaceAll(SHY, "");
+  return text.replaceAll(WJ, "");
 }
 
 /** Joins the given parts for a card subtitle and skips missing ones: ["WES-GT 740", "Diesel"] → "WES-GT 740 · Diesel". */
