@@ -6,6 +6,7 @@ const KM_PER_DEGREE_LATITUDE = 111;
 const MOCK_DETAIL_ORIGIN = { lat: 48.7758, lng: 9.1829 };
 
 export const AUTOHOF_ID = "00000000-0000-4000-8000-000000000003";
+export const WEST_ID = "00000000-0000-4000-8000-000000000004";
 
 const MOCK_STATIONS = [
   {
@@ -51,11 +52,27 @@ const MOCK_STATIONS = [
     diesel: 1.569,
     isOpen: false,
   },
+  // Outside the default radius (5 km), so the E2E flows still see three stations. Its detail
+  // has no opening times at all and the prices are higher than Süd, which stays the cheapest.
+  {
+    id: WEST_ID,
+    name: "Mock Tankstelle West",
+    brand: "SHELL",
+    street: "Gartenstraße",
+    houseNumber: "7",
+    postCode: 70176,
+    place: "Stuttgart",
+    dist: 7.5,
+    e5: 1.829,
+    e10: 1.769,
+    diesel: 1.699,
+    isOpen: true,
+  },
 ];
 
-// Nord and the closed Autohof show other opening-times cases in the detail (around the clock,
-// several ranges per day). Süd keeps the usual times because the E2E flow opens it. They are
-// not part of the list response.
+// Nord, the closed Autohof and West show other opening-times cases in the detail (around the
+// clock, several ranges per day, none known). Süd keeps the usual times because the E2E flow
+// opens it. They are not part of the list response.
 const USUAL_TIMES = [
   { text: "Mo-Fr", start: "06:00:00", end: "22:00:00" },
   { text: "Sa, So", start: "08:00:00", end: "20:00:00" },
@@ -74,6 +91,7 @@ const MOCK_OPENING_HOURS: Record<
     ],
     wholeDay: false,
   },
+  [WEST_ID]: { openingTimes: [], wholeDay: false },
 };
 
 // Special opening times as Tankerkoenig detail.php sends them in `overrides`:
