@@ -9,7 +9,7 @@ import {
   GLOBAL_RATE_LIMIT_PER_MINUTE,
   RATE_LIMIT_PER_MINUTE,
 } from "./handler.ts";
-import { AUTOHOF_ID, mockDetail } from "./mock.ts";
+import { AUTOHOF_ID, mockDetail, WEST_ID } from "./mock.ts";
 
 const NOW = new Date("2026-11-25T12:00:30Z");
 const USER_ID = "aaaaaaaa-0000-0000-0000-000000000000";
@@ -110,6 +110,9 @@ Deno.test("mock mode works without an API key and never calls Tankerkoenig", asy
   const large = await (await handle(post(LIST))).json();
   equal(small.stations.length, 2);
   equal(large.stations.length, 3);
+  const wide = await (await handle(post({ ...LIST, radiusKm: 10 }))).json();
+  equal(wide.stations.length, 4);
+  ok(wide.stations.some((s: { id: string }) => s.id === WEST_ID));
   equal(large.fetchedAt, NOW.toISOString());
   equal(calls.length, 0);
 });
@@ -159,6 +162,15 @@ Deno.test("mock detail: stations show different opening-times cases", async () =
     closed.openingTimes.map((t: { text: string; start: string }) => `${t.text} ${t.start}`),
     ["Mo-Fr 06:00:00", "Mo-Fr 13:00:00", "Sa, So 08:00:00"],
   );
+});
+
+Deno.test("mock detail: West has no opening times known", async () => {
+  const { handle } = setup({ mock: true, apiKey: undefined });
+  const res = await handle(post({ action: "detail", stationId: WEST_ID }));
+  const { station } = await res.json();
+  deepStrictEqual(station.openingTimes, []);
+  equal(station.wholeDay, false);
+  deepStrictEqual(station.overrides, []);
 });
 
 Deno.test("mock list has no opening times", async () => {
