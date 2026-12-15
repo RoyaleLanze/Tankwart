@@ -43,10 +43,10 @@ describe("useRevealOnGrow", () => {
     // The hook owns the ref; stands in for the real ScrollView.
     (hook.result.current.scrollProps.ref as { current: unknown }).current = { scrollTo };
     hook.result.current.scrollProps.onLayout(layoutEvent(0, VIEWPORT_HEIGHT));
-    const { scrollProps, onTargetLayoutFor } = hook.result.current;
+    const { scrollProps, onTargetLayoutFor, revealTarget } = hook.result.current;
     const onTargetLayout = (event: LayoutChangeEvent) =>
       onTargetLayoutFor("target", isActive, event);
-    return { scrollProps, onTargetLayoutFor, onTargetLayout, scrollTo };
+    return { scrollProps, onTargetLayoutFor, onTargetLayout, revealTarget, scrollTo };
   }
 
   it("scrolls down when the target grows below the visible area", async () => {
@@ -132,5 +132,72 @@ describe("useRevealOnGrow", () => {
     expect(onTargetLayoutFor("second", true, layoutEvent(0, 50))).toBe(false);
     expect(onTargetLayoutFor("second", false, layoutEvent(0, 90))).toBe(false);
     expect(onTargetLayoutFor("second", true, layoutEvent(0, 120))).toBe(true);
+  });
+
+  describe("revealTarget", () => {
+    // The target ends at 370; it is visible in the full viewport but not in the shrunk one.
+    const TARGET_TOP = 280;
+    const TARGET_HEIGHT = 90;
+    const SHRUNK_HEIGHT = 250;
+    const SHRUNK_OFFSET = TARGET_TOP + TARGET_HEIGHT + MARGIN - SHRUNK_HEIGHT;
+
+    async function setupTarget() {
+      const result = await setup(false);
+      result.onTargetLayout(layoutEvent(TARGET_TOP, TARGET_HEIGHT));
+      return result;
+    }
+
+    it("scrolls at once when the target is hidden", async () => {
+      const { scrollProps, revealTarget, scrollTo } = await setupTarget();
+      scrollProps.onLayout(layoutEvent(0, SHRUNK_HEIGHT));
+
+      revealTarget("target");
+
+      expect(scrollTo).toHaveBeenCalledWith({ y: SHRUNK_OFFSET });
+    });
+
+    it("does not scroll when the target is already visible", async () => {
+      const { revealTarget, scrollTo } = await setupTarget();
+
+      revealTarget("target");
+
+      expect(scrollTo).not.toHaveBeenCalled();
+    });
+
+    it("scrolls when the viewport shrinks afterwards, e.g. the keyboard opens", async () => {
+      const { scrollProps, revealTarget, scrollTo } = await setupTarget();
+      revealTarget("target");
+
+      scrollProps.onLayout(layoutEvent(0, SHRUNK_HEIGHT));
+
+      expect(scrollTo).toHaveBeenCalledWith({ y: SHRUNK_OFFSET });
+    });
+
+    it("does not scroll on a shrinking viewport without a reveal request", async () => {
+      const { scrollProps, scrollTo } = await setupTarget();
+
+      scrollProps.onLayout(layoutEvent(0, SHRUNK_HEIGHT));
+
+      expect(scrollTo).not.toHaveBeenCalled();
+    });
+
+    it("stops following the viewport once it grew, e.g. the keyboard closed", async () => {
+      const { scrollProps, revealTarget, scrollTo } = await setupTarget();
+      revealTarget("target");
+      scrollProps.onLayout(layoutEvent(0, VIEWPORT_HEIGHT + 100));
+
+      scrollProps.onLayout(layoutEvent(0, SHRUNK_HEIGHT));
+
+      expect(scrollTo).not.toHaveBeenCalled();
+    });
+
+    it("ignores a target that has not been laid out", async () => {
+      const { revealTarget, scrollProps, scrollTo } = await setupTarget();
+
+      revealTarget("unknown");
+      scrollProps.onLayout(layoutEvent(0, SHRUNK_HEIGHT));
+
+      expect(scrollTo).not.toHaveBeenCalled();
+    });
   });
 });

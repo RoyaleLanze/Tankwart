@@ -22,9 +22,13 @@ import { useRevealOnGrow } from "@/lib/useRevealOnGrow";
 import { FormDateField } from "./FormDateField";
 import { OdometerField } from "./OdometerField";
 import { ReceiptField } from "./ReceiptField";
+import { useOdometerErrorReveal } from "@/features/refuelings/hooks/useOdometerErrorReveal";
 import { useReceiptReveal } from "@/features/refuelings/hooks/useReceiptReveal";
 import { RefuelingAmountFields } from "./RefuelingAmountFields";
 import { RefuelingDetailFields } from "./RefuelingDetailFields";
+
+/** Id of the odometer block for the reveal of its warning and error text. */
+const ODOMETER_TARGET = "odometer";
 
 type Props = {
   /** Shown above the fields, e.g. why sending failed (correcting only). */
@@ -82,7 +86,8 @@ export function RefuelingForm({
   const isBusy = isSubmitting || isDeleting;
   // A warning below the odometer field must not stay behind the keyboard and the save button.
   const [isOdometerFocused, setOdometerFocused] = useState(false);
-  const { scrollProps, onTargetLayoutFor } = useRevealOnGrow();
+  const { scrollProps, onTargetLayoutFor, revealTarget } = useRevealOnGrow();
+  useOdometerErrorReveal(control, isOdometerFocused, () => revealTarget(ODOMETER_TARGET));
   const receiptReveal = useReceiptReveal(receipt, onTargetLayoutFor);
 
   return (
@@ -113,7 +118,7 @@ export function RefuelingForm({
             computed={computed}
             hint={amountsHint}
           />
-          <View onLayout={(event) => onTargetLayoutFor("odometer", isOdometerFocused, event)}>
+          <View onLayout={(event) => onTargetLayoutFor(ODOMETER_TARGET, isOdometerFocused, event)}>
             <OdometerField
               control={control}
               setFocus={setFocus}
