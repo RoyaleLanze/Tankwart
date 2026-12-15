@@ -75,6 +75,8 @@ export type ReceiptFieldModel = {
   hasPendingChange: boolean;
   onTake: () => void;
   onRemove: () => void;
+  /** Set only after removing a stored photo, until saved: brings the stored photo back. */
+  onUndoRemove?: () => void;
   onOpenSettings: () => void;
   /**
    * Only the form for a new refueling sets it: without network a photo cannot be taken, and one

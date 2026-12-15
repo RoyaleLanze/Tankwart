@@ -28,6 +28,7 @@ export function ReceiptField({
   hasPendingChange,
   onTake,
   onRemove,
+  onUndoRemove,
   onOpenSettings,
   isOffline = false,
   disabled,
@@ -106,16 +107,29 @@ export function ReceiptField({
             </Button>
           </>
         ) : (
-          <Button
-            mode="outlined"
-            icon="camera-outline"
-            onPress={onTake}
-            disabled={disabled || isOffline}
-            accessibilityHint={offlineText}
-            contentStyle={styles.button}
-          >
-            {t("receipt.take")}
-          </Button>
+          <>
+            <Button
+              mode="outlined"
+              icon="camera-outline"
+              onPress={onTake}
+              disabled={disabled || isOffline}
+              accessibilityHint={offlineText}
+              contentStyle={styles.button}
+            >
+              {t("receipt.take")}
+            </Button>
+            {onUndoRemove && (
+              <Button
+                icon="undo"
+                onPress={onUndoRemove}
+                disabled={disabled}
+                accessibilityLabel={t("receipt.undoRemoveLabel")}
+                contentStyle={styles.button}
+              >
+                {t("receipt.undoRemove")}
+              </Button>
+            )}
+          </>
         )}
       </View>
     </View>

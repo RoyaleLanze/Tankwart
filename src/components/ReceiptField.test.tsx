@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react-native";
+import { fireEvent, screen, within } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 
 import type { ReceiptFieldModel } from "@/features/refuelings/types";
@@ -49,5 +49,41 @@ describe("ReceiptField", () => {
     const region = screen.getByTestId("receipt-hints");
 
     expect(StyleSheet.flatten(region.props.style).marginTop).toBeUndefined();
+  });
+});
+
+describe("ReceiptField undo", () => {
+  const undo = () => screen.queryByLabelText("Rückgängig: Entfernen des Belegs");
+
+  it("shows no undo button without the callback", async () => {
+    await renderWithProviders(<ReceiptField {...model} disabled={false} />);
+    expect(undo()).toBeNull();
+  });
+
+  it("shows the undo button next to take and calls the callback", async () => {
+    const onUndoRemove = jest.fn();
+    await renderWithProviders(
+      <ReceiptField {...model} onUndoRemove={onUndoRemove} disabled={false} />,
+    );
+    expect(screen.getByText("Foto aufnehmen")).toBeTruthy();
+    await fireEvent.press(undo()!);
+    expect(onUndoRemove).toHaveBeenCalledTimes(1);
+  });
+
+  it("works offline, where taking a photo is blocked", async () => {
+    const onUndoRemove = jest.fn();
+    await renderWithProviders(
+      <ReceiptField {...model} isOffline onUndoRemove={onUndoRemove} disabled={false} />,
+    );
+    await fireEvent.press(undo()!);
+    expect(onUndoRemove).toHaveBeenCalledTimes(1);
+  });
+
+  it("is blocked while saving", async () => {
+    const onUndoRemove = jest.fn();
+    await renderWithProviders(<ReceiptField {...model} onUndoRemove={onUndoRemove} disabled />);
+    expect(undo()).toBeDisabled();
+    await fireEvent.press(undo()!);
+    expect(onUndoRemove).not.toHaveBeenCalled();
   });
 });
