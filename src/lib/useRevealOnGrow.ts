@@ -55,9 +55,10 @@ function scrollToReveal(
  * while active, so a caller can make the reveal one-shot.
  *
  * A change that keeps the height, such as an error text replacing a hint of the same height,
- * needs `revealTarget(id)`. It brings the target into view now (scrolling up if need be) and again each time the ScrollView
- * shrinks (the keyboard opens a moment later), until the returned stop function is called. The
- * function is stable and made to be returned from an effect.
+ * needs `revealTarget(id)`. It brings the target into view now, scrolling up if need be. After
+ * that it does the same on every layout of the ScrollView (the keyboard opens a moment later and
+ * changes its height) until the returned stop function is called. The function is stable and
+ * made to be returned from an effect.
  */
 export function useRevealOnGrow() {
   const scrollRef = useRef<ScrollViewInstance>(null);
