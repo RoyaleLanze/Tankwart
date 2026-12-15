@@ -83,6 +83,7 @@ describe("useFocusedErrorReveal", () => {
     await hook.rerender({ focusedField: "stationName" });
 
     expect(revealTarget).toHaveBeenCalledTimes(1);
+    expect(revealTarget).toHaveBeenCalledWith("stationName");
   });
 
   it("stops when the focus moves to another field", async () => {
@@ -105,12 +106,13 @@ describe("useFocusedErrorReveal", () => {
   });
 
   it("stops when the error is fixed", async () => {
-    const { hook, submit, stop } = await setup({ focusedField: "stationName" });
+    const { hook, submit, stop, revealTarget } = await setup({ focusedField: "stationName" });
     await submit();
 
     await act(() => hook.result.current.setValue("stationName", "Aral", { shouldValidate: true }));
 
     expect(stop).toHaveBeenCalledTimes(1);
+    expect(revealTarget).toHaveBeenCalledTimes(1);
   });
 
   it("reveals again after another save attempt with the same error", async () => {

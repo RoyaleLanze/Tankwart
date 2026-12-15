@@ -5,8 +5,8 @@ import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from "react-native
 import { Button, HelperText } from "react-native-paper";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { focusAfter, type RevealField } from "@/features/refuelings/logic/focusedField";
 import type { ComputedAmount } from "@/features/refuelings/logic/computeMissing";
+import { focusAfter, type RevealField } from "@/features/refuelings/logic/focusedField";
 import type { RefuelingFormValues } from "@/features/refuelings/logic/formValues";
 import type { LastOdometer } from "@/features/refuelings/logic/lastOdometer";
 import type { RefuelingWarningCode } from "@/features/refuelings/logic/rules";

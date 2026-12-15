@@ -23,7 +23,10 @@ type Props = {
   stationSuggestion?: StationSuggestionModel;
   /** Quick picks of the latest stations below the station field (adding only). */
   recentStations?: RecentStationsModel;
-  /** Layout of the station field with its hint or error text, for scrolling it into view. */
+  /**
+   * Layout of the station field with its hint or error text, for scrolling it into view. The
+   * fragment must sit directly in the ScrollView content, since the position is measured relative to it.
+   */
   onStationLayout?: (event: LayoutChangeEvent) => void;
   onStationFocusChange?: (isFocused: boolean) => void;
 };

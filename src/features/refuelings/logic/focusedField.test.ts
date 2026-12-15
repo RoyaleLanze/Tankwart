@@ -19,7 +19,7 @@ describe("focusAfter", () => {
     expect(focusAfter(afterFocus, "odometerKm", false)).toBe("stationName");
   });
 
-  it("ends with no focus when the blur comes first", () => {
+  it("focuses the new field when the blur comes first", () => {
     const afterBlur = focusAfter("odometerKm", "odometerKm", false);
 
     expect(focusAfter(afterBlur, "stationName", true)).toBe("stationName");
