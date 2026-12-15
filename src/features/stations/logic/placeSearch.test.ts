@@ -331,6 +331,17 @@ describe("searchPlaces: ambiguity and ordering", () => {
     expect(labels("neustadt", rows)).toEqual(["Neustadt", "Bad Neustadt"]);
   });
 
+  it("sorts names of the same rank by letter, an umlaut counting as its base letter", () => {
+    // Oelde < Ohrdruf < Öhringen ("Ö" sorts like "O", not as "Oe"). Hermes on the Android
+    // emulator gave the same order as Node for all 14,904 place names (#191).
+    const rows: PlaceRow[] = [
+      ["74613", "Öhringen", "Baden-Württemberg", "", 49.2, 9.5],
+      ["99885", "Ohrdruf", "Thüringen", "", 50.8, 10.7],
+      ["59302", "Oelde", NRW, "", 51.8, 8.1],
+    ];
+    expect(labels("o", rows)).toEqual(["Oelde", "Ohrdruf", "Öhringen"]);
+  });
+
   it("keeps same-named places of different states apart", () => {
     const results = search(PLACES, "Neustadt").filter((r) => r.label.startsWith("Neustadt,"));
     expect(results.map((r) => r.lat)).toEqual([49.577, 51.333, 54.106]);
