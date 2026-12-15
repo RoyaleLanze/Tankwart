@@ -28,12 +28,21 @@ export function revealOffset({ offset, height }: Viewport, { top, bottom }: Targ
   return needed > offset ? Math.min(needed, top) : null;
 }
 
+/**
+ * Like `revealOffset`, but also scrolls up when the target is above the viewport, for a target
+ * the user must see now, e.g. an error text after another save attempt.
+ */
+export function showOffset(viewport: Viewport, target: Target): number | null {
+  return target.top < viewport.offset ? target.top : revealOffset(viewport, target);
+}
+
 function scrollToReveal(
   scrollRef: RefObject<ScrollViewInstance | null>,
   viewport: Viewport,
   layout: LayoutRectangle,
+  offsetFor: (viewport: Viewport, target: Target) => number | null = revealOffset,
 ) {
-  const offset = revealOffset(viewport, { top: layout.y, bottom: layout.y + layout.height });
+  const offset = offsetFor(viewport, { top: layout.y, bottom: layout.y + layout.height });
   if (offset !== null) scrollRef.current?.scrollTo({ y: offset });
 }
 
@@ -46,7 +55,7 @@ function scrollToReveal(
  * while active, so a caller can make the reveal one-shot.
  *
  * A change that keeps the height, such as an error text replacing a hint of the same height,
- * needs `revealTarget(id)`. It brings the target into view now and again each time the ScrollView
+ * needs `revealTarget(id)`. It brings the target into view now (scrolling up if need be) and again each time the ScrollView
  * shrinks (the keyboard opens a moment later), until the returned stop function is called. The
  * function is stable and made to be returned from an effect.
  */
@@ -60,7 +69,7 @@ export function useRevealOnGrow() {
   const revealTarget = useCallback((id: string) => {
     armedId.current = id;
     const layout = targetLayouts.current.get(id);
-    if (layout) scrollToReveal(scrollRef, viewport.current, layout);
+    if (layout) scrollToReveal(scrollRef, viewport.current, layout, showOffset);
     return () => {
       if (armedId.current === id) armedId.current = null;
     };
@@ -76,7 +85,7 @@ export function useRevealOnGrow() {
     onLayout: (event: LayoutChangeEvent) => {
       viewport.current.height = event.nativeEvent.layout.height;
       const armedLayout = armedId.current && targetLayouts.current.get(armedId.current);
-      if (armedLayout) scrollToReveal(scrollRef, viewport.current, armedLayout);
+      if (armedLayout) scrollToReveal(scrollRef, viewport.current, armedLayout, showOffset);
     },
   };
 

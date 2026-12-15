@@ -2,7 +2,7 @@ import { renderHook } from "@testing-library/react-native";
 import type { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent } from "react-native";
 
 import { spacing } from "./theme";
-import { revealOffset, useRevealOnGrow } from "./useRevealOnGrow";
+import { revealOffset, showOffset, useRevealOnGrow } from "./useRevealOnGrow";
 
 const MARGIN = spacing("space-4");
 const VIEWPORT_HEIGHT = 400;
@@ -33,6 +33,19 @@ describe("revealOffset", () => {
 
   it("keeps the top of a target that is higher than the viewport", () => {
     expect(revealOffset(viewport, { top: 200, bottom: 900 })).toBe(200);
+  });
+});
+
+describe("showOffset", () => {
+  const viewport = { offset: 100, height: VIEWPORT_HEIGHT };
+
+  it("scrolls up to the top of a target above the viewport", () => {
+    expect(showOffset(viewport, { top: 40, bottom: 90 })).toBe(40);
+  });
+
+  it("behaves like revealOffset for a target at or below the top", () => {
+    expect(showOffset(viewport, { top: 500, bottom: 600 })).toBe(600 + MARGIN - VIEWPORT_HEIGHT);
+    expect(showOffset(viewport, { top: 300, bottom: 400 })).toBeNull();
   });
 });
 
@@ -154,6 +167,15 @@ describe("useRevealOnGrow", () => {
       revealTarget("target");
 
       expect(scrollTo).toHaveBeenCalledWith({ y: SHRUNK_OFFSET });
+    });
+
+    it("scrolls up when the user scrolled the target out of view", async () => {
+      const { scrollProps, revealTarget, scrollTo } = await setupTarget();
+      scrollProps.onScroll(scrollEvent(TARGET_TOP + 200));
+
+      revealTarget("target");
+
+      expect(scrollTo).toHaveBeenCalledWith({ y: TARGET_TOP });
     });
 
     it("does not scroll when the target is already visible", async () => {
