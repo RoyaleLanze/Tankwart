@@ -55,4 +55,13 @@ describe("AmountField height", () => {
     const style = StyleSheet.flatten(input.props.style);
     expect(style.height).toBe(INPUT_HEIGHT_FOR_56_DP_OUTLINE);
   });
+
+  it("lays the computed label exactly over the outline", async () => {
+    await renderWithProviders(<Harness computed={{ field: "totalCents", value: 18240 }} />);
+
+    const label = screen.getByText("berechnet", { includeHiddenElements: true });
+    const style = StyleSheet.flatten(label.parent?.props.style);
+    expect(style.top).toBe(6);
+    expect(style.height).toBe(56);
+  });
 });

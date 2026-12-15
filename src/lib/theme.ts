@@ -66,7 +66,13 @@ export const radius = scale(tokens.radius, [
   "radius-xl",
   "radius-full",
 ]);
-export const sizes = scale(tokens.size, ["touch-min", "top-app-bar", "navigation-bar", "fab", "text-field"]);
+export const sizes = scale(tokens.size, [
+  "touch-min",
+  "top-app-bar",
+  "navigation-bar",
+  "fab",
+  "text-field",
+]);
 
 /** design-system.md: scrolling content keeps 88 dp free at the bottom, so the FAB hides nothing. */
 export const LIST_BOTTOM_PADDING = 88;
