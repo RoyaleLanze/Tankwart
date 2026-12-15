@@ -2,6 +2,7 @@
 // entries of the finished sections instead of the refueling list, so each entry keeps the
 // consumption it got from its neighbours, and a month header counts only what is listed.
 
+import { compareGerman } from "@/lib/compare";
 import { addMonths, monthOf, periodStats, type StatsInput } from "@/features/stats/logic/period";
 
 import type { HistorySection } from "./history";
@@ -63,7 +64,7 @@ export function historyStations(sections: readonly HistorySection<Listed>[]): St
   }
   return [...byKey]
     .map(([key, name]) => ({ key, name }))
-    .sort((a, b) => a.name.localeCompare(b.name, "de"));
+    .sort((a, b) => compareGerman(a.name, b.name));
 }
 
 /**
