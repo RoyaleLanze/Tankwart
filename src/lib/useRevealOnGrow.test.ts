@@ -181,14 +181,36 @@ describe("useRevealOnGrow", () => {
       expect(scrollTo).not.toHaveBeenCalled();
     });
 
-    it("stops following the viewport once it grew, e.g. the keyboard closed", async () => {
+    it("keeps following when the viewport grows and shrinks again, e.g. the keyboard reopens", async () => {
       const { scrollProps, revealTarget, scrollTo } = await setupTarget();
       revealTarget("target");
       scrollProps.onLayout(layoutEvent(0, VIEWPORT_HEIGHT + 100));
 
       scrollProps.onLayout(layoutEvent(0, SHRUNK_HEIGHT));
 
+      expect(scrollTo).toHaveBeenCalledWith({ y: SHRUNK_OFFSET });
+    });
+
+    it("stops following after the returned stop function was called", async () => {
+      const { scrollProps, revealTarget, scrollTo } = await setupTarget();
+      const stop = revealTarget("target");
+      stop();
+
+      scrollProps.onLayout(layoutEvent(0, SHRUNK_HEIGHT));
+
       expect(scrollTo).not.toHaveBeenCalled();
+    });
+
+    it("keeps a newer request when an older one is stopped", async () => {
+      const { scrollProps, revealTarget, scrollTo } = await setupTarget();
+      const stopOld = revealTarget("target");
+      revealTarget("other");
+      stopOld();
+      revealTarget("target");
+
+      scrollProps.onLayout(layoutEvent(0, SHRUNK_HEIGHT));
+
+      expect(scrollTo).toHaveBeenCalledWith({ y: SHRUNK_OFFSET });
     });
 
     it("ignores a target that has not been laid out", async () => {

@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { type RefObject, useCallback, useRef } from "react";
 import type {
   LayoutChangeEvent,
   LayoutRectangle,
@@ -28,6 +28,15 @@ export function revealOffset({ offset, height }: Viewport, { top, bottom }: Targ
   return needed > offset ? Math.min(needed, top) : null;
 }
 
+function scrollToReveal(
+  scrollRef: RefObject<ScrollViewInstance | null>,
+  viewport: Viewport,
+  layout: LayoutRectangle,
+) {
+  const offset = revealOffset(viewport, { top: layout.y, bottom: layout.y + layout.height });
+  if (offset !== null) scrollRef.current?.scrollTo({ y: offset });
+}
+
 /**
  * Scrolls a ScrollView down when a child grows while it is active, e.g. when a warning appears
  * below the focused field and the keyboard covers the lower part of the screen. Without
@@ -38,7 +47,8 @@ export function revealOffset({ offset, height }: Viewport, { top, bottom }: Targ
  *
  * A change that keeps the height, such as an error text replacing a hint of the same height,
  * needs `revealTarget(id)`. It brings the target into view now and again each time the ScrollView
- * shrinks (the keyboard opens a moment later) until it grows again (the keyboard closes).
+ * shrinks (the keyboard opens a moment later), until the returned stop function is called. The
+ * function is stable and made to be returned from an effect.
  */
 export function useRevealOnGrow() {
   const scrollRef = useRef<ScrollViewInstance>(null);
@@ -47,19 +57,14 @@ export function useRevealOnGrow() {
   const targetLayouts = useRef(new Map<string, LayoutRectangle>());
   const armedId = useRef<string | null>(null);
 
-  const scrollToReveal = (layout: LayoutRectangle) => {
-    const offset = revealOffset(viewport.current, {
-      top: layout.y,
-      bottom: layout.y + layout.height,
-    });
-    if (offset !== null) scrollRef.current?.scrollTo({ y: offset });
-  };
-
-  const revealTarget = (id: string) => {
+  const revealTarget = useCallback((id: string) => {
     armedId.current = id;
     const layout = targetLayouts.current.get(id);
-    if (layout) scrollToReveal(layout);
-  };
+    if (layout) scrollToReveal(scrollRef, viewport.current, layout);
+    return () => {
+      if (armedId.current === id) armedId.current = null;
+    };
+  }, []);
 
   const scrollProps = {
     ref: scrollRef,
@@ -69,12 +74,9 @@ export function useRevealOnGrow() {
     },
     // The height shrinks while the keyboard is open (KeyboardAvoidingView).
     onLayout: (event: LayoutChangeEvent) => {
-      const { height } = event.nativeEvent.layout;
-      const grew = height > viewport.current.height;
-      viewport.current.height = height;
-      if (grew) armedId.current = null;
+      viewport.current.height = event.nativeEvent.layout.height;
       const armedLayout = armedId.current && targetLayouts.current.get(armedId.current);
-      if (armedLayout) scrollToReveal(armedLayout);
+      if (armedLayout) scrollToReveal(scrollRef, viewport.current, armedLayout);
     },
   };
 
@@ -86,7 +88,7 @@ export function useRevealOnGrow() {
     const previous = targetLayouts.current.get(id);
     targetLayouts.current.set(id, layout);
     if (!active || previous === undefined || layout.height <= previous.height) return false;
-    scrollToReveal(layout);
+    scrollToReveal(scrollRef, viewport.current, layout);
     return true;
   };
 

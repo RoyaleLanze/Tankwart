@@ -87,7 +87,7 @@ export function RefuelingForm({
   // A warning below the odometer field must not stay behind the keyboard and the save button.
   const [isOdometerFocused, setOdometerFocused] = useState(false);
   const { scrollProps, onTargetLayoutFor, revealTarget } = useRevealOnGrow();
-  useOdometerErrorReveal(control, isOdometerFocused, () => revealTarget(ODOMETER_TARGET));
+  useOdometerErrorReveal(control, isOdometerFocused, revealTarget, ODOMETER_TARGET);
   const receiptReveal = useReceiptReveal(receipt, onTargetLayoutFor);
 
   return (
