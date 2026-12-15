@@ -11,7 +11,7 @@ describe("compareGerman", () => {
   });
 
   it("puts ß next to ss", () => {
-    expect(compareGerman("Straße", "Strasse")).toBeGreaterThanOrEqual(0);
+    expect(compareGerman("Straße", "Strasse")).toBeGreaterThan(0);
     expect(compareGerman("Straße", "Strassf")).toBeLessThan(0);
   });
 
