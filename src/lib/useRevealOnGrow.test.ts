@@ -100,7 +100,7 @@ describe("useRevealOnGrow", () => {
     expect(scrollTo).not.toHaveBeenCalled();
   });
 
-  it("does not scroll on the first layout, e.g. a warning that is there from the start", async () => {
+  it("does not scroll on the first layout of a target", async () => {
     const { onTargetLayout, scrollTo } = await setup();
 
     onTargetLayout(layoutEvent(380, 90));
@@ -203,7 +203,7 @@ describe("useRevealOnGrow", () => {
       expect(scrollTo).not.toHaveBeenCalled();
     });
 
-    it("keeps following when the viewport grows and shrinks again, e.g. the keyboard reopens", async () => {
+    it("keeps following when the viewport grows and shrinks again", async () => {
       const { scrollProps, revealTarget, scrollTo } = await setupTarget();
       revealTarget("target");
       scrollProps.onLayout(layoutEvent(0, VIEWPORT_HEIGHT + 100));
@@ -224,11 +224,11 @@ describe("useRevealOnGrow", () => {
     });
 
     it("keeps a newer request when an older one is stopped", async () => {
-      const { scrollProps, revealTarget, scrollTo } = await setupTarget();
+      const { scrollProps, onTargetLayoutFor, revealTarget, scrollTo } = await setupTarget();
+      onTargetLayoutFor("other", false, layoutEvent(TARGET_TOP, TARGET_HEIGHT));
       const stopOld = revealTarget("target");
       revealTarget("other");
       stopOld();
-      revealTarget("target");
 
       scrollProps.onLayout(layoutEvent(0, SHRUNK_HEIGHT));
 
