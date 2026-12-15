@@ -34,3 +34,13 @@ export function changeAfterRemove(
 ): ReceiptChange {
   return storedPath === null && attempt === "never" ? KEEP_RECEIPT : { kind: "remove" };
 }
+
+/**
+ * Whether the form says "Wird beim Speichern übernommen": a removal always changes something on
+ * save (a stored photo or an object of a failed upload), a replacement only when a photo is
+ * stored, a new photo for a new refueling is not a change of anything.
+ */
+export function hasPendingReceiptChange(change: ReceiptChange, storedPath: string | null): boolean {
+  if (change.kind === "remove") return true;
+  return change.kind === "replace" && storedPath !== null;
+}

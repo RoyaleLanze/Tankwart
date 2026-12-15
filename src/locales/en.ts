@@ -329,6 +329,8 @@ export const en: Texts<typeof de> = {
     remove: "Remove",
     replaceLabel: "Replace receipt",
     removeLabel: "Remove receipt",
+    undoRemove: "Undo",
+    undoRemoveLabel: "Undo removing the receipt",
     pendingHint: "Applied when you save.",
     photoLabel: "Photo of the receipt",
     openFullscreen: "Show receipt in full screen",

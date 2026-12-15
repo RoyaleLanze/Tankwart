@@ -5,6 +5,7 @@ import { Linking } from "react-native";
 import { deleteLocalFile } from "../api/localFiles";
 import {
   changeAfterRemove,
+  hasPendingReceiptChange,
   KEEP_RECEIPT,
   receiptView,
   type UploadAttempt,
@@ -77,9 +78,12 @@ export function useReceiptPhoto(vehicleId: string, refuelingId: string, storedPa
     isLoading: view.kind === "stored" && url.isPending,
     loadFailed: view.kind === "stored" && url.isError,
     cameraProblem,
-    hasPendingChange: storedPath !== null && change.kind !== "keep",
+    hasPendingChange: hasPendingReceiptChange(change, storedPath),
     onTake: () => void take(),
     onRemove: remove,
+    // Only a stored photo can come back: a removed local photo is already deleted from the device.
+    onUndoRemove:
+      change.kind === "remove" && storedPath !== null ? () => setChange(KEEP_RECEIPT) : undefined,
     onOpenSettings: () => void Linking.openSettings(),
   };
   return { field, applyPhoto: apply };

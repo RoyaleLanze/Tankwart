@@ -133,3 +133,47 @@ describe("useReceiptPhoto", () => {
     expect(applyMock).toHaveBeenLastCalledWith("r1", { kind: "remove" });
   });
 });
+
+describe("useReceiptPhoto pending hint and undo", () => {
+  it("shows the pending hint after a failed upload and removal in a new refueling", async () => {
+    applyMock.mockResolvedValue({ status: "failed", message: "x" });
+    const hook = await takePhoto();
+    expect(hook.result.current.field.hasPendingChange).toBe(false);
+    await act(async () => {
+      await hook.result.current.applyPhoto();
+    });
+    await act(async () => hook.result.current.field.onRemove());
+    expect(hook.result.current.field.hasPendingChange).toBe(true);
+  });
+
+  it("shows no hint for a photo that was only taken and removed", async () => {
+    const hook = await takePhoto();
+    await act(async () => hook.result.current.field.onRemove());
+    expect(hook.result.current.field.hasPendingChange).toBe(false);
+  });
+
+  it("brings the stored photo back with undo and then saves keep", async () => {
+    applyMock.mockResolvedValue({ status: "saved" });
+    const hook = await renderHook(() => useReceiptPhoto("v1", "r1", "u1/r1.jpg"));
+    expect(hook.result.current.field.onUndoRemove).toBeUndefined();
+    await act(async () => hook.result.current.field.onRemove());
+    expect(hook.result.current.field.hasPhoto).toBe(false);
+    await act(async () => hook.result.current.field.onUndoRemove?.());
+    expect(hook.result.current.field.hasPhoto).toBe(true);
+    expect(hook.result.current.field.onUndoRemove).toBeUndefined();
+    await act(async () => {
+      await hook.result.current.applyPhoto();
+    });
+    expect(applyMock).toHaveBeenLastCalledWith("r1", { kind: "keep" });
+  });
+
+  it("offers no undo without a stored photo", async () => {
+    applyMock.mockResolvedValue({ status: "failed", message: "x" });
+    const hook = await takePhoto();
+    await act(async () => {
+      await hook.result.current.applyPhoto();
+    });
+    await act(async () => hook.result.current.field.onRemove());
+    expect(hook.result.current.field.onUndoRemove).toBeUndefined();
+  });
+});

@@ -335,6 +335,8 @@ export const de = {
     remove: "Entfernen",
     replaceLabel: "Beleg ersetzen",
     removeLabel: "Beleg entfernen",
+    undoRemove: "Rückgängig",
+    undoRemoveLabel: "Entfernen des Belegs rückgängig machen",
     pendingHint: "Wird beim Speichern übernommen.",
     photoLabel: "Foto des Belegs",
     openFullscreen: "Beleg im Vollbild anzeigen",

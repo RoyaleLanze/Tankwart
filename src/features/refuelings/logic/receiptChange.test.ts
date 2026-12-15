@@ -1,4 +1,9 @@
-import { changeAfterRemove, KEEP_RECEIPT, receiptView } from "./receiptChange";
+import {
+  changeAfterRemove,
+  hasPendingReceiptChange,
+  KEEP_RECEIPT,
+  receiptView,
+} from "./receiptChange";
 
 const PATH = "u1/r1.jpg";
 
@@ -33,5 +38,23 @@ describe("changeAfterRemove", () => {
 
   it("removes on save once an upload was started, the object may be in the bucket", () => {
     expect(changeAfterRemove(null, "started")).toEqual({ kind: "remove" });
+  });
+});
+
+describe("hasPendingReceiptChange", () => {
+  it("is never pending for keep", () => {
+    expect(hasPendingReceiptChange(KEEP_RECEIPT, PATH)).toBe(false);
+    expect(hasPendingReceiptChange(KEEP_RECEIPT, null)).toBe(false);
+  });
+
+  it("is pending for a replacement only with a stored photo", () => {
+    const replace = { kind: "replace", uri: "file:///p.jpg" } as const;
+    expect(hasPendingReceiptChange(replace, PATH)).toBe(true);
+    expect(hasPendingReceiptChange(replace, null)).toBe(false);
+  });
+
+  it("is always pending for a removal, also after a failed upload without stored photo", () => {
+    expect(hasPendingReceiptChange({ kind: "remove" }, PATH)).toBe(true);
+    expect(hasPendingReceiptChange({ kind: "remove" }, null)).toBe(true);
   });
 });
