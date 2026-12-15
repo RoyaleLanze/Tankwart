@@ -1,4 +1,5 @@
 import { act, renderHook } from "@testing-library/react-native";
+import { AccessibilityInfo } from "react-native";
 
 import { deleteLocalFile } from "../api/localFiles";
 import { captureReceiptPhoto } from "../api/receiptCamera";
@@ -23,6 +24,8 @@ jest.mock("@tanstack/react-query", () => ({
 const applyMock = jest.mocked(applyReceiptChange);
 const deleteMock = jest.mocked(deleteLocalFile);
 const captureMock = jest.mocked(captureReceiptPhoto);
+const announceSpy = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
+const STORED = "u1/r1.jpg";
 
 async function takePhoto() {
   const hook = await renderHook(() => useReceiptPhoto("v1", "r1", null));
@@ -161,10 +164,54 @@ describe("useReceiptPhoto pending hint and undo", () => {
     await act(async () => hook.result.current.field.onUndoRemove?.());
     expect(hook.result.current.field.hasPhoto).toBe(true);
     expect(hook.result.current.field.onUndoRemove).toBeUndefined();
+    expect(hook.result.current.field.hasPendingChange).toBe(false);
+    expect(announceSpy).toHaveBeenCalledWith("Beleg wiederhergestellt.");
     await act(async () => {
       await hook.result.current.applyPhoto();
     });
     expect(applyMock).toHaveBeenLastCalledWith("r1", { kind: "keep" });
+  });
+
+  it("restores the stored photo after replace and remove, deleting the taken file once", async () => {
+    const hook = await renderHook(() => useReceiptPhoto("v1", "r1", STORED));
+    await act(async () => hook.result.current.field.onTake());
+    await act(async () => hook.result.current.field.onRemove());
+    await act(async () => hook.result.current.field.onUndoRemove?.());
+    expect(deleteMock).toHaveBeenCalledTimes(1);
+    expect(deleteMock).toHaveBeenCalledWith("file:///p.jpg");
+    expect(hook.result.current.field.hasPhoto).toBe(true);
+    expect(hook.result.current.field.uri).not.toBe("file:///p.jpg");
+    applyMock.mockResolvedValue({ status: "saved" });
+    await act(async () => {
+      await hook.result.current.applyPhoto();
+    });
+    expect(applyMock).toHaveBeenLastCalledWith("r1", { kind: "keep" });
+  });
+
+  it("offers no undo after a failed save of the removal, which stays pending", async () => {
+    applyMock.mockResolvedValue({ status: "failed", message: "x" });
+    const hook = await renderHook(() => useReceiptPhoto("v1", "r1", STORED));
+    await act(async () => hook.result.current.field.onRemove());
+    await act(async () => {
+      await hook.result.current.applyPhoto();
+    });
+    expect(hook.result.current.field.onUndoRemove).toBeUndefined();
+    expect(hook.result.current.field.hasPendingChange).toBe(true);
+    await act(async () => {
+      await hook.result.current.applyPhoto();
+    });
+    expect(applyMock).toHaveBeenLastCalledWith("r1", { kind: "remove" });
+  });
+
+  it("offers no undo after a failed replacement and removal", async () => {
+    applyMock.mockResolvedValue({ status: "failed", message: "x" });
+    const hook = await renderHook(() => useReceiptPhoto("v1", "r1", STORED));
+    await act(async () => hook.result.current.field.onTake());
+    await act(async () => {
+      await hook.result.current.applyPhoto();
+    });
+    await act(async () => hook.result.current.field.onRemove());
+    expect(hook.result.current.field.onUndoRemove).toBeUndefined();
   });
 
   it("offers no undo without a stored photo", async () => {

@@ -1,13 +1,17 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { Linking } from "react-native";
+import { AccessibilityInfo, Linking } from "react-native";
+
+import { translate } from "@/lib/i18n";
 
 import { deleteLocalFile } from "../api/localFiles";
 import {
+  canUndoRemove,
   changeAfterRemove,
   hasPendingReceiptChange,
   KEEP_RECEIPT,
   receiptView,
+  type PhotoSaveState,
   type UploadAttempt,
 } from "../logic/receiptChange";
 import type { ReceiptFieldModel } from "../types";
@@ -27,6 +31,8 @@ export function useReceiptPhoto(vehicleId: string, refuelingId: string, storedPa
   const uploadAttempt = useRef<UploadAttempt>("never");
 
   const [change, setChange] = useState(KEEP_RECEIPT);
+  // State, not a ref: it decides whether "Rückgängig" is shown. Never reset, see canUndoRemove.
+  const [saveState, setSaveState] = useState<PhotoSaveState>("untouched");
   const { cameraProblem, take } = useReceiptCapture((uri) => setChange({ kind: "replace", uri }));
   const invalidateRefuelings = useInvalidateRefuelings(vehicleId);
   const queryClient = useQueryClient();
@@ -49,6 +55,11 @@ export function useReceiptPhoto(vehicleId: string, refuelingId: string, storedPa
     setChange(changeAfterRemove(storedPath, uploadAttempt.current));
   }
 
+  function undoRemove() {
+    setChange(KEEP_RECEIPT);
+    AccessibilityInfo.announceForAccessibility(translate("receipt.restored"));
+  }
+
   /** Called once the refueling is saved. The list is loaded again, so it knows the new path. */
   async function apply() {
     isApplying.current = true;
@@ -59,6 +70,7 @@ export function useReceiptPhoto(vehicleId: string, refuelingId: string, storedPa
     } finally {
       isApplying.current = false;
     }
+    if (outcome.status === "failed" && change.kind !== "keep") setSaveState("failed");
     // The upload deleted the local file; a second save of a form that stays open must not use it.
     if (outcome.status === "saved" && change.kind === "replace") {
       // Only if nothing changed meanwhile: a photo taken during the save must stay.
@@ -82,8 +94,7 @@ export function useReceiptPhoto(vehicleId: string, refuelingId: string, storedPa
     onTake: () => void take(),
     onRemove: remove,
     // Only a stored photo can come back: a removed local photo is already deleted from the device.
-    onUndoRemove:
-      change.kind === "remove" && storedPath !== null ? () => setChange(KEEP_RECEIPT) : undefined,
+    onUndoRemove: canUndoRemove(change, storedPath, saveState) ? undoRemove : undefined,
     onOpenSettings: () => void Linking.openSettings(),
   };
   return { field, applyPhoto: apply };

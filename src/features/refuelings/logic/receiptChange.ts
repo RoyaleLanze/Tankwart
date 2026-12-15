@@ -44,3 +44,19 @@ export function hasPendingReceiptChange(change: ReceiptChange, storedPath: strin
   if (change.kind === "remove") return true;
   return change.kind === "replace" && storedPath !== null;
 }
+
+/** Whether a save already failed while it changed the photo (upload, replace or delete). */
+export type PhotoSaveState = "untouched" | "failed";
+
+/**
+ * Whether "Rückgängig" may bring the stored photo back: only after "Entfernen" of a stored photo,
+ * and not once a save of the change failed. Then the object may be deleted or overwritten
+ * already; the other values are stored by then, so leaving the form loses nothing.
+ */
+export function canUndoRemove(
+  change: ReceiptChange,
+  storedPath: string | null,
+  saveState: PhotoSaveState,
+): boolean {
+  return change.kind === "remove" && storedPath !== null && saveState === "untouched";
+}

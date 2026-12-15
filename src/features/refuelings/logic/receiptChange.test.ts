@@ -1,4 +1,5 @@
 import {
+  canUndoRemove,
   changeAfterRemove,
   hasPendingReceiptChange,
   KEEP_RECEIPT,
@@ -56,5 +57,19 @@ describe("hasPendingReceiptChange", () => {
   it("is always pending for a removal, also after a failed upload without stored photo", () => {
     expect(hasPendingReceiptChange({ kind: "remove" }, PATH)).toBe(true);
     expect(hasPendingReceiptChange({ kind: "remove" }, null)).toBe(true);
+  });
+});
+
+describe("canUndoRemove", () => {
+  const remove = { kind: "remove" } as const;
+
+  it("allows undo after removing a stored photo", () => {
+    expect(canUndoRemove(remove, PATH, "untouched")).toBe(true);
+  });
+
+  it("denies undo without a stored photo, after a failed save or without a removal", () => {
+    expect(canUndoRemove(remove, null, "untouched")).toBe(false);
+    expect(canUndoRemove(remove, PATH, "failed")).toBe(false);
+    expect(canUndoRemove(KEEP_RECEIPT, PATH, "untouched")).toBe(false);
   });
 });

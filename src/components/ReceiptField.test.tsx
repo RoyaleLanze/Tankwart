@@ -53,7 +53,7 @@ describe("ReceiptField", () => {
 });
 
 describe("ReceiptField undo", () => {
-  const undo = () => screen.queryByLabelText("Entfernen des Belegs rückgängig machen");
+  const undo = () => screen.queryByLabelText("Rückgängig: Entfernen des Belegs");
 
   it("shows no undo button without the callback", async () => {
     await renderWithProviders(<ReceiptField {...model} disabled={false} />);
@@ -82,6 +82,7 @@ describe("ReceiptField undo", () => {
   it("is blocked while saving", async () => {
     const onUndoRemove = jest.fn();
     await renderWithProviders(<ReceiptField {...model} onUndoRemove={onUndoRemove} disabled />);
+    expect(undo()).toBeDisabled();
     await fireEvent.press(undo()!);
     expect(onUndoRemove).not.toHaveBeenCalled();
   });
