@@ -1,4 +1,5 @@
 import { createRef } from "react";
+import { StyleSheet } from "react-native";
 import { fireEvent, screen } from "@testing-library/react-native";
 
 import type { PlaceSearchModel } from "@/features/stations/types";
@@ -85,5 +86,17 @@ describe("PlaceSearchPanel", () => {
     await renderPanel(model());
 
     expect(screen.queryByText(/Tankstellen bei/)).toBeNull();
+  });
+});
+
+// Paper's outline starts 6 dp below the top, so the input is 54 dp for a 56 dp outline.
+const INPUT_HEIGHT_FOR_56_DP_OUTLINE = 54;
+
+describe("PlaceSearchPanel height", () => {
+  it("gives the field a 56 dp outline", async () => {
+    await renderPanel(model());
+
+    const style = StyleSheet.flatten(screen.getByLabelText("Ort oder PLZ").props.style);
+    expect(style.height).toBe(INPUT_HEIGHT_FOR_56_DP_OUTLINE);
   });
 });

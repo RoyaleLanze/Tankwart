@@ -15,7 +15,7 @@ import {
   formatPricePerLiterSpoken,
   formatPricePerLiterText,
 } from "@/lib/format";
-import { spacing, useAppTheme } from "@/lib/theme";
+import { PAPER_OUTLINE_OFFSET, sizes, spacing, useAppTheme } from "@/lib/theme";
 
 import type { AmountFieldConfig } from "./amountFields";
 import { FormTextField } from "./FormTextField";
@@ -103,13 +103,6 @@ export function AmountField({
   );
 }
 
-/**
- * Paper's outlined input is 56 dp high (MD3, design-system.md → TextField) and draws its outline
- * 6 dp below the top edge, leaving room for the label. Both values are fixed inside Paper and not
- * exported, and the computed label has to line up with the outline.
- */
-const PAPER_INPUT_HEIGHT = 56;
-const PAPER_OUTLINE_OFFSET = 6;
 const AFFIX_MARGIN = spacing("space-4");
 
 const styles = StyleSheet.create({
@@ -117,7 +110,7 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: PAPER_OUTLINE_OFFSET,
     right: AFFIX_MARGIN,
-    height: PAPER_INPUT_HEIGHT - PAPER_OUTLINE_OFFSET,
+    height: sizes("text-field"),
     justifyContent: "center",
     // Touches go to the field below.
     pointerEvents: "none",
