@@ -1,5 +1,7 @@
 // Place search over the bundled GeoNames list (ADR 0018). Pure: the prepared list is a parameter.
 
+import { compareGerman } from "@/lib/compare";
+
 import { clusterByDistance } from "./placeClusters";
 import { COORDINATE_DECIMALS, type PlaceRow } from "./parsePlaces";
 
@@ -119,14 +121,14 @@ function groupByPlace(places: readonly PreparedPlace[], query: string): Candidat
 function byRankThenName(a: Ranked, b: Ranked): number {
   return (
     a.rank - b.rank ||
-    a.name.localeCompare(b.name, "de") ||
-    a.state.localeCompare(b.state, "de") ||
-    a.kreis.localeCompare(b.kreis, "de")
+    compareGerman(a.name, b.name) ||
+    compareGerman(a.state, b.state) ||
+    compareGerman(a.kreis, b.kreis)
   );
 }
 
 const bySmallestPostalCode = (a: Candidate, b: Candidate) =>
-  a.postalCode.localeCompare(b.postalCode);
+  compareGerman(a.postalCode, b.postalCode);
 
 /**
  * The name alone if it is unique, else with the Bundesland, and with the Kreis where the
