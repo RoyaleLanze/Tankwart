@@ -7,7 +7,7 @@ import { MIN_PLACE_QUERY_LENGTH } from "@/features/stations/logic/placeQuery";
 import type { PlaceSearchModel } from "@/features/stations/types";
 import { useIsStationsHeaderStacked } from "@/lib/fontScale";
 import type { ViewRef } from "@/lib/useFocusAfterCancel";
-import { ICON_BUTTON_TOUCH, spacing, useAppTheme } from "@/lib/theme";
+import { ICON_BUTTON_TOUCH, spacing, TEXT_FIELD_STYLE, useAppTheme } from "@/lib/theme";
 
 import { WrappingButton } from "./WrappingButton";
 
@@ -40,6 +40,7 @@ export function PlaceSearchPanel({ placeSearch, fieldRef, a11yTargetRef }: Props
         <TextInput
           ref={fieldRef}
           mode="outlined"
+          style={TEXT_FIELD_STYLE}
           label={label}
           accessibilityLabel={label}
           value={placeSearch.query}
