@@ -33,5 +33,6 @@ export function useNewRefuelingSave(vehicleId: string, id: string, onTaken: () =
   return {
     save: withReceipt(save, receipt.applyPhoto),
     receipt: { ...receipt.field, isOffline: !isOnline },
+    receiptEdits: receipt.edits,
   };
 }

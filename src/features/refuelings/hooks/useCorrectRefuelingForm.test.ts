@@ -35,9 +35,11 @@ jest.mock("../api/refuelingsApi", () => ({
 }));
 jest.mock("@/features/auth/api/authApi", () => ({ loadUserId: jest.fn() }));
 jest.mock("../api/receiptsApi", () => ({ uploadReceipt: jest.fn(), removeReceipt: jest.fn() }));
+let mockReceiptEdits = 0;
 jest.mock("./useReceiptPhoto", () => ({
   useReceiptPhoto: () => ({
     field: { hasPhoto: false },
+    edits: mockReceiptEdits,
     applyPhoto: async () => ({ status: "saved" }),
   }),
 }));
@@ -120,6 +122,7 @@ beforeEach(async () => {
   getMock.mockReset();
   jest.mocked(listRefuelings).mockReset().mockResolvedValue([]);
   jest.mocked(loadUserId).mockResolvedValue("u1");
+  mockReceiptEdits = 0;
   queryClient = new QueryClient();
   registerCreateRefuelingDefaults(queryClient);
   registerQueueRefuelingDefaults(queryClient);
@@ -159,4 +162,21 @@ it("lets the failed one go when the row exists with other values", async () => {
   getMock.mockResolvedValue({ ...stored, odometerKm: 55100 });
   await expect(submitCorrection()).resolves.toBeNull();
   expect(queueOfR1()).toEqual([]);
+});
+
+it("drops the error above the save button when the user changes the photo", async () => {
+  createMock.mockRejectedValue(checkError);
+  const hook = await renderHook(() => useCorrectRefuelingForm(vehicle, [], failed), { wrapper });
+  await act(async () => {
+    await hook.result.current.submit();
+  });
+  const shown = hook.result.current.submitError;
+  expect(shown).toBeDefined();
+
+  await hook.rerender({});
+  expect(hook.result.current.submitError).toBe(shown);
+
+  mockReceiptEdits = 1;
+  await hook.rerender({});
+  expect(hook.result.current.submitError).toBeUndefined();
 });

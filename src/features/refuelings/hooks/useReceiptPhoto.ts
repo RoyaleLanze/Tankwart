@@ -33,7 +33,13 @@ export function useReceiptPhoto(vehicleId: string, refuelingId: string, storedPa
   const [change, setChange] = useState(KEEP_RECEIPT);
   // State, not a ref: it decides whether "Rückgängig" is shown. Never reset, see canUndoRemove.
   const [saveState, setSaveState] = useState<PhotoSaveState>("untouched");
-  const { cameraProblem, take } = useReceiptCapture((uri) => setChange({ kind: "replace", uri }));
+  // Counts the user's own changes (take, remove, undo) only: unlike `change` it stays put when a
+  // save resets it, so the form can drop an outdated error without losing a fresh one.
+  const [edits, setEdits] = useState(0);
+  const { cameraProblem, take } = useReceiptCapture((uri) => {
+    setChange({ kind: "replace", uri });
+    setEdits((count) => count + 1);
+  });
   const invalidateRefuelings = useInvalidateRefuelings(vehicleId);
   const queryClient = useQueryClient();
   const view = receiptView(change, storedPath);
@@ -53,10 +59,12 @@ export function useReceiptPhoto(vehicleId: string, refuelingId: string, storedPa
 
   function remove() {
     setChange(changeAfterRemove(storedPath, uploadAttempt.current));
+    setEdits((count) => count + 1);
   }
 
   function undoRemove() {
     setChange(KEEP_RECEIPT);
+    setEdits((count) => count + 1);
     AccessibilityInfo.announceForAccessibility(translate("receipt.restored"));
   }
 
@@ -97,5 +105,5 @@ export function useReceiptPhoto(vehicleId: string, refuelingId: string, storedPa
     onUndoRemove: canUndoRemove(change, storedPath, saveState) ? undoRemove : undefined,
     onOpenSettings: () => void Linking.openSettings(),
   };
-  return { field, applyPhoto: apply };
+  return { field, edits, applyPhoto: apply };
 }

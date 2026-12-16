@@ -21,13 +21,15 @@ export function useCorrectRefuelingForm(
   failed: CreateRefuelingVariables,
 ) {
   const { discard } = useFailedRefuelingActions();
-  const { save, receipt } = useNewRefuelingSave(vehicle.id, failed.id, () => discard(failed.id));
+  const { save, receipt, receiptEdits } = useNewRefuelingSave(vehicle.id, failed.id, () =>
+    discard(failed.id),
+  );
   const form = useRefuelingForm(vehicle, refuelings, {
     id: failed.id,
     defaultValues: formValuesOf(failed.input, decimalSeparator()),
     save,
   });
-  // "Remove the photo" is outdated once the photo is gone or the network is back.
-  useClearSaveErrorOnChange(form.clearErrors, `${receipt.hasPhoto}-${receipt.isOffline}`);
+  // "Remove the photo" is outdated once the user changes the photo or the network is back.
+  useClearSaveErrorOnChange(form.clearErrors, `${receiptEdits}-${receipt.isOffline}`);
   return { ...form, receipt };
 }
