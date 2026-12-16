@@ -7,9 +7,9 @@ import { useReceiptReveal } from "./useReceiptReveal";
 
 const event = {} as LayoutChangeEvent;
 
-function setup(isOffline = false) {
+function setup(isOffline = false, onUndoRemove?: () => void) {
   const onTake = jest.fn();
-  const receipt = { onTake, isOffline } as unknown as ReceiptFieldModel;
+  const receipt = { onTake, onUndoRemove, isOffline } as unknown as ReceiptFieldModel;
   // Reports growth whenever the target is active, like the real handler for a growing block.
   const onTargetLayoutFor = jest.fn((_id: string, active: boolean) => active);
   return { receipt, onTake, onTargetLayoutFor };
@@ -59,5 +59,27 @@ describe("useReceiptReveal", () => {
     result.current.onLayout(event);
 
     expect(onTargetLayoutFor).toHaveBeenLastCalledWith("receipt", false, event);
+  });
+
+  it("arms on undo remove, forwards the tap and is consumed by the first growth", async () => {
+    const onUndoRemove = jest.fn();
+    const { receipt, onTargetLayoutFor } = setup(false, onUndoRemove);
+    const { result } = await renderHook(() => useReceiptReveal(receipt, onTargetLayoutFor));
+
+    await act(async () => result.current.onUndoRemove?.());
+    expect(onUndoRemove).toHaveBeenCalledTimes(1);
+
+    await act(async () => result.current.onLayout(event));
+    expect(onTargetLayoutFor).toHaveBeenLastCalledWith("receipt", true, event);
+
+    await act(async () => result.current.onLayout(event));
+    expect(onTargetLayoutFor).toHaveBeenLastCalledWith("receipt", false, event);
+  });
+
+  it("keeps onUndoRemove undefined when the receipt has none", async () => {
+    const { receipt, onTargetLayoutFor } = setup();
+    const { result } = await renderHook(() => useReceiptReveal(receipt, onTargetLayoutFor));
+
+    expect(result.current.onUndoRemove).toBeUndefined();
   });
 });
