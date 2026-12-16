@@ -21,7 +21,9 @@ export function useCorrectRefuelingForm(
   failed: CreateRefuelingVariables,
 ) {
   const { discard } = useFailedRefuelingActions();
-  const { save, receipt, receiptEdits } = useNewRefuelingSave(vehicle.id, failed.id, () => discard(failed.id));
+  const { save, receipt, receiptEdits } = useNewRefuelingSave(vehicle.id, failed.id, () =>
+    discard(failed.id),
+  );
   const form = useRefuelingForm(vehicle, refuelings, {
     id: failed.id,
     defaultValues: formValuesOf(failed.input, decimalSeparator()),
