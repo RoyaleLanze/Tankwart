@@ -21,7 +21,9 @@ type Form = Pick<ReturnType<typeof useRefuelingForm>, "getValues" | "setValue" |
  * into the form with its price of the vehicle's fuel, replacing what was there (an explicit
  * action of the user); other fields stay, and a price stays if the station has none for the
  * fuel or if the fetched price is outdated. Only the station is stored, never the position.
- * Without a station the hint says why and the field stays free text. `linkedRef` holds the
+ * Without a station the hint says why and the field stays free text; a "station missing" error
+ * is cleared when the search starts, because the field shows the error instead of the hint, which
+ * would hide that reason (the next submit validates the empty field again). `linkedRef` holds the
  * station the name is compared to (see syncStationLink); it points to the new station afterwards.
  *
  * `cancel` drops a running search and the hint: call it when the name changes or the form is
@@ -56,6 +58,7 @@ export function useNearestStationField(
   }
 
   async function onSuggest() {
+    clearErrors("stationName");
     setOutcome(undefined);
     const startedAt = generation.current;
     const suggestion = await suggest();
