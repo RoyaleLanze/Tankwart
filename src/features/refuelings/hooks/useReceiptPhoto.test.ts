@@ -224,3 +224,39 @@ describe("useReceiptPhoto pending hint and undo", () => {
     expect(hook.result.current.field.onUndoRemove).toBeUndefined();
   });
 });
+
+describe("useReceiptPhoto edits", () => {
+  it("counts every change by the user: take, replace, remove and undo", async () => {
+    const hook = await renderHook(() => useReceiptPhoto("v1", "r1", STORED));
+    expect(hook.result.current.edits).toBe(0);
+    await act(async () => hook.result.current.field.onTake());
+    expect(hook.result.current.edits).toBe(1);
+    await act(async () => hook.result.current.field.onTake());
+    expect(hook.result.current.edits).toBe(2);
+    await act(async () => hook.result.current.field.onRemove());
+    expect(hook.result.current.edits).toBe(3);
+    await act(async () => hook.result.current.field.onUndoRemove?.());
+    expect(hook.result.current.edits).toBe(4);
+  });
+
+  it("does not count a cancelled camera or the reset after a successful upload", async () => {
+    captureMock.mockResolvedValueOnce({ kind: "cancelled" });
+    const hook = await renderHook(() => useReceiptPhoto("v1", "r1", null));
+    await act(async () => hook.result.current.field.onTake());
+    expect(hook.result.current.edits).toBe(0);
+
+    await act(async () => hook.result.current.field.onTake());
+    applyMock.mockResolvedValue({ status: "saved" });
+    await act(async () => {
+      await hook.result.current.applyPhoto();
+    });
+    expect(hook.result.current.field.hasPhoto).toBe(false);
+    expect(hook.result.current.edits).toBe(1);
+  });
+
+  it("does not count the loading of the signed link", async () => {
+    const hook = await renderHook(() => useReceiptPhoto("v1", "r1", STORED));
+    await hook.rerender({});
+    expect(hook.result.current.edits).toBe(0);
+  });
+});

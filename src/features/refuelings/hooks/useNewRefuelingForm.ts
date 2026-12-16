@@ -48,7 +48,7 @@ export function useNewRefuelingForm(
   // The draft goes once the row is stored or handed over to the queue: from then on the
   // waiting mutation holds it. The form may stay open (e.g. the photo upload failed); `finish`
   // keeps further edits from bringing the draft of a saved refueling back.
-  const { save, receipt } = useNewRefuelingSave(vehicle.id, id, draft.finish);
+  const { save, receipt, receiptEdits } = useNewRefuelingSave(vehicle.id, id, draft.finish);
 
   const form = useRefuelingForm(vehicle, refuelings, {
     id,
@@ -61,8 +61,8 @@ export function useNewRefuelingForm(
   // makes the station free text: id and address go. setValue calls the subscription again, and
   // that run saves the draft. A ref, because "Nächste Tankstelle" changes the link later.
   const { watch, getValues, setValue, reset, clearErrors } = form;
-  // "Remove the photo" is outdated once the photo is gone or the network is back.
-  useClearSaveErrorOnChange(clearErrors, `${receipt.hasPhoto}-${receipt.isOffline}`);
+  // "Remove the photo" is outdated once the user changes the photo or the network is back.
+  useClearSaveErrorOnChange(clearErrors, `${receiptEdits}-${receipt.isOffline}`);
   const { save: saveDraft } = draft;
   const linkedRef = useRef<StationLink | undefined>(
     start.values.stationId ? start.values : undefined,

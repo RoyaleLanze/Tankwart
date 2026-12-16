@@ -16,9 +16,14 @@ const mockDraft = {
   finish: jest.fn(),
 };
 const mockSave = jest.fn();
+let mockReceiptEdits = 0;
 jest.mock("./useRefuelingDraft", () => ({ useRefuelingDraft: () => mockDraft }));
 jest.mock("./useNewRefuelingSave", () => ({
-  useNewRefuelingSave: () => ({ save: mockSave, receipt: { hasPhoto: false, isOffline: false } }),
+  useNewRefuelingSave: () => ({
+    save: mockSave,
+    receipt: { hasPhoto: true, isOffline: false },
+    receiptEdits: mockReceiptEdits,
+  }),
 }));
 jest.mock("./useNearestStationField", () => ({
   useNearestStationField: () => ({ field: undefined, cancel: jest.fn() }),
@@ -72,6 +77,7 @@ beforeEach(() => {
   mockSave.mockReset();
   mockSave.mockResolvedValue({ status: "saved" });
   mockDraft.restored = null;
+  mockReceiptEdits = 0;
 });
 
 describe("useNewRefuelingForm with a station (Refuel here)", () => {
@@ -146,5 +152,22 @@ describe("useNewRefuelingForm prefilled station: name edit and price", () => {
     expect(mockSave).toHaveBeenCalledWith(
       expect.objectContaining({ pricePerLiterTenthCents: 4000, stationId: "st-1" }),
     );
+  });
+});
+
+describe("useNewRefuelingForm save error", () => {
+  it("drops the error above the save button when the user changes the photo, e.g. replaces it", async () => {
+    mockSave.mockResolvedValue({ status: "failed", message: "Foto entfernen" });
+    const hook = await renderHook(() => useNewRefuelingForm("u1", vehicle, [], station));
+    await fillValidAmounts(hook.result);
+    await act(() => hook.result.current.submit());
+    expect(hook.result.current.submitError).toBe("Foto entfernen");
+
+    await hook.rerender({});
+    expect(hook.result.current.submitError).toBe("Foto entfernen");
+
+    mockReceiptEdits = 1;
+    await hook.rerender({});
+    expect(hook.result.current.submitError).toBeUndefined();
   });
 });

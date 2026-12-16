@@ -4,6 +4,7 @@ import type { Vehicle } from "@/features/vehicles/types";
 import { formValuesOf } from "../logic/formValues";
 import type { Refueling } from "../types";
 import { withReceipt } from "./receiptSave";
+import { useClearSaveErrorOnChange } from "./useClearSaveErrorOnChange";
 import { useReceiptPhoto } from "./useReceiptPhoto";
 import { useRefuelingForm } from "./useRefuelingForm";
 import { useUpdateRefueling } from "./useUpdateRefueling";
@@ -25,5 +26,7 @@ export function useEditRefuelingForm(
     defaultValues: formValuesOf(refueling, decimalSeparator()),
     save: withReceipt(saveRefueling, receipt.applyPhoto),
   });
+  // An error above the save button about the photo is outdated once the user changes it.
+  useClearSaveErrorOnChange(form.clearErrors, receipt.edits);
   return { ...form, receipt: receipt.field };
 }
