@@ -67,9 +67,10 @@ export type StationsViewInput = {
    * The failure banner was on screen when the running request (retry, pull) started: it stays
    * until the request has succeeded. The query alone cannot say: TanStack drops the `error` of
    * a query without data when it is fetched again, and a refresh locates (and so changes the
-   * query) first.
+   * query) first. It holds the code of that failure ("unknown" if it has none), so the banner
+   * keeps its sign-out offer meanwhile; null if no banner was shown.
    */
-  failureShown: boolean;
+  failureShown: StationsErrorCode | null;
   prices: {
     isFetching: boolean;
     errorCode: StationsErrorCode | null;
@@ -105,6 +106,12 @@ export function showsRefreshFailure(view: StationsView): boolean {
   return (view.kind === "list" || view.kind === "empty") && view.refreshFailed;
 }
 
+/** What `failureShown` takes over from the view when a retry or pull starts. */
+export function shownFailure(view: StationsView): StationsErrorCode | null {
+  if (!showsRefreshFailure(view)) return null;
+  return ("failureCode" in view && view.failureCode) || "unknown";
+}
+
 /**
  * A list wins over everything on the price side: with prices in the cache the user sees them,
  * also while they are fetched again (`refreshing`). Without a list, a running request is
@@ -130,7 +137,7 @@ export function toStationsView({
   failureShown,
   prices,
 }: StationsViewInput): StationsView {
-  const keepsList = isRefreshing && (prices.list !== null || failureShown);
+  const keepsList = isRefreshing && (prices.list !== null || failureShown !== null);
   if (!keepsList) {
     if (isLocating) return { kind: "locating" };
     if (!location) return { kind: "idle" };
@@ -142,14 +149,15 @@ export function toStationsView({
         fromPlace,
         refreshing: false,
         refreshFailed: true,
+        failureCode: failureShown ?? undefined,
       });
     }
     return { kind: "locationProblem", problem: location.kind, canAskAgain: canAskAgain(location) };
   }
   if (prices.list) {
     const refreshing = isRefreshing || prices.isFetching;
-    const failed = refreshing ? failureShown : prices.errorCode !== null;
-    const failureCode = (failed && prices.errorCode) || undefined;
+    const failed = refreshing ? failureShown !== null : prices.errorCode !== null;
+    const failureCode = (failed && (prices.errorCode ?? failureShown)) || undefined;
     return listView(prices.list, {
       highlight,
       fromPlace,

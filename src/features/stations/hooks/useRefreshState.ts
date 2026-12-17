@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import type { StationsErrorCode } from "../logic/pricesErrors";
 import type { StationList } from "../types";
 
 /**
@@ -14,12 +15,12 @@ export function useRefreshState() {
   const [approximateBefore, setApproximateBefore] = useState(false);
   // Whether the failure banner was up when the running request (retry, pull) started: it stays
   // until that request succeeded (see StationsViewInput.failureShown).
-  const [failureShown, setFailureShown] = useState(false);
+  const [failureShown, setFailureShown] = useState<StationsErrorCode | null>(null);
 
   // Every new search starts without the old list and without a carried-over failure banner.
   const forgetList = () => {
     setPreviousList(null);
-    setFailureShown(false);
+    setFailureShown(null);
   };
   return {
     isRefreshing,
