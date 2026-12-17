@@ -34,8 +34,10 @@ export const en: Texts<typeof de> = {
     euroAndCentPerLiter_one: "{{euros}} euro {{value}} cents per litre",
     euroAndCentPerLiter_other: "{{euros}} euros {{value}} cents per litre",
     litersSpoken: "{{value}} litres",
+    // Amounts have decimals ("74.33 euros", "12.8 cents"), so only the plural is spoken.
+    euroSpoken: "{{value}} euros",
     consumptionSpoken: "{{value}} litres per 100 kilometres",
-    costPerKmSpoken: "{{value}} euro per kilometre",
+    costPerKmSpoken: "{{value}} cents per kilometre",
     approxValue: "approx. {{value}}",
     kmSpoken: "{{value}} kilometres",
     approxKmSpoken: "about {{value}} kilometres",
@@ -192,7 +194,7 @@ export const en: Texts<typeof de> = {
     figures: {
       odometer: "Odometer",
       average: "Consumption (all time)",
-      averageSpoken: "Average consumption over all refuellings",
+      averageSpokenLabel: "Average consumption over all refuellings",
       loading: "Loading key figures …",
       error: "Key figures could not be loaded.",
       tooFewFullRefuelings: "Too few full tanks",
@@ -435,13 +437,13 @@ export const en: Texts<typeof de> = {
     earlierMonth: "{{label}}, earlier month",
     laterMonth: "{{label}}, later month",
     avgPrice: "Avg. price per litre",
-    avgPriceSpoken: "Average price per litre",
+    avgPriceSpokenLabel: "Average price per litre",
     spending: "Spending",
     distance: "Distance driven",
-    distanceSpoken: "Kilometres driven",
+    distanceSpokenLabel: "Kilometres driven",
     liters: "Litres filled",
     consumption: "Avg. consumption",
-    consumptionSpoken: "Average consumption",
+    consumptionSpokenLabel: "Average consumption",
     costPerKm: "Cost per km",
     // Difference of the comparison month to the base month
     more: "{{amount}} more",
@@ -467,6 +469,7 @@ export const en: Texts<typeof de> = {
     partialShort: "(part)",
     notCounted: "not counted",
     bargain: "Bargain",
+    bargainSpoken: "Bargain, price per litre below the monthly average",
     trendBetter: "better than average",
     trendWorse: "worse than average",
     trendEqual: "same as average",
@@ -480,10 +483,12 @@ export const en: Texts<typeof de> = {
       reset: "Reset filters",
     },
     itemHint: "Opens refuelling details",
-    // Spoken label of a row: "Shell, 18 Nov, 42.5 L, 1 euro 74.9 cents per litre, 74.10 €"
+    // Spoken label of a row: "Shell, 18 November, 42.5 litres, 1 euro 74.9 cents per litre, 74.10 euros"
     itemLabel: "{{station}}, {{date}}, {{liters}}, {{price}}, {{total}}",
-    // Spoken label of a month header: "November 2026: 2 refuellings, 66.8 litres, 112.69 €"
-    monthLabel: "{{month}}: {{refuelings}}, {{liters}}, {{total}}",
+    // A row not yet sent starts with its state: "Not sent yet: Shell, 18 November, …"
+    itemLabelSync: "{{state}}: {{label}}",
+    // Spoken label of a month header, in screen order: "November 2026: 112.69 euros, 2 refuellings, 66.8 litres"
+    monthLabel: "{{month}}: {{total}}, {{refuelings}}, {{liters}}",
   },
   yearChart: {
     loading: "Loading statistics …",
@@ -491,10 +496,10 @@ export const en: Texts<typeof de> = {
       "You have not recorded a refuelling yet. Add the first one and your statistics show up here.",
     metricGroup: "Key figure",
     distance: "km",
-    distanceSpoken: "Kilometres driven",
+    distanceSpokenLabel: "Kilometres driven",
     spending: "Spending",
     price: "Avg. price",
-    priceSpoken: "Average price per litre",
+    priceSpokenLabel: "Average price per litre",
     consumption: "Consumption",
     // Spoken label of a bar: "March 2026: 182.40 €"
     barLabel: "{{month}}: {{value}}.",
@@ -518,11 +523,11 @@ export const en: Texts<typeof de> = {
     // Labels of the year tiles carry the period (design-system.md → KpiTile)
     tileSpending: "Spending {{year}}",
     tileDistance: "Distance {{year}}",
-    tileDistanceSpoken: "Kilometres driven {{year}}",
+    tileDistanceSpokenLabel: "Kilometres driven {{year}}",
     tilePrice: "Avg. price per litre {{year}}",
     tileConsumption: "Avg. consumption {{year}}",
-    tilePriceSpoken: "Average price per litre {{year}}",
-    tileConsumptionSpoken: "Average consumption {{year}}",
+    tilePriceSpokenLabel: "Average price per litre {{year}}",
+    tileConsumptionSpokenLabel: "Average consumption {{year}}",
     compareMonths: "Compare months",
     refuelings_one: "{{count}} refuelling",
     refuelings_other: "{{count}} refuellings",

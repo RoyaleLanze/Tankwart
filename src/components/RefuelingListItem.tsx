@@ -11,11 +11,12 @@ import type { RefuelingConsumption } from "@/features/refuelings/logic/consumpti
 import type { ConsumptionInsight } from "@/features/refuelings/logic/consumptionTrend";
 import type { ListedRefueling } from "@/features/refuelings/types";
 import {
+  formatDateSpoken,
   formatDayShort,
-  formatEuro,
-  formatLiters,
+  formatEuroSpoken,
+  formatLitersSpoken,
   formatPricePerLiterSpoken,
-  joinDetails,
+  joinSpoken,
   toSpokenText,
 } from "@/lib/format";
 import { useIsLargeFont } from "@/lib/fontScale";
@@ -54,7 +55,7 @@ export function RefuelingListItem({
   const largeFont = useIsLargeFont();
   const date = formatDayShort(refueling.refueledOn);
   const details = rowDetails(consumption, insight, isBargain, t);
-  const label = spokenLabel(refueling, date, details, t);
+  const label = spokenLabel(refueling, details, t);
 
   return (
     <TouchableRipple
@@ -77,27 +78,27 @@ export function RefuelingListItem({
   );
 }
 
-/** One label for the row, so TalkBack does not read its parts one by one. */
-function spokenLabel(
-  refueling: ListedRefueling,
-  date: string,
-  details: RowDetails,
-  t: TFunction,
-): string {
-  const spokenParts = [
+/**
+ * One label for the row, so TalkBack does not read its parts one by one: units and the date in
+ * words, and a sync state first, so it does not trail behind as a fragment.
+ */
+function spokenLabel(refueling: ListedRefueling, details: RowDetails, t: TFunction): string {
+  const main = joinSpoken([
     t("history.itemLabel", {
       station: details.isBargain
-        ? `${refueling.stationName}, ${t("history.bargain")}`
+        ? `${refueling.stationName}, ${t("history.bargainSpoken")}`
         : refueling.stationName,
-      date,
-      liters: formatLiters(refueling.volumeMl),
+      date: formatDateSpoken(refueling.refueledOn),
+      liters: formatLitersSpoken(refueling.volumeMl),
       price: formatPricePerLiterSpoken(refueling.pricePerLiterTenthCents),
-      total: formatEuro(refueling.totalCents),
+      total: formatEuroSpoken(refueling.totalCents),
     }),
     ...details.spoken,
-    ...(refueling.syncState ? [syncStateLabel(refueling.syncState)] : []),
-  ];
-  return toSpokenText(joinDetails(spokenParts));
+  ]);
+  const label = refueling.syncState
+    ? t("history.itemLabelSync", { state: syncStateLabel(refueling.syncState), label: main })
+    : main;
+  return toSpokenText(label);
 }
 
 const styles = StyleSheet.create({

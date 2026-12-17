@@ -31,8 +31,8 @@ export const METRIC_LABEL_KEY: Record<YearMetric, TextKey> = {
 
 /** Only the metrics whose label is read badly have a spoken one ("Ø", "km"). */
 export const METRIC_SPOKEN_LABEL_KEY: Partial<Record<YearMetric, TextKey>> = {
-  distanceKm: "yearChart.distanceSpoken",
-  avgPricePerLiterTenthCents: "yearChart.priceSpoken",
+  distanceKm: "yearChart.distanceSpokenLabel",
+  avgPricePerLiterTenthCents: "yearChart.priceSpokenLabel",
 };
 
 const FORMATTERS: Record<YearMetric, (value: number) => string> = {

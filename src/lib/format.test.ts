@@ -8,10 +8,12 @@ import {
   formatConsumptionSpoken,
   formatCostPerKm,
   formatCostPerKmSpoken,
+  formatEuroSpoken,
   formatDate,
   formatDateNumeric,
   formatDayShort,
   formatDayShortParts,
+  formatDateSpoken,
   formatDayWithYearIfOld,
   formatDistance,
   formatEuro,
@@ -234,6 +236,15 @@ describe("date formats", () => {
   });
 
   it.each([
+    ["2026-11-18", "2026-12-03", "18. November"],
+    ["2026-01-02", "2026-12-03", "2. Januar"],
+    ["2025-12-31", "2026-01-01", "31. Dezember 2025"],
+    ["2027-01-10", "2026-12-03", "10. Januar 2027"],
+  ])("formatDateSpoken(%s, today %s) = %s", (isoDate, today, expected) => {
+    expect(formatDateSpoken(isoDate, today)).toBe(expected);
+  });
+
+  it.each([
     ["2026-11-18", "November 2026"],
     ["2026-11-01", "November 2026"],
     ["2026-11-30", "November 2026"],
@@ -367,8 +378,9 @@ describe("date formats", () => {
 describe("spoken forms", () => {
   it("speaks liters, consumption and cost per km in words", () => {
     expect(formatLitersSpoken(52_400)).toBe("52,4 Liter");
+    expect(formatEuroSpoken(7_433)).toBe("74,33 Euro");
     expect(formatConsumptionSpoken(6_400)).toBe("6,4 Liter pro 100 Kilometer");
-    expect(formatCostPerKmSpoken(128)).toBe("0,128 Euro pro Kilometer");
+    expect(formatCostPerKmSpoken(128)).toBe("12,8 Cent pro Kilometer");
     expect(formatApproxKmSpoken(1_040)).toBe("circa 1.040 Kilometer");
     expect(formatKmSpoken(84_230)).toBe("84.230 Kilometer");
   });

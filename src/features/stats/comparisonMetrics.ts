@@ -34,7 +34,7 @@ export const COMPARISON_METRICS: readonly ComparisonMetric[] = [
   {
     figure: "avgPricePerLiterTenthCents",
     labelKey: "comparison.avgPrice",
-    spokenLabelKey: "comparison.avgPriceSpoken",
+    spokenLabelKey: "comparison.avgPriceSpokenLabel",
     format: formatPricePerLiterText,
     speak: formatPricePerLiterSpoken,
     noValueCause: "noRefueling",
@@ -49,7 +49,7 @@ export const COMPARISON_METRICS: readonly ComparisonMetric[] = [
   {
     figure: "distanceKm",
     labelKey: "comparison.distance",
-    spokenLabelKey: "comparison.distanceSpoken",
+    spokenLabelKey: "comparison.distanceSpokenLabel",
     format: formatKm,
     speak: formatKmSpoken,
     noValueCause: "noRefueling",
@@ -64,7 +64,7 @@ export const COMPARISON_METRICS: readonly ComparisonMetric[] = [
   {
     figure: "consumptionMlPer100Km",
     labelKey: "comparison.consumption",
-    spokenLabelKey: "comparison.consumptionSpoken",
+    spokenLabelKey: "comparison.consumptionSpokenLabel",
     format: formatConsumption,
     speak: formatConsumptionSpoken,
     noValueCause: "noData",

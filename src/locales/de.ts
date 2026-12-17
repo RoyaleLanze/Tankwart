@@ -31,8 +31,9 @@ export const de = {
     euroAndCentPerLiter_one: "{{euros}} Euro {{value}} Cent pro Liter",
     euroAndCentPerLiter_other: "{{euros}} Euro {{value}} Cent pro Liter",
     litersSpoken: "{{value}} Liter",
+    euroSpoken: "{{value}} Euro",
     consumptionSpoken: "{{value}} Liter pro 100 Kilometer",
-    costPerKmSpoken: "{{value}} Euro pro Kilometer",
+    costPerKmSpoken: "{{value}} Cent pro Kilometer",
     approxValue: "ca.\u00A0{{value}}",
     kmSpoken: "{{value}} Kilometer",
     approxKmSpoken: "circa {{value}} Kilometer",
@@ -194,7 +195,7 @@ export const de = {
     figures: {
       odometer: "Kilometerstand",
       average: "Ø-Verbrauch (gesamt)",
-      averageSpoken: "Durchschnittsverbrauch über alle Betankungen",
+      averageSpokenLabel: "Durchschnittsverbrauch über alle Betankungen",
       loading: "Kennzahlen werden geladen …",
       error: "Kennzahlen konnten nicht geladen werden.",
       tooFewFullRefuelings: "Zu wenige Vollbetankungen",
@@ -444,13 +445,13 @@ export const de = {
     earlierMonth: "{{label}}, früherer Monat",
     laterMonth: "{{label}}, späterer Monat",
     avgPrice: "Ø-Literpreis",
-    avgPriceSpoken: "Durchschnittlicher Literpreis",
+    avgPriceSpokenLabel: "Durchschnittlicher Literpreis",
     spending: "Ausgaben",
     distance: "Gefahrene km",
-    distanceSpoken: "Gefahrene Kilometer",
+    distanceSpokenLabel: "Gefahrene Kilometer",
     liters: "Getankte Liter",
     consumption: "Ø-Verbrauch",
-    consumptionSpoken: "Durchschnittsverbrauch",
+    consumptionSpokenLabel: "Durchschnittsverbrauch",
     costPerKm: "Kosten pro km",
     // Difference of the Vergleichsmonat to the Ausgangsmonat
     more: "{{amount}} mehr",
@@ -477,6 +478,7 @@ export const de = {
     partialShort: "(Teil)",
     notCounted: "nicht gewertet",
     bargain: "Schnäppchen",
+    bargainSpoken: "Schnäppchen, Literpreis unter dem Monatsdurchschnitt",
     trendBetter: "besser als im Schnitt",
     trendWorse: "schlechter als im Schnitt",
     trendEqual: "wie im Schnitt",
@@ -491,10 +493,12 @@ export const de = {
       reset: "Filter zurücksetzen",
     },
     itemHint: "Öffnet die Betankung",
-    // Spoken label of a row: "Shell, 18. Nov., 42,5 L, 1 Euro 74,9 Cent pro Liter, 74,10 €"
+    // Spoken label of a row: "Shell, 18. November, 42,5 Liter, 1 Euro 74,9 Cent pro Liter, 74,10 Euro"
     itemLabel: "{{station}}, {{date}}, {{liters}}, {{price}}, {{total}}",
-    // Spoken label of a month header: "November 2026: 2 Betankungen, 66,8 Liter, 112,69 €"
-    monthLabel: "{{month}}: {{refuelings}}, {{liters}}, {{total}}",
+    // A row not yet sent starts with its state: "Noch nicht gesendet: Shell, 18. November, …"
+    itemLabelSync: "{{state}}: {{label}}",
+    // Spoken label of a month header, in screen order: "November 2026: 112,69 Euro, 2 Betankungen, 66,8 Liter"
+    monthLabel: "{{month}}: {{total}}, {{refuelings}}, {{liters}}",
   },
   yearChart: {
     loading: "Statistik wird geladen …",
@@ -502,10 +506,10 @@ export const de = {
       "Du hast noch keine Betankung erfasst. Lege die erste an, dann erscheint hier deine Statistik.",
     metricGroup: "Kennzahl",
     distance: "km",
-    distanceSpoken: "Gefahrene Kilometer",
+    distanceSpokenLabel: "Gefahrene Kilometer",
     spending: "Ausgaben",
     price: "Ø-Preis",
-    priceSpoken: "Durchschnittlicher Literpreis",
+    priceSpokenLabel: "Durchschnittlicher Literpreis",
     consumption: "Verbrauch",
     // Spoken label of a bar: "März 2026: 182,40 €"
     barLabel: "{{month}}: {{value}}.",
@@ -529,11 +533,11 @@ export const de = {
     // Labels of the year tiles carry the period (design-system.md → KpiTile)
     tileSpending: "Ausgaben {{year}}",
     tileDistance: "Gefahrene km {{year}}",
-    tileDistanceSpoken: "Gefahrene Kilometer {{year}}",
+    tileDistanceSpokenLabel: "Gefahrene Kilometer {{year}}",
     tilePrice: "Ø-Literpreis {{year}}",
     tileConsumption: "Ø-Verbrauch {{year}}",
-    tilePriceSpoken: "Durchschnittlicher Literpreis {{year}}",
-    tileConsumptionSpoken: "Durchschnittsverbrauch {{year}}",
+    tilePriceSpokenLabel: "Durchschnittlicher Literpreis {{year}}",
+    tileConsumptionSpokenLabel: "Durchschnittsverbrauch {{year}}",
     compareMonths: "Monate vergleichen",
     refuelings_one: "{{count}}\u00A0Betankung",
     refuelings_other: "{{count}}\u00A0Betankungen",
