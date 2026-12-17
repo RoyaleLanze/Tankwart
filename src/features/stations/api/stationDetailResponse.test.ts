@@ -121,14 +121,23 @@ describe("parseStationDetail", () => {
   });
 
   it.each([
-    ["missing", undefined],
     ["out of range", 91],
     ["not a number", "48.78"],
   ])("rejects a station whose latitude is %s", (_name, lat) => {
     expect(() => parseStationDetail(detailBody({ lat }))).toThrow();
   });
 
-  it.each(["id", "name", "lng"])("rejects a station without the required field %s", (field) => {
+  it.each([
+    ["latitude", { lat: undefined }],
+    ["longitude", { lng: null }],
+    ["both coordinates", { lat: null, lng: undefined }],
+  ])("keeps the detail without a route position if the %s is missing", (_name, missing) => {
+    const detail = parseStationDetail(detailBody(missing));
+    expect(detail.coordinates).toBeNull();
+    expect(detail.name).toBe("Mock Tankstelle Nord");
+  });
+
+  it.each(["id", "name"])("rejects a station without the required field %s", (field) => {
     const station: Record<string, unknown> = { ...detailBody().station };
     delete station[field];
     expect(() => parseStationDetail({ station, fetchedAt: FETCHED_AT })).toThrow();
