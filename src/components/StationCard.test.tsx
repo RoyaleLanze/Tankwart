@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from "@testing-library/react-native";
+import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { Dimensions } from "react-native";
 
 import type { Station } from "@/features/stations/types";
@@ -42,6 +42,31 @@ describe("StationCard", () => {
     expect(screen.getAllByRole("button")).toHaveLength(1);
     fireEvent.press(card);
     expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not make the price a second accessibility stop inside the card", async () => {
+    await renderWithProviders(<StationCard station={STATION} fuelType="e10" onPress={jest.fn()} />);
+
+    // The card label already speaks the price; a labelled price node would be a second stop.
+    expect(screen.queryByLabelText("1 Euro 74,9 Cent pro Liter")).not.toBeOnTheScreen();
+    expect(screen.getByRole("button")).toHaveProp(
+      "accessibilityLabel",
+      expect.stringContaining("1 Euro 74,9 Cent pro Liter"),
+    );
+  });
+
+  it("puts the badge above the row, so the price lines up with the name", async () => {
+    await renderWithProviders(
+      <StationCard
+        station={STATION}
+        fuelType="e10"
+        cheapest={{ savings: null, detour: "unknown" }}
+        onPress={jest.fn()}
+      />,
+    );
+
+    expect(within(screen.getByTestId("station-card-row")).queryByText("Günstigste")).toBeNull();
+    expect(screen.getByText("Günstigste")).toBeOnTheScreen();
   });
 
   it("hints at what the card opens", async () => {
