@@ -64,20 +64,6 @@ async function renderRow({
 }
 
 const TODAY = new Date(2026, 11, 3);
-const REAL_TIMERS = [
-  "setTimeout",
-  "clearTimeout",
-  "setInterval",
-  "clearInterval",
-  "setImmediate",
-  "clearImmediate",
-  "nextTick",
-  "queueMicrotask",
-  "requestAnimationFrame",
-  "cancelAnimationFrame",
-  "performance",
-] as const;
-
 const DEFAULT_WINDOW = Dimensions.get("window");
 
 /** Jest's default font scale is 2, so layout tests set the scale they need. */
@@ -88,8 +74,8 @@ function setFontScale(fontScale: number) {
 describe("RefuelingListItem", () => {
   beforeEach(() => {
     setFontScale(1);
-    // Only the date is faked: the year decides whether the spoken date names it.
-    jest.useFakeTimers({ now: TODAY, doNotFake: [...REAL_TIMERS] });
+    // The year decides whether the spoken date names it.
+    jest.useFakeTimers({ now: TODAY });
   });
   afterEach(() => {
     jest.useRealTimers();
@@ -218,7 +204,7 @@ describe("RefuelingListItem", () => {
 
     const row = screen.getByRole("button", { name: /Aral Musterstadt/ });
     expect(row.props.accessibilityLabel).toContain(
-      "Aral Musterstadt, Schnäppchen, günstiger als der Monatsdurchschnitt, ",
+      "Aral Musterstadt, Schnäppchen, Literpreis unter dem Monatsdurchschnitt, ",
     );
   });
 

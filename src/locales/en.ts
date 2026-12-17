@@ -34,6 +34,7 @@ export const en: Texts<typeof de> = {
     euroAndCentPerLiter_one: "{{euros}} euro {{value}} cents per litre",
     euroAndCentPerLiter_other: "{{euros}} euros {{value}} cents per litre",
     litersSpoken: "{{value}} litres",
+    // Amounts have decimals ("74.33 euros", "12.8 cents"), so only the plural is spoken.
     euroSpoken: "{{value}} euros",
     consumptionSpoken: "{{value}} litres per 100 kilometres",
     costPerKmSpoken: "{{value}} cents per kilometre",
@@ -468,7 +469,7 @@ export const en: Texts<typeof de> = {
     partialShort: "(part)",
     notCounted: "not counted",
     bargain: "Bargain",
-    bargainSpoken: "Bargain, cheaper than the monthly average",
+    bargainSpoken: "Bargain, price per litre below the monthly average",
     trendBetter: "better than average",
     trendWorse: "worse than average",
     trendEqual: "same as average",

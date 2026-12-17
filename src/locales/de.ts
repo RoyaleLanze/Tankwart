@@ -478,7 +478,7 @@ export const de = {
     partialShort: "(Teil)",
     notCounted: "nicht gewertet",
     bargain: "Schnäppchen",
-    bargainSpoken: "Schnäppchen, günstiger als der Monatsdurchschnitt",
+    bargainSpoken: "Schnäppchen, Literpreis unter dem Monatsdurchschnitt",
     trendBetter: "besser als im Schnitt",
     trendWorse: "schlechter als im Schnitt",
     trendEqual: "wie im Schnitt",
