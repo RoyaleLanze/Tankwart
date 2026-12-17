@@ -15,9 +15,14 @@ export interface ReceiptStorage {
   remove(paths: string[]): Promise<void>;
 }
 
+// Who sent the request. "deleted" means the token was valid but its user no longer exists,
+// e.g. a retry after a lost 200. Anything else that fails is "unauthorized".
+export type Caller =
+  { kind: "user"; userId: string } | { kind: "deleted" } | { kind: "unauthorized" };
+
 export type Deps = {
-  // The signed-in user's id from the JWT, or null without a valid user token.
-  getUserId: (req: Request) => Promise<string | null>;
+  // Resolves the caller from the JWT in the Authorization header.
+  getCaller: (req: Request) => Promise<Caller>;
   storage: ReceiptStorage;
   // Deletes the auth user; the tables follow via ON DELETE CASCADE.
   deleteUser: (userId: string) => Promise<void>;
@@ -27,8 +32,11 @@ export function createHandler(deps: Deps): (req: Request) => Promise<Response> {
   return async (req) => {
     if (req.method !== "POST") return jsonResponse(405, { error: "methodNotAllowed" });
     // The id comes only from the token, never from the request, so users can only delete themselves.
-    const userId = await deps.getUserId(req);
-    if (!userId) return jsonResponse(401, { error: "unauthorized" });
+    const caller = await deps.getCaller(req);
+    // 410 only when GoTrue confirms the user is gone; the app treats it as success and signs out.
+    if (caller.kind === "deleted") return jsonResponse(410, { error: "already_deleted" });
+    if (caller.kind === "unauthorized") return jsonResponse(401, { error: "unauthorized" });
+    const { userId } = caller;
     try {
       // Photos first: if this fails, the account stays and the user can retry.
       // The other way round, photos without an owner would be left that nobody can delete.

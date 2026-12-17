@@ -9,7 +9,7 @@ function setup(paths: string[], overrides: Partial<Deps> = {}) {
   const objects = new Set(paths);
   const calls: string[] = [];
   const deps: Deps = {
-    getUserId: () => Promise.resolve(USER_ID),
+    getCaller: () => Promise.resolve({ kind: "user", userId: USER_ID }),
     storage: {
       list: (folder, offset, limit) => {
         calls.push(`list ${folder} ${offset}`);
@@ -41,12 +41,20 @@ const post = () => new Request("http://local/delete-account", { method: "POST" }
 
 Deno.test("rejects requests without a valid user token and deletes nothing", async () => {
   const { handle, objects, calls } = setup([`${USER_ID}/a.jpg`], {
-    getUserId: () => Promise.resolve(null),
+    getCaller: () => Promise.resolve({ kind: "unauthorized" }),
   });
   const res = await handle(post());
   equal(res.status, 401);
   deepStrictEqual(await res.json(), { error: "unauthorized" });
   equal(objects.size, 1);
+  deepStrictEqual(calls, []);
+});
+
+Deno.test("answers 410 when the user is already deleted and deletes nothing", async () => {
+  const { handle, calls } = setup([], { getCaller: () => Promise.resolve({ kind: "deleted" }) });
+  const res = await handle(post());
+  equal(res.status, 410);
+  deepStrictEqual(await res.json(), { error: "already_deleted" });
   deepStrictEqual(calls, []);
 });
 
