@@ -19,8 +19,8 @@ export function createDeps(admin: SupabaseClient): Deps {
         const sortBy = { column: "name", order: "asc" };
         const { data, error } = await bucket.list(folder, { limit, offset, sortBy });
         if (error) throw error;
-        // Folders are virtual in Supabase Storage and come back without an id.
-        return data.map((entry) => ({ name: entry.name, isFolder: entry.id === null }));
+        // Folders are virtual in Supabase Storage and come back without an id (null or missing).
+        return data.map((entry) => ({ name: entry.name, isFolder: entry.id == null }));
       },
       remove: async (paths) => {
         const { error } = await bucket.remove(paths);
