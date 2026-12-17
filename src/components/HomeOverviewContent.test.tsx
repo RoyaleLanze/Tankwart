@@ -89,7 +89,7 @@ describe("HomeOverviewContent", () => {
     ).toBeTruthy();
   });
 
-  describe("manufacturer comparison in the consumption tile", () => {
+  describe("manufacturer comparison line", () => {
     const consumptionOverview: HomeOverview = {
       current: month,
       previous: { ...month, month: "2026-11", refuelingCount: 0 },
@@ -114,34 +114,19 @@ describe("HomeOverviewContent", () => {
       );
     }
 
-    it("shows the amount and the word above, spoken in full", async () => {
+    it("stands in its own line below the tiles and leaves the tile as it is", async () => {
       await renderWith({ kind: "above", differenceMl: 600 });
-      expect(screen.getByText(/^0,6.L\/.100.km$/)).toBeOnTheScreen();
-      expect(screen.getByText("über Hersteller")).toBeOnTheScreen();
+      expect(screen.getByText(/^0,6.L\/.100.km über Herstellerangabe$/)).toBeOnTheScreen();
       expect(
-        screen.getByLabelText(`${TILE}. 0,6 Liter pro 100 Kilometer über Herstellerangabe`),
+        screen.getByLabelText("0,6 Liter pro 100 Kilometer über Herstellerangabe"),
       ).toBeTruthy();
+      expect(screen.getByLabelText(TILE)).toBeTruthy();
     });
 
-    it("shows the amount and the word below, spoken in full", async () => {
-      await renderWith({ kind: "below", differenceMl: 400 });
-      expect(screen.getByText(/^0,4.L\/.100.km$/)).toBeOnTheScreen();
-      expect(screen.getByText("unter Hersteller")).toBeOnTheScreen();
-      expect(
-        screen.getByLabelText(`${TILE}. 0,4 Liter pro 100 Kilometer unter Herstellerangabe`),
-      ).toBeTruthy();
-    });
-
-    it("shows only the short word when the average matches", async () => {
-      await renderWith({ kind: "equal", differenceMl: 50 });
-      expect(screen.getByText("wie Hersteller")).toBeOnTheScreen();
-      expect(screen.getByLabelText(`${TILE}. Entspricht der Herstellerangabe`)).toBeTruthy();
-    });
-
-    it("adds nothing to the spoken label without a comparison", async () => {
+    it("is left out without a comparison", async () => {
       await renderWith(null);
       expect(screen.getByLabelText(TILE)).toBeTruthy();
-      expect(screen.queryByText(/Hersteller/)).toBeNull();
+      expect(screen.queryByText(/Herstellerangabe/)).toBeNull();
     });
   });
 
