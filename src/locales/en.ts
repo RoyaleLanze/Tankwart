@@ -637,7 +637,7 @@ export const en: Texts<typeof de> = {
     loading: "Loading prices …",
     refresh: "Refresh prices",
     refreshFailed: "Refresh failed, prices from {{time}}",
-    refreshFailedEmpty: "Refresh failed. Last fetch at {{time}}: no stations nearby.",
+    refreshFailedEmpty: "Refresh failed, as of {{time}}",
     stored: {
       banner:
         "No new prices. Showing your saved search {{origin}}. Distances refer to that search.",
