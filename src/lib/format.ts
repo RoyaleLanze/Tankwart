@@ -61,6 +61,8 @@ export const UNIT_PRICE_PER_LITER = `€/${WJ}L`;
 export const UNIT_COST_PER_KM = `€/${WJ}km`;
 export const UNIT_KM = "km";
 export const UNIT_METER = "m";
+/** Short form of cent; the spoken form ("Cent") lives in the texts. */
+export const UNIT_CENT = "ct";
 
 /** Unit after every euro amount, e.g. "182,40 €" (German) or "182.40 €" (English). */
 export const EURO_SUFFIX = `${NBSP}${UNIT_EURO}`;

@@ -1,6 +1,6 @@
 // Texts of the stations feature (ADR 0014, 0016). The API only knows codes; they map to i18n
 // keys here and the wording lives in src/locales.
-import { formatCentsValue, formatDistance, formatFetchedAt } from "@/lib/format";
+import { formatCentsValue, formatDistance, formatFetchedAt, UNIT_CENT } from "@/lib/format";
 import { i18n, translate, type TextKey } from "@/lib/i18n";
 import { FUEL_TYPE_LABELS } from "@/features/vehicles/messages";
 import type { FuelType } from "@/features/vehicles/types";
@@ -42,7 +42,10 @@ export function stationsErrorText(code: StationsErrorCode): string {
  * open one (#102).
  */
 export function priceGapText(gapTenthCents: number): string {
-  return translate("stationCard.priceGap", { amount: formatCentsValue(gapTenthCents) });
+  return translate("stationCard.priceGap", {
+    amount: formatCentsValue(gapTenthCents),
+    unit: UNIT_CENT,
+  });
 }
 
 /** The same for a screen reader: "4 Cent teurer als die günstigste geöffnete Tankstelle". */
