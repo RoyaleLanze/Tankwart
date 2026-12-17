@@ -39,7 +39,7 @@ describe("HistoryMonthHeader", () => {
     expect(screen.getByText(/3.*Betankungen.*112,5.*L/)).toBeTruthy();
   });
 
-  it("is one header element that speaks month, count, liters and total without separators", async () => {
+  it("is one header element that speaks month, total, count and liters in screen order without separators", async () => {
     await renderWithProviders(
       <HistoryMonthHeader
         month="2026-11"
@@ -52,7 +52,7 @@ describe("HistoryMonthHeader", () => {
 
     const header = screen.getByRole("header");
     expect(header.props.accessibilityLabel).toBe(
-      "November 2026: 2\u00A0Betankungen, 66,8 Liter, 112,69\u00A0€",
+      "November 2026: 112,69 Euro, 2\u00A0Betankungen, 66,8 Liter",
     );
   });
 

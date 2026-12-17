@@ -468,6 +468,7 @@ export const en: Texts<typeof de> = {
     partialShort: "(part)",
     notCounted: "not counted",
     bargain: "Bargain",
+    bargainSpoken: "Bargain, cheaper than the monthly average",
     trendBetter: "better than average",
     trendWorse: "worse than average",
     trendEqual: "same as average",
@@ -481,10 +482,12 @@ export const en: Texts<typeof de> = {
       reset: "Reset filters",
     },
     itemHint: "Opens refuelling details",
-    // Spoken label of a row: "Shell, 18 Nov, 42.5 L, 1 euro 74.9 cents per litre, 74.10 €"
+    // Spoken label of a row: "Shell, 18 November, 42.5 litres, 1 euro 74.9 cents per litre, 74.10 euros"
     itemLabel: "{{station}}, {{date}}, {{liters}}, {{price}}, {{total}}",
-    // Spoken label of a month header: "November 2026: 2 refuellings, 66.8 litres, 112.69 €"
-    monthLabel: "{{month}}: {{refuelings}}, {{liters}}, {{total}}",
+    // A row not yet sent starts with its state: "Not sent yet: Shell, 18 November, …"
+    itemLabelSync: "{{state}}: {{label}}",
+    // Spoken label of a month header, in screen order: "November 2026: 112.69 euros, 2 refuellings, 66.8 litres"
+    monthLabel: "{{month}}: {{total}}, {{refuelings}}, {{liters}}",
   },
   yearChart: {
     loading: "Loading statistics …",

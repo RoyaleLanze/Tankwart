@@ -478,6 +478,7 @@ export const de = {
     partialShort: "(Teil)",
     notCounted: "nicht gewertet",
     bargain: "Schnäppchen",
+    bargainSpoken: "Schnäppchen, günstiger als der Monatsdurchschnitt",
     trendBetter: "besser als im Schnitt",
     trendWorse: "schlechter als im Schnitt",
     trendEqual: "wie im Schnitt",
@@ -492,10 +493,12 @@ export const de = {
       reset: "Filter zurücksetzen",
     },
     itemHint: "Öffnet die Betankung",
-    // Spoken label of a row: "Shell, 18. Nov., 42,5 L, 1 Euro 74,9 Cent pro Liter, 74,10 €"
+    // Spoken label of a row: "Shell, 18. November, 42,5 Liter, 1 Euro 74,9 Cent pro Liter, 74,10 Euro"
     itemLabel: "{{station}}, {{date}}, {{liters}}, {{price}}, {{total}}",
-    // Spoken label of a month header: "November 2026: 2 Betankungen, 66,8 Liter, 112,69 €"
-    monthLabel: "{{month}}: {{refuelings}}, {{liters}}, {{total}}",
+    // A row not yet sent starts with its state: "Noch nicht gesendet: Shell, 18. November, …"
+    itemLabelSync: "{{state}}: {{label}}",
+    // Spoken label of a month header, in screen order: "November 2026: 112,69 Euro, 2 Betankungen, 66,8 Liter"
+    monthLabel: "{{month}}: {{total}}, {{refuelings}}, {{liters}}",
   },
   yearChart: {
     loading: "Statistik wird geladen …",
