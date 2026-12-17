@@ -7,6 +7,7 @@ import { ICON_SIZE, sizes, spacing, useAppTheme } from "@/lib/theme";
 
 /** Narrower than this, the message would be squeezed, so the button wraps below it. */
 const MESSAGE_MIN_WIDTH = 160;
+const DEFAULT_ICON = "cloud-off-outline";
 
 type Props = {
   /** What went wrong and what the user sees instead, already translated. */
@@ -14,6 +15,10 @@ type Props = {
   onRetry: () => void;
   /** A retry is running: the button is disabled and shows a spinner, so a second tap does nothing. */
   retrying?: boolean;
+  /** Material Community icon name; the default says "offline". */
+  icon?: string;
+  /** A way out besides retrying, e.g. signing out; wraps below the message like the retry button. */
+  secondaryAction?: { label: string; onPress: () => void; loading?: boolean };
 };
 
 /**
@@ -21,7 +26,13 @@ type Props = {
  * One row (icon, message, button) instead of Paper's Banner, which stacks the button under the
  * message with a 40 dp icon and several margins and ends up about 137 dp high.
  */
-export function RefreshFailedBanner({ message, onRetry, retrying = false }: Props) {
+export function RefreshFailedBanner({
+  message,
+  onRetry,
+  retrying = false,
+  icon = DEFAULT_ICON,
+  secondaryAction,
+}: Props) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   const wasRetrying = useRef(retrying);
@@ -34,7 +45,7 @@ export function RefreshFailedBanner({ message, onRetry, retrying = false }: Prop
   }, [retrying, message]);
   return (
     <Surface elevation={1} style={styles.row}>
-      <Icon source="cloud-off-outline" size={ICON_SIZE} color={colors.onSurfaceVariant} />
+      <Icon source={icon} size={ICON_SIZE} color={colors.onSurfaceVariant} />
       {/* Live region on the message only: the button changes while retrying must not be read out. */}
       <Text
         variant="bodyMedium"
@@ -55,6 +66,18 @@ export function RefreshFailedBanner({ message, onRetry, retrying = false }: Prop
       >
         {t("common.retry")}
       </Button>
+      {secondaryAction && (
+        <Button
+          compact
+          loading={secondaryAction.loading}
+          disabled={secondaryAction.loading}
+          onPress={secondaryAction.onPress}
+          style={styles.button}
+          contentStyle={styles.action}
+        >
+          {secondaryAction.label}
+        </Button>
+      )}
     </Surface>
   );
 }

@@ -139,6 +139,7 @@ describe("toStationsView", () => {
       fromPlace: false,
       refreshing: false,
       refreshFailed: true,
+      failureCode: "network",
     });
   });
 
@@ -175,6 +176,27 @@ describe("toStationsView", () => {
 
   describe("failure banner (M15)", () => {
     const failed = { isFetching: false, errorCode: "network" as const };
+
+    it.each([
+      ["list", 3, "list"],
+      ["empty list", 0, "empty"],
+    ])("carries the error code of the failed refresh of the %s", (_name, count, kind) => {
+      const prices = { isFetching: false, errorCode: "unauthorized" as const, list: listOf(count) };
+      expect(toStationsView(input({ prices }))).toMatchObject({
+        kind,
+        refreshFailed: true,
+        failureCode: "unauthorized",
+      });
+    });
+
+    it("has no error code without a failed refresh", () => {
+      const prices = { isFetching: false, errorCode: null, list: listOf(3) };
+      expect(toStationsView(input({ prices }))).not.toHaveProperty(
+        "failureCode",
+        expect.anything(),
+      );
+    });
+
     // The retry of a query without data: TanStack has dropped the error, only `failureShown` knows.
     const retryWithoutError = { isFetching: true, errorCode: null };
 

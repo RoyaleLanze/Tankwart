@@ -5,11 +5,14 @@ import { renderWithProviders } from "@/test/renderWithProviders";
 
 import { EmptyStations } from "./EmptyStations";
 
+jest.mock("@/lib/supabase", () => ({ supabase: {} }));
+
 const VIEW = {
   kind: "empty" as const,
   fetchedAt: new Date(2026, 11, 3, 9),
   refreshing: false,
   refreshFailed: false,
+  failureCode: undefined as "unauthorized" | undefined,
 };
 
 function renderEmpty(
@@ -52,6 +55,19 @@ describe("EmptyStations", () => {
     await renderEmpty({ refreshing: true });
 
     expect(scrollArea().props.refreshControl.props.refreshing).toBe(true);
+  });
+
+  it("names the time of the old state in the banner of a failed refresh", async () => {
+    await renderEmpty({ refreshFailed: true });
+
+    expect(screen.getByText("Aktualisierung fehlgeschlagen, Stand 09:00")).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: /Abmelden/ })).not.toBeOnTheScreen();
+  });
+
+  it("offers signing out in the banner if the refresh failed as unauthorized", async () => {
+    await renderEmpty({ refreshFailed: true, failureCode: "unauthorized" });
+
+    expect(screen.getByRole("button", { name: /Abmelden/ })).toBeOnTheScreen();
   });
 
   describe("without relocating (searched place)", () => {

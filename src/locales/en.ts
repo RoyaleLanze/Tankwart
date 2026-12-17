@@ -637,6 +637,7 @@ export const en: Texts<typeof de> = {
     loading: "Loading prices …",
     refresh: "Refresh prices",
     refreshFailed: "Refresh failed, prices from {{time}}",
+    refreshFailedUnauthorized: "Sign-in not verified. Showing the last data.",
     refreshFailedEmpty: "Refresh failed, as of {{time}}",
     stored: {
       banner:

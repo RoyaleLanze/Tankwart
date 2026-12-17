@@ -4,11 +4,12 @@ import { useTranslation } from "react-i18next";
 import { FlatList, StyleSheet, View } from "react-native";
 import { Text } from "react-native-paper";
 
-import { RefreshFailedBanner } from "@/components/RefreshFailedBanner";
+import { StationsRefreshBanner } from "@/components/StationsRefreshBanner";
 import { StationCard } from "@/components/StationCard";
 import { StationsListHeader } from "@/components/StationsListHeader";
 import { ThemedRefreshControl } from "@/components/ThemedRefreshControl";
 import { priceGaps } from "@/features/stations/logic/priceGap";
+import type { StationsErrorCode } from "@/features/stations/logic/pricesErrors";
 import { PLACE_SOURCE_TEXT, PRICE_SOURCE_TEXT } from "@/features/stations/messages";
 import type { StationHighlight } from "@/features/stations/logic/stationHighlight";
 import type { Station, StationsSelection } from "@/features/stations/types";
@@ -33,6 +34,8 @@ type Props = {
   refreshFailed: boolean;
   /** Replaces the text of the banner, e.g. when the list is the one stored on the device. */
   refreshFailedMessage?: string;
+  /** Why the refresh failed, if known: "unauthorized" offers signing out in the banner. */
+  failureCode?: StationsErrorCode;
   onRefresh: () => void;
   onRetry: () => void;
 };
@@ -52,6 +55,7 @@ export function StationsList({
   refreshing,
   refreshFailed,
   refreshFailedMessage,
+  failureCode,
   onRefresh,
   onRetry,
 }: Props) {
@@ -66,7 +70,8 @@ export function StationsList({
   return (
     <View style={styles.screen}>
       {refreshFailed && (
-        <RefreshFailedBanner
+        <StationsRefreshBanner
+          code={failureCode}
           message={
             refreshFailedMessage ??
             t("stations.refreshFailed", { time: formatTimeOfDay(fetchedAt) })

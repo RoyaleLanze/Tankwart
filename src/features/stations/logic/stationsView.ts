@@ -25,6 +25,8 @@ type RefreshState = {
   refreshing: boolean;
   /** The banner "refresh failed" is shown, also while its retry runs. */
   refreshFailed: boolean;
+  /** Why it failed, if known: "unauthorized" offers signing out. Not set for the stored or carried-over failure. */
+  failureCode?: StationsErrorCode;
 };
 
 export type StationsView =
@@ -87,8 +89,8 @@ function listView(
   flags: Omit<Extract<StationsView, { kind: "list" }>, "kind" | "list">,
 ): StationsView {
   if (list.stations.length === 0) {
-    const { refreshing, refreshFailed } = flags;
-    return { kind: "empty", fetchedAt: list.fetchedAt, refreshing, refreshFailed };
+    const { refreshing, refreshFailed, failureCode } = flags;
+    return { kind: "empty", fetchedAt: list.fetchedAt, refreshing, refreshFailed, failureCode };
   }
   return { kind: "list", list, ...flags };
 }
@@ -147,7 +149,14 @@ export function toStationsView({
   if (prices.list) {
     const refreshing = isRefreshing || prices.isFetching;
     const failed = refreshing ? failureShown : prices.errorCode !== null;
-    return listView(prices.list, { highlight, fromPlace, refreshing, refreshFailed: failed });
+    const failureCode = (failed && prices.errorCode) || undefined;
+    return listView(prices.list, {
+      highlight,
+      fromPlace,
+      refreshing,
+      refreshFailed: failed,
+      failureCode,
+    });
   }
   if (!prices.isFetching && prices.errorCode) return { kind: "error", code: prices.errorCode };
   return { kind: "loading" };

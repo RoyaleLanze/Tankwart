@@ -650,6 +650,7 @@ export const de = {
     loading: "Preise werden geladen …",
     refresh: "Preise aktualisieren",
     refreshFailed: "Aktualisierung fehlgeschlagen, Preise von {{time}}",
+    refreshFailedUnauthorized: "Anmeldung nicht geprüft. Zeigt den letzten Stand.",
     refreshFailedEmpty: "Aktualisierung fehlgeschlagen, Stand {{time}}",
     stored: {
       banner:

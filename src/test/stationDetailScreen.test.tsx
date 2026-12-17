@@ -25,6 +25,7 @@ jest.mock("expo-router", () => ({
   },
 }));
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
+jest.mock("@/features/auth/api/authApi", () => ({ signOut: jest.fn() }));
 jest.mock("@/features/stations/api/stationsApi", () => ({
   ...jest.requireActual("@/features/stations/api/stationsApi"),
   fetchStationDetail: jest.fn(),
@@ -151,6 +152,34 @@ describe("StationDetailScreen", () => {
     expect(await screen.findByText("content of Aral")).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: /Erneut versuchen/ })).not.toBeOnTheScreen();
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("offers signing out next to the old station if a reload failed as unauthorized", async () => {
+    queryClient.setQueryData(["station-detail", "s1"], STATION, {
+      updatedAt: Date.now() - 6 * MINUTE_MS,
+    });
+    fetchMock.mockRejectedValue(new StationsError("unauthorized"));
+    await renderScreen();
+
+    expect(await screen.findByRole("button", { name: /Abmelden/ })).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: /Erneut versuchen/ })).toBeOnTheScreen();
+    expect(screen.getByText("content of Aral")).toBeOnTheScreen();
+  });
+
+  it("offers signing out on the error screen if loading failed as unauthorized", async () => {
+    fetchMock.mockRejectedValue(new StationsError("unauthorized"));
+    await renderScreen();
+
+    expect(await screen.findByRole("button", { name: /Abmelden/ })).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: /Erneut versuchen/ })).toBeOnTheScreen();
+  });
+
+  it("offers no sign-out if loading failed for another reason", async () => {
+    fetchMock.mockRejectedValue(new StationsError("network"));
+    await renderScreen();
+
+    await screen.findByRole("button", { name: /Erneut versuchen/ });
+    expect(screen.queryByRole("button", { name: /Abmelden/ })).not.toBeOnTheScreen();
   });
 
   it("says the station was not found, without a retry button", async () => {
