@@ -22,8 +22,15 @@ type Props = {
 };
 
 /** "Konto" section of the settings (mockup 7.9): who is signed in, and the sign-out button. */
-export function AccountSection(props: Props) {
-  const { email, onSignOut, isSigningOut, error, unsentCount } = props;
+export function AccountSection({
+  email,
+  onSignOut,
+  isSigningOut,
+  error,
+  unsentCount,
+  onDeleteAccount,
+  deleteDialogProps,
+}: Props) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   const { requestSignOut, dialogProps } = useSignOutConfirmation(onSignOut);
@@ -63,15 +70,15 @@ export function AccountSection(props: Props) {
         <Button
           icon="account-remove-outline"
           textColor={colors.error}
-          onPress={props.onDeleteAccount}
-          disabled={isSigningOut}
+          onPress={onDeleteAccount}
+          disabled={isSigningOut || deleteDialogProps.isDeleting}
           contentStyle={styles.buttonContent}
         >
           {t("settings.deleteAccount.action")}
         </Button>
       </View>
       <ConfirmSignOutDialog {...dialogProps} unsentCount={unsentCount} />
-      <ConfirmDeleteDialog {...props.deleteDialogProps} />
+      <ConfirmDeleteDialog {...deleteDialogProps} />
     </List.Section>
   );
 }

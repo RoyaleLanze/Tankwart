@@ -4,18 +4,11 @@ import { renderWithProviders } from "@/test/renderWithProviders";
 
 import { AccountSection } from "./AccountSection";
 
-const onDeleteAccount = jest.fn();
-const deleteDialogProps = {
-  visible: false,
-  title: "Konto löschen?",
-  message: "Alles weg.",
-  isDeleting: false,
-  onConfirm: jest.fn(),
-  onDismiss: jest.fn(),
-};
+type Options = { error?: string | null; unsentCount?: number; isDeleting?: boolean };
 
-async function setup(error: string | null = null, unsentCount = 0) {
+async function setup({ error = null, unsentCount = 0, isDeleting = false }: Options = {}) {
   const onSignOut = jest.fn();
+  const onDeleteAccount = jest.fn();
   await renderWithProviders(
     <AccountSection
       email="a@b.de"
@@ -24,10 +17,17 @@ async function setup(error: string | null = null, unsentCount = 0) {
       error={error}
       unsentCount={unsentCount}
       onDeleteAccount={onDeleteAccount}
-      deleteDialogProps={deleteDialogProps}
+      deleteDialogProps={{
+        visible: false,
+        title: "Konto löschen?",
+        message: "Alles weg.",
+        isDeleting,
+        onConfirm: jest.fn(),
+        onDismiss: jest.fn(),
+      }}
     />,
   );
-  return onSignOut;
+  return { onSignOut, onDeleteAccount };
 }
 
 async function openDialog() {
@@ -37,7 +37,7 @@ async function openDialog() {
 
 describe("AccountSection sign-out", () => {
   it("asks first and does not sign out on the tap", async () => {
-    const onSignOut = await setup();
+    const { onSignOut } = await setup();
 
     await openDialog();
 
@@ -45,7 +45,7 @@ describe("AccountSection sign-out", () => {
   });
 
   it("signs out after confirming", async () => {
-    const onSignOut = await setup();
+    const { onSignOut } = await setup();
 
     await openDialog();
     await fireEvent.press(screen.getByTestId("sign-out-confirm"));
@@ -54,7 +54,7 @@ describe("AccountSection sign-out", () => {
   });
 
   it("does nothing on cancel", async () => {
-    const onSignOut = await setup();
+    const { onSignOut } = await setup();
 
     await openDialog();
     await fireEvent.press(screen.getByText("Abbrechen"));
@@ -63,7 +63,7 @@ describe("AccountSection sign-out", () => {
   });
 
   it("names the refuelings not sent yet, which signing out drops", async () => {
-    await setup(null, 2);
+    await setup({ unsentCount: 2 });
 
     await openDialog();
 
@@ -79,7 +79,7 @@ describe("AccountSection sign-out", () => {
   });
 
   it("still shows the sign-out error", async () => {
-    await setup("Keine Verbindung");
+    await setup({ error: "Keine Verbindung" });
 
     expect(screen.getByText("Keine Verbindung")).toBeOnTheScreen();
   });
@@ -87,10 +87,18 @@ describe("AccountSection sign-out", () => {
 
 describe("AccountSection delete account", () => {
   it("offers the entry and passes the tap on", async () => {
-    await setup();
+    const { onDeleteAccount } = await setup();
 
     await fireEvent.press(screen.getByText("Konto löschen"));
 
     expect(onDeleteAccount).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not pass the tap on while the account is being deleted", async () => {
+    const { onDeleteAccount } = await setup({ isDeleting: true });
+
+    await fireEvent.press(screen.getByText("Konto löschen"));
+
+    expect(onDeleteAccount).not.toHaveBeenCalled();
   });
 });
