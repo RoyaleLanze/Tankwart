@@ -15,7 +15,7 @@ type Props = {
   message: string;
   onRetry: () => void;
   /** A way out besides retrying, e.g. signing out, shown as a text button. `loading`: it is running, a second tap does nothing. */
-  secondaryAction?: { label: string; onPress: () => void; loading?: boolean };
+  secondaryAction?: { label: string; icon?: string; onPress: () => void; loading?: boolean };
 };
 
 /** Full-screen error state with a retry button (M15). */
@@ -34,8 +34,9 @@ export function ErrorScreen({ icon = DEFAULT_ICON, message, onRetry, secondaryAc
         <WrappingButton
           mode="text"
           label={secondaryAction.label}
+          icon={secondaryAction.icon}
           onPress={secondaryAction.onPress}
-          disabled={secondaryAction.loading}
+          loading={secondaryAction.loading}
         />
       )}
     </View>
