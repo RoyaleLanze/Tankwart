@@ -1,6 +1,7 @@
 import { refueling } from "../__fixtures__/statsFixture";
 import {
   axisLabelHeight,
+  barBorder,
   chartBars,
   DEFAULT_AXIS_LABEL_HEIGHT,
   headerFigures,
@@ -249,5 +250,30 @@ describe("stepMonth", () => {
   it("starts at the first month on increment and at the last on decrement", () => {
     expect(stepMonth(bars, null, 1)).toBe("2026-01");
     expect(stepMonth(bars, null, -1)).toBe("2026-12");
+  });
+
+  it("keeps the selection when there are no bars", () => {
+    expect(stepMonth([], null, 1)).toBeNull();
+    expect(stepMonth([], "2026-03", -1)).toBe("2026-03");
+  });
+});
+
+describe("barBorder", () => {
+  it("outlines the highest month with 1 dp as a peak", () => {
+    expect(barBorder("highest", false)).toEqual({ width: 1, emphasis: "peak" });
+  });
+
+  it("outlines the selected month with 2 dp", () => {
+    expect(barBorder(null, true)).toEqual({ width: 2, emphasis: "selected" });
+    expect(barBorder("lowest", true)).toEqual({ width: 2, emphasis: "selected" });
+  });
+
+  it("lets the selection win on the highest month", () => {
+    expect(barBorder("highest", true)).toEqual({ width: 2, emphasis: "selected" });
+  });
+
+  it("gives other bars no border", () => {
+    expect(barBorder(null, false).width).toBe(0);
+    expect(barBorder("lowest", false).width).toBe(0);
   });
 });
