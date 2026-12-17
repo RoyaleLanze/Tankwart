@@ -75,7 +75,8 @@ const stationDetailSchema = z.object({
   station: z
     .object({
       ...stationFields,
-      // Optional: without a position only the route button is missing, not the whole detail.
+      // Missing or null: only the route button is hidden, not the whole detail. A present but
+      // invalid value (out of range, not a number) still fails.
       lat: z.number().min(-90).max(90).nullish(),
       lng: z.number().min(-180).max(180).nullish(),
       // Missing or null: no times known, not around the clock.
