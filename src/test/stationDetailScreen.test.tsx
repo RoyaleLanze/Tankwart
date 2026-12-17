@@ -26,6 +26,9 @@ jest.mock("expo-router", () => ({
 }));
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
 jest.mock("@/features/auth/api/authApi", () => ({ signOut: jest.fn() }));
+jest.mock("@/features/refuelings/hooks/queueRefuelingMutation", () => ({
+  useUnsentRefuelingCount: () => 0,
+}));
 jest.mock("@/features/stations/api/stationsApi", () => ({
   ...jest.requireActual("@/features/stations/api/stationsApi"),
   fetchStationDetail: jest.fn(),

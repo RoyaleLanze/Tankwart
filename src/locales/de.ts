@@ -650,8 +650,8 @@ export const de = {
     loading: "Preise werden geladen …",
     refresh: "Preise aktualisieren",
     refreshFailed: "Aktualisierung fehlgeschlagen, Preise von {{time}}",
-    refreshFailedUnauthorized: "Anmeldung nicht geprüft. Zeigt den letzten Stand.",
-    refreshFailedEmpty: "Aktualisierung fehlgeschlagen, Stand {{time}}",
+    refreshFailedUnauthorized: "Anmeldung konnte nicht geprüft werden. Preise von {{time}}.",
+    refreshFailedEmpty: "Aktualisierung fehlgeschlagen. Stand {{time}}: keine Treffer.",
     stored: {
       banner:
         "Keine neuen Preise. Gespeicherter Stand der Suche {{origin}}. Entfernungen gelten für diese Suche.",

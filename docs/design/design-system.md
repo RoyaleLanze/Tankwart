@@ -135,7 +135,7 @@ Kleine Pill-Labels für Zustände; Farbe trägt nie allein die Bedeutung.
 Hinweis über einer Liste oder einem Detail, die sichtbar bleiben: Aktualisieren ist fehlgeschlagen, die alten Daten stehen darunter (`RefreshFailedBanner`). Nicht Paper-`Banner` (ca. 137 dp hoch), sondern eine Zeile auf `surface`, `elevation-1`.
 - Aufbau: Icon (`on-surface-variant`), Meldung, Textbutton „Erneut versuchen“. Während der Wiederholung zeigt der Button einen Spinner und ist deaktiviert, die Breite bleibt gleich.
 - Die Meldung nennt, was der Nutzer stattdessen sieht („Preise von 09:52“); sie ist die einzige Live-Region der Zeile, damit der Button beim Wiederholen nicht vorgelesen wird.
-- Bei „unauthorized“ steht zusätzlich der Textbutton „Abmelden“ (Icon `account-alert-outline`); Wiederholen bleibt möglich.
+- Bei „unauthorized“ (Icon `account-alert-outline`) steht zusätzlich der Textbutton „Abmelden“ (Icon `logout`, fest, damit die Breite beim Laden nicht springt). Dann hat die Meldung die volle Breite, beide Buttons stehen darunter in einer Reihe, rechtsbündig: „Abmelden“, dann „Erneut versuchen“. „Abmelden“ fragt wie in den Einstellungen nach (Dialog nennt nicht gesendete Betankungen); Wiederholen bleibt möglich.
 - Buttons mindestens 48 dp hoch. Bei großer Schrift oder langer Meldung bricht der Button unter die Meldung und bleibt am rechten Rand.
 - Ersetzt keinen Fehlerzustand: ohne Daten gibt es den Vollbild-Fehler (Icon, Meldung, „Erneut versuchen“, bei „unauthorized“ zusätzlich „Abmelden“).
 

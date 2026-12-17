@@ -42,6 +42,7 @@ export default function StationDetailScreen() {
           <StationsRefreshBanner
             code={error?.code}
             message={t("stations.refreshFailed", { time: formatTimeOfDay(data.fetchedAt) })}
+            time={formatTimeOfDay(data.fetchedAt)}
             onRetry={retry}
             retrying={retrying}
           />

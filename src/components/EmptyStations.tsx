@@ -27,12 +27,14 @@ type Props = {
  */
 export function EmptyStations({ view, onRetry, onRefresh, ...noStations }: Props) {
   const { t } = useTranslation();
+  const time = formatTimeOfDay(view.fetchedAt);
   return (
     <View style={styles.screen}>
       {view.refreshFailed && (
         <StationsRefreshBanner
           code={view.failureCode}
-          message={t("stations.refreshFailedEmpty", { time: formatTimeOfDay(view.fetchedAt) })}
+          message={t("stations.refreshFailedEmpty", { time })}
+          time={time}
           onRetry={onRetry}
           retrying={view.refreshing}
         />

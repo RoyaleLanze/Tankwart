@@ -86,7 +86,11 @@ function useStoredPricesView({
     { placeLabel: origin.place?.label ?? null, radiusKm },
     needsStoredPrices(listView, failureShown !== null),
   );
-  const view = withStoredPrices(listView, stored, { ...selection, failureShown: failureShown !== null, refill });
+  const view = withStoredPrices(listView, stored, {
+    ...selection,
+    failureShown: failureShown !== null,
+    refill,
+  });
   // A request that succeeded ends the carried-over failure: a later search without data (e.g.
   // another position) must not bring the stored list back. While a pull runs the flag is needed.
   const succeeded = prices.data !== undefined && !prices.isFetching && !prices.error;

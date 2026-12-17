@@ -62,6 +62,7 @@ export function StationsList({
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   const router = useRouter();
+  const time = formatTimeOfDay(fetchedAt);
   const gaps = useMemo(
     () => priceGaps(stations, selection.fuelType),
     [stations, selection.fuelType],
@@ -72,10 +73,8 @@ export function StationsList({
       {refreshFailed && (
         <StationsRefreshBanner
           code={failureCode}
-          message={
-            refreshFailedMessage ??
-            t("stations.refreshFailed", { time: formatTimeOfDay(fetchedAt) })
-          }
+          message={refreshFailedMessage ?? t("stations.refreshFailed", { time })}
+          time={time}
           onRetry={onRetry}
           retrying={refreshing}
         />
