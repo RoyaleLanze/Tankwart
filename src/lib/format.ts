@@ -123,6 +123,11 @@ export function formatEuro(cents: number): string {
   return joinValueUnit(formatEuroParts(cents));
 }
 
+/** 18240 → "182,40 Euro": TalkBack reads a lone "€" badly. */
+export function formatEuroSpoken(cents: number): string {
+  return i18n.t("format.euroSpoken", { value: twoDecimals().format(cents / CENTS_PER_EURO) });
+}
+
 /** 84230 → { value: "84.230", unit: "km" } ("84,230" in English) */
 export function formatKmParts(km: number): ValueWithUnit {
   return { value: wholeNumber().format(km), unit: UNIT_KM };
@@ -277,9 +282,9 @@ export function formatCostPerKm(tenthCents: number): string {
   return joinValueUnit({ value: costPerKmValue(tenthCents), unit: UNIT_COST_PER_KM });
 }
 
-/** 128 → "0,128 Euro pro Kilometer" */
+/** 128 → "12,8 Cent pro Kilometer", like the price per liter */
 export function formatCostPerKmSpoken(tenthCents: number): string {
-  return i18n.t("format.costPerKmSpoken", { value: costPerKmValue(tenthCents) });
+  return i18n.t("format.costPerKmSpoken", { value: formatCentsValue(tenthCents) });
 }
 
 // Dates from the database are ISO dates without time ("2026-11-18"). They are read and
@@ -304,6 +309,9 @@ const dayNumeric = perLocale(
       year: "numeric",
       timeZone: "UTC",
     }),
+);
+const dayLongNoYear = perLocale(
+  (locale) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", timeZone: "UTC" }),
 );
 const monthLong = perLocale(
   (locale) => new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }),
@@ -339,6 +347,15 @@ export function formatDayShortParts(isoDate: string): { day: string; month: stri
 /** "2026-11-18" → "18. November 2026" */
 export function formatDate(isoDate: string): string {
   return dayLong().format(parseIsoDate(isoDate));
+}
+
+/**
+ * "2026-11-18" → "18. November" in the current year, "18. November 2025" in another one: the
+ * spoken date, because TalkBack reads abbreviations like "Nov." badly. `today` is injectable for tests.
+ */
+export function formatDateSpoken(isoDate: string, today: string = todayIsoDate()): string {
+  const sameYear = isoDate.slice(0, 4) === today.slice(0, 4);
+  return sameYear ? dayLongNoYear().format(parseIsoDate(isoDate)) : formatDate(isoDate);
 }
 
 /** "2026-11-18" → "18.11.2026", for a date shown in an input field */

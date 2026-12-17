@@ -5,6 +5,9 @@ import {
   formatConsumption,
   formatConsumptionSpoken,
   formatDate,
+  formatDateSpoken,
+  formatEuroSpoken,
+  formatCostPerKmSpoken,
   formatDateNumeric,
   formatDayShort,
   formatDistance,
@@ -56,6 +59,9 @@ describe("English number formats", () => {
   it("translates words inside formatted values", () => {
     expect(readable(formatApproxKm(780))).toBe("approx. 780 km");
     expect(formatConsumptionSpoken(6_400)).toBe("6.4 litres per 100 kilometres");
+    expect(formatCostPerKmSpoken(128)).toBe("12.8 cents per kilometre");
+    expect(formatEuroSpoken(7_433)).toBe("74.33 euros");
+    expect(formatDateSpoken("2026-11-18", "2026-12-03")).toBe("18 November");
   });
 });
 
