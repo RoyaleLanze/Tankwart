@@ -1,12 +1,19 @@
 // Texts of the stations feature (ADR 0014, 0016). The API only knows codes; they map to i18n
 // keys here and the wording lives in src/locales.
-import { formatCentsValue, formatDistance, formatFetchedAt } from "@/lib/format";
+import {
+  formatCentsValue,
+  formatDistance,
+  formatEuro,
+  formatFetchedAt,
+  UNIT_CENT,
+} from "@/lib/format";
 import { i18n, translate, type TextKey } from "@/lib/i18n";
 import { FUEL_TYPE_LABELS } from "@/features/vehicles/messages";
 import type { FuelType } from "@/features/vehicles/types";
 
 import { SUGGESTION_RADIUS_KM } from "./logic/nearestStation";
 import type { StationsErrorCode } from "./logic/pricesErrors";
+import type { StationHighlight } from "./logic/stationHighlight";
 import { needsAppSettings, type StationSuggestion } from "./logic/stationSuggestion";
 
 /** Source note under every price list (ADR 0005, CC BY 4.0). */
@@ -42,12 +49,63 @@ export function stationsErrorText(code: StationsErrorCode): string {
  * open one (#102).
  */
 export function priceGapText(gapTenthCents: number): string {
-  return translate("stationCard.priceGap", { amount: formatCentsValue(gapTenthCents) });
+  return translate("stationCard.priceGap", {
+    amount: formatCentsValue(gapTenthCents),
+    unit: UNIT_CENT,
+  });
 }
 
 /** The same for a screen reader: "4 Cent teurer als die günstigste geöffnete Tankstelle". */
 export function priceGapSpoken(gapTenthCents: number): string {
   return translate("stationCard.priceGapSpoken", { amount: formatCentsValue(gapTenthCents) });
+}
+
+type Savings = NonNullable<StationHighlight["savings"]>;
+type DetourMode = StationHighlight["detour"];
+
+// Records over the full union: a new detour mode without a key is a type error.
+const CHEAPEST_KEYS: Record<DetourMode, { badge: TextKey; spoken: TextKey }> = {
+  included: { badge: "stationCard.cheapestDetour", spoken: "stationCard.cheapestDetourSpoken" },
+  unknown: { badge: "stationCard.cheapest", spoken: "stationCard.cheapestSpoken" },
+  off: { badge: "stationCard.cheapest", spoken: "stationCard.cheapestSpoken" },
+};
+const SAVINGS_KEYS: Record<DetourMode, { shown: TextKey; spoken: TextKey }> = {
+  included: { shown: "stationCard.savings", spoken: "stationCard.savingsSpoken" },
+  unknown: {
+    shown: "stationCard.savingsWithoutDetour",
+    spoken: "stationCard.savingsUnknownDetourSpoken",
+  },
+  off: {
+    shown: "stationCard.savingsWithoutDetour",
+    spoken: "stationCard.savingsDetourOffSpoken",
+  },
+};
+
+/** "Günstigste" or "Günstigste inkl. Umweg": the badge of the highlighted card. */
+export function cheapestBadgeText(detour: DetourMode): string {
+  return translate(CHEAPEST_KEYS[detour].badge);
+}
+
+/** The badge as a screen reader says it; it opens the label of the card. */
+export function cheapestSpoken(detour: DetourMode): string {
+  return translate(CHEAPEST_KEYS[detour].spoken);
+}
+
+// One set of parameters for the shown and the spoken savings text.
+const savingsParams = ({ cents, reference }: Savings) => ({
+  amount: formatEuro(cents),
+  name: reference.name,
+  distance: formatDistance(reference.distanceMeters),
+});
+
+/** "Spart 2,00 € inkl. Umweg ggü. Aral, 0,8 km": the savings line of the highlighted card. */
+export function savingsText(savings: Savings, detour: DetourMode): string {
+  return translate(SAVINGS_KEYS[detour].shown, savingsParams(savings));
+}
+
+/** The savings line as a screen reader says it; it closes the label of the card. */
+export function savingsSpoken(savings: Savings, detour: DetourMode): string {
+  return translate(SAVINGS_KEYS[detour].spoken, savingsParams(savings));
 }
 
 /** The hint under the station field of the refueling form; a warning gets color and icon. */

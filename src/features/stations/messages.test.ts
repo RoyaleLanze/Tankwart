@@ -2,7 +2,16 @@ import { formatFetchedAt } from "@/lib/format";
 
 import { PRICES_ERROR_CODES, type StationsErrorCode } from "./logic/pricesErrors";
 import type { StationSuggestion } from "./logic/stationSuggestion";
-import { priceGapSpoken, priceGapText, stationsErrorText, suggestionHint } from "./messages";
+import {
+  cheapestBadgeText,
+  cheapestSpoken,
+  priceGapSpoken,
+  priceGapText,
+  savingsSpoken,
+  savingsText,
+  stationsErrorText,
+  suggestionHint,
+} from "./messages";
 import type { Station } from "./types";
 
 const ALL_CODES: StationsErrorCode[] = [...PRICES_ERROR_CODES, "network", "unknown"];
@@ -46,6 +55,36 @@ describe("stationsErrorText", () => {
   it("does not reveal setup details like the API key", () => {
     expect(stationsErrorText("missingApiKey")).toBe(stationsErrorText("unknown"));
   });
+});
+
+describe("highlight texts", () => {
+  const savings = { cents: 200, reference: { name: "Shell", distanceMeters: 1_200 } };
+  const NBSP = "\u00A0";
+
+  it("names the detour in badge and spoken text only if it is counted", () => {
+    expect(cheapestBadgeText("included")).toBe("Günstigste inkl. Umweg");
+    expect(cheapestSpoken("included")).toBe("günstigste Tankstelle inklusive Umweg");
+    for (const mode of ["unknown", "off"] as const) {
+      expect(cheapestBadgeText(mode)).toBe("Günstigste");
+      expect(cheapestSpoken(mode)).toBe("günstigste Tankstelle");
+    }
+  });
+
+  it.each([
+    ["included", "Spart 2,00 € inkl. Umweg ggü. Shell, 1,2 km", "inklusive Umweg gegenüber"],
+    ["unknown", "Spart 2,00 € ggü. Shell, 1,2 km", "Verbrauch unbekannt"],
+    ["off", "Spart 2,00 € ggü. Shell, 1,2 km", "weil Umweg einrechnen aus ist"],
+  ] as const)(
+    "builds shown and spoken savings from the same values (%s)",
+    (mode, shown, spoken) => {
+      expect(savingsText(savings, mode)).toBe(
+        shown.replaceAll(" €", `${NBSP}€`).replace("1,2 km", `1,2${NBSP}km`),
+      );
+      expect(savingsSpoken(savings, mode)).toContain(spoken);
+      expect(savingsSpoken(savings, mode)).toContain(`2,00${NBSP}€`);
+      expect(savingsSpoken(savings, mode)).toContain(`1,2${NBSP}km`);
+    },
+  );
 });
 
 describe("price gap texts", () => {

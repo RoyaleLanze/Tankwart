@@ -1,35 +1,24 @@
-import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { Card, Text, TouchableRipple } from "react-native-paper";
 
 import { OpenBadge } from "@/components/OpenBadge";
 import { PriceGapLine } from "@/components/PriceGapLine";
-import { PriceTag } from "@/components/PriceTag";
+import { PriceTagText } from "@/components/PriceTag";
 import { SavingsLine } from "@/components/SavingsLine";
 import { StatusBadge } from "@/components/StatusBadge";
-import { priceGapSpoken } from "@/features/stations/messages";
+import { cheapestBadgeText } from "@/features/stations/messages";
+import { stationCardLabel } from "@/features/stations/stationCardLabel";
 import { formatStationAddress } from "@/features/stations/logic/stationAddress";
 import type { StationHighlight } from "@/features/stations/logic/stationHighlight";
 import type { FuelType, Station } from "@/features/stations/types";
 import { STATION_CARD_STACK_SCALE, useIsFontScaleFrom } from "@/lib/fontScale";
-import {
-  formatDistance,
-  formatEuro,
-  formatPricePerLiterSpoken,
-  joinDetails,
-  joinSpoken,
-} from "@/lib/format";
+import { formatDistance, joinDetails } from "@/lib/format";
 import { radius, spacing, useAppTheme } from "@/lib/theme";
 
 const CHEAPEST_BORDER_WIDTH = 2;
 // The ripple lies inside the card border, so it is clipped at the inner edge of the border.
 const RIPPLE_RADIUS = radius("radius-lg") - CHEAPEST_BORDER_WIDTH;
-const SPOKEN_SAVINGS_KEYS = {
-  included: "stationCard.savingsSpoken",
-  unknown: "stationCard.savingsUnknownDetourSpoken",
-  off: "stationCard.savingsDetourOffSpoken",
-} as const;
 
 type Props = {
   station: Station;
@@ -59,35 +48,19 @@ export function StationCard({ station, fuelType, cheapest, priceGap, onPress }: 
   // so price and open badge move under the texts and the texts keep the full width.
   const stacked = useIsFontScaleFrom(STATION_CARD_STACK_SCALE);
 
-  // One label for the whole card, so TalkBack does not read its parts one by one. It sits on the
-  // focusable element itself: Paper's Card would put it on a wrapper TalkBack does not focus.
-  const baseLabel = t("stationCard.label", {
-    name: station.name,
-    place: joinSpoken([address, distance]),
-    price: price === null ? t("stationCard.noPriceSpoken") : formatPricePerLiterSpoken(price),
-    state: station.isOpen ? t("stationCard.open") : t("stationCard.closed"),
-  });
-  // "Cheapest station" comes first, so TalkBack users hear at once what is special; the savings close the label.
-  const detourIncluded = cheapest?.detour === "included";
-  const label = joinSpoken([
-    cheapest &&
-      t(detourIncluded ? "stationCard.cheapestDetourSpoken" : "stationCard.cheapestSpoken"),
-    baseLabel,
-    gap !== undefined && priceGapSpoken(gap),
-    cheapest?.savings && spokenSavings(cheapest.savings, cheapest.detour, t),
-  ]);
+  // The label sits on the focusable element itself: Paper's Card would put it on a wrapper TalkBack does not focus.
+  const label = stationCardLabel({ station, fuelType, cheapest, priceGap: gap });
 
   const content = (
     <Card.Content style={styles.content}>
+      {/* Above the row, not in the text column: the price lines up with the name on every card. */}
+      {cheapest && (
+        <View style={styles.badge}>
+          <StatusBadge icon="star" label={cheapestBadgeText(cheapest.detour)} tone="accent" />
+        </View>
+      )}
       <View style={[styles.row, stacked && styles.rowStacked]} testID="station-card-row">
         <View style={styles.texts}>
-          {cheapest && (
-            <StatusBadge
-              icon="star"
-              label={t(detourIncluded ? "stationCard.cheapestDetour" : "stationCard.cheapest")}
-              tone="accent"
-            />
-          )}
           <Text variant="titleMedium">{station.name}</Text>
           <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
             {details}
@@ -100,7 +73,7 @@ export function StationCard({ station, fuelType, cheapest, priceGap, onPress }: 
               {t("stationCard.noPrice")}
             </Text>
           ) : (
-            <PriceTag pricePerLiterTenthCents={price} />
+            <PriceTagText pricePerLiterTenthCents={price} />
           )}
           <OpenBadge isOpen={station.isOpen} />
         </View>
@@ -141,22 +114,10 @@ export function StationCard({ station, fuelType, cheapest, priceGap, onPress }: 
   );
 }
 
-/** The savings line as a screen reader says it; it is part of the one label of the card. */
-function spokenSavings(
-  savings: NonNullable<StationHighlight["savings"]>,
-  detour: StationHighlight["detour"],
-  t: TFunction,
-): string {
-  return t(SPOKEN_SAVINGS_KEYS[detour], {
-    amount: formatEuro(savings.cents),
-    name: savings.reference.name,
-    distance: formatDistance(savings.reference.distanceMeters),
-  });
-}
-
 const styles = StyleSheet.create({
   card: { borderRadius: radius("radius-lg"), borderWidth: CHEAPEST_BORDER_WIDTH },
   rippleClip: { borderRadius: RIPPLE_RADIUS, overflow: "hidden" },
+  badge: { alignItems: "flex-start" },
   content: { gap: spacing("space-3"), paddingVertical: spacing("space-4") },
   row: { flexDirection: "row", alignItems: "flex-start", gap: spacing("space-3") },
   texts: { flex: 1, gap: spacing("space-1") },

@@ -49,6 +49,22 @@ describe("StationDetailContent", () => {
   });
 });
 
+describe("StationDetailContent route button", () => {
+  it("offers the route if the position is known", async () => {
+    await renderContent(STATION);
+
+    expect(screen.getByRole("button", { name: /^Route zu Aral Musterstadt/ })).toBeOnTheScreen();
+  });
+
+  it("hides only the route button without a position, the rest stays", async () => {
+    await renderContent({ ...STATION, coordinates: null });
+
+    expect(screen.queryByText("Route")).not.toBeOnTheScreen();
+    expect(screen.getByText("Hier tanken")).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^Super E10/)).toBeOnTheScreen();
+  });
+});
+
 describe("StationDetailContent fuel highlight", () => {
   it("marks the row of the fuel the list was sorted for", async () => {
     await renderWithProviders(

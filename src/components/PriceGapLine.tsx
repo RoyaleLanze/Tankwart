@@ -15,7 +15,7 @@ type Props = {
 export function PriceGapLine({ gapTenthCents }: Props) {
   const { colors } = useAppTheme();
   return (
-    <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
+    <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>
       {priceGapText(gapTenthCents)}
     </Text>
   );

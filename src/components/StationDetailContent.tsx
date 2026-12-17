@@ -84,13 +84,16 @@ export function StationDetailContent({ station, costs, highlightFuel, onRefuel, 
         onLayout={onFooterLayout}
         style={[styles.footer, stacked ? styles.footerStacked : styles.footerRow]}
       >
-        <StationRouteButton
-          stationName={station.name}
-          snackbarOffset={footerHeight}
-          style={stacked ? undefined : styles.footerButtonInRow}
-          contentStyle={styles.footerButtonContent}
-          {...route}
-        />
+        {/* Without a known position there is nothing to navigate to: no button, not a broken one. */}
+        {station.coordinates && (
+          <StationRouteButton
+            stationName={station.name}
+            snackbarOffset={footerHeight}
+            style={stacked ? undefined : styles.footerButtonInRow}
+            contentStyle={styles.footerButtonContent}
+            {...route}
+          />
+        )}
         <WrappingButton
           mode="contained"
           label={t("stationDetail.refuelHere")}

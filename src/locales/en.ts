@@ -537,9 +537,9 @@ export const en: Texts<typeof de> = {
     hint: "Shows prices, opening times and route",
     cheapest: "Cheapest",
     cheapestSpoken: "cheapest station",
-    // "+4 cents vs. cheapest open station": the gap to the cheapest open station (#102).
+    // "+4 ct vs. cheapest open station": the gap to the cheapest open station (#102).
     // "open" because closed stations, which may be cheaper, are in the list as well.
-    priceGap: "+{{amount}} cents vs. cheapest open station",
+    priceGap: "+{{amount}}\u00A0{{unit}} vs. cheapest open station",
     priceGapSpoken: "{{amount}} cents more than the cheapest open station",
     cheapestDetour: "Cheapest incl. detour",
     cheapestDetourSpoken: "cheapest station including detour",

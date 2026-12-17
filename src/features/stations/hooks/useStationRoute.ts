@@ -13,11 +13,12 @@ export function useStationRoute(station: StationDetail | undefined) {
   const [failed, setFailed] = useState(false);
 
   const open = useCallback(() => {
-    if (!station) return;
+    if (!station?.coordinates) return;
+    const { coordinates, name } = station;
     setFailed(false);
     // Inside the promise chain, so a throw while building the URL ends in `failed` as well.
     Promise.resolve()
-      .then(() => Linking.openURL(stationRouteUrl(station.coordinates, station.name)))
+      .then(() => Linking.openURL(stationRouteUrl(coordinates, name)))
       .catch(() => setFailed(true));
   }, [station]);
 
