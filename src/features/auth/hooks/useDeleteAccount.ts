@@ -30,9 +30,12 @@ export function useDeleteAccount() {
       await deleteAccount();
     } catch (caught) {
       const code = caught instanceof DeleteAccountError ? caught.code : "unknown";
-      setError(deleteAccountErrorText(code));
-      setIsDeleting(false);
-      return;
+      // 401 after a lost 200: the user is deleted already and the session invalid, so go on.
+      if (code !== "unauthorized") {
+        setError(deleteAccountErrorText(code));
+        setIsDeleting(false);
+        return;
+      }
     }
     try {
       await signOut();

@@ -43,6 +43,18 @@ describe("useDeleteAccount", () => {
     expect(hook.result.current.dialogProps.isDeleting).toBe(false);
   });
 
+  it("treats unauthorized as success: the user is deleted already, so it signs out", async () => {
+    mockDeleteAccount.mockRejectedValueOnce(new DeleteAccountError("unauthorized"));
+    mockSignOut.mockResolvedValueOnce();
+    const hook = await setup();
+
+    await act(async () => hook.result.current.dialogProps.onConfirm());
+
+    expect(mockSignOut).toHaveBeenCalledTimes(1);
+    expect(hook.result.current.dialogProps.error).toBeUndefined();
+    expect(hook.result.current.dialogProps.isDeleting).toBe(false);
+  });
+
   it("keeps the dialog open with the error and does not sign out if deleting fails", async () => {
     mockDeleteAccount.mockRejectedValueOnce(new DeleteAccountError("network"));
     const hook = await setup();
