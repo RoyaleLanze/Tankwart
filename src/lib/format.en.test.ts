@@ -62,6 +62,7 @@ describe("English number formats", () => {
     expect(formatCostPerKmSpoken(128)).toBe("12.8 cents per kilometre");
     expect(formatEuroSpoken(7_433)).toBe("74.33 euros");
     expect(formatDateSpoken("2026-11-18", "2026-12-03")).toBe("18 November");
+    expect(formatDateSpoken("2025-11-18", "2026-12-03")).toBe("18 November 2025");
   });
 });
 

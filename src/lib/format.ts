@@ -344,6 +344,10 @@ export function formatDayShortParts(isoDate: string): { day: string; month: stri
   return { day: part("day"), month: part("month") };
 }
 
+function isCurrentYear(isoDate: string, today: string): boolean {
+  return isoDate.slice(0, 4) === today.slice(0, 4);
+}
+
 /** "2026-11-18" → "18. November 2026" */
 export function formatDate(isoDate: string): string {
   return dayLong().format(parseIsoDate(isoDate));
@@ -354,8 +358,9 @@ export function formatDate(isoDate: string): string {
  * spoken date, because TalkBack reads abbreviations like "Nov." badly. `today` is injectable for tests.
  */
 export function formatDateSpoken(isoDate: string, today: string = todayIsoDate()): string {
-  const sameYear = isoDate.slice(0, 4) === today.slice(0, 4);
-  return sameYear ? dayLongNoYear().format(parseIsoDate(isoDate)) : formatDate(isoDate);
+  return isCurrentYear(isoDate, today)
+    ? dayLongNoYear().format(parseIsoDate(isoDate))
+    : formatDate(isoDate);
 }
 
 /** "2026-11-18" → "18.11.2026", for a date shown in an input field */
@@ -368,8 +373,7 @@ export function formatDateNumeric(isoDate: string): string {
  * date is never mistaken for a recent one. `today` is injectable for tests.
  */
 export function formatDayWithYearIfOld(isoDate: string, today: string = todayIsoDate()): string {
-  const sameYear = isoDate.slice(0, 4) === today.slice(0, 4);
-  return sameYear ? formatDayShort(isoDate) : formatDate(isoDate);
+  return isCurrentYear(isoDate, today) ? formatDayShort(isoDate) : formatDate(isoDate);
 }
 
 /** "2026-11-18" (any day of the month) → "November 2026" */
