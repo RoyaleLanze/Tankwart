@@ -40,13 +40,13 @@ describe("deleteAccount", () => {
     expect(await codeOf(deleteAccount())).toBe("deleteFailed");
   });
 
-  it("falls back on status 401 if the body has no code", async () => {
-    failWith(httpError(401, "<html>Gateway</html>"));
-    expect(await codeOf(deleteAccount())).toBe("unauthorized");
+  it("reads already_deleted from a 410", async () => {
+    failWith(httpError(410, JSON.stringify({ error: "already_deleted" })));
+    expect(await codeOf(deleteAccount())).toBe("alreadyDeleted");
   });
 
-  it("falls back to unknown for another status without our code", async () => {
-    failWith(httpError(502, "<html>Bad Gateway</html>"));
+  it.each([401, 502])("reports status %i without our code as unknown", async (status) => {
+    failWith(httpError(status, "<html>Gateway</html>"));
     expect(await codeOf(deleteAccount())).toBe("unknown");
   });
 

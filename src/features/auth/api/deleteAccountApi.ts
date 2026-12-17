@@ -38,7 +38,5 @@ async function errorCode(error: unknown): Promise<DeleteAccountErrorCode> {
   if (!(error instanceof FunctionsHttpError)) return "unknown";
   // For a non-2xx answer the context is the Response, whose body is { error: code }.
   const response: Response = error.context;
-  const code = deleteAccountErrorCode(await response.json().catch(() => null));
-  // A gateway can answer for the function (e.g. 401) without our body.
-  return code === "unknown" && response.status === 401 ? "unauthorized" : code;
+  return deleteAccountErrorCode(await response.json().catch(() => null));
 }

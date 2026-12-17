@@ -2,6 +2,7 @@ import { deleteAccountErrorCode } from "./deleteAccountErrors";
 
 describe("deleteAccountErrorCode", () => {
   it.each([
+    [{ error: "already_deleted" }, "alreadyDeleted"],
     [{ error: "unauthorized" }, "unauthorized"],
     [{ error: "delete_failed" }, "deleteFailed"],
     [{ error: "something_else" }, "unknown"],

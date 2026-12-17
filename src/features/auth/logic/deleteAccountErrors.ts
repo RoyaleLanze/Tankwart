@@ -1,12 +1,15 @@
 /**
  * A failed `delete-account` call as a code; messages.ts has the text (ADR 0014, 0025).
- * `network` if the request did not reach the function, `unknown` for any other answer
- * (e.g. a gateway error page).
+ * `alreadyDeleted` means the user is really gone (a retry after a lost answer), while
+ * `unauthorized` is any other auth problem: the account still exists. `network` if the request
+ * did not reach the function, `unknown` for any other answer (e.g. a gateway error page).
  */
-export type DeleteAccountErrorCode = "unauthorized" | "deleteFailed" | "network" | "unknown";
+export type DeleteAccountErrorCode =
+  "alreadyDeleted" | "unauthorized" | "deleteFailed" | "network" | "unknown";
 
 /** Error codes in the body `{ error: code }` of the function, mapped to the app's codes. */
 const CODES_BY_BODY_CODE = new Map<string, DeleteAccountErrorCode>([
+  ["already_deleted", "alreadyDeleted"],
   ["unauthorized", "unauthorized"],
   ["delete_failed", "deleteFailed"],
 ]);

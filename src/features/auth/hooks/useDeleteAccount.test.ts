@@ -16,10 +16,21 @@ const mockSignOut = jest.mocked(signOut);
 
 beforeEach(() => jest.resetAllMocks());
 
-async function setup() {
+type Outcome = "success" | "signOutFails" | Error;
+
+/** Mocks what the API calls do, renders the hook and opens the dialog. */
+async function setup(outcome: Outcome = "success") {
+  if (outcome instanceof Error) mockDeleteAccount.mockRejectedValueOnce(outcome);
+  else mockDeleteAccount.mockResolvedValueOnce();
+  if (outcome === "signOutFails") mockSignOut.mockRejectedValueOnce(new Error("boom"));
+  else mockSignOut.mockResolvedValueOnce();
   const hook = await renderHook(() => useDeleteAccount());
   await act(async () => hook.result.current.open());
   return hook;
+}
+
+async function confirm(hook: Awaited<ReturnType<typeof setup>>) {
+  await act(async () => hook.result.current.dialogProps.onConfirm());
 }
 
 describe("useDeleteAccount", () => {
@@ -31,11 +42,9 @@ describe("useDeleteAccount", () => {
   });
 
   it("deletes the account and then signs out", async () => {
-    mockDeleteAccount.mockResolvedValueOnce();
-    mockSignOut.mockResolvedValueOnce();
     const hook = await setup();
 
-    await act(async () => hook.result.current.dialogProps.onConfirm());
+    await confirm(hook);
 
     expect(mockDeleteAccount).toHaveBeenCalledTimes(1);
     expect(mockSignOut).toHaveBeenCalledTimes(1);
@@ -43,23 +52,30 @@ describe("useDeleteAccount", () => {
     expect(hook.result.current.dialogProps.isDeleting).toBe(false);
   });
 
-  it("treats unauthorized as success: the user is deleted already, so it signs out", async () => {
-    mockDeleteAccount.mockRejectedValueOnce(new DeleteAccountError("unauthorized"));
-    mockSignOut.mockResolvedValueOnce();
-    const hook = await setup();
+  it("treats alreadyDeleted as success: the user is gone already, so it signs out", async () => {
+    const hook = await setup(new DeleteAccountError("alreadyDeleted"));
 
-    await act(async () => hook.result.current.dialogProps.onConfirm());
+    await confirm(hook);
 
     expect(mockSignOut).toHaveBeenCalledTimes(1);
     expect(hook.result.current.dialogProps.error).toBeUndefined();
     expect(hook.result.current.dialogProps.isDeleting).toBe(false);
   });
 
-  it("keeps the dialog open with the error and does not sign out if deleting fails", async () => {
-    mockDeleteAccount.mockRejectedValueOnce(new DeleteAccountError("network"));
-    const hook = await setup();
+  it("shows unauthorized as an error and does not sign out: the account still exists", async () => {
+    const hook = await setup(new DeleteAccountError("unauthorized"));
 
-    await act(async () => hook.result.current.dialogProps.onConfirm());
+    await confirm(hook);
+
+    expect(mockSignOut).not.toHaveBeenCalled();
+    expect(hook.result.current.dialogProps.visible).toBe(true);
+    expect(hook.result.current.dialogProps.error).toMatch(/Sitzung abgelaufen/);
+  });
+
+  it("keeps the dialog open with the error and does not sign out if deleting fails", async () => {
+    const hook = await setup(new DeleteAccountError("network"));
+
+    await confirm(hook);
 
     expect(mockSignOut).not.toHaveBeenCalled();
     expect(hook.result.current.dialogProps.visible).toBe(true);
@@ -67,29 +83,36 @@ describe("useDeleteAccount", () => {
   });
 
   it("shows the error of a rejection that is not a DeleteAccountError as unknown", async () => {
-    mockDeleteAccount.mockRejectedValueOnce(new Error("boom"));
-    const hook = await setup();
+    const hook = await setup(new Error("boom"));
 
-    await act(async () => hook.result.current.dialogProps.onConfirm());
+    await confirm(hook);
 
     expect(hook.result.current.dialogProps.error).toMatch(/nichts gelöscht/);
   });
 
   it("reports a failed sign-out after the deletion", async () => {
-    mockDeleteAccount.mockResolvedValueOnce();
-    mockSignOut.mockRejectedValueOnce(new Error("boom"));
-    const hook = await setup();
+    const hook = await setup("signOutFails");
 
-    await act(async () => hook.result.current.dialogProps.onConfirm());
+    await confirm(hook);
 
     expect(hook.result.current.dialogProps.error).toBeTruthy();
     expect(hook.result.current.dialogProps.isDeleting).toBe(false);
   });
 
-  it("drops an old error when the dialog is closed", async () => {
-    mockDeleteAccount.mockRejectedValueOnce(new DeleteAccountError("deleteFailed"));
+  it("ignores a second confirm while the deletion is running", async () => {
     const hook = await setup();
-    await act(async () => hook.result.current.dialogProps.onConfirm());
+
+    await act(async () => {
+      hook.result.current.dialogProps.onConfirm();
+      hook.result.current.dialogProps.onConfirm();
+    });
+
+    expect(mockDeleteAccount).toHaveBeenCalledTimes(1);
+  });
+
+  it("drops an old error when the dialog is closed", async () => {
+    const hook = await setup(new DeleteAccountError("deleteFailed"));
+    await confirm(hook);
 
     await act(async () => hook.result.current.dialogProps.onDismiss());
 

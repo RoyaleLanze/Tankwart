@@ -86,8 +86,9 @@ export const de = {
         "Dein Konto wird endgültig gelöscht, mit allen Fahrzeugen, Betankungen und Belegfotos. Das lässt sich nicht rückgängig machen.",
       confirm: "Endgültig löschen",
       errors: {
+        alreadyDeleted: "Das Konto ist bereits gelöscht.",
         unauthorized:
-          "Deine Anmeldung konnte nicht geprüft werden. Melde dich ab und wieder an und versuche es erneut.",
+          "Sitzung abgelaufen. Es wurde nichts gelöscht. Melde dich neu an und versuche es erneut.",
         deleteFailed:
           "Das Konto konnte nicht gelöscht werden. Es ist noch alles vorhanden. Versuche es erneut.",
         unknown: "Das hat nicht geklappt. Es wurde nichts gelöscht. Versuche es später erneut.",

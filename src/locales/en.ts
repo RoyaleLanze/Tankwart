@@ -89,7 +89,8 @@ export const en: Texts<typeof de> = {
         "Your account is deleted permanently, with all vehicles, refuellings and receipt photos. This cannot be undone.",
       confirm: "Delete permanently",
       errors: {
-        unauthorized: "Your sign-in could not be verified. Sign out, sign in again and try again.",
+        alreadyDeleted: "The account is already deleted.",
+        unauthorized: "Session expired. Nothing was deleted. Sign in again and try again.",
         deleteFailed: "The account could not be deleted. Everything is still there. Try again.",
         unknown: "That did not work. Nothing was deleted. Try again later.",
       },

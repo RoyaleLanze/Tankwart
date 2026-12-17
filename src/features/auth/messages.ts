@@ -3,8 +3,8 @@
 import { i18n, translate, type TextKey } from "@/lib/i18n";
 
 import type { AuthServerErrorCode } from "./logic/authErrors";
-import type { DeleteAccountErrorCode } from "./logic/deleteAccountErrors";
 import { MIN_PASSWORD_LENGTH, type AuthFieldErrorCode } from "./logic/authSchema";
+import type { DeleteAccountErrorCode } from "./logic/deleteAccountErrors";
 
 // Records over the full unions: a new code without a key is a type error.
 const FIELD_ERROR_KEYS: Record<AuthFieldErrorCode, TextKey> = {
@@ -46,6 +46,8 @@ export function authServerErrorText(code: AuthServerErrorCode): string {
 }
 
 const DELETE_ACCOUNT_ERROR_KEYS: Record<DeleteAccountErrorCode, TextKey> = {
+  // Not shown: the hook signs out instead. The record stays complete, so a new code needs a key.
+  alreadyDeleted: "settings.deleteAccount.errors.alreadyDeleted",
   unauthorized: "settings.deleteAccount.errors.unauthorized",
   deleteFailed: "settings.deleteAccount.errors.deleteFailed",
   network: "common.networkError",
