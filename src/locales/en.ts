@@ -6,6 +6,7 @@ type Texts<T> = { [K in keyof T]: T[K] extends string ? string : Texts<T[K]> };
 
 export const en: Texts<typeof de> = {
   common: {
+    deleting: "Deleting …",
     cancel: "Cancel",
     delete: "Delete",
     edit: "Edit",
@@ -82,6 +83,21 @@ export const en: Texts<typeof de> = {
     },
   },
   settings: {
+    deleteAccount: {
+      action: "Delete account",
+      title: "Delete account?",
+      message:
+        "Your account is deleted permanently, with all vehicles, refuellings and receipt photos. This cannot be undone.",
+      confirm: "Delete permanently",
+      errors: {
+        unauthorized: "Session expired. Sign out and sign in again, then try again.",
+        deleteFailed:
+          "The account could not be deleted completely. Some receipt photos may already be gone. Try again.",
+        unknown: "That did not work. Try again later.",
+        signOutFailed:
+          "The account is deleted, but signing out failed. Tap “Delete permanently” again to sign out.",
+      },
+    },
     account: "Account",
     about: "About",
     activeVehicle_one: "{{count}} vehicle · active: {{name}}",

@@ -4,6 +4,7 @@ export const de = {
   common: {
     cancel: "Abbrechen",
     delete: "Löschen",
+    deleting: "Wird gelöscht …",
     edit: "Bearbeiten",
     save: "Speichern",
     back: "Zurück",
@@ -79,6 +80,21 @@ export const de = {
     },
   },
   settings: {
+    deleteAccount: {
+      action: "Konto löschen",
+      title: "Konto löschen?",
+      message:
+        "Dein Konto wird endgültig gelöscht, mit allen Fahrzeugen, Betankungen und Belegfotos. Das lässt sich nicht rückgängig machen.",
+      confirm: "Endgültig löschen",
+      errors: {
+        unauthorized: "Sitzung abgelaufen. Melde dich ab und wieder an, dann versuche es erneut.",
+        deleteFailed:
+          "Das Konto konnte nicht vollständig gelöscht werden. Einzelne Belegfotos können bereits fehlen. Versuche es erneut.",
+        unknown: "Das hat nicht geklappt. Versuche es später erneut.",
+        signOutFailed:
+          "Das Konto ist gelöscht, aber das Abmelden hat nicht geklappt. Tippe erneut auf „Endgültig löschen“, um dich abzumelden.",
+      },
+    },
     account: "Konto",
     about: "Über",
     activeVehicle_one: "{{count}}\u00A0Fahrzeug · aktiv: {{name}}",
