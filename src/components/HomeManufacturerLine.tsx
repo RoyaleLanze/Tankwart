@@ -13,7 +13,7 @@ type Props = {
 };
 
 /**
- * "↑ 0,6 L/100 km über Herstellerangabe" as one line with an icon, in the style of the range line;
+ * "↑ Ø-Verbrauch 0,6 L/100 km über Herstellerangabe" as one line with an icon, in the style of the range line;
  * left out without a comparison. Arrow and text, not color, carry the meaning.
  */
 export function HomeManufacturerLine({ comparison }: Props) {
@@ -34,5 +34,5 @@ export function HomeManufacturerLine({ comparison }: Props) {
 
 const styles = StyleSheet.create({
   line: { flexDirection: "row", alignItems: "center", gap: spacing("space-2") },
-  text: { flex: 1, fontVariant: ["tabular-nums"] },
+  text: { flex: 1 },
 });

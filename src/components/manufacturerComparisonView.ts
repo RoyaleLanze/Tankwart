@@ -5,9 +5,9 @@ import type { Translate } from "./insightBadges";
 
 export type ManufacturerComparisonView = {
   icon: string;
-  /** The line as shown, e.g. "0,6 L/100 km über Herstellerangabe". */
+  /** The line as shown, e.g. "Ø-Verbrauch 0,6 L/100 km über Herstellerangabe". */
   text: string;
-  /** The same sentence with units written out, e.g. "0,6 Liter pro 100 Kilometer über Herstellerangabe". */
+  /** The same sentence with units written out, e.g. "Durchschnittsverbrauch 0,6 Liter pro 100 Kilometer über Herstellerangabe". */
   spokenText: string;
 };
 
@@ -19,10 +19,17 @@ export function manufacturerComparisonView(
   t: Translate,
 ): ManufacturerComparisonView {
   const { kind, differenceMl } = comparison;
+  // Builds home.aboveManufacturer, home.belowManufacturer or home.equalManufacturer.
   const key = `home.${kind}Manufacturer` as const;
   return {
     icon: ICONS[kind],
-    text: t(key, { amount: formatConsumption(differenceMl) }),
-    spokenText: t(key, { amount: formatConsumptionSpoken(differenceMl) }),
+    text: t(key, {
+      subject: t("home.manufacturerSubject"),
+      amount: formatConsumption(differenceMl),
+    }),
+    spokenText: t(key, {
+      subject: t("home.manufacturerSubjectSpoken"),
+      amount: formatConsumptionSpoken(differenceMl),
+    }),
   };
 }

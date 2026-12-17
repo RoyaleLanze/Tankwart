@@ -404,9 +404,12 @@ export const de = {
     price: "Ø-Preis (Monat)",
     priceSpokenLabel: "Durchschnittlicher Literpreis in diesem Monat",
     // Comparison line below the tiles; the amount is e.g. "0,6 L/100 km", the arrow icon is added by the component
-    aboveManufacturer: "{{amount}} über Herstellerangabe",
-    belowManufacturer: "{{amount}} unter Herstellerangabe",
-    equalManufacturer: "Entspricht der Herstellerangabe",
+    manufacturerSubject: "Ø-Verbrauch",
+    // "Ø" is read badly, so the spoken sentence names the average in full
+    manufacturerSubjectSpoken: "Durchschnittsverbrauch",
+    aboveManufacturer: "{{subject}} {{amount}} über Herstellerangabe",
+    belowManufacturer: "{{subject}} {{amount}} unter Herstellerangabe",
+    equalManufacturer: "{{subject}} entspricht der Herstellerangabe",
     range: "Reichweite voller Tank",
     rangeSpokenLabel: "Geschätzte Reichweite mit vollem Tank",
     recent: "Zuletzt getankt",

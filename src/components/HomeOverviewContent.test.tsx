@@ -116,9 +116,13 @@ describe("HomeOverviewContent", () => {
 
     it("stands in its own line below the tiles and leaves the tile as it is", async () => {
       await renderWith({ kind: "above", differenceMl: 600 });
-      expect(screen.getByText(/^0,6.L\/.100.km über Herstellerangabe$/)).toBeOnTheScreen();
       expect(
-        screen.getByLabelText("0,6 Liter pro 100 Kilometer über Herstellerangabe"),
+        screen.getByText(/^Ø-Verbrauch 0,6.L\/.100.km über Herstellerangabe$/),
+      ).toBeOnTheScreen();
+      expect(
+        screen.getByLabelText(
+          "Durchschnittsverbrauch 0,6 Liter pro 100 Kilometer über Herstellerangabe",
+        ),
       ).toBeTruthy();
       expect(screen.getByLabelText(TILE)).toBeTruthy();
     });

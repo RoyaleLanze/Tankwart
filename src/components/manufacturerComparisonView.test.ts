@@ -10,24 +10,24 @@ describe("manufacturerComparisonView", () => {
   it("points up and says how much more", () => {
     expect(manufacturerComparisonView({ kind: "above", differenceMl: 600 }, t)).toEqual({
       icon: "arrow-up",
-      text: `0,6${PER_100_KM} über Herstellerangabe`,
-      spokenText: "0,6 Liter pro 100 Kilometer über Herstellerangabe",
+      text: `Ø-Verbrauch 0,6${PER_100_KM} über Herstellerangabe`,
+      spokenText: "Durchschnittsverbrauch 0,6 Liter pro 100 Kilometer über Herstellerangabe",
     });
   });
 
   it("points down and says how much less", () => {
     expect(manufacturerComparisonView({ kind: "below", differenceMl: 400 }, t)).toEqual({
       icon: "arrow-down",
-      text: `0,4${PER_100_KM} unter Herstellerangabe`,
-      spokenText: "0,4 Liter pro 100 Kilometer unter Herstellerangabe",
+      text: `Ø-Verbrauch 0,4${PER_100_KM} unter Herstellerangabe`,
+      spokenText: "Durchschnittsverbrauch 0,4 Liter pro 100 Kilometer unter Herstellerangabe",
     });
   });
 
   it("names no amount when the average matches", () => {
     expect(manufacturerComparisonView({ kind: "equal", differenceMl: 50 }, t)).toEqual({
       icon: "equal",
-      text: "Entspricht der Herstellerangabe",
-      spokenText: "Entspricht der Herstellerangabe",
+      text: "Ø-Verbrauch entspricht der Herstellerangabe",
+      spokenText: "Durchschnittsverbrauch entspricht der Herstellerangabe",
     });
   });
 
@@ -47,8 +47,8 @@ describe("manufacturerComparisonView", () => {
     it("uses British wording and decimal point", () => {
       expect(manufacturerComparisonView({ kind: "above", differenceMl: 600 }, t)).toEqual({
         icon: "arrow-up",
-        text: `0.6${PER_100_KM} above manufacturer figure`,
-        spokenText: "0.6 litres per 100 kilometres above manufacturer figure",
+        text: `Avg. consumption 0.6${PER_100_KM} above manufacturer figure`,
+        spokenText: "Average consumption 0.6 litres per 100 kilometres above manufacturer figure",
       });
     });
   });

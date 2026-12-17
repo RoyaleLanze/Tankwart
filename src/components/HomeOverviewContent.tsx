@@ -43,7 +43,7 @@ const CONSUMPTION_REASON_KEYS = {
   tooFewData: "common.tooFewData",
 } as const satisfies Record<ConsumptionReason, string>;
 
-/** Hero card, the three key figures, the range and comparison lines and the latest refuelings of the home screen (M8). */
+/** Hero card, the three key figures, the comparison and range lines and the latest refuelings of the home screen (M8). */
 export function HomeOverviewContent({
   overview,
   rangeKm,
@@ -102,8 +102,8 @@ export function HomeOverviewContent({
           />
         )}
       </View>
-      <HomeRangeLine rangeKm={rangeKm} />
       <HomeManufacturerLine comparison={manufacturerComparison} />
+      <HomeRangeLine rangeKm={rangeKm} />
       {recent.length > 0 && (
         <View style={styles.fullWidth}>
           <HomeRecentRefuelings
