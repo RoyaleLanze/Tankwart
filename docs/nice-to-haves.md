@@ -66,7 +66,7 @@ ADR 0023 · Code: `src/lib/queryPersister.ts`, `src/lib/onlineManager.ts`, `src/
 
 ### 9. Verbrauch gegen Herstellerangabe
 
-Ist beim Fahrzeug ein Herstellerverbrauch eingetragen, zeigt die Verbrauchskachel auf Home darunter den Abstand zum Ø-Verbrauch der letzten 12 Monate, z. B. „↑ 0,6 L/100 km über Hersteller“, als Pfeil und Text. Abweichungen bis 0,1 L/100 km gelten als gleich. Die Differenz wird vor dem Vergleich auf ganze Milliliter gerundet, damit an der Grenze keine Rechenungenauigkeit entscheidet.
+Ist beim Fahrzeug ein Herstellerverbrauch eingetragen, zeigt Home in einer eigenen Zeile unter den Kennzahl-Kacheln den Abstand des Ø-Verbrauchs der letzten 12 Monate, z. B. „↑ Ø-Verbrauch 0,6 L/100 km über Herstellerangabe“, als Pfeil und Text. Stimmen beide überein, steht dort „Ø-Verbrauch entspricht der Herstellerangabe“. Abweichungen bis 0,1 L/100 km gelten als gleich. Die Differenz wird vor dem Vergleich auf ganze Milliliter gerundet, damit an der Grenze keine Rechenungenauigkeit entscheidet.
 
 Code: `src/features/stats/logic/manufacturerComparison.ts`
 

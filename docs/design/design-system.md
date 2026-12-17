@@ -135,7 +135,7 @@ Kleine Pill-Labels für Zustände; Farbe trägt nie allein die Bedeutung.
 Kennzahl-Kachel auf `surface` mit `elevation-1` (Schatten nur im Hellmodus; im Dunkelmodus hebt der Tonwert von `surface` sie ab): Label oben (label-sm), Wert darunter (kpi-value, Manrope, tabellarische Ziffern), Einheit kleiner.
 
 - Reihe mit drei Kacheln auf Home, 2 × 2-Raster auf Statistik.
-- Auf Home mit dekorativem Icon (`primary`) oben, dann Wert, Einheit und darunter das Label (`valueFirst`); auf Statistik Label oben. Die Reichweite ist dort keine Kachel, sondern eine Textzeile mit Icon: „Reichweite voller Tank: **ca. 780 km**“ (ohne Verbrauch ausgeblendet).
+- Auf Home mit dekorativem Icon (`primary`) oben, dann Wert, Einheit und darunter das Label (`valueFirst`); auf Statistik Label oben. Die Reichweite ist dort keine Kachel, sondern eine Textzeile mit Icon: „Reichweite voller Tank: **ca. 780 km**“ (ohne Verbrauch ausgeblendet). Der Herstellervergleich steht ebenfalls als Textzeile mit Icon direkt unter den Kacheln: „↑ Ø-Verbrauch 0,6 L/100 km über Herstellerangabe“ (Pfeil nach oben, unten oder Gleichzeichen, Pfeil und Text tragen die Bedeutung, nicht die Farbe; ohne Herstellerwert ausgeblendet).
 - Labels in `on-surface`, wie die Werte (17,9:1 auf `surface`).
 - Zeitraum gehört ins Label („Kosten (Nov.)“), nicht in einen Untertitel.
 - Ohne Wert: Strich, in der Einheitenzeile ein kurzer Grund (wird vorgelesen).
