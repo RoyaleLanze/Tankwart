@@ -125,6 +125,7 @@ Filter-Chips; 32 dp hoch, Touch-Fläche 48 dp.
 Kleine Pill-Labels für Zustände; Farbe trägt nie allein die Bedeutung.
 
 - **success-container**: „Geöffnet“, Verbrauch unter Ø (mit ↓).
+- **success-container**: „Schnäppchen“ (Betankung unter dem Ø-Literpreis des Monats). TalkBack: „Schnäppchen, günstiger als der Monatsdurchschnitt“.
 - **warning-container**: Verbrauch über Ø (mit ↑) in der Betankungsansicht. Die Verlaufszeilen haben keine Badges (siehe EntryListItem), außer dem Sync-Zustand einer offline erfassten Betankung.
 - Sync-Zustand (Verlaufszeile und Detail, immer mit Icon): „Noch nicht gesendet“ **neutral** mit Wolken-Icon, „Nicht gespeichert“ **warning-container** mit Warn-Icon. Nicht gespeicherte zählen in keiner Summe.
 - **accent** (Amber-Fläche, dunkler Text): „Günstigste“ bzw. „Günstigste inkl. Umweg“ (wenn der Umweg eingerechnet ist, darf bei großer Schrift umbrechen), „Lohnt sich am meisten“ – höchstens ein Badge je Art pro Liste.
