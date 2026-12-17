@@ -16,6 +16,7 @@ import { HOME_KPI_STACK_SCALE, useIsFontScaleFrom } from "@/lib/fontScale";
 import { LIST_BOTTOM_PADDING, spacing } from "@/lib/theme";
 
 import { HomeConsumptionTile } from "./HomeConsumptionTile";
+import { HomeManufacturerLine } from "./HomeManufacturerLine";
 import { HomeRangeLine } from "./HomeRangeLine";
 import { HomeRecentRefuelings } from "./HomeRecentRefuelings";
 import { HomeSummaryCard } from "./HomeSummaryCard";
@@ -42,7 +43,7 @@ const CONSUMPTION_REASON_KEYS = {
   tooFewData: "common.tooFewData",
 } as const satisfies Record<ConsumptionReason, string>;
 
-/** Hero card, the three key figures, the range line and the latest refuelings of the home screen (M8). */
+/** Hero card, the three key figures, the comparison and range lines and the latest refuelings of the home screen (M8). */
 export function HomeOverviewContent({
   overview,
   rangeKm,
@@ -72,7 +73,6 @@ export function HomeOverviewContent({
         <HomeConsumptionTile
           consumption={consumption}
           noValueHint={noConsumptionHint}
-          comparison={manufacturerComparison}
           tileProps={tileProps}
         />
         <KpiTile
@@ -102,6 +102,7 @@ export function HomeOverviewContent({
           />
         )}
       </View>
+      <HomeManufacturerLine comparison={manufacturerComparison} />
       <HomeRangeLine rangeKm={rangeKm} />
       {recent.length > 0 && (
         <View style={styles.fullWidth}>
