@@ -125,7 +125,6 @@ Filter-Chips; 32 dp hoch, Touch-Fläche 48 dp.
 Kleine Pill-Labels für Zustände; Farbe trägt nie allein die Bedeutung.
 
 - **success-container**: „Geöffnet“, Verbrauch unter Ø (mit ↓).
-- Schnäppchen (Betankung unter dem Ø-Literpreis des Monats) ist in der Verlaufszeile kein Badge, sondern ein graues Wort hinter dem Stationsnamen. TalkBack: „Schnäppchen, günstiger als der Monatsdurchschnitt“.
 - **warning-container**: Verbrauch über Ø (mit ↑) in der Betankungsansicht. Die Verlaufszeilen haben keine Badges (siehe EntryListItem), außer dem Sync-Zustand einer offline erfassten Betankung.
 - Sync-Zustand (Verlaufszeile und Detail, immer mit Icon): „Noch nicht gesendet“ **neutral** mit Wolken-Icon, „Nicht gespeichert“ **warning-container** mit Warn-Icon. Nicht gespeicherte zählen in keiner Summe.
 - **accent** (Amber-Fläche, dunkler Text): „Günstigste“ bzw. „Günstigste inkl. Umweg“ (wenn der Umweg eingerechnet ist, darf bei großer Schrift umbrechen), „Lohnt sich am meisten“ – höchstens ein Badge je Art pro Liste.
@@ -180,7 +179,8 @@ Zeile einer Betankung im Verlauf (7.5), mindestens 72 dp hoch.
 - Der Verbrauch steht als Text mit Trendpfeil (↓ besser in `success-strong`, ↑ schlechter in `warning-strong`, = wie im Schnitt neutral); die Farbe unterstützt nur, Pfeil und Text tragen die Bedeutung. Bester Verbrauch: kleiner gefüllter Pokal hinter dem Verbrauch. Nicht gewertete Intervalle: „nicht gewertet“ statt des Werts. Pfeil und Pokal wachsen mit der Systemschrift (bis 24 dp).
 - Teilbetankung: das Wort „(Teil)“ hinter den Litern in `on-surface-variant`, kein Verbrauch.
 - Schnäppchen: das Wort „· Schnäppchen“ klein (`labelMedium`) und grau (`on-surface-variant`) direkt hinter dem Tankstellennamen in der Titelzeile, im selben Textblock wie der Name. Der Betrag rechts wird nie verdrängt: lange Namen brechen auf zwei Zeilen um und werden dann gekürzt, bei großer Schrift bricht das Wort mit um.
-- Das Screenreader-Label der Zeile nennt in Bildschirmreihenfolge Tankstelle, Schnäppchen, Datum, Liter, Preis, Betrag, Teilbetankung, Verbrauch mit Trend und „Bester Verbrauch“ als Text; die Icons sind dekorativ.
+- Schnäppchen = Betankung unter dem Ø-Literpreis des Monats. Kein Badge, nur dieses Wort. Das Screenreader-Label sagt „Schnäppchen, Literpreis unter dem Monatsdurchschnitt“.
+- Das Screenreader-Label der Zeile nennt: Sync-Zustand (falls vorhanden), Tankstelle, Schnäppchen, Datum (Monat ausgeschrieben, Jahr nur bei einem anderen Jahr), Liter, Preis, Betrag, dann Teilbetankung, Verbrauch mit Trend und „Bester Verbrauch“ als Text. Einheiten stehen ausgeschrieben („Liter“, „Euro“); die Icons sind dekorativ.
 - Die Zeile hat zwei Textzeilen (Titel, Details). Die Detailzeile passt bei Schrift 1,0 und 1,3 auf eine Zeile, bei sehr großer Schrift bricht sie zwischen den Teilen um, der Trenner „·“ bleibt am Ende des vorherigen Teils.
 - Monatsköpfe darüber, schlank: der Monat als Pille in `primary-container` links, die Zeitleisten-Linie läuft hinter ihr durch (vor dem ersten Monat beginnt sie erst an der Pille); rechts „112,69 € · 2 Betankungen · 66,8 L“ (Summe fett). Sie scrollen mit der Liste (nicht sticky). Ab Systemschrift 1,2 steht die Summe unter der Pille, eingerückt auf den Text der Zeilen, die Details in einer zweiten Zeile.
 - Die Zeilen liegen ohne Divider untereinander, die Zeitleiste gliedert sie.
