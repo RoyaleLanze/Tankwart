@@ -1,4 +1,5 @@
 import { fireEvent, screen } from "@testing-library/react-native";
+import { AccessibilityInfo } from "react-native";
 
 import type { ChartBar } from "@/features/stats/logic/yearChart";
 import { renderWithProviders } from "@/test/renderWithProviders";
@@ -25,7 +26,7 @@ describe("YearBarChart", () => {
     jest.useRealTimers();
   });
 
-  it("is one adjustable element that speaks the selected month in words, not as €/L", async () => {
+  it("is one adjustable element with a static label and the selected month as value", async () => {
     await renderWithProviders(
       <YearBarChart
         bars={bars}
@@ -37,9 +38,11 @@ describe("YearBarChart", () => {
     );
 
     const chart = screen.getByRole("adjustable");
-    expect(chart.props.accessibilityLabel).toBe(
-      "Jahresdiagramm. Gewählt: Januar 2026: 1 Euro 74,9 Cent pro Liter.",
-    );
+    expect(chart.props.accessibilityLabel).toBe("Jahresdiagramm");
+    expect(chart.props.accessibilityHint).toBe("Monat einstellbar");
+    expect(chart.props.accessibilityValue).toEqual({
+      text: "Januar 2026: 1 Euro 74,9 Cent pro Liter.",
+    });
   });
 
   it("speaks a month without consumption as 'keine Daten'", async () => {
@@ -53,12 +56,12 @@ describe("YearBarChart", () => {
       />,
     );
 
-    expect(screen.getByRole("adjustable").props.accessibilityLabel).toContain(
+    expect(screen.getByRole("adjustable").props.accessibilityValue.text).toBe(
       "Februar 2026: keine Daten.",
     );
   });
 
-  it("explains how to select a month while none is selected", async () => {
+  it("has no value while no month is selected", async () => {
     await renderWithProviders(
       <YearBarChart
         bars={bars}
@@ -69,7 +72,45 @@ describe("YearBarChart", () => {
       />,
     );
 
-    expect(screen.getByRole("adjustable").props.accessibilityLabel).toContain("Wische nach oben");
+    expect(screen.getByRole("adjustable").props.accessibilityValue.text).toBeUndefined();
+  });
+
+  it("declares the increment and decrement actions with labels", async () => {
+    await renderWithProviders(
+      <YearBarChart
+        bars={bars}
+        metric="totalCents"
+        selected={null}
+        average={null}
+        onSelect={jest.fn()}
+      />,
+    );
+
+    expect(screen.getByRole("adjustable").props.accessibilityActions).toEqual([
+      { name: "increment", label: "Nächster Monat" },
+      { name: "decrement", label: "Vorheriger Monat" },
+    ]);
+  });
+
+  it("announces the month at the end of the year, where the selection cannot move", async () => {
+    const onSelect = jest.fn();
+    const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
+    await renderWithProviders(
+      <YearBarChart
+        bars={bars}
+        metric="totalCents"
+        selected="2026-03"
+        average={null}
+        onSelect={onSelect}
+      />,
+    );
+
+    await fireEvent(screen.getByRole("adjustable"), "accessibilityAction", {
+      nativeEvent: { actionName: "increment" },
+    });
+
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(announce).toHaveBeenCalledWith(expect.stringContaining("März 2026"));
   });
 
   it("selects a month by pressing its target, also an empty one", async () => {

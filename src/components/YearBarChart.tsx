@@ -6,6 +6,7 @@ import { Icon, Text } from "react-native-paper";
 import type { MonthKey } from "@/features/stats/logic/period";
 import {
   axisLabelHeight,
+  barBorder,
   type ChartBar,
   DEFAULT_AXIS_LABEL_HEIGHT,
 } from "@/features/stats/logic/yearChart";
@@ -17,9 +18,6 @@ import { AdjustableYearChart } from "./AdjustableYearChart";
 
 const CHART_HEIGHT = 160;
 const BAR_SHARE_OF_SLOT = 0.6;
-const SELECTED_BORDER_WIDTH = 2;
-// The amber peak bar has 2.05:1 against the background; its outline (outline-strong, 3:1) closes the gap.
-const PEAK_BORDER_WIDTH = 1;
 const MARK_ICON_SIZE = 16;
 const RULE_SECTIONS = 4;
 const LABEL_WIDTH = 24;
@@ -27,11 +25,6 @@ const AVERAGE_LINE_THICKNESS = 2;
 const BEHIND_BARS = -1;
 
 const MARK_ICON = { highest: "arrow-up-bold", lowest: "arrow-down-bold" } as const;
-
-function barBorderWidth(mark: ChartBar["mark"], isSelected: boolean): number {
-  if (isSelected) return SELECTED_BORDER_WIDTH;
-  return mark === "highest" ? PEAK_BORDER_WIDTH : 0;
-}
 
 type Props = {
   bars: readonly ChartBar[];
@@ -45,7 +38,7 @@ type Props = {
 /**
  * One bar per month (M12). Not by color alone: the highest and lowest month have an arrow above
  * the bar, the selected one a border (bar) and a highlighted axis letter. For TalkBack the chart is
- * one adjustable element ("Selected: March 2026: 182,40 €"), swiping up/down steps through the months.
+ * one adjustable element whose value is the selected month ("März 2026: 182,40 €").
  * Touch targets are an invisible layer of full-slot months over the chart (YearChartMonthTargets).
  */
 export function YearBarChart({ bars, metric, selected, average, onSelect }: Props) {
@@ -56,7 +49,8 @@ export function YearBarChart({ bars, metric, selected, average, onSelect }: Prop
   const labelStyle = typeStyle("label-sm");
   const { lineHeight = DEFAULT_AXIS_LABEL_HEIGHT } = labelStyle;
   const labelHeight = axisLabelHeight(lineHeight, fontScale);
-  const slot = (width - 2 * spacing("space-4")) / bars.length;
+  const chartWidth = width - 2 * spacing("space-4");
+  const slot = chartWidth / bars.length;
 
   const data: barDataItem[] = bars.map((bar) => {
     const { mark } = bar;
@@ -70,11 +64,12 @@ export function YearBarChart({ bars, metric, selected, average, onSelect }: Prop
         )
       : undefined;
     const isSelected = bar.month === selected;
+    const border = barBorder(bar.mark, isSelected);
     return {
       value: bar.value ?? 0,
       frontColor: bar.mark === "highest" ? colors.accent : colors.primary,
-      barBorderWidth: barBorderWidth(bar.mark, isSelected),
-      barBorderColor: isSelected ? colors.onSurface : colors.outline,
+      barBorderWidth: border.width,
+      barBorderColor: border.emphasis === "selected" ? colors.onSurface : colors.outline,
       labelComponent: () => (
         <View style={[styles.pill, isSelected && { backgroundColor: colors.primaryContainer }]}>
           <Text variant="labelSmall" style={isSelected && { color: colors.onPrimaryContainer }}>
@@ -87,10 +82,16 @@ export function YearBarChart({ bars, metric, selected, average, onSelect }: Prop
   });
 
   return (
-    <AdjustableYearChart bars={bars} metric={metric} selected={selected} onSelect={onSelect}>
+    <AdjustableYearChart
+      bars={bars}
+      metric={metric}
+      selected={selected}
+      onSelect={onSelect}
+      width={chartWidth}
+    >
       <BarChart
         data={data}
-        width={width - 2 * spacing("space-4")}
+        width={chartWidth}
         height={CHART_HEIGHT}
         overflowTop={MARK_ICON_SIZE}
         xAxisLabelsHeight={labelHeight}

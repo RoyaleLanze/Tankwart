@@ -4,6 +4,8 @@ import type { MonthKey } from "@/features/stats/logic/period";
 
 type Props = {
   months: readonly MonthKey[];
+  /** The width of the chart: every month gets an equal share, like the slots of the bars. */
+  width: number;
   onSelect: (month: MonthKey) => void;
 };
 
@@ -12,10 +14,10 @@ type Props = {
  * chart's full height, empty months included. The chart's own bar press is off, so this is the
  * only touch path. Not an accessibility element: TalkBack uses the chart's adjustable actions.
  */
-export function YearChartMonthTargets({ months, onSelect }: Props) {
+export function YearChartMonthTargets({ months, width, onSelect }: Props) {
   return (
     <View
-      style={styles.layer}
+      style={[styles.layer, { width }]}
       importantForAccessibility="no-hide-descendants"
       accessibilityElementsHidden
     >
@@ -23,7 +25,7 @@ export function YearChartMonthTargets({ months, onSelect }: Props) {
         <Pressable
           key={month}
           testID={`year-chart-month-${month}`}
-          style={styles.target}
+          style={{ width: width / months.length }}
           onPress={() => onSelect(month)}
         />
       ))}
@@ -32,7 +34,5 @@ export function YearChartMonthTargets({ months, onSelect }: Props) {
 }
 
 const styles = StyleSheet.create({
-  layer: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, flexDirection: "row" },
-  // Equal parts of the chart width: the same slots in which the bars are drawn.
-  target: { flex: 1 },
+  layer: { position: "absolute", top: 0, bottom: 0, left: 0, flexDirection: "row" },
 });
