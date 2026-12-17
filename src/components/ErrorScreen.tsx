@@ -1,10 +1,16 @@
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { Button, Icon, Text } from "react-native-paper";
+import { Icon, Text } from "react-native-paper";
 
-import { ICON_SIZE_LARGE, sizes, spacing, useAppTheme } from "@/lib/theme";
+import { ICON_SIZE_LARGE, spacing, useAppTheme } from "@/lib/theme";
+
+import { WrappingButton } from "./WrappingButton";
+
+const DEFAULT_ICON = "cloud-off-outline";
 
 type Props = {
+  /** Material Community icon name; the default says "offline", so pass another for other causes. */
+  icon?: string;
   /** Says what failed and what the user can do, e.g. "Prüfe deine Internetverbindung …". */
   message: string;
   onRetry: () => void;
@@ -13,29 +19,24 @@ type Props = {
 };
 
 /** Full-screen error state with a retry button (M15). */
-export function ErrorScreen({ message, onRetry, secondaryAction }: Props) {
+export function ErrorScreen({ icon = DEFAULT_ICON, message, onRetry, secondaryAction }: Props) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <Icon source="cloud-off-outline" size={ICON_SIZE_LARGE} color={colors.onSurfaceVariant} />
+      <Icon source={icon} size={ICON_SIZE_LARGE} color={colors.onSurfaceVariant} />
       <Text variant="bodyLarge" style={styles.message} accessibilityLiveRegion="polite">
         {message}
       </Text>
-      <Button mode="contained" onPress={onRetry} contentStyle={styles.buttonContent}>
-        {t("common.retry")}
-      </Button>
+      <WrappingButton mode="contained" label={t("common.retry")} onPress={onRetry} />
       {secondaryAction && (
-        <Button
+        <WrappingButton
           mode="text"
+          label={secondaryAction.label}
           onPress={secondaryAction.onPress}
-          loading={secondaryAction.loading}
           disabled={secondaryAction.loading}
-          contentStyle={styles.buttonContent}
-        >
-          {secondaryAction.label}
-        </Button>
+        />
       )}
     </View>
   );
@@ -51,8 +52,5 @@ const styles = StyleSheet.create({
   },
   message: {
     textAlign: "center",
-  },
-  buttonContent: {
-    minHeight: sizes("touch-min"),
   },
 });
