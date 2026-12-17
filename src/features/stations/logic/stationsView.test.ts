@@ -4,6 +4,7 @@ import {
   DEFAULT_FUEL_TYPE,
   DEFAULT_SEARCH_OPTIONS,
   showsRefreshFailure,
+  shownFailure,
   toStationsView,
   type StationsView,
   type StationsViewInput,
@@ -48,7 +49,7 @@ function input(overrides: Partial<StationsViewInput> = {}): StationsViewInput {
     location: LOCATED,
     highlight: null,
     fromPlace: false,
-    failureShown: false,
+    failureShown: null,
     prices: { isFetching: false, errorCode: null, list: null },
     ...overrides,
   };
@@ -139,6 +140,7 @@ describe("toStationsView", () => {
       fromPlace: false,
       refreshing: false,
       refreshFailed: true,
+      failureCode: "network",
     });
   });
 
@@ -175,6 +177,27 @@ describe("toStationsView", () => {
 
   describe("failure banner (M15)", () => {
     const failed = { isFetching: false, errorCode: "network" as const };
+
+    it.each([
+      ["list", 3, "list"],
+      ["empty list", 0, "empty"],
+    ])("carries the error code of the failed refresh of the %s", (_name, count, kind) => {
+      const prices = { isFetching: false, errorCode: "unauthorized" as const, list: listOf(count) };
+      expect(toStationsView(input({ prices }))).toMatchObject({
+        kind,
+        refreshFailed: true,
+        failureCode: "unauthorized",
+      });
+    });
+
+    it("has no error code without a failed refresh", () => {
+      const prices = { isFetching: false, errorCode: null, list: listOf(3) };
+      expect(toStationsView(input({ prices }))).not.toHaveProperty(
+        "failureCode",
+        expect.anything(),
+      );
+    });
+
     // The retry of a query without data: TanStack has dropped the error, only `failureShown` knows.
     const retryWithoutError = { isFetching: true, errorCode: null };
 
@@ -185,7 +208,7 @@ describe("toStationsView", () => {
       "shows the first failure of the %s, a left-over flag does not matter at rest",
       (_n, count, expected) => {
         const prices = { ...failed, list: listOf(count) };
-        for (const failureShown of [false, true]) {
+        for (const failureShown of [null, "network" as const]) {
           expect(toStationsView(input({ failureShown, prices }))).toMatchObject({
             ...expected,
             refreshing: false,
@@ -202,7 +225,7 @@ describe("toStationsView", () => {
       const withError = { ...failed, isFetching: true, list: listOf(count) };
       const withoutError = { ...retryWithoutError, list: listOf(count) };
       for (const prices of [withError, withoutError]) {
-        expect(toStationsView(input({ failureShown: true, prices }))).toMatchObject({
+        expect(toStationsView(input({ failureShown: "network" as const, prices }))).toMatchObject({
           ...expected,
           refreshing: true,
           refreshFailed: true,
@@ -212,7 +235,7 @@ describe("toStationsView", () => {
 
     it("removes the banner once the retry succeeded, a left-over flag does not matter", () => {
       const prices = { isFetching: false, errorCode: null, list: listOf(3) };
-      expect(toStationsView(input({ failureShown: true, prices }))).toMatchObject({
+      expect(toStationsView(input({ failureShown: "network" as const, prices }))).toMatchObject({
         refreshing: false,
         refreshFailed: false,
       });
@@ -225,11 +248,32 @@ describe("toStationsView", () => {
           isRefreshing: true,
           isLocating: true,
           location: undefined,
-          failureShown: true,
+          failureShown: "network" as const,
           prices,
         }),
       );
       expect(view).toMatchObject({ kind: "list", refreshing: true, refreshFailed: true });
+    });
+
+    it("keeps the error code of the shown failure while a pull runs, the query has none then", () => {
+      const prices = { isFetching: false, errorCode: null, list: listOf(3) };
+      const view = toStationsView(
+        input({ isRefreshing: true, failureShown: "unauthorized" as const, prices }),
+      );
+      expect(view).toMatchObject({
+        kind: "list",
+        refreshFailed: true,
+        failureCode: "unauthorized",
+      });
+    });
+
+    it("keeps the error code if locating gave no fix, the list stays", () => {
+      const prices = { isFetching: false, errorCode: null, list: listOf(3) };
+      const location: LocationResult = { kind: "unavailable" };
+      const view = toStationsView(
+        input({ location, failureShown: "unauthorized" as const, prices }),
+      );
+      expect(view).toMatchObject({ kind: "list", failureCode: "unauthorized" });
     });
 
     it("shows no banner for a pull without an earlier failure", () => {
@@ -340,7 +384,7 @@ describe("toStationsView", () => {
 
     describe("on the stored list (no list, failure shown)", () => {
       const noList = { isFetching: false, errorCode: null, list: null };
-      const pull = { isRefreshing: true, failureShown: true, prices: noList };
+      const pull = { isRefreshing: true, failureShown: "network" as const, prices: noList };
 
       it("is loading, not locating, so that the stored list can stay", () => {
         const view = toStationsView(input({ ...pull, isLocating: true, location: undefined }));
@@ -373,7 +417,7 @@ describe("toStationsView", () => {
 
       it("shows locating when no failure was on screen at the start", () => {
         const view = toStationsView(
-          input({ ...pull, failureShown: false, isLocating: true, location: undefined }),
+          input({ ...pull, failureShown: null, isLocating: true, location: undefined }),
         );
         expect(view).toEqual({ kind: "locating" });
       });
@@ -420,5 +464,19 @@ describe("showsRefreshFailure", () => {
     ["error", { kind: "error", code: "network" }, false],
   ])("%s", (_name, view, expected) => {
     expect(showsRefreshFailure(view)).toBe(expected);
+  });
+});
+
+describe("shownFailure", () => {
+  it("is null without a failure banner", () => {
+    expect(shownFailure({ kind: "loading" })).toBeNull();
+  });
+
+  it("is the code of the failed refresh, or unknown if the view has none", () => {
+    const base = { fetchedAt: new Date(), refreshing: false, refreshFailed: true };
+    expect(shownFailure({ kind: "empty", ...base, failureCode: "unauthorized" })).toBe(
+      "unauthorized",
+    );
+    expect(shownFailure({ kind: "empty", ...base })).toBe("unknown");
   });
 });

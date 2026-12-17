@@ -22,5 +22,5 @@ export function useSignOut() {
     }
   }
 
-  return { signOut: handleSignOut, isSigningOut, error };
+  return { signOut: handleSignOut, isSigningOut, error, clearError: () => setError(null) };
 }

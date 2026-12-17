@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, View } from "react-native";
 
 import { NoStations } from "@/components/NoStations";
-import { RefreshFailedBanner } from "@/components/RefreshFailedBanner";
+import { StationsRefreshBanner } from "@/components/StationsRefreshBanner";
 import { ThemedRefreshControl } from "@/components/ThemedRefreshControl";
 import type { RadiusKm } from "@/features/stations/logic/sortStations";
 import type { StationsView } from "@/features/stations/logic/stationsView";
@@ -27,11 +27,14 @@ type Props = {
  */
 export function EmptyStations({ view, onRetry, onRefresh, ...noStations }: Props) {
   const { t } = useTranslation();
+  const time = formatTimeOfDay(view.fetchedAt);
   return (
     <View style={styles.screen}>
       {view.refreshFailed && (
-        <RefreshFailedBanner
-          message={t("stations.refreshFailedEmpty", { time: formatTimeOfDay(view.fetchedAt) })}
+        <StationsRefreshBanner
+          code={view.failureCode}
+          message={t("stations.refreshFailedEmpty", { time })}
+          time={time}
           onRetry={onRetry}
           retrying={view.refreshing}
         />
