@@ -1,8 +1,9 @@
 import { useTranslation } from "react-i18next";
 
+import { ConfirmSignOutDialog } from "@/components/ConfirmSignOutDialog";
 import { ErrorScreen } from "@/components/ErrorScreen";
 import { MessageScreen } from "@/components/MessageScreen";
-import { useSignOut } from "@/features/auth/hooks/useSignOut";
+import { useSignOutAction } from "@/components/useSignOutAction";
 import { SIGN_OUT_ERROR_ICON, stationsErrorAction } from "@/features/stations/logic/errorAction";
 import type { StationsErrorCode } from "@/features/stations/logic/pricesErrors";
 import { stationsErrorText } from "@/features/stations/messages";
@@ -48,16 +49,18 @@ export function RetryErrorScreen({ code, onRetry }: Omit<Props, "onFocusPlace">)
 
 /** Own component so the sign-out state (progress, error) is gone with the error state. */
 function ErrorWithSignOut({ message, onRetry }: { message: string; onRetry: () => void }) {
-  const { t } = useTranslation();
-  const { signOut, isSigningOut, error } = useSignOut();
+  const signOut = useSignOutAction(onRetry);
 
   return (
-    <ErrorScreen
-      icon={SIGN_OUT_ERROR_ICON}
-      // A failed sign-out replaces the message so it is not lost (M15).
-      message={error ?? message}
-      onRetry={onRetry}
-      secondaryAction={{ label: t("auth.signOut"), onPress: signOut, loading: isSigningOut }}
-    />
+    <>
+      <ErrorScreen
+        icon={SIGN_OUT_ERROR_ICON}
+        // A failed sign-out replaces the message so it is not lost (M15).
+        message={signOut.error ?? message}
+        onRetry={signOut.onRetry}
+        secondaryAction={signOut.secondaryAction}
+      />
+      <ConfirmSignOutDialog {...signOut.dialogProps} />
+    </>
   );
 }
