@@ -77,3 +77,18 @@ export const DEFAULT_AXIS_LABEL_HEIGHT = 18;
 export function axisLabelHeight(lineHeight: number, fontScale: number): number {
   return Math.max(DEFAULT_AXIS_LABEL_HEIGHT, Math.ceil(lineHeight * fontScale));
 }
+
+/**
+ * The month a TalkBack increment (+1) or decrement (-1) selects. Without a selection, increment
+ * starts at the first month and decrement at the last. At either end the selection stays.
+ */
+export function stepMonth(
+  bars: readonly ChartBar[],
+  selected: MonthKey | null,
+  step: 1 | -1,
+): MonthKey {
+  const index = bars.findIndex((bar) => bar.month === selected);
+  const start = step === 1 ? -1 : bars.length;
+  const next = (index === -1 ? start : index) + step;
+  return bars[Math.min(Math.max(next, 0), bars.length - 1)].month;
+}

@@ -4,6 +4,7 @@ import {
   chartBars,
   DEFAULT_AXIS_LABEL_HEIGHT,
   headerFigures,
+  stepMonth,
   yearOf,
 } from "./yearChart";
 import { summarizeMetric, yearStats, type YearMetric, type YearStats } from "./yearStats";
@@ -229,5 +230,24 @@ describe("axisLabelHeight", () => {
     expect(axisLabelHeight(16, 1.125)).toBe(18);
     // 16 * 1.126 = 18.016, rounds up to 19
     expect(axisLabelHeight(16, 1.126)).toBe(19);
+  });
+});
+
+describe("stepMonth", () => {
+  const bars = barsOf("totalCents");
+
+  it("moves to the next and previous month", () => {
+    expect(stepMonth(bars, "2026-03", 1)).toBe("2026-04");
+    expect(stepMonth(bars, "2026-03", -1)).toBe("2026-02");
+  });
+
+  it("stays at the first and last month", () => {
+    expect(stepMonth(bars, "2026-12", 1)).toBe("2026-12");
+    expect(stepMonth(bars, "2026-01", -1)).toBe("2026-01");
+  });
+
+  it("starts at the first month on increment and at the last on decrement", () => {
+    expect(stepMonth(bars, null, 1)).toBe("2026-01");
+    expect(stepMonth(bars, null, -1)).toBe("2026-12");
   });
 });

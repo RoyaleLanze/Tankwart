@@ -509,6 +509,11 @@ export const de = {
     consumption: "Verbrauch",
     // Spoken label of a bar: "März 2026: 182,40 €"
     barLabel: "{{month}}: {{value}}.",
+    // The chart as one TalkBack element (adjustable): swipe up/down selects the next/previous month
+    chartLabel: "Jahresdiagramm. Wische nach oben oder unten, um einen Monat zu wählen.",
+    chartLabelSelected: "Jahresdiagramm. Gewählt: {{bar}}",
+    nextMonth: "Nächster Monat",
+    previousMonth: "Vorheriger Monat",
     highest: "Höchster Monat: {{month}}",
     lowest: "Niedrigster Monat: {{month}}",
     // Header above the chart: "Ausgaben · 2026" or "Ausgaben · März 2026"
