@@ -78,9 +78,10 @@ npx supabase link --project-ref <project-ref>   # Dashboard → Project Settings
 Die Datenbank-Befehle der CLI (`db push`, `db reset`, `migration list`) zielen ohne weitere Angabe auf die **lokale** Instanz. Für das verknüpfte Cloud-Projekt braucht es `--remote`. `functions deploy` und `secrets` zielen immer auf die Cloud.
 
 ```bash
-npx supabase db push --remote --dry-run   # zeigt, welche Migrationen in der Cloud fehlen
-npx supabase db push --remote             # spielt sie ein (nur Migrationen, kein Seed)
-npx supabase functions deploy prices      # deployt die Edge Function
+npx supabase db push --remote --dry-run        # zeigt, welche Migrationen in der Cloud fehlen
+npx supabase db push --remote                  # spielt sie ein (nur Migrationen, kein Seed)
+npx supabase functions deploy prices           # deployt die Edge Function für Spritpreise
+npx supabase functions deploy delete-account   # deployt die Kontolöschung
 ```
 
 Den Tankerkönig-Key im Dashboard unter Edge Functions → Secrets als `TANKERKOENIG_API_KEY` eintragen. `npx supabase secrets set TANKERKOENIG_API_KEY=…` geht auch, dann steht der Key aber in der Shell-History. `PRICES_MOCK` bleibt in der Cloud ungesetzt, dann liefert die Function echte Preise.
@@ -142,6 +143,17 @@ cd supabase/functions/prices && npx deno@2 test
 Lokal im Mock-Modus (feste Beispielpreise, kein Tankerkönig-Key nötig): `cp supabase/functions/.env.example supabase/functions/.env` und darin `PRICES_MOCK=true` lassen, danach `npx supabase start` bzw. `npx supabase functions serve`. Für echte Preise `PRICES_MOCK=false` und `TANKERKOENIG_API_KEY` setzen, in der Cloud nur als Secret (siehe [Supabase Cloud](#supabase-cloud)).
 
 Auch im Mock-Modus lehnt die Function Positionen außerhalb Deutschlands ab (`outsideGermany`). Der Emulator braucht deshalb einen Standort in Deutschland, z. B. Karlsruhe (Reihenfolge Länge, Breite): `adb -s <serial> emu geo fix 8.4037 49.0069`.
+
+### Edge Function `delete-account`
+
+Die Unit-Tests laufen ohne Datenbank. Der Integrationstest läuft nur mit lokalem Supabase (`npx supabase start`) und den Keys aus `npx supabase status`, sonst wird er übersprungen:
+
+```bash
+cd supabase/functions/delete-account
+eval "$(npx supabase status -o env | grep -E '^(API_URL|ANON_KEY|SERVICE_ROLE_KEY)=')"
+SUPABASE_URL=$API_URL SUPABASE_ANON_KEY=$ANON_KEY SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY \
+  npx deno@2 test --allow-env --allow-net --allow-read
+```
 
 ## KI-Reflexion
 
