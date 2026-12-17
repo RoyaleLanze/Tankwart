@@ -4,6 +4,16 @@ import { renderWithProviders } from "@/test/renderWithProviders";
 
 import { AccountSection } from "./AccountSection";
 
+const onDeleteAccount = jest.fn();
+const deleteDialogProps = {
+  visible: false,
+  title: "Konto löschen?",
+  message: "Alles weg.",
+  isDeleting: false,
+  onConfirm: jest.fn(),
+  onDismiss: jest.fn(),
+};
+
 async function setup(error: string | null = null, unsentCount = 0) {
   const onSignOut = jest.fn();
   await renderWithProviders(
@@ -13,6 +23,8 @@ async function setup(error: string | null = null, unsentCount = 0) {
       isSigningOut={false}
       error={error}
       unsentCount={unsentCount}
+      onDeleteAccount={onDeleteAccount}
+      deleteDialogProps={deleteDialogProps}
     />,
   );
   return onSignOut;
@@ -70,5 +82,15 @@ describe("AccountSection sign-out", () => {
     await setup("Keine Verbindung");
 
     expect(screen.getByText("Keine Verbindung")).toBeOnTheScreen();
+  });
+});
+
+describe("AccountSection delete account", () => {
+  it("offers the entry and passes the tap on", async () => {
+    await setup();
+
+    await fireEvent.press(screen.getByText("Konto löschen"));
+
+    expect(onDeleteAccount).toHaveBeenCalledTimes(1);
   });
 });

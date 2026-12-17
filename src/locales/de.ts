@@ -79,6 +79,20 @@ export const de = {
     },
   },
   settings: {
+    deleteAccount: {
+      action: "Konto löschen",
+      title: "Konto löschen?",
+      message:
+        "Dein Konto wird endgültig gelöscht, mit allen Fahrzeugen, Betankungen und Belegfotos. Das lässt sich nicht rückgängig machen.",
+      confirm: "Endgültig löschen",
+      errors: {
+        unauthorized:
+          "Deine Anmeldung konnte nicht geprüft werden. Melde dich ab und wieder an und versuche es erneut.",
+        deleteFailed:
+          "Das Konto konnte nicht gelöscht werden. Es ist noch alles vorhanden. Versuche es erneut.",
+        unknown: "Das hat nicht geklappt. Es wurde nichts gelöscht. Versuche es später erneut.",
+      },
+    },
     account: "Konto",
     about: "Über",
     activeVehicle_one: "{{count}}\u00A0Fahrzeug · aktiv: {{name}}",
