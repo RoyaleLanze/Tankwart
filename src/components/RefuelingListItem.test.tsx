@@ -89,7 +89,7 @@ describe("RefuelingListItem", () => {
   beforeEach(() => {
     setFontScale(1);
     // Only the date is faked: the year decides whether the spoken date names it.
-    jest.useFakeTimers({ now: TODAY, doNotFake: REAL_TIMERS });
+    jest.useFakeTimers({ now: TODAY, doNotFake: [...REAL_TIMERS] });
   });
   afterEach(() => {
     jest.useRealTimers();
