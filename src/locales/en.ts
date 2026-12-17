@@ -395,13 +395,10 @@ export const en: Texts<typeof de> = {
     distanceSpokenLabel: "Kilometres driven this month",
     price: "Avg. price (month)",
     priceSpokenLabel: "Average price per litre this month",
-    // Second line under the amount "0.6 L/100 km"; the arrow icon is added by the component
-    aboveManufacturer: "above manufacturer",
-    belowManufacturer: "below manufacturer",
-    equalManufacturer: "as manufacturer",
-    aboveManufacturerSpoken: "{{amount}} above manufacturer figure",
-    belowManufacturerSpoken: "{{amount}} below manufacturer figure",
-    equalManufacturerSpoken: "Matches manufacturer figure",
+    // Comparison line below the tiles; the amount is e.g. "0,6 L/100 km", the arrow icon is added by the component
+    aboveManufacturer: "{{amount}} above manufacturer figure",
+    belowManufacturer: "{{amount}} below manufacturer figure",
+    equalManufacturer: "Matches manufacturer figure",
     range: "Range on a full tank",
     rangeSpokenLabel: "Estimated range on a full tank",
     recent: "Recent refuellings",
