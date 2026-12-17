@@ -38,4 +38,7 @@ Ablauf und Vertrag:
 - Die Function muss in der Cloud deployt werden (`supabase functions deploy delete-account`), der Service-Role-Key steht dort automatisch als Secret bereit.
 - Deno-Tests prüfen mit lokalem Supabase: nach dem Löschen keine Zeilen und keine Fotos des Nutzers, die Daten eines zweiten Nutzers bleiben unberührt, ohne gültiges JWT passiert nichts.
 - Lädt ein zweites Gerät genau zwischen dem Löschen der Fotos und dem Löschen des Nutzers ein Foto hoch, bleibt es liegen. Das ist ein sehr kleines Zeitfenster und wird akzeptiert.
+- Restrisiko ohne erneute Anmeldung (Security-Review, akzeptiert von @SealJonny am 17.12.2026): Wer ein gültiges Access-Token hat, etwa über ein entsperrtes Gerät, kann das Konto löschen. Das Risiko ist begrenzt, weil das Token nach einer Stunde abläuft, die Wirkung nur das eigene Konto trifft und die App vorher einen Bestätigungsdialog zeigt. Eine Passwortabfrage vor dem Löschen wäre die stärkere Alternative.
+- Geht die Antwort `200` verloren und der Nutzer versucht es erneut, antwortet die Function mit `401`, weil der Nutzer nicht mehr existiert. Die App wertet ein `401` beim Löschen deshalb wie einen Erfolg und meldet sich ab.
+- Die Function listet alle Dateien, bevor sie löscht. Bei sehr vielen Dateien könnte sie an das Zeitlimit stoßen. Die App legt aber nur `<uid>/<id>.jpg` ab, deshalb wird das akzeptiert.
 - Im Gespräch erklären: warum eine Edge Function statt einer SQL-Funktion (Storage-API und Service-Role), warum die Nutzer-ID aus dem JWT kommt und warum erst die Fotos gelöscht werden.
