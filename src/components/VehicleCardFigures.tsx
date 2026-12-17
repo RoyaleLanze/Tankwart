@@ -40,7 +40,7 @@ export function VehicleCardFigures({ state, onRetry }: Props) {
         <Figure
           style={figureStyle}
           label={t("vehicles.figures.average")}
-          spokenLabel={t("vehicles.figures.averageSpoken")}
+          spokenLabel={t("vehicles.figures.averageSpokenLabel")}
           spokenValue={
             average.kind === "value"
               ? formatConsumptionSpoken(average.mlPer100Km)
