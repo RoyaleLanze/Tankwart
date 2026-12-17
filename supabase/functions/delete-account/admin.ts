@@ -1,17 +1,21 @@
 // Supabase adapters for the handler, all with the service-role client. Kept out of index.ts so the
 // integration test can run the handler against a local Supabase without serving the function.
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { isAuthApiError, type SupabaseClient } from "@supabase/supabase-js";
 import { type Deps, RECEIPTS_BUCKET } from "./handler.ts";
 
 export function createDeps(admin: SupabaseClient): Deps {
   const bucket = admin.storage.from(RECEIPTS_BUCKET);
   return {
     // Only signed-in users; an anon key has no user and is rejected here.
-    getUserId: async (req) => {
+    getCaller: async (req) => {
       const token = req.headers.get("Authorization")?.replace(/^Bearer /i, "");
-      if (!token) return null;
+      if (!token) return { kind: "unauthorized" };
       const { data, error } = await admin.auth.getUser(token);
-      return error ? null : (data.user?.id ?? null);
+      // GoTrue answers a valid JWT whose user was deleted with error code "user_not_found".
+      // Expired or invalid tokens and outages are other errors and must not look like a deletion.
+      if (isAuthApiError(error) && error.code === "user_not_found") return { kind: "deleted" };
+      if (error || !data.user) return { kind: "unauthorized" };
+      return { kind: "user", userId: data.user.id };
     },
     storage: {
       list: async (folder, offset, limit) => {

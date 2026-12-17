@@ -110,6 +110,12 @@ Deno.test({
       const res = await handle(post(a.token));
       equal(res.status, 200);
       deepStrictEqual(await res.json(), { deleted: true });
+      // Retry after a lost 200: A's JWT is still valid, but the user is gone.
+      const retry = await handle(post(a.token));
+      equal(retry.status, 410);
+      deepStrictEqual(await retry.json(), { error: "already_deleted" });
+      // An invalid token stays a 401 and never looks like a deletion.
+      equal((await handle(post("not-a-jwt"))).status, 401);
 
       deepStrictEqual(await countRows(admin, a.id), [0, 0, 0]);
       deepStrictEqual(await listPhotos(admin, a.id), []);
