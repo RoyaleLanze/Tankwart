@@ -94,6 +94,15 @@ describe("AccountSection delete account", () => {
     expect(onDeleteAccount).toHaveBeenCalledTimes(1);
   });
 
+  it("disables the sign-out button while the account is being deleted", async () => {
+    const { onSignOut } = await setup({ isDeleting: true });
+
+    await fireEvent.press(screen.getByText("Abmelden"));
+
+    expect(onSignOut).not.toHaveBeenCalled();
+    expect(screen.queryByText("Abmelden?")).toBeNull();
+  });
+
   it("does not pass the tap on while the account is being deleted", async () => {
     const { onDeleteAccount } = await setup({ isDeleting: true });
 

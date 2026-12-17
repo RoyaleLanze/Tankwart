@@ -4,6 +4,7 @@ export const de = {
   common: {
     cancel: "Abbrechen",
     delete: "Löschen",
+    deleting: "Wird gelöscht …",
     edit: "Bearbeiten",
     save: "Speichern",
     back: "Zurück",
@@ -86,12 +87,12 @@ export const de = {
         "Dein Konto wird endgültig gelöscht, mit allen Fahrzeugen, Betankungen und Belegfotos. Das lässt sich nicht rückgängig machen.",
       confirm: "Endgültig löschen",
       errors: {
-        alreadyDeleted: "Das Konto ist bereits gelöscht.",
-        unauthorized:
-          "Sitzung abgelaufen. Es wurde nichts gelöscht. Melde dich neu an und versuche es erneut.",
+        unauthorized: "Sitzung abgelaufen. Melde dich ab und wieder an, dann versuche es erneut.",
         deleteFailed:
-          "Das Konto konnte nicht gelöscht werden. Es ist noch alles vorhanden. Versuche es erneut.",
-        unknown: "Das hat nicht geklappt. Es wurde nichts gelöscht. Versuche es später erneut.",
+          "Das Konto konnte nicht vollständig gelöscht werden. Einzelne Belegfotos können bereits fehlen. Versuche es erneut.",
+        unknown: "Das hat nicht geklappt. Versuche es später erneut.",
+        signOutFailed:
+          "Das Konto ist gelöscht, aber das Abmelden hat nicht geklappt. Tippe erneut auf „Endgültig löschen“, um dich abzumelden.",
       },
     },
     account: "Konto",

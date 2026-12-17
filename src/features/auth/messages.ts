@@ -45,15 +45,16 @@ export function authServerErrorText(code: AuthServerErrorCode): string {
   return translate(SERVER_ERROR_KEYS[code], params);
 }
 
-const DELETE_ACCOUNT_ERROR_KEYS: Record<DeleteAccountErrorCode, TextKey> = {
-  // Not shown: the hook signs out instead. The record stays complete, so a new code needs a key.
-  alreadyDeleted: "settings.deleteAccount.errors.alreadyDeleted",
+// alreadyDeleted has no text: the hook signs out instead of showing it.
+type ShownDeleteAccountErrorCode = Exclude<DeleteAccountErrorCode, "alreadyDeleted">;
+
+const DELETE_ACCOUNT_ERROR_KEYS: Record<ShownDeleteAccountErrorCode, TextKey> = {
   unauthorized: "settings.deleteAccount.errors.unauthorized",
   deleteFailed: "settings.deleteAccount.errors.deleteFailed",
   network: "common.networkError",
   unknown: "settings.deleteAccount.errors.unknown",
 };
 
-export function deleteAccountErrorText(code: DeleteAccountErrorCode): string {
+export function deleteAccountErrorText(code: ShownDeleteAccountErrorCode): string {
   return translate(DELETE_ACCOUNT_ERROR_KEYS[code]);
 }

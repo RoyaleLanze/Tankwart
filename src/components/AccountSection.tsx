@@ -61,7 +61,7 @@ export function AccountSection({
           icon="logout"
           onPress={requestSignOut}
           loading={isSigningOut}
-          disabled={isSigningOut}
+          disabled={isSigningOut || deleteDialogProps.isDeleting}
           contentStyle={styles.buttonContent}
         >
           {t("auth.signOut")}

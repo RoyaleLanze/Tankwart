@@ -49,7 +49,14 @@ describe("useDeleteAccount", () => {
     expect(mockDeleteAccount).toHaveBeenCalledTimes(1);
     expect(mockSignOut).toHaveBeenCalledTimes(1);
     expect(hook.result.current.dialogProps.error).toBeUndefined();
-    expect(hook.result.current.dialogProps.isDeleting).toBe(false);
+  });
+
+  it("keeps isDeleting after success, so the button does not flash active before the redirect", async () => {
+    const hook = await setup();
+
+    await confirm(hook);
+
+    expect(hook.result.current.dialogProps.isDeleting).toBe(true);
   });
 
   it("treats alreadyDeleted as success: the user is gone already, so it signs out", async () => {
@@ -59,7 +66,6 @@ describe("useDeleteAccount", () => {
 
     expect(mockSignOut).toHaveBeenCalledTimes(1);
     expect(hook.result.current.dialogProps.error).toBeUndefined();
-    expect(hook.result.current.dialogProps.isDeleting).toBe(false);
   });
 
   it("shows unauthorized as an error and does not sign out: the account still exists", async () => {
@@ -87,7 +93,7 @@ describe("useDeleteAccount", () => {
 
     await confirm(hook);
 
-    expect(hook.result.current.dialogProps.error).toMatch(/nichts gelöscht/);
+    expect(hook.result.current.dialogProps.error).toMatch(/Versuche es später erneut/);
   });
 
   it("reports a failed sign-out after the deletion", async () => {
@@ -95,7 +101,7 @@ describe("useDeleteAccount", () => {
 
     await confirm(hook);
 
-    expect(hook.result.current.dialogProps.error).toBeTruthy();
+    expect(hook.result.current.dialogProps.error).toMatch(/Konto ist gelöscht, aber das Abmelden/);
     expect(hook.result.current.dialogProps.isDeleting).toBe(false);
   });
 
