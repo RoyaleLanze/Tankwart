@@ -18,6 +18,9 @@ POLL_INTERVAL_S=2
 HTTP_TIMEOUT_S=5
 PORT_WAIT_TIMEOUT_S=15
 PORT_WAIT_STEP_S=5
+# Right after a cold boot adb may report "device offline" for a moment; the app start is retried
+LAUNCH_ATTEMPTS=5
+LAUNCH_RETRY_DELAY_S=3
 CONFIG_TOML="supabase/config.toml"
 # config.toml sections whose host port must be free before `supabase start`
 PORT_SECTIONS=(api db studio)
@@ -271,6 +274,19 @@ pick_apk() {
     || die "Keine APK gefunden. Pfad als Argument übergeben oder app-release-*.apk nach $APK_DIR legen."
 }
 
+# Starts the app; retried because a device that just booted may be "offline" for a few seconds.
+launch_app() {
+  local attempt
+  for ((attempt = 1; attempt <= LAUNCH_ATTEMPTS; attempt++)); do
+    adb -s "$SERIAL" wait-for-device
+    if adb -s "$SERIAL" shell monkey -p "$APP_ID" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; then
+      return
+    fi
+    sleep "$LAUNCH_RETRY_DELAY_S"
+  done
+  die "App konnte nicht gestartet werden (Gerät nach $LAUNCH_ATTEMPTS Versuchen nicht bereit)."
+}
+
 # Always reinstalls: a cold boot may restore an old snapshot build.
 install_and_launch() {
   step "App installieren und starten"
@@ -288,7 +304,7 @@ install_and_launch() {
   adb -s "$SERIAL" emu geo fix "$GEO_LON" "$GEO_LAT" >/dev/null || true
   # A leftover UiAutomation session of the android CLI blocks other drivers (harmless to stop)
   adb -s "$SERIAL" shell am force-stop com.android.cli.interact.instrumentation || true
-  adb -s "$SERIAL" shell monkey -p "$APP_ID" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+  launch_app
 }
 
 # Reads seed user A's login from the comment in supabase/seed/users.sql (single source of truth).
