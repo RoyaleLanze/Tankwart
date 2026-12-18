@@ -23,7 +23,8 @@ type Props = {
   selected: MonthKey | null;
   /** Drawn as a solid line behind the bars, labelled "Ø", or not at all. */
   average: number | null;
-  onSelect: (month: MonthKey) => void;
+  /** The new selection: tapping the selected month again clears it (null). */
+  onSelect: (month: MonthKey | null) => void;
 };
 
 /**

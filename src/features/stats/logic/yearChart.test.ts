@@ -6,6 +6,7 @@ import {
   DEFAULT_AXIS_LABEL_HEIGHT,
   headerFigures,
   stepMonth,
+  toggleMonth,
   yearOf,
 } from "./yearChart";
 import { summarizeMetric, yearStats, type YearMetric, type YearStats } from "./yearStats";
@@ -255,6 +256,17 @@ describe("stepMonth", () => {
   it("keeps the selection when there are no bars", () => {
     expect(stepMonth([], null, 1)).toBeNull();
     expect(stepMonth([], "2026-03", -1)).toBe("2026-03");
+  });
+});
+
+describe("toggleMonth", () => {
+  it("selects a tapped month", () => {
+    expect(toggleMonth(null, "2026-03")).toBe("2026-03");
+    expect(toggleMonth("2026-02", "2026-03")).toBe("2026-03");
+  });
+
+  it("clears the selection when the selected month is tapped again", () => {
+    expect(toggleMonth("2026-03", "2026-03")).toBeNull();
   });
 });
 

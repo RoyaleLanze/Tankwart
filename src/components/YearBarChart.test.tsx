@@ -130,6 +130,45 @@ describe("YearBarChart", () => {
     expect(onSelect).toHaveBeenCalledWith("2026-02");
   });
 
+  it("clears the selection when the selected month is pressed again", async () => {
+    const onSelect = jest.fn();
+    await renderWithProviders(
+      <YearBarChart
+        bars={bars}
+        metric="totalCents"
+        selected="2026-03"
+        average={null}
+        onSelect={onSelect}
+      />,
+    );
+
+    await fireEvent.press(screen.getByTestId("year-chart-month-2026-03", HIDDEN));
+
+    expect(onSelect).toHaveBeenCalledWith(null);
+  });
+
+  it("offers 'clear selection' to TalkBack only while a month is selected", async () => {
+    const onSelect = jest.fn();
+    const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
+    const props = { bars, metric: "totalCents", average: null, onSelect } as const;
+    const { rerender } = await renderWithProviders(<YearBarChart {...props} selected={null} />);
+    expect(screen.getByRole("adjustable").props.accessibilityActions).toHaveLength(2);
+
+    await rerender(<YearBarChart {...props} selected="2026-01" />);
+    const chart = screen.getByRole("adjustable");
+    expect(chart.props.accessibilityActions).toContainEqual({
+      name: "clearSelection",
+      label: "Auswahl aufheben",
+    });
+
+    await fireEvent(chart, "accessibilityAction", {
+      nativeEvent: { actionName: "clearSelection" },
+    });
+
+    expect(onSelect).toHaveBeenCalledWith(null);
+    expect(announce).toHaveBeenCalledWith("Auswahl aufgehoben");
+  });
+
   it("selects the next and previous month by the increment and decrement actions", async () => {
     const onSelect = jest.fn();
     await renderWithProviders(

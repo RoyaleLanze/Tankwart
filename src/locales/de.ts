@@ -521,6 +521,8 @@ export const de = {
     chartHint: "Monat einstellbar",
     nextMonth: "Nächster Monat",
     previousMonth: "Vorheriger Monat",
+    clearSelection: "Auswahl aufheben",
+    selectionCleared: "Auswahl aufgehoben",
     highest: "Höchster Monat: {{month}}",
     lowest: "Niedrigster Monat: {{month}}",
     // Header above the chart: "Ausgaben · 2026" or "Ausgaben · März 2026"

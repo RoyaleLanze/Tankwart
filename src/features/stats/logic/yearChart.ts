@@ -95,6 +95,11 @@ export function stepMonth(
   return bars[Math.min(Math.max(next, 0), bars.length - 1)].month;
 }
 
+/** The selection after a tap on `tapped`: tapping the selected month clears the selection. */
+export function toggleMonth(selected: MonthKey | null, tapped: MonthKey): MonthKey | null {
+  return tapped === selected ? null : tapped;
+}
+
 export const SELECTED_BORDER_WIDTH = 2;
 // The amber peak bar has 2.05:1 against the background; a 1 dp outline-strong border (3:1) closes the gap.
 export const PEAK_BORDER_WIDTH = 1;
