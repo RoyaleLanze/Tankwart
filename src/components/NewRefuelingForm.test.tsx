@@ -1,4 +1,5 @@
 import { fireEvent, screen } from "@testing-library/react-native";
+import type { ReactNode } from "react";
 import { Text as MockText } from "react-native";
 
 import type { PrefillStation } from "@/features/refuelings/logic/prefill";
@@ -18,8 +19,11 @@ jest.mock("@/features/refuelings/hooks/useSaveAndLeave", () => ({
 }));
 // The fields are covered by the tests of the form components; here only the wiring counts.
 jest.mock("@/components/RefuelingForm", () => ({
-  RefuelingForm: ({ onSubmit }: { onSubmit: () => void }) => (
-    <MockText onPress={onSubmit}>save</MockText>
+  RefuelingForm: ({ onSubmit, notice }: { onSubmit: () => void; notice: ReactNode }) => (
+    <>
+      <MockText onPress={onSubmit}>save</MockText>
+      {notice}
+    </>
   ),
 }));
 jest.mock("@/components/DraftRestoredSnackbar", () => ({

@@ -90,6 +90,7 @@ Extended FAB „Betankung erfassen“ unten rechts auf Home und Verlauf, 16 dp �
 - Label immer ausgeschrieben, nie nur „Tanken“.
 - Listen bekommen unten 88 dp Innenabstand, damit der FAB keinen Inhalt verdeckt (Mockups Verlauf, Statistik, Tankstellen).
 - Nicht auf Statistik, Tankstellen, Formularen und Detail-Screens.
+- Snackbars auf Screens mit FAB stehen direkt über dem FAB (72 dp über der Navigation Bar), aus einer Quelle im Theme, damit sie weder FAB noch die neue Zeile verdecken. Meldungen in Formularen stehen im Layout zwischen Feldern und Speichern-Leiste statt als Overlay.
 
 ## Button
 Material-3-Buttons in Pill-Form, mindestens 48 dp hoch.

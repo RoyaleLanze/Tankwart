@@ -1,7 +1,7 @@
 import { StyleSheet } from "react-native";
 import { Portal, Snackbar } from "react-native-paper";
 
-import { LIST_BOTTOM_PADDING, sizes } from "@/lib/theme";
+import { SNACKBAR_ABOVE_FAB, SNACKBAR_ABOVE_NAVIGATION_BAR } from "@/lib/theme";
 
 type Props = {
   /** The text. Keep it while hiding, so the snackbar does not fade out as an empty bar. */
@@ -36,9 +36,8 @@ export function RefuelingNoticeSnackbar({ message, isVisible, dismiss, placement
   );
 }
 
-// Paper adds the bottom safe area itself. The FAB zone (FAB plus margins) is 88 dp high.
 const WRAPPER_STYLES = StyleSheet.create({
-  aboveFab: { bottom: sizes("navigation-bar") + LIST_BOTTOM_PADDING },
-  aboveNavigationBar: { bottom: sizes("navigation-bar") },
+  aboveFab: { bottom: SNACKBAR_ABOVE_FAB },
+  aboveNavigationBar: { bottom: SNACKBAR_ABOVE_NAVIGATION_BAR },
   bottom: {},
 });
