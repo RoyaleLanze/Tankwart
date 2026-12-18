@@ -41,6 +41,7 @@ export const en: Texts<typeof de> = {
     approxValue: "approx. {{value}}",
     kmSpoken: "{{value}} kilometres",
     approxKmSpoken: "about {{value}} kilometres",
+    metersSpoken: "{{value}} metres",
   },
   auth: {
     sessionUnreachable:
@@ -593,10 +594,17 @@ export const en: Texts<typeof de> = {
     routeDismiss: "OK",
     routeFailed: "The route could not be opened. Install a maps app and try again.",
     costs: {
-      title: "Costs for {{fuel}}",
+      title: "Costs for {{fuel}}, tank share {{share}}\u00A0%",
+      titleGeneric: "Costs",
       refill: "Refuelling ({{volume}})",
-      detour: "Getting there (+{{volume}})",
+      detour: "Getting there (approx. {{distance}}, there and back)",
+      detourSpoken: "Getting there (about {{distance}}, there and back)",
       total: "Total",
+      unavailable: {
+        noRoute: "Open the station from the list and the costs will show up here.",
+        noVehicle: "Add a vehicle and the costs will show up here.",
+        fuelNotOffered: "{{fuel}} is not sold here, so there are no costs.",
+      },
     },
   },
   vehicleForm: {
@@ -656,6 +664,7 @@ export const en: Texts<typeof de> = {
       price: "Cheapest open first",
       distance: "Nearest first",
       savings: "Biggest savings incl. detour first",
+      savingsNoDetour: "Biggest savings first",
     },
     filters: {
       fuel: "Fuel",

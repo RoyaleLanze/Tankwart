@@ -9,6 +9,8 @@ import { useStationCosts } from "./useStationCosts";
 jest.mock("@/features/vehicles/hooks/useActiveVehicle", () => ({
   useActiveVehicle: () => undefined,
 }));
+const mockVehicles = jest.fn();
+jest.mock("@/features/vehicles/hooks/useVehicles", () => ({ useVehicles: () => mockVehicles() }));
 jest.mock("./useSavings", () => ({ useSavings: jest.fn() }));
 
 const STATION: StationDetail = {
@@ -30,17 +32,24 @@ const ROUTE: CostRoute = { fuelType: "e10", distanceMeters: 5_000 };
 const INCLUDED: Detour = { mode: "included", consumptionMlPer100Km: 7_000 };
 const REFILL = { volumeMl: 40_000, consumptionMlPer100Km: 7_000 };
 
+beforeEach(() => mockVehicles.mockReturnValue({ data: [] }));
+
 const savings = (refill: typeof REFILL | undefined) =>
   jest.mocked(useSavings).mockReturnValue({
+    settings: { tankSharePercent: 80 },
     refill,
     detour: INCLUDED,
   } as ReturnType<typeof useSavings>);
 
 describe("useStationCosts", () => {
-  it("gives the breakdown with the refill and detour of the list", async () => {
+  it("gives the breakdown with the refill, share and detour of the list", async () => {
     savings(REFILL);
     const { result } = await renderHook(() => useStationCosts(STATION, ROUTE));
-    expect(result.current).toMatchObject({ refillCents: 6996, detourCents: 159, totalCents: 7155 });
+    expect(result.current).toMatchObject({
+      status: "ok",
+      costs: { refillCents: 6996, detourCents: 159, totalCents: 7155 },
+      tankSharePercent: 80,
+    });
   });
 
   it("is null while the station loads", async () => {
@@ -49,22 +58,36 @@ describe("useStationCosts", () => {
     expect(result.current).toBeNull();
   });
 
-  it("is null without a route from the list", async () => {
-    savings(REFILL);
-    const { result } = await renderHook(() => useStationCosts(STATION, null));
-    expect(result.current).toBeNull();
+  it.each([
+    ["without a route from the list", REFILL, null, "noRoute"],
+    ["without any vehicle (no refill)", undefined, ROUTE, "noVehicle"],
+    [
+      "if the station does not sell the fuel",
+      REFILL,
+      { ...ROUTE, fuelType: "diesel" },
+      "fuelNotOffered",
+    ],
+  ] as const)("says why there are no costs %s", async (_name, refill, route, reason) => {
+    savings(refill);
+    const { result } = await renderHook(() => useStationCosts(STATION, route));
+    expect(result.current).toMatchObject({ status: "unavailable", reason });
   });
 
-  it("is null without an active vehicle (no refill)", async () => {
+  it.each([
+    ["still loading", { data: undefined }],
+    ["failed", { data: undefined, isError: true }],
+    ["there but the active choice still loads", { data: [{ id: "v1" }] }],
+  ])("shows nothing about the vehicle while the vehicles are %s", async (_name, vehicles) => {
+    mockVehicles.mockReturnValue(vehicles);
     savings(undefined);
     const { result } = await renderHook(() => useStationCosts(STATION, ROUTE));
     expect(result.current).toBeNull();
   });
 
-  it("is null if the station does not sell the fuel", async () => {
-    savings(REFILL);
-    const route: CostRoute = { ...ROUTE, fuelType: "diesel" };
-    const { result } = await renderHook(() => useStationCosts(STATION, route));
-    expect(result.current).toBeNull();
+  it("names a missing route even while the vehicles load", async () => {
+    mockVehicles.mockReturnValue({ data: undefined });
+    savings(undefined);
+    const { result } = await renderHook(() => useStationCosts(STATION, null));
+    expect(result.current).toMatchObject({ status: "unavailable", reason: "noRoute" });
   });
 });

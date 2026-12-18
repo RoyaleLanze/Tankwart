@@ -3,6 +3,7 @@ import { refueling } from "@/features/stats/__fixtures__/statsFixture";
 import {
   costBreakdown,
   detourConsumption,
+  detourMeters,
   detourMl,
   resolveDetour,
   stationCost,
@@ -42,6 +43,17 @@ describe("detourMl", () => {
   it("rounds once for a far station and an uneven consumption", () => {
     // 65 km x 6.543 L/100 km = 4252.95 ml
     expect(detourMl(25_000, 6_543)).toBe(4_253);
+  });
+});
+
+describe("detourMeters", () => {
+  it.each([
+    [0, 0],
+    [730, 1_898],
+    [5_000, 13_000],
+    [1, 3],
+  ])("is there and back on roads for %i m air line: %i m", (airLine, expected) => {
+    expect(detourMeters(airLine)).toBe(expected);
   });
 });
 

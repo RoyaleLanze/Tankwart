@@ -1,6 +1,6 @@
 import { screen } from "@testing-library/react-native";
 
-import type { DetailCosts } from "@/features/stations/logic/detailCosts";
+import type { CostsResult, DetailCosts } from "@/features/stations/logic/detailCosts";
 import { renderWithProviders } from "@/test/renderWithProviders";
 
 import { StationCosts } from "./StationCosts";
@@ -9,26 +9,30 @@ const INCLUDED: DetailCosts = {
   fuelType: "e10",
   volumeMl: 40_000,
   detour: "included",
-  detourMl: 910,
+  detourMeters: 1_900,
   refillCents: 6996,
   detourCents: 159,
   totalCents: 7155,
 };
+const SHARE = 80;
+const ok = (costs: DetailCosts): CostsResult => ({ status: "ok", costs, tankSharePercent: SHARE });
 const NOT_COUNTED: DetailCosts = {
   ...INCLUDED,
-  detourMl: null,
+  detourMeters: null,
   detourCents: 0,
   totalCents: 6996,
 };
 
 describe("StationCosts", () => {
   it("shows refill, detour and total", async () => {
-    await renderWithProviders(<StationCosts costs={INCLUDED} />);
+    await renderWithProviders(<StationCosts result={ok(INCLUDED)} />);
 
-    expect(screen.getByText("Kosten für Super E10")).toBeOnTheScreen();
+    expect(screen.getByText("Kosten für Super E10, Tankmenge 80\u00A0%")).toBeOnTheScreen();
     // TalkBack reads "L" as a letter, so the label says "Liter"
     expect(screen.getByLabelText("Tanken (40,0 Liter): 69,96 €")).toBeOnTheScreen();
-    expect(screen.getByLabelText("Anfahrt (+0,9 Liter): 1,59 €")).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText("Anfahrt (circa 1,9 Kilometer, hin und zurück): 1,59 €"),
+    ).toBeOnTheScreen();
     expect(screen.getByLabelText("Gesamt: 71,55 €")).toBeOnTheScreen();
     expect(screen.queryByText(/Ohne Umweg gerechnet/)).not.toBeOnTheScreen();
   });
@@ -37,10 +41,24 @@ describe("StationCosts", () => {
     ["unknown", "Ohne Umweg gerechnet (Verbrauch unbekannt)."],
     ["off", "Ohne Umweg gerechnet (Umweg einrechnen ist aus)."],
   ] as const)("leaves out the detour line and says why (%s)", async (detour, note) => {
-    await renderWithProviders(<StationCosts costs={{ ...NOT_COUNTED, detour }} />);
+    await renderWithProviders(<StationCosts result={ok({ ...NOT_COUNTED, detour })} />);
 
     expect(screen.queryByLabelText(/^Anfahrt/)).not.toBeOnTheScreen();
     expect(screen.getByLabelText("Gesamt: 69,96 €")).toBeOnTheScreen();
     expect(screen.getByText(note)).toBeOnTheScreen();
+  });
+
+  it.each([
+    ["noRoute", null, "Öffne die Tankstelle aus der Liste, dann zeigen wir dir hier die Kosten."],
+    ["noVehicle", "e10", "Lege ein Fahrzeug an, dann zeigen wir dir hier die Kosten."],
+    ["fuelNotOffered", "diesel", "Diesel gibt es hier nicht, deshalb fehlen die Kosten."],
+  ] as const)("says why there are no costs (%s)", async (reason, fuelType, note) => {
+    await renderWithProviders(
+      <StationCosts result={{ status: "unavailable", reason, fuelType }} />,
+    );
+
+    expect(screen.getByText("Kosten")).toBeOnTheScreen();
+    expect(screen.getByText(note)).toBeOnTheScreen();
+    expect(screen.queryByLabelText(/^Gesamt/)).not.toBeOnTheScreen();
   });
 });

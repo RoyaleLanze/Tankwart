@@ -52,7 +52,7 @@ describe("StationsListHeader", () => {
 
   it.each([
     [true, "Größte Ersparnis inkl. Umweg zuerst"],
-    [false, "Günstigste geöffnete zuerst"],
+    [false, "Größte Ersparnis zuerst"],
   ])(
     "names the detour in the savings order only if it counts (%s)",
     async (detourIncluded, text) => {

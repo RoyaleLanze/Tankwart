@@ -37,6 +37,7 @@ export const de = {
     approxValue: "ca.\u00A0{{value}}",
     kmSpoken: "{{value}} Kilometer",
     approxKmSpoken: "circa {{value}} Kilometer",
+    metersSpoken: "{{value}} Meter",
   },
   auth: {
     sessionUnreachable:
@@ -604,10 +605,17 @@ export const de = {
     routeFailed:
       "Die Route konnte nicht geöffnet werden. Installiere eine Karten-App und versuche es erneut.",
     costs: {
-      title: "Kosten für {{fuel}}",
+      title: "Kosten für {{fuel}}, Tankmenge {{share}}\u00A0%",
+      titleGeneric: "Kosten",
       refill: "Tanken ({{volume}})",
-      detour: "Anfahrt (+{{volume}})",
+      detour: "Anfahrt (ca. {{distance}}, hin und zurück)",
+      detourSpoken: "Anfahrt (circa {{distance}}, hin und zurück)",
       total: "Gesamt",
+      unavailable: {
+        noRoute: "Öffne die Tankstelle aus der Liste, dann zeigen wir dir hier die Kosten.",
+        noVehicle: "Lege ein Fahrzeug an, dann zeigen wir dir hier die Kosten.",
+        fuelNotOffered: "{{fuel}} gibt es hier nicht, deshalb fehlen die Kosten.",
+      },
     },
   },
   vehicleForm: {
@@ -668,6 +676,7 @@ export const de = {
       price: "Günstigste geöffnete zuerst",
       distance: "Nächste zuerst",
       savings: "Größte Ersparnis inkl. Umweg zuerst",
+      savingsNoDetour: "Größte Ersparnis zuerst",
     },
     filters: {
       fuel: "Kraftstoff",
