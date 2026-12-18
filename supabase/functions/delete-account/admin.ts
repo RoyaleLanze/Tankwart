@@ -1,16 +1,24 @@
 // Supabase adapters for the handler, all with the service-role client. Kept out of index.ts so the
 // integration test can run the handler against a local Supabase without serving the function.
-import { type AuthError, isAuthApiError, type SupabaseClient } from "@supabase/supabase-js";
+import {
+  type AuthError,
+  isAuthApiError,
+  isAuthSessionMissingError,
+  type SupabaseClient,
+} from "@supabase/supabase-js";
 import { type Caller, type Deps, RECEIPTS_BUCKET } from "./handler.ts";
 
-// What the function needs from `admin.auth.getUser`.
+// What the function needs from `admin.auth.getUser`. Kept in sync with prices/auth.ts.
 export type UserLookup = (
   token: string,
 ) => Promise<{ data: { user: { id: string } | null }; error: AuthError | null }>;
 
 // Auth answered that the token is bad (an AuthApiError with a 4xx status) or Auth did not answer.
 // Only the first is a verdict: network errors, gateway pages, 5xx and 429 are not.
+// A revoked session (AuthSessionMissingError, GoTrue session_not_found, 400) is a bad token as well.
+// Kept in sync with prices/auth.ts.
 function isAuthUnavailable(error: AuthError): boolean {
+  if (isAuthSessionMissingError(error)) return false;
   return !isAuthApiError(error) || error.status >= 500 || error.status === 429;
 }
 

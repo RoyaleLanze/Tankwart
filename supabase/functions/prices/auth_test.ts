@@ -4,6 +4,7 @@ import {
   type AuthError,
   AuthApiError,
   AuthRetryableFetchError,
+  AuthSessionMissingError,
   AuthUnknownError,
 } from "@supabase/supabase-js";
 import { AuthUnavailableError, createGetUserId, type UserLookup } from "./auth.ts";
@@ -43,6 +44,7 @@ Deno.test("an invalid or expired token is null (401), whatever the 4xx code", as
     new AuthApiError("token expired", 403, "session_expired"),
     new AuthApiError("user gone", 403, "user_not_found"),
     new AuthApiError("bad request", 400, undefined),
+    new AuthSessionMissingError(),
   ];
   for (const error of errors) {
     equal(await createGetUserId(failing(error))(withToken("jwt")), null, error.message);

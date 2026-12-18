@@ -4,6 +4,7 @@ import {
   AuthApiError,
   type AuthError,
   AuthRetryableFetchError,
+  AuthSessionMissingError,
   AuthUnknownError,
 } from "@supabase/supabase-js";
 import { createGetCaller, type UserLookup } from "./admin.ts";
@@ -44,6 +45,7 @@ Deno.test("an invalid or expired token is unauthorized, whatever the other 4xx c
     new AuthApiError("invalid JWT", 401, "bad_jwt"),
     new AuthApiError("token expired", 403, "session_expired"),
     new AuthApiError("bad request", 400, undefined),
+    new AuthSessionMissingError(),
   ];
   for (const error of errors) {
     const caller = await createGetCaller(failing(error))(withToken("jwt"));
