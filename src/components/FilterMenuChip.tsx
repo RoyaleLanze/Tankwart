@@ -1,14 +1,9 @@
-import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { type ReactNode, useCallback, useState } from "react";
-import { StyleSheet, View } from "react-native";
-import { Chip, Menu } from "react-native-paper";
+import { Menu } from "react-native-paper";
 
+import { FilterChipButton } from "@/components/FilterChipButton";
 import { MenuRow } from "@/components/MenuRow";
-import { CHIP_HIT_SLOP, useAppTheme } from "@/lib/theme";
 import { useCloseOnBack } from "@/lib/useCloseOnBack";
-
-// Paper draws chip icons at 18 dp; the dropdown arrow matches them.
-const CHIP_ICON_SIZE = 18;
 
 type Option<T> = { value: T; label: string };
 
@@ -40,7 +35,6 @@ export function FilterMenuChip<T extends string | number>({
   highlighted = false,
   footer,
 }: Props<T>) {
-  const { colors } = useAppTheme();
   const [isOpen, setIsOpen] = useState(false);
   const close = useCallback(() => setIsOpen(false), []);
   useCloseOnBack(isOpen, close);
@@ -59,32 +53,13 @@ export function FilterMenuChip<T extends string | number>({
       // Edge-to-edge: the measured anchor position already contains the status bar (see VehicleSwitcher).
       statusBarHeight={0}
       anchor={
-        // Paper's Menu wraps the anchor in a view without a width limit, so a long label would
-        // push the chip off the screen. The wrapper keeps it within the row (checked at font 2.0).
-        <View style={styles.anchor}>
-          <Chip
-            mode="outlined"
-            // Highlighted: Paper adds the check mark; its selected colour barely differs from the screen.
-            style={highlighted ? undefined : { backgroundColor: colors.background }}
-            // Cuts the middle, so the dropdown arrow at the end of the label stays visible.
-            ellipsizeMode="middle"
-            selected={highlighted}
-            onPress={() => setIsOpen(true)}
-            // Paper's Menu wraps the anchor in a 32 dp view, but the slop still works on Android
-            // (checked on a device: taps 6 dp above and below the chip open the menu).
-            hitSlop={CHIP_HIT_SLOP}
-            accessibilityRole="button"
-            accessibilityLabel={chip?.spokenLabel ?? `${groupLabel}: ${selectedLabel}`}
-          >
-            {/* The icon font renders inside the label text, so the arrow follows the last word. */}
-            {`${chip?.text ?? selectedLabel} `}
-            <MaterialCommunityIcons
-              name="menu-down"
-              size={CHIP_ICON_SIZE}
-              color={colors.onSurfaceVariant}
-            />
-          </Chip>
-        </View>
+        <FilterChipButton
+          text={chip?.text ?? selectedLabel}
+          accessibilityLabel={chip?.spokenLabel ?? `${groupLabel}: ${selectedLabel}`}
+          highlighted={highlighted}
+          expanded={isOpen}
+          onPress={() => setIsOpen(true)}
+        />
       }
     >
       {options.map((option) => {
@@ -104,7 +79,3 @@ export function FilterMenuChip<T extends string | number>({
     </Menu>
   );
 }
-
-const styles = StyleSheet.create({
-  anchor: { maxWidth: "100%" },
-});

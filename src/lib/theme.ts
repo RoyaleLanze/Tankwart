@@ -107,7 +107,7 @@ function touchMinHitSlop(paperHeight: number) {
 }
 
 // Paper's M3 chips are 32 dp high.
-const PAPER_CHIP_HEIGHT = 32;
+export const PAPER_CHIP_HEIGHT = 32;
 export const CHIP_HIT_SLOP = touchMinHitSlop(PAPER_CHIP_HEIGHT);
 
 // Paper's segment pressable is 2 * 9 dp padding + one label line: about 36 dp at font scale 0.9
