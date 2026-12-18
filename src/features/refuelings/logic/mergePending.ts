@@ -2,6 +2,8 @@
 // stay in the queue and are merged in here each time the list is read. Waiting ones count like
 // stored ones (sums, consumption, odometer checks); failed ones count nowhere and only appear as
 // rows in the history and detail (failedRefuelings, then withFailedEntries).
+import { compareStrings } from "@/lib/compare";
+
 import type { ListedRefueling, Refueling, RefuelingInput, SyncState } from "../types";
 import type { SendErrorCode } from "./sendError";
 
@@ -21,12 +23,19 @@ export type QueuedRefueling = {
 /** Whose list is shown: the signed-in user and the vehicle on screen. */
 export type ListOwner = { userId: string; vehicleId: string | undefined };
 
-type NewestFirstInput = Pick<Refueling, "refueledOn" | "odometerKm">;
+type NewestFirstInput = Pick<Refueling, "id" | "refueledOn" | "odometerKm">;
 
-/** Newest first, like the server sorts: by date, then by odometer, both descending. */
+/**
+ * Newest first, like the server sorts: by date, then by odometer, both descending. On a full tie
+ * (only possible in the queue, the database refuses it) the id decides, descending like the
+ * history (sortChronologically reversed), so the order does not depend on the queue order.
+ */
 export function compareNewestFirst(a: NewestFirstInput, b: NewestFirstInput): number {
-  if (a.refueledOn !== b.refueledOn) return a.refueledOn < b.refueledOn ? 1 : -1;
-  return b.odometerKm - a.odometerKm;
+  return (
+    compareStrings(b.refueledOn, a.refueledOn) ||
+    b.odometerKm - a.odometerKm ||
+    compareStrings(b.id, a.id)
+  );
 }
 
 function toListed(entry: QueuedRefueling): ListedRefueling {

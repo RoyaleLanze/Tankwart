@@ -9,7 +9,7 @@ import { createElement, type ReactNode } from "react";
 
 import { loadUserId } from "@/features/auth/api/authApi";
 
-import { createRefueling, getRefueling } from "../api/refuelingsApi";
+import { createRefueling, getRefueling, listRefuelings } from "../api/refuelingsApi";
 import type { SendError } from "../logic/sendError";
 import type { Refueling, RefuelingInput } from "../types";
 import type { CreateRefuelingVariables, SentRefueling } from "./createRefuelingMutation";
@@ -18,6 +18,7 @@ import {
   QUEUE_REFUELING_MUTATION_KEY,
   registerQueueRefuelingDefaults,
 } from "./queueRefuelingMutation";
+import { refuelingsKey } from "./refuelingsKey";
 
 // Factory mocks: automocking would load the modules and with them the Supabase client.
 jest.mock("../api/refuelingsApi", () => ({
@@ -29,6 +30,7 @@ jest.mock("@/features/auth/api/authApi", () => ({ loadUserId: jest.fn() }));
 jest.mock("@/features/auth/hooks/sessionContext", () => ({ useUserId: () => "u1" }));
 const createMock = jest.mocked(createRefueling);
 const getMock = jest.mocked(getRefueling);
+const listMock = jest.mocked(listRefuelings);
 
 const input: RefuelingInput = {
   refueledOn: "2026-11-20",
@@ -136,6 +138,12 @@ describe("discard", () => {
 });
 
 describe("resend", () => {
+  // A cached list that cannot be reloaded: a sent one then stays in the queue as "success".
+  beforeEach(() => {
+    queryClient.setQueryData(refuelingsKey("v1"), []);
+    listMock.mockRejectedValue(new TypeError("Network request failed"));
+  });
+
   it("sends the same values again, and the failed one goes", async () => {
     await queueFailed();
     createMock.mockResolvedValue(stored);

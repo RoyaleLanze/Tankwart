@@ -199,6 +199,7 @@ describe("failedSendOutcome", () => {
     gone: { status: "failed", message: "text:gone" },
     foreignUser: { status: "failed", message: "text:foreignUser" },
     sessionExpired: { status: "failed", message: "text:sessionExpired" },
+    rateLimited: { status: "failed", message: "text:sessionExpired" },
     rejected: { status: "failed", message: "text:rejected" },
     differs: { status: "failed", message: "text:rejected" },
   };

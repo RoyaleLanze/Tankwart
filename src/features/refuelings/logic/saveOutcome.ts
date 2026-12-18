@@ -51,7 +51,8 @@ export type SendFailureKind = SaveErrorKind | "foreignUser" | "sessionExpired";
 
 // Every send error code has an entry, so a new code is a type error here until it is placed.
 // The duplicate day is shown at its field instead (failedSendOutcome); differs only comes from the
-// queue and counts as rejected here.
+// queue and counts as rejected here. A rate limit while renewing makes supabase-js remove the
+// session, so the form asks to sign in again, as for an expired one.
 const FAILURE_KIND_OF_CODE: Record<
   Exclude<SendErrorCode, "odometerDuplicateSameDay">,
   SendFailureKind
@@ -61,6 +62,7 @@ const FAILURE_KIND_OF_CODE: Record<
   gone: "gone",
   foreignUser: "foreignUser",
   sessionExpired: "sessionExpired",
+  rateLimited: "sessionExpired",
   differs: "rejected",
 };
 
