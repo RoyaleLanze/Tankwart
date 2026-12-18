@@ -1,3 +1,4 @@
+import { Keyboard } from "react-native";
 import { fireEvent, screen } from "@testing-library/react-native";
 import { useForm } from "react-hook-form";
 
@@ -11,7 +12,7 @@ type Element = ReturnType<typeof screen.getByLabelText>;
 
 type Callbacks = Pick<
   React.ComponentProps<typeof RefuelingDetailFields>,
-  "onStationLayout" | "onStationFocusChange"
+  "onStationLayout" | "onStationFocusChange" | "stationSuggestion"
 >;
 
 function Harness(callbacks: Callbacks) {
@@ -47,5 +48,31 @@ describe("RefuelingDetailFields station callbacks", () => {
     await fireEvent(blockAround(screen.getByLabelText("Tankstelle")), "layout", layout);
 
     expect(onStationLayout).toHaveBeenCalledWith(layout);
+  });
+});
+
+describe("RefuelingDetailFields nearest station button", () => {
+  const idle = { onSuggest: jest.fn(), isLoading: false };
+
+  it("describes the action and closes the keyboard when tapped", async () => {
+    const onSuggest = jest.fn();
+    const dismiss = jest.spyOn(Keyboard, "dismiss");
+    await renderWithProviders(<Harness stationSuggestion={{ ...idle, onSuggest }} />);
+    const button = screen.getByLabelText("Nächste Tankstelle");
+
+    expect(button.props.accessibilityHint).toBe("Sucht die nächste Tankstelle und trägt sie ein");
+    await fireEvent.press(button);
+
+    expect(dismiss).toHaveBeenCalled();
+    expect(onSuggest).toHaveBeenCalledTimes(1);
+  });
+
+  it("is busy and disabled while searching", async () => {
+    await renderWithProviders(<Harness stationSuggestion={{ ...idle, isLoading: true }} />);
+
+    expect(screen.getByLabelText("Nächste Tankstelle").props.accessibilityState).toEqual({
+      disabled: true,
+      busy: true,
+    });
   });
 });
