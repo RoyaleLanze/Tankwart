@@ -1,6 +1,7 @@
 import type { SendErrorCode } from "./logic/sendError";
 import { readable } from "@/lib/readableText";
 import {
+  deleteRefuelingTitle,
   refuelingErrorText,
   receiptErrorText,
   refuelingWarningText,
@@ -163,5 +164,19 @@ describe("sendFailureText", () => {
     expect(sendFailureText("network")).toBe(SAVE_ERROR_TEXT);
     expect(sendFailureText("rejected")).toBe(SAVE_REJECTED_TEXT);
     expect(sendFailureText("gone")).toBe(saveErrorText("gone"));
+  });
+});
+
+describe("deleteRefuelingTitle", () => {
+  it("names station and date", () => {
+    expect(
+      readable(deleteRefuelingTitle({ stationName: " Aral ", refueledOn: "2026-11-27" })),
+    ).toBe("„Aral“ vom 27. November 2026 löschen?");
+  });
+
+  it("asks generically without a station name", () => {
+    expect(deleteRefuelingTitle({ stationName: "  ", refueledOn: "2026-11-27" })).toBe(
+      "Betankung löschen?",
+    );
   });
 });

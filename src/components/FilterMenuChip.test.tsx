@@ -66,4 +66,15 @@ describe("FilterMenuChip", () => {
 
     expect(screen.getByRole("button", { name: "Umkreis: 5 km", selected: true })).toBeOnTheScreen();
   });
+
+  it("announces that it is expandable and whether the menu is open", async () => {
+    await renderChip();
+    const user = userEvent.setup();
+
+    expect(
+      screen.getByRole("button", { name: "Umkreis: 5 km", expanded: false }),
+    ).toBeOnTheScreen();
+    await user.press(screen.getByRole("button", { name: "Umkreis: 5 km" }));
+    expect(screen.getByRole("button", { name: "Umkreis: 5 km", expanded: true })).toBeOnTheScreen();
+  });
 });

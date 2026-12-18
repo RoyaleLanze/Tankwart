@@ -1,13 +1,9 @@
-import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { type ReactNode, useCallback, useState } from "react";
-import { Chip, Menu } from "react-native-paper";
+import { Menu } from "react-native-paper";
 
+import { FilterChipButton } from "@/components/FilterChipButton";
 import { MenuRow } from "@/components/MenuRow";
-import { CHIP_HIT_SLOP, useAppTheme } from "@/lib/theme";
 import { useCloseOnBack } from "@/lib/useCloseOnBack";
-
-// Paper draws chip icons at 18 dp; the dropdown arrow matches them.
-const CHIP_ICON_SIZE = 18;
 
 type Option<T> = { value: T; label: string };
 
@@ -39,7 +35,6 @@ export function FilterMenuChip<T extends string | number>({
   highlighted = false,
   footer,
 }: Props<T>) {
-  const { colors } = useAppTheme();
   const [isOpen, setIsOpen] = useState(false);
   const close = useCallback(() => setIsOpen(false), []);
   useCloseOnBack(isOpen, close);
@@ -58,26 +53,13 @@ export function FilterMenuChip<T extends string | number>({
       // Edge-to-edge: the measured anchor position already contains the status bar (see VehicleSwitcher).
       statusBarHeight={0}
       anchor={
-        <Chip
-          mode="outlined"
-          // Highlighted: the chip keeps its own selected container colour.
-          style={highlighted ? undefined : { backgroundColor: colors.background }}
-          selected={highlighted}
-          onPress={() => setIsOpen(true)}
-          // Paper's Menu wraps the anchor in a 32 dp view, but the slop still works on Android
-          // (checked on a device: taps 6 dp above and below the chip open the menu).
-          hitSlop={CHIP_HIT_SLOP}
-          accessibilityRole="button"
+        <FilterChipButton
+          text={chip?.text ?? selectedLabel}
           accessibilityLabel={chip?.spokenLabel ?? `${groupLabel}: ${selectedLabel}`}
-        >
-          {/* The icon font renders inside the label text, so the arrow follows the last word. */}
-          {`${chip?.text ?? selectedLabel} `}
-          <MaterialCommunityIcons
-            name="menu-down"
-            size={CHIP_ICON_SIZE}
-            color={colors.onSurfaceVariant}
-          />
-        </Chip>
+          highlighted={highlighted}
+          expanded={isOpen}
+          onPress={() => setIsOpen(true)}
+        />
       }
     >
       {options.map((option) => {
