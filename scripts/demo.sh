@@ -274,11 +274,10 @@ pick_apk() {
     || die "Keine APK gefunden. Pfad als Argument übergeben oder app-release-*.apk nach $APK_DIR legen."
 }
 
-# Starts the app; retried because a device that just booted may be "offline" for a few seconds.
+# Starts the app; retried with a pause because a device that just booted may be "offline" for a few seconds.
 launch_app() {
   local attempt
   for ((attempt = 1; attempt <= LAUNCH_ATTEMPTS; attempt++)); do
-    adb -s "$SERIAL" wait-for-device
     if adb -s "$SERIAL" shell monkey -p "$APP_ID" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; then
       return
     fi

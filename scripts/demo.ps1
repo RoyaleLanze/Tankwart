@@ -399,10 +399,9 @@ function Select-Apk([string]$Requested) {
     }
 }
 
-# Starts the app; retried because a device that just booted may be "offline" for a few seconds.
+# Starts the app; retried with a pause because a device that just booted may be "offline" for a few seconds.
 function Start-App {
     for ($attempt = 1; $attempt -le $LaunchAttempts; $attempt++) {
-        $null = Invoke-Native $script:Adb @("-s", $script:Serial, "wait-for-device")
         $null = Invoke-Adb @("shell", "monkey", "-p", $AppId, "-c", "android.intent.category.LAUNCHER", "1")
         if ($script:NativeExit -eq 0) { return }
         Start-Sleep -Seconds $LaunchRetryDelayS
