@@ -7,7 +7,7 @@ import {
   AuthUnknownError,
 } from "@supabase/supabase-js";
 import { AuthUnavailableError, createGetUserId, type UserLookup } from "./auth.ts";
-import { createHandler } from "./handler.ts";
+import { createHandler, type Deps } from "./handler.ts";
 
 const USER_ID = "aaaaaaaa-0000-0000-0000-000000000000";
 
@@ -93,7 +93,7 @@ Deno.test("handler: an unexpected getUserId failure is 500 internalError", async
 });
 
 // Every dependency except getUserId fails the test if it is touched.
-function setupHandler(getUserId: () => Promise<string | null>) {
+function setupHandler(getUserId: Deps["getUserId"]) {
   const unused = () => Promise.reject(new Error("must not be used"));
   const handle = createHandler({
     getUserId,
