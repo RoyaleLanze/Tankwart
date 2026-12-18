@@ -1,5 +1,6 @@
 // "Nächste Tankstelle" at the refueling form (M5): the nearest station within a small radius.
 
+import { compareStrings } from "@/lib/compare";
 import { METERS_PER_KM } from "@/lib/units";
 
 import type { RadiusKm } from "./sortStations";
@@ -34,5 +35,5 @@ function isValidDistance(meters: number): boolean {
 
 function isCloser(a: Candidate, b: Candidate): boolean {
   if (a.distanceMeters !== b.distanceMeters) return a.distanceMeters < b.distanceMeters;
-  return a.id < b.id;
+  return compareStrings(a.id, b.id) < 0;
 }
