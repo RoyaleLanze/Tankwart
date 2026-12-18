@@ -81,8 +81,10 @@ appId: de.dhbw.tankwart
 - inputText: "Freie Tankstelle"
 - hideKeyboard
 - tapOn: "Speichern"
+# The form is scrolled, so "Datum" is out of sight while it still saves: wait for the tab bar instead.
 - extendedWaitUntil:
-    notVisible: "Datum"
+    visible:
+      id: "tab-history"
     timeout: 20000
 - tapOn:
     id: "tab-history"
