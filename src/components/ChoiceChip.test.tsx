@@ -48,14 +48,22 @@ describe("ChoiceChip", () => {
       StyleSheet.flatten(screen.getByText(label).props.style).marginLeft;
 
     it("widens an unselected chip, so selecting it does not change its width", async () => {
-      await renderWithProviders(<ChoiceChip label="Diesel" selected={false} onPress={jest.fn()} />);
+      await renderWithProviders(
+        <ChoiceChip label="Diesel" selected={false} reserveCheckSpace onPress={jest.fn()} />,
+      );
 
       expect(labelMargin("Diesel")).toBeGreaterThan(16);
     });
 
-    it("keeps Paper's own margin on the selected chip, which has the check mark", async () => {
-      await renderWithProviders(<ChoiceChip label="Chosen" selected onPress={jest.fn()} />);
+    it("keeps the chip as it is without the option or when selected", async () => {
+      await renderWithProviders(
+        <>
+          <ChoiceChip label="Plain" selected={false} onPress={jest.fn()} />
+          <ChoiceChip label="Chosen" selected reserveCheckSpace onPress={jest.fn()} />
+        </>,
+      );
 
+      expect(labelMargin("Plain")).toBe(16);
       expect(labelMargin("Chosen")).toBe(8);
     });
   });

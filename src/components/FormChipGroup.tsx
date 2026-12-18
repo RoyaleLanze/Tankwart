@@ -52,6 +52,7 @@ export function FormChipGroup<T extends FieldValues, TTransformed = T>({
                   key={option.value}
                   label={option.label}
                   selected={field.value === option.value}
+                  reserveCheckSpace
                   onPress={() => field.onChange(option.value)}
                 />
               ))}
