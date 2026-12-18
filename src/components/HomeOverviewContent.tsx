@@ -119,14 +119,17 @@ export function HomeOverviewContent({
   );
 }
 
+/** Padding around the content; the full-width section reaches out of it by the same amount. */
+const CONTENT_PADDING = spacing("space-4");
+
 const styles = StyleSheet.create({
   content: {
     gap: spacing("space-3"),
-    padding: spacing("space-4"),
+    padding: CONTENT_PADDING,
     paddingBottom: LIST_BOTTOM_PADDING,
   },
-  // The timeline rows bring their own side padding, so they reach out of the 16 dp content padding.
-  fullWidth: { marginHorizontal: -spacing("space-4") },
+  // The timeline rows bring their own side padding, so they reach out of the content padding.
+  fullWidth: { marginHorizontal: -CONTENT_PADDING },
   kpisRow: { flexDirection: "row", gap: spacing("space-3") },
   kpisStacked: { gap: spacing("space-3") },
   tile: { flex: 1 },
