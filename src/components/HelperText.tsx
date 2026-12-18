@@ -1,5 +1,5 @@
-import { HelperText as PaperHelperText } from "react-native-paper";
 import type { ComponentProps } from "react";
+import { HelperText as PaperHelperText } from "react-native-paper";
 
 /** React Native: a `maxFontSizeMultiplier` of 0 means "no limit". */
 const NO_FONT_SCALE_LIMIT = 0;
@@ -10,5 +10,5 @@ const NO_FONT_SCALE_LIMIT = 0;
  * far too tall lines. Without the cap, text and line height grow together.
  */
 export function HelperText(props: ComponentProps<typeof PaperHelperText>) {
-  return <PaperHelperText maxFontSizeMultiplier={NO_FONT_SCALE_LIMIT} {...props} />;
+  return <PaperHelperText {...props} maxFontSizeMultiplier={NO_FONT_SCALE_LIMIT} />;
 }
