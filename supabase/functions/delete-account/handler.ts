@@ -16,9 +16,14 @@ export interface ReceiptStorage {
 }
 
 // Who sent the request. "deleted" means the token was valid but its user no longer exists,
-// e.g. a retry after a lost 200. Anything else that fails is "unauthorized".
+// e.g. a retry after a lost 200. "unavailable" means Auth did not answer (network, 5xx): nothing is
+// known about the user, so nothing may be deleted and it must not look like "deleted" either.
+// Any other failure is "unauthorized" (the token is bad).
 export type Caller =
-  { kind: "user"; userId: string } | { kind: "deleted" } | { kind: "unauthorized" };
+  | { kind: "user"; userId: string }
+  | { kind: "deleted" }
+  | { kind: "unauthorized" }
+  | { kind: "unavailable" };
 
 export type Deps = {
   // Resolves the caller from the JWT in the Authorization header.
@@ -36,6 +41,8 @@ export function createHandler(deps: Deps): (req: Request) => Promise<Response> {
     // 410 only when GoTrue confirms the user is gone; the app treats it as success and signs out.
     if (caller.kind === "deleted") return jsonResponse(410, { error: "already_deleted" });
     if (caller.kind === "unauthorized") return jsonResponse(401, { error: "unauthorized" });
+    // The token may be fine, so not 401: the app would show "session expired" for a short outage.
+    if (caller.kind === "unavailable") return jsonResponse(503, { error: "auth_unavailable" });
     const { userId } = caller;
     try {
       // Photos first: if this fails, the account stays and the user can retry.
