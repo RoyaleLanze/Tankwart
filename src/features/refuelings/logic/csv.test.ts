@@ -44,7 +44,15 @@ function refueling(overrides: Partial<ListedRefueling> = {}): ListedRefueling {
 }
 
 /** The export texts of a locale file as the texts the hook passes in (`columns` are the headers). */
-function localeTexts({ columns, yes, no }: typeof de.export): CsvTexts {
+function localeTexts({
+  columns,
+  yes,
+  no,
+}: {
+  columns: CsvTexts["headers"];
+  yes: string;
+  no: string;
+}): CsvTexts {
   return { headers: columns, yes, no };
 }
 
