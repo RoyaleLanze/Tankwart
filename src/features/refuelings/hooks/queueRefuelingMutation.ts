@@ -59,9 +59,10 @@ function forgetArrived(queryClient: QueryClient, list: readonly Refueling[] | un
 
 /**
  * Each time a refuelings list loads, from any screen or from reloadList, the queued ones it has
- * leave the queue. A list loaded before the insert lacks the row, so only a list with the id
- * removes one here (a sent row never goes missing). As it is gone from the queue before the user
- * can open it, deleting it never brings it back.
+ * leave the queue. Here any load counts, also one that began before the insert and lacks the
+ * row, so only a list with the id removes one (a sent row never goes missing). A list that
+ * surely began after the insert removes it in onSuccess. As it is gone from the queue before the
+ * user can open it, deleting it never brings it back.
  */
 function forgetArrivedOnLoad(queryClient: QueryClient): void {
   queryClient.getQueryCache().subscribe((event) => {
@@ -78,12 +79,13 @@ function forgetArrivedOnLoad(queryClient: QueryClient): void {
  * restart, when the restored list has none yet. Only a list in the cache is reloaded, so none
  * is created, e.g. empty after signing out. A load that started before the send may lack the
  * new row; it is awaited, not cancelled (others wait for it), and then one more load follows.
- * True if that load worked: it started after the insert. If it fails, the next one does the job.
+ * True if no cached list can lack the row any more: none is cached (any later load starts after
+ * the insert), or the reload worked. If it fails, the next load with the row does the job.
  */
 async function reloadList(queryClient: QueryClient, vehicleId: string): Promise<boolean> {
   const query = refuelingsQuery(vehicleId);
   const cached = queryClient.getQueryCache().find({ queryKey: query.queryKey, exact: true });
-  if (!cached) return false;
+  if (!cached) return true;
   if (cached.state.fetchStatus === "fetching") await cached.promise?.catch(() => undefined);
   return queryClient.fetchQuery(query).then(
     () => true,
@@ -134,11 +136,12 @@ export function registerQueueRefuelingDefaults(queryClient: QueryClient): void {
   forgetArrivedOnLoad(queryClient);
   queryClient.setMutationDefaults(QUEUE_REFUELING_MUTATION_KEY, {
     mutationFn: (variables: CreateRefuelingVariables) => sendQueued(queryClient, variables),
-    // A sent one stays in the queue, shown as waiting, until a loaded list has its id
-    // (forgetArrivedOnLoad). The cached list may have it already if it was stored by an
-    // earlier try whose answer got lost (read back). A list loaded after the insert that lacks
-    // it means the row was deleted meanwhile (another device): it leaves too, so the sent
-    // mutation does not stay in memory (gcTime) until the app ends.
+    // A sent one stays in the queue, shown as waiting, until no cached list can lack it: the
+    // cached list has it already (stored by an earlier try whose answer got lost, read back),
+    // the list was reloaded after the insert, or none is cached. A reloaded list without it
+    // means the row was deleted meanwhile (another device); it leaves too, so the sent mutation
+    // does not stay in memory (gcTime) until the app ends. If reloading fails it stays as
+    // waiting until a loaded list has its id (forgetArrivedOnLoad).
     onSuccess: async (_sent, { id, vehicleId }) => {
       forgetArrived(queryClient, queryClient.getQueryData(refuelingsKey(vehicleId)));
       if (await reloadList(queryClient, vehicleId)) removeQueued(queryClient, id);

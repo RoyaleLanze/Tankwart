@@ -438,11 +438,30 @@ describe("after sending", () => {
     expect(queued()).toEqual([]);
   });
 
-  it("creates no list when the cache has none, e.g. after signing out", async () => {
+  it("creates no list when the cache has none and leaves: any later load has it", async () => {
     await queue();
     expect(listMock).not.toHaveBeenCalled();
     expect(queryClient.getQueryCache().find({ queryKey: refuelingsKey("v1") })).toBeUndefined();
-    expect(queued()).toHaveLength(1);
+    expect(queued()).toEqual([]);
+  });
+
+  it("leaves only after the load that began after the insert, also if both lack it", async () => {
+    let finishEarlyLoad: (list: Refueling[]) => void = () => undefined;
+    listMock.mockImplementationOnce(() => new Promise((resolve) => (finishEarlyLoad = resolve)));
+    let queueSizeInLateLoad = -1;
+    listMock.mockImplementationOnce(async () => {
+      queueSizeInLateLoad = queued().length;
+      return [];
+    });
+    const earlyLoad = loadListWithoutObserver();
+    const sending = queue();
+    await settle();
+    finishEarlyLoad([]);
+    await earlyLoad;
+    await sending;
+    expect(queueSizeInLateLoad).toBe(1);
+    expect(listMock).toHaveBeenCalledTimes(2);
+    expect(queued()).toEqual([]);
   });
 });
 
@@ -485,6 +504,8 @@ describe("useQueuedRefuelings, more cases", () => {
 
   it("shows a sent one that no list has yet as waiting, without an error", async () => {
     createMock.mockResolvedValue(stored);
+    listMock.mockRejectedValue(networkError);
+    cacheEmptyList();
     await queue();
     expect(queued().map((mutation) => mutation.state.status)).toEqual(["success"]);
     const { result } = await renderHook(() => useQueuedRefuelings(), { wrapper });
@@ -507,7 +528,9 @@ describe("useUnsentRefuelingCount", () => {
 
   it("counts the user's waiting and failed ones, but no sent one still waiting for a list", async () => {
     createMock.mockResolvedValueOnce(stored).mockRejectedValueOnce(checkError);
-    // No list in the cache: the sent one stays in the queue until a list loads.
+    // The list cannot be reloaded: the sent one stays in the queue until a list has it.
+    listMock.mockRejectedValue(networkError);
+    cacheEmptyList();
     await queue({ ...variables, id: "sent" });
     await queue({ ...variables, id: "failed" }).catch(() => undefined);
     onlineManager.setOnline(false);
