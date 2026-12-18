@@ -13,7 +13,7 @@ const mockUseStationDetail = jest.fn();
 jest.mock("@/features/stations/hooks/useStationDetail", () => ({
   useStationDetail: (...args: unknown[]) => mockUseStationDetail(...args),
 }));
-// The form itself is tested on its own; here only what it gets is of interest.
+// The form is tested in NewRefuelingForm.test.tsx; here only what it gets is of interest.
 jest.mock("@/components/NewRefuelingForm", () => ({
   NewRefuelingForm: ({ station }: { station?: { name: string } }) => (
     <MockText>{station ? `form for ${station.name}` : "form without station"}</MockText>
