@@ -83,7 +83,9 @@ export function periodStart(period: HistoryPeriod, today: string): string | null
 /**
  * The sections reduced to the entries that match. Months without a match disappear; the figures
  * of a month are recounted over the remaining entries. Failed ones are rows only and count
- * nowhere (ADR 0023). Without a filter the sections come back as they are.
+ * nowhere (ADR 0023). Without a filter the sections come back as they are. The input is never
+ * changed. `filters.stationKey` must be a normalised key as `historyStations` returns it (a
+ * display name like "Shell Station" matches nothing).
  */
 export function filterSections<T extends Listed>(
   sections: HistorySection<T>[],

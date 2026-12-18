@@ -64,6 +64,12 @@ describe("useRefuelingDeletion", () => {
     expect(result.current.isConfirming).toBe(false);
   });
 
+  it("names station and date in the question when it gets the refueling", async () => {
+    const { result } = await render();
+    const subject = { stationName: "Aral", refueledOn: "2026-11-27" };
+    expect(result.current.dialogProps("r1", subject).title).toMatch(/Aral.*27\. November 2026/);
+  });
+
   it("deletes the refueling, reloads the list, posts 'deleted' and goes back", async () => {
     deleteMock.mockResolvedValue(undefined);
     const { result } = await render();
