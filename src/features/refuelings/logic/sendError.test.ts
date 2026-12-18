@@ -42,12 +42,13 @@ describe("toSendErrorCode", () => {
       { name: "AuthApiError", code: "refresh_token_not_found", status: 400 },
       "sessionExpired",
     ],
-    // Pinned as is: any AuthApiError counts, also a rate limit. Retried up to MAX_SESSION_RETRIES.
+    // A rate limit refuses nothing: sent again later without limit, no "sign in again".
     [
       "a rate-limited session renewal (429)",
       { name: "AuthApiError", code: "over_request_rate_limit", status: 429 },
-      "sessionExpired",
+      "network",
     ],
+    ["a rate-limited request to the database (429)", { code: "", status: 429 }, "network"],
     ["a renewal without network", { name: "AuthRetryableFetchError", status: 0 }, "network"],
   ])("%s -> %s", (_case, error, expected) => {
     expect(toSendErrorCode(error)).toBe(expected);

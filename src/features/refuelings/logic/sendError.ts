@@ -3,10 +3,10 @@ import { saveErrorKind, saveFieldError, serverErrorCode, type SaveErrorKind } fr
 
 /**
  * - odometerDuplicateSameDay: the database refused the odometer (same vehicle, day and km)
- * - network, rejected, gone: as in saveErrorKind
+ * - network, rejected, gone: as in saveErrorKind; a rate limit (429) is network too
  * - foreignUser: the refueling was recorded by another user than the one signed in now, or
  *   nobody is signed in; it is never sent
- * - sessionExpired: the server refused the token, or the session could not be renewed. Not a
+ * - sessionExpired: the server refused the token, or refused to renew the session. Not a
  *   refusal of the refueling, so a waiting one is retried (see shouldRetrySend). If the refresh
  *   token itself is invalid, supabase-js signs out; signing out clears the cache, and the waiting
  *   refueling is lost with it (accepted, ADR 0023)
@@ -30,6 +30,19 @@ const SESSION_REFUSED_ERROR_NAME = "AuthApiError";
 
 // PostgREST: the JWT could not be decoded, or it has expired.
 const EXPIRED_TOKEN_CODES = ["PGRST301", "PGRST303"];
+
+// Too many requests, e.g. renewing the session (over_request_rate_limit). Nothing is refused:
+// like a lost request it is sent again later, and the user need not sign in again.
+const HTTP_TOO_MANY_REQUESTS = 429;
+
+function isRateLimited(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "status" in error &&
+    error.status === HTTP_TOO_MANY_REQUESTS
+  );
+}
 
 function isSessionExpired(error: unknown): boolean {
   if (typeof error !== "object" || error === null) return false;
@@ -55,6 +68,7 @@ export class SendError extends Error {
 /** The code for an error thrown while sending (Supabase, network or a SendError). */
 export function toSendErrorCode(error: unknown): SendErrorCode {
   if (error instanceof SendError) return error.code;
+  if (isRateLimited(error)) return "network";
   if (isSessionExpired(error)) return "sessionExpired";
   if (saveFieldError(error)) return "odometerDuplicateSameDay";
   return saveErrorKind(error);
