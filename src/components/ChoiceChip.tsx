@@ -1,6 +1,16 @@
+import { StyleSheet } from "react-native";
 import { Chip } from "react-native-paper";
 
 import { CHIP_HIT_SLOP, useAppTheme } from "@/lib/theme";
+
+// Paper's label margin on each side of a chip without a check mark (M3: 8 * 2).
+const PAPER_CHIP_LABEL_MARGIN = 16;
+// What the check mark adds to a selected chip: its 18 dp icon plus 8 dp padding, minus the 8 dp
+// Paper takes off the label margin next to an icon.
+const CHECK_MARK_EXTRA_WIDTH = 18;
+// Unselected chips keep that width free, half on each side, so a chip does not get wider when it
+// is selected and the row does not wrap differently (large font sizes).
+const UNSELECTED_LABEL_MARGIN = PAPER_CHIP_LABEL_MARGIN + CHECK_MARK_EXTRA_WIDTH / 2;
 
 type Props = {
   label: string;
@@ -29,6 +39,7 @@ export function ChoiceChip({ label, spokenLabel, groupLabel, selected, onPress }
       // Paper fills both with surface, so the colors are set here.
       style={{ backgroundColor: selected ? colors.secondaryContainer : colors.background }}
       selectedColor={selected ? colors.onSecondaryContainer : undefined}
+      textStyle={selected ? undefined : styles.reservedCheckSpace}
       onPress={onPress}
       hitSlop={CHIP_HIT_SLOP}
       accessibilityRole="radio"
@@ -38,3 +49,8 @@ export function ChoiceChip({ label, spokenLabel, groupLabel, selected, onPress }
     </Chip>
   );
 }
+
+const styles = StyleSheet.create({
+  // marginLeft and marginRight, because Paper sets those and they win over marginHorizontal.
+  reservedCheckSpace: { marginLeft: UNSELECTED_LABEL_MARGIN, marginRight: UNSELECTED_LABEL_MARGIN },
+});
