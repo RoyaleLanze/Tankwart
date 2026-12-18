@@ -79,7 +79,7 @@ function useSubmit(
  * Watches the amount fields, the date and the odometer; re-renders on every change, so the
  * computed amount, the odometer warning and the last-odometer hint follow the typing.
  */
-function useComputedAmount(
+function useWatchedFields(
   control: Control<RefuelingFormValues, unknown, RefuelingInput>,
   clearErrors: UseFormClearErrors<RefuelingFormValues>,
 ) {
@@ -131,7 +131,7 @@ export function useRefuelingForm(
     setValue,
     formState,
   } = useForm<RefuelingFormValues, unknown, RefuelingInput>({ resolver, defaultValues });
-  const { computed, odometerKm, refueledOn } = useComputedAmount(control, clearErrors);
+  const { computed, odometerKm, refueledOn } = useWatchedFields(control, clearErrors);
 
   const submit = useSubmit({ handleSubmit, setError }, save);
 
