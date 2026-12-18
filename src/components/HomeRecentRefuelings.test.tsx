@@ -1,3 +1,4 @@
+import type { ComponentProps } from "react";
 import { fireEvent, screen } from "@testing-library/react-native";
 
 import {
@@ -50,12 +51,16 @@ async function renderRecent(
   onOpenRefueling = jest.fn(),
   onOpenHistory = jest.fn(),
   entries = ENTRIES,
+  extras: Pick<ComponentProps<typeof HomeRecentRefuelings>, "insights" | "bargains"> = {
+    insights: undefined,
+    bargains: undefined,
+  },
 ) {
   await renderWithProviders(
     <HomeRecentRefuelings
       entries={entries}
-      insights={undefined}
-      bargains={undefined}
+      insights={extras.insights}
+      bargains={extras.bargains}
       onOpenRefueling={onOpenRefueling}
       onOpenHistory={onOpenHistory}
     />,
@@ -99,6 +104,20 @@ describe("HomeRecentRefuelings", () => {
 
     fireEvent.press(screen.getByRole("button", { name: "Gesamten Verlauf anzeigen" }));
     expect(onOpenHistory).toHaveBeenCalledTimes(1);
+  });
+
+  it("marks the row of a bargain and the trend of an insight, by refueling id", async () => {
+    // "c" (Esso) is the newest row, "b" (Shell) the second one.
+    await renderRecent(jest.fn(), jest.fn(), ENTRIES, {
+      insights: new Map([["b", { trend: "worse", isBest: false, averageMlPer100Km: 6000 }]]),
+      bargains: new Set(["c"]),
+    });
+
+    const [esso, shell] = screen.getAllByRole("button", { name: /Esso|Shell/ });
+    expect(esso.props.accessibilityLabel).toMatch(/Esso, Schnäppchen/);
+    expect(esso.props.accessibilityLabel).not.toMatch(/als im Schnitt/);
+    expect(shell.props.accessibilityLabel).not.toMatch(/Schnäppchen/);
+    expect(shell.props.accessibilityLabel).toMatch(/schlechter als im Schnitt/);
   });
 
   it("opens the refueling that is pressed", async () => {
