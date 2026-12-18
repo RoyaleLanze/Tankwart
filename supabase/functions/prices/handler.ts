@@ -1,5 +1,6 @@
 // Request handling for the prices function: auth, input validation, mock mode, cache, rate limit, errors.
 // All IO is injected, so the Deno tests run without network, database or API key.
+import { AuthUnavailableError } from "./auth.ts";
 import { mockDetail, mockList } from "./mock.ts";
 import {
   callTankerkoenig,
@@ -65,7 +66,7 @@ class RateLimitedError extends Error {
 }
 
 export type Deps = {
-  // The signed-in user's id, or null without a valid user token.
+  // The signed-in user's id, or null without a valid user token. Throws if Auth is unreachable.
   getUserId: (req: Request) => Promise<string | null>;
   cache: PriceCache;
   rateLimiter: RateLimiter;
@@ -78,7 +79,15 @@ export type Deps = {
 export function createHandler(deps: Deps): (req: Request) => Promise<Response> {
   return async (req) => {
     if (req.method !== "POST") return errorResponse(405, "methodNotAllowed");
-    const userId = await deps.getUserId(req);
+    let userId: string | null;
+    try {
+      userId = await deps.getUserId(req);
+    } catch (error) {
+      // Fail closed, but not as 401: that would make the app sign out a user with a valid token.
+      console.error(errorMessage(error));
+      if (error instanceof AuthUnavailableError) return errorResponse(502, "upstreamUnavailable");
+      return errorResponse(500, "internalError");
+    }
     if (!userId) return errorResponse(401, "unauthorized");
     const input = parseRequest(await req.json().catch(() => null));
     if (!input) return errorResponse(400, "invalidInput");
