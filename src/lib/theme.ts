@@ -83,6 +83,9 @@ export const ABOVE_FIXED_BUTTON_OFFSET = sizes("touch-min") + 2 * spacing("space
 /** Material 3 standard icon size in dp. */
 export const ICON_SIZE = 24;
 
+/** Small icon next to body-small text, e.g. before a hint or in a badge. */
+export const ICON_SIZE_SMALL = 16;
+
 /** Icon of the full-screen states (loading failed, nothing there). */
 export const ICON_SIZE_LARGE = 48;
 
