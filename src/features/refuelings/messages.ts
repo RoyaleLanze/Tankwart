@@ -158,9 +158,9 @@ export function receiptErrorText(action: "upload" | "remove", code: ReceiptError
 export type DeleteSubject = { stationName: string; refueledOn: string };
 
 /** "„Aral“ vom 27. November 2026 löschen?"; without a station name the generic question. */
-export function deleteRefuelingTitle(subject?: DeleteSubject): string {
-  const station = subject?.stationName.trim();
-  if (!subject || !station) return i18n.t("refuelingForm.deleteTitle");
+export function deleteRefuelingTitle(subject: DeleteSubject): string {
+  const station = subject.stationName.trim();
+  if (!station) return i18n.t("refuelingForm.deleteTitle");
   return i18n.t("refuelingForm.deleteTitleNamed", {
     station,
     date: formatDate(subject.refueledOn),

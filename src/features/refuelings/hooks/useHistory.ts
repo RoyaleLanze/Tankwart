@@ -30,7 +30,8 @@ export function useHistory(vehicle: Vehicle) {
   );
   const stations = useMemo(() => (allSections ? historyStations(allSections) : []), [allSections]);
   const filterState = useHistoryFilters(stations);
-  // Read at render and a dependency below: a screen left open over midnight moves the period start.
+  // Read at render and a dependency below: after midnight the period start moves with the next
+  // render (no timer, so a screen left untouched keeps the old day until then).
   const today = todayIsoDate();
   const sections = useMemo(
     () => allSections && filterSections(allSections, filterState.filters, today),

@@ -29,6 +29,8 @@ const NETWORK_TEXT =
   "Die Betankung konnte nicht gelöscht werden. Prüfe deine Internetverbindung und versuche es erneut.";
 const REJECTED_TEXT = "Die Betankung konnte nicht gelöscht werden. Versuche es später noch einmal.";
 
+const SUBJECT = { stationName: "Aral", refueledOn: "2026-11-27" };
+
 let queryClient: QueryClient;
 let invalidateSpy: jest.SpyInstance;
 
@@ -53,27 +55,21 @@ afterEach(() => queryClient.clear());
 describe("useRefuelingDeletion", () => {
   it("opens and dismisses the confirmation dialog", async () => {
     const { result } = await render();
-    expect(result.current.dialogProps("r1")).toMatchObject({
+    expect(result.current.dialogProps("r1", SUBJECT)).toMatchObject({
       visible: false,
-      title: "Betankung löschen?",
+      title: expect.stringMatching(/Aral.*27\. November 2026/),
     });
     await act(() => result.current.open());
     expect(result.current.isConfirming).toBe(true);
-    expect(result.current.dialogProps("r1").visible).toBe(true);
-    await act(() => result.current.dialogProps("r1").onDismiss());
+    expect(result.current.dialogProps("r1", SUBJECT).visible).toBe(true);
+    await act(() => result.current.dialogProps("r1", SUBJECT).onDismiss());
     expect(result.current.isConfirming).toBe(false);
-  });
-
-  it("names station and date in the question when it gets the refueling", async () => {
-    const { result } = await render();
-    const subject = { stationName: "Aral", refueledOn: "2026-11-27" };
-    expect(result.current.dialogProps("r1", subject).title).toMatch(/Aral.*27\. November 2026/);
   });
 
   it("deletes the refueling, reloads the list, posts 'deleted' and goes back", async () => {
     deleteMock.mockResolvedValue(undefined);
     const { result } = await render();
-    await act(() => result.current.dialogProps("r1").onConfirm());
+    await act(() => result.current.dialogProps("r1", SUBJECT).onConfirm());
     await waitFor(() => expect(navigation.goBack).toHaveBeenCalledTimes(1));
     expect(deleteMock).toHaveBeenCalledWith("r1", expect.anything());
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["refuelings", "v1"] });
@@ -83,7 +79,7 @@ describe("useRefuelingDeletion", () => {
   it("goes to the target instead of back when there is one", async () => {
     deleteMock.mockResolvedValue(undefined);
     const { result } = await render("/history");
-    await act(() => result.current.dialogProps("r1").onConfirm());
+    await act(() => result.current.dialogProps("r1", SUBJECT).onConfirm());
     await waitFor(() => expect(router.dismissTo).toHaveBeenCalledWith("/history"));
     expect(navigation.goBack).not.toHaveBeenCalled();
   });
@@ -92,7 +88,7 @@ describe("useRefuelingDeletion", () => {
     navigation.isFocused.mockReturnValue(false);
     deleteMock.mockResolvedValue(undefined);
     const { result } = await render();
-    await act(() => result.current.dialogProps("r1").onConfirm());
+    await act(() => result.current.dialogProps("r1", SUBJECT).onConfirm());
     await waitFor(() => expect(result.current.isDeleted).toBe(true));
     expect(navigation.goBack).not.toHaveBeenCalled();
     expect(router.dismissTo).not.toHaveBeenCalled();
@@ -104,7 +100,7 @@ describe("useRefuelingDeletion", () => {
     let resolveDelete: () => void = () => {};
     deleteMock.mockReturnValue(new Promise<void>((resolve) => (resolveDelete = resolve)));
     const { result, rerender } = await render();
-    await act(() => result.current.dialogProps("r1").onConfirm());
+    await act(() => result.current.dialogProps("r1", SUBJECT).onConfirm());
     jest.mocked(useUserId).mockReturnValue("user-b");
     await rerender({});
     await act(async () => resolveDelete());
@@ -116,8 +112,8 @@ describe("useRefuelingDeletion", () => {
     deleteMock.mockRejectedValue(new TypeError("Network request failed"));
     const { result } = await render();
     await act(() => result.current.open());
-    await act(() => result.current.dialogProps("r1").onConfirm());
-    await waitFor(() => expect(result.current.dialogProps("r1").error).toBe(NETWORK_TEXT));
+    await act(() => result.current.dialogProps("r1", SUBJECT).onConfirm());
+    await waitFor(() => expect(result.current.dialogProps("r1", SUBJECT).error).toBe(NETWORK_TEXT));
     expect(result.current.isConfirming).toBe(true);
     expect(navigation.goBack).not.toHaveBeenCalled();
     expect(invalidateSpy).not.toHaveBeenCalled();
@@ -128,30 +124,32 @@ describe("useRefuelingDeletion", () => {
     deleteMock.mockRejectedValueOnce(new TypeError("Network request failed"));
     deleteMock.mockResolvedValueOnce(undefined);
     const { result } = await render();
-    await act(() => result.current.dialogProps("r1").onConfirm());
-    await waitFor(() => expect(result.current.dialogProps("r1").error).toBe(NETWORK_TEXT));
+    await act(() => result.current.dialogProps("r1", SUBJECT).onConfirm());
+    await waitFor(() => expect(result.current.dialogProps("r1", SUBJECT).error).toBe(NETWORK_TEXT));
     expect(result.current.isDeleting).toBe(false);
-    await act(() => result.current.dialogProps("r1").onConfirm());
+    await act(() => result.current.dialogProps("r1", SUBJECT).onConfirm());
     await waitFor(() => expect(navigation.goBack).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(result.current.dialogProps("r1").error).toBeUndefined());
+    await waitFor(() => expect(result.current.dialogProps("r1", SUBJECT).error).toBeUndefined());
     expect(deleteMock).toHaveBeenCalledTimes(2);
   });
 
   it("shows the rejected text when the server answered with an error", async () => {
     deleteMock.mockRejectedValue({ code: "42501", message: "denied" });
     const { result } = await render();
-    await act(() => result.current.dialogProps("r1").onConfirm());
-    await waitFor(() => expect(result.current.dialogProps("r1").error).toBe(REJECTED_TEXT));
+    await act(() => result.current.dialogProps("r1", SUBJECT).onConfirm());
+    await waitFor(() =>
+      expect(result.current.dialogProps("r1", SUBJECT).error).toBe(REJECTED_TEXT),
+    );
   });
 
   it("clears the error when the dialog is dismissed", async () => {
     deleteMock.mockRejectedValue(new TypeError("Network request failed"));
     const { result } = await render();
     await act(() => result.current.open());
-    await act(() => result.current.dialogProps("r1").onConfirm());
-    await waitFor(() => expect(result.current.dialogProps("r1").error).toBe(NETWORK_TEXT));
-    await act(() => result.current.dialogProps("r1").onDismiss());
-    expect(result.current.dialogProps("r1").error).toBeUndefined();
+    await act(() => result.current.dialogProps("r1", SUBJECT).onConfirm());
+    await waitFor(() => expect(result.current.dialogProps("r1", SUBJECT).error).toBe(NETWORK_TEXT));
+    await act(() => result.current.dialogProps("r1", SUBJECT).onDismiss());
+    expect(result.current.dialogProps("r1", SUBJECT).error).toBeUndefined();
     expect(result.current.isConfirming).toBe(false);
   });
 

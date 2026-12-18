@@ -12,10 +12,10 @@ import { useLeaveScreen } from "./useLeaveScreen";
 /**
  * The delete flow of a refueling screen (edit and detail): confirmation dialog, request and
  * leaving afterwards. `dialogProps(id, subject)` fits ConfirmDeleteDialog as it is; `subject` puts
- * station and date into the question. The screen that owns
- * this hook stays mounted while the list drops the refueling, so the `onSuccess` of the request
- * still runs. `target` is where to go then (default: one step back); the screen it lands on shows
- * "deleted", if this screen really closes. The user id is read at render, not after the request.
+ * station and date into the question. The screen that owns this hook stays mounted while the list
+ * drops the refueling, so the `onSuccess` of the request still runs. `target` is where to go then
+ * (default: one step back); the screen it lands on shows "deleted", if this screen really closes.
+ * The user id is read at render, not after the request.
  */
 export function useRefuelingDeletion(vehicleId: string, target?: Href) {
   const { t } = useTranslation();
@@ -36,7 +36,7 @@ export function useRefuelingDeletion(vehicleId: string, target?: Href) {
     // A wrapper: the app bar passes its press event, which must not become `beforeLeaving`.
     leave: () => leave(),
     open: () => setIsConfirming(true),
-    dialogProps: (id: string, subject?: DeleteSubject) => ({
+    dialogProps: (id: string, subject: DeleteSubject) => ({
       visible: isConfirming,
       title: deleteRefuelingTitle(subject),
       message: t("refuelingForm.deleteMessage"),

@@ -174,8 +174,7 @@ describe("deleteRefuelingTitle", () => {
     ).toBe("„Aral“ vom 27. November 2026 löschen?");
   });
 
-  it("asks generically without a subject or without a station name", () => {
-    expect(deleteRefuelingTitle()).toBe("Betankung löschen?");
+  it("asks generically without a station name", () => {
     expect(deleteRefuelingTitle({ stationName: "  ", refueledOn: "2026-11-27" })).toBe(
       "Betankung löschen?",
     );
