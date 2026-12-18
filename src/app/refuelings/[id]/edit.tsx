@@ -97,7 +97,7 @@ function EditRefueling({ vehicle, id }: { vehicle: Vehicle; id: string }) {
           isDeleting={deletion.isDeleting}
         />
       </View>
-      <ConfirmDeleteDialog {...deletion.dialogProps(refueling.id)} />
+      <ConfirmDeleteDialog {...deletion.dialogProps(refueling.id, refueling)} />
     </>
   );
 }

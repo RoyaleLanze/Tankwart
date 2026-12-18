@@ -304,6 +304,8 @@ export const de = {
     draftRestored: "Entwurf wiederhergestellt",
     draftDiscard: "Verwerfen",
     deleteTitle: "Betankung löschen?",
+    // "„Aral“ vom 27. November 2026 löschen?"
+    deleteTitleNamed: "„{{station}}“ vom {{date}} löschen?",
     deleteMessage:
       "Die Betankung wird dauerhaft gelöscht. Verbrauch und Statistik werden neu berechnet.",
     deleteFailedNetwork:

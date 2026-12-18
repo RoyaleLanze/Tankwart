@@ -300,6 +300,7 @@ export const en: Texts<typeof de> = {
     draftRestored: "Draft restored",
     draftDiscard: "Discard",
     deleteTitle: "Delete refuelling?",
+    deleteTitleNamed: "Delete “{{station}}” from {{date}}?",
     deleteMessage:
       "The refuelling will be deleted permanently. Consumption and statistics are recalculated.",
     deleteFailedNetwork:
