@@ -74,8 +74,18 @@ export const sizes = scale(tokens.size, [
   "text-field",
 ]);
 
-/** design-system.md: scrolling content keeps 88 dp free at the bottom, so the FAB hides nothing. */
-export const LIST_BOTTOM_PADDING = 88;
+/** Distance of the extended FAB to the edges of its screen (RefuelingFab). */
+export const FAB_MARGIN = spacing("space-4");
+
+/** design-system.md: scrolling content keeps the FAB and its margins free, so the FAB hides nothing. */
+export const LIST_BOTTOM_PADDING = sizes("fab") + 2 * FAB_MARGIN;
+
+// Offsets of a snackbar from the bottom of the screen. Paper adds the safe area and its own 8 dp
+// margin, so the offsets only count the parts of the screen the snackbar must not cover.
+/** On screens with the navigation bar and no FAB. */
+export const SNACKBAR_ABOVE_NAVIGATION_BAR = sizes("navigation-bar");
+/** Right above the FAB, so it covers neither the FAB nor the first rows behind it. */
+export const SNACKBAR_ABOVE_FAB = SNACKBAR_ABOVE_NAVIGATION_BAR + FAB_MARGIN + sizes("fab");
 
 /** A message above a fixed full-width button at the bottom of a screen must not cover it. */
 export const ABOVE_FIXED_BUTTON_OFFSET = sizes("touch-min") + 2 * spacing("space-4");

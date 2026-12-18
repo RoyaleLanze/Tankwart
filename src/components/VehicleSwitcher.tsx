@@ -5,7 +5,7 @@ import { Divider, Menu, Portal, Snackbar } from "react-native-paper";
 
 import { MenuRow } from "@/components/MenuRow";
 import { VehicleChip } from "@/components/VehicleChip";
-import { sizes } from "@/lib/theme";
+import { SNACKBAR_ABOVE_NAVIGATION_BAR } from "@/lib/theme";
 import { useCloseOnBack } from "@/lib/useCloseOnBack";
 
 type Option = { id: string; name: string };
@@ -107,6 +107,5 @@ export function VehicleSwitcher({
 }
 
 const styles = StyleSheet.create({
-  // Paper adds the bottom safe area itself.
-  snackbar: { bottom: sizes("navigation-bar") },
+  snackbar: { bottom: SNACKBAR_ABOVE_NAVIGATION_BAR },
 });

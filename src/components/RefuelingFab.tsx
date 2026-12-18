@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet } from "react-native";
 import { FAB } from "react-native-paper";
 
-import { spacing, useAppTheme } from "@/lib/theme";
+import { FAB_MARGIN, useAppTheme } from "@/lib/theme";
 
 /**
  * Extended FAB "Betankung erfassen" (design-system.md → ExtendedFab). Home and history show it;
@@ -30,7 +30,7 @@ export function RefuelingFab() {
 const styles = StyleSheet.create({
   fab: {
     position: "absolute",
-    right: spacing("space-4"),
-    bottom: spacing("space-4"),
+    right: FAB_MARGIN,
+    bottom: FAB_MARGIN,
   },
 });
