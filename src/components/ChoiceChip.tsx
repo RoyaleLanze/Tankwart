@@ -10,8 +10,8 @@ const PAPER_CHIP_LABEL_MARGIN = 16;
 // What the check mark adds to a selected chip: its 18 dp icon plus 8 dp padding, minus the 8 dp
 // Paper takes off the label margin next to an icon.
 const CHECK_MARK_EXTRA_WIDTH = 18;
-// With `reserveCheckSpace`, unselected chips keep that width free, half on each side, so a chip
-// does not get wider when it is selected and the row does not wrap differently (large font sizes).
+// Unselected chips keep that width free, half on each side, so a chip does not get wider when it
+// is selected and a row of chips neither shifts nor wraps differently (large font sizes).
 const UNSELECTED_LABEL_MARGIN = PAPER_CHIP_LABEL_MARGIN + CHECK_MARK_EXTRA_WIDTH / 2;
 
 type Props = {
@@ -21,8 +21,6 @@ type Props = {
   /** Name of the group, read before the label ("Umkreis: 5 km"); TalkBack has no group context on a chip. */
   groupLabel?: string;
   selected: boolean;
-  /** For chips in a form, where a re-wrapping row would shift the fields below. Makes them wider. */
-  reserveCheckSpace?: boolean;
   onPress: () => void;
 };
 
@@ -30,14 +28,7 @@ type Props = {
  * One filter chip of a single-choice group (design-system.md → Chip). The selected chip shows a
  * check mark, not only a color. TalkBack reads "Optionsfeld" and the selected state.
  */
-export function ChoiceChip({
-  label,
-  spokenLabel,
-  groupLabel,
-  selected,
-  reserveCheckSpace = false,
-  onPress,
-}: Props) {
+export function ChoiceChip({ label, spokenLabel, groupLabel, selected, onPress }: Props) {
   const { colors } = useAppTheme();
   const accessibilityLabel = groupLabel ? `${groupLabel}: ${spokenLabel ?? label}` : spokenLabel;
 
@@ -50,7 +41,7 @@ export function ChoiceChip({
       // Paper fills both with surface, so the colors are set here.
       style={{ backgroundColor: selected ? colors.secondaryContainer : colors.background }}
       selectedColor={selected ? colors.onSecondaryContainer : undefined}
-      textStyle={reserveCheckSpace && !selected ? styles.reservedCheckSpace : undefined}
+      textStyle={selected ? undefined : styles.reservedCheckSpace}
       onPress={onPress}
       hitSlop={CHIP_HIT_SLOP}
       accessibilityRole="radio"
