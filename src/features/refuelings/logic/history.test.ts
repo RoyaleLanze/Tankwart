@@ -307,6 +307,21 @@ describe("latestEntries", () => {
     expect(latestEntries(sections, 2).map((entry) => entry.refueling.id)).toEqual(["nov2", "nov1"]);
   });
 
+  it("puts the higher odometer reading first on the same day", () => {
+    const sameDay = historySections(
+      [
+        refueling({ id: "morning", refueledOn: "2026-11-20", odometerKm: 10_800 }),
+        refueling({ id: "evening", refueledOn: "2026-11-20", odometerKm: 10_950 }),
+        refueling({ id: "earlier", refueledOn: "2026-11-02", odometerKm: 10_400 }),
+      ],
+      INITIAL_KM,
+    );
+    expect(latestEntries(sameDay, 2).map((entry) => entry.refueling.id)).toEqual([
+      "evening",
+      "morning",
+    ]);
+  });
+
   it("returns all entries when the count equals the number of entries", () => {
     expect(latestEntries(sections, 3).map((entry) => entry.refueling.id)).toEqual([
       "nov2",
