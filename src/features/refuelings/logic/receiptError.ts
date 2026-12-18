@@ -28,7 +28,8 @@ const FIRST_SERVER_ERROR = 500;
  * HTTP status of a Storage error. Storage reports a missing object with status 400 but
  * `statusCode` "404" in the body, so the body value wins.
  */
-function httpStatus(error: object): number | null {
+export function httpStatus(error: unknown): number | null {
+  if (typeof error !== "object" || error === null) return null;
   const fromBody = "statusCode" in error ? Number.parseInt(String(error.statusCode), 10) : NaN;
   if (Number.isFinite(fromBody)) return fromBody;
   return "status" in error && typeof error.status === "number" ? error.status : null;
@@ -41,7 +42,7 @@ function httpStatus(error: object): number | null {
  * violation of the database (`saveErrorKind`) and a refueling row that no longer exists.
  */
 export function receiptErrorCode(error: unknown): ReceiptErrorCode {
-  const status = typeof error === "object" && error !== null ? httpStatus(error) : null;
+  const status = httpStatus(error);
   if (status === HTTP_PAYLOAD_TOO_LARGE) return "receiptTooLarge";
   if (status === HTTP_NOT_FOUND) return "receiptNotFound";
   if (status !== null) {

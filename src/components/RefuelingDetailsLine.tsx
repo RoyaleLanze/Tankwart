@@ -1,17 +1,14 @@
 import type { ReactNode } from "react";
-import { StyleSheet, useWindowDimensions, View } from "react-native";
-import { Icon, Text } from "react-native-paper";
+import { StyleSheet, View } from "react-native";
+import { Text } from "react-native-paper";
 import { useTranslation } from "react-i18next";
 
+import { DetailIcon } from "@/components/DetailIcon";
 import type { TrendTone } from "@/components/insightBadges";
 import type { ConsumptionDetail, RowDetails } from "@/components/rowDetails";
 import type { Refueling } from "@/features/refuelings/types";
 import { DETAILS_DOT, formatLiters, formatPricePerLiterText } from "@/lib/format";
 import { spacing, useAppTheme } from "@/lib/theme";
-
-const DETAIL_ICON_SIZE = 16;
-/** The icons follow the font size, but not beyond this, so a row stays calm at the largest font. */
-const MAX_DETAIL_ICON_SIZE = 24;
 
 type Props = { refueling: Refueling; details: RowDetails };
 
@@ -74,19 +71,6 @@ function ConsumptionPart({ detail }: { detail: ConsumptionDetail }) {
         <DetailIcon testID="best-icon" source="trophy" color={colors.onSurfaceVariant} />
       )}
     </>
-  );
-}
-
-type DetailIconProps = { testID: string; source: string; color: string };
-
-/** Small decorative icon that grows with the system font size, up to a maximum. */
-function DetailIcon({ testID, source, color }: DetailIconProps) {
-  const { fontScale } = useWindowDimensions();
-  const size = Math.min(DETAIL_ICON_SIZE * fontScale, MAX_DETAIL_ICON_SIZE);
-  return (
-    <View testID={testID}>
-      <Icon source={source} size={size} color={color} />
-    </View>
   );
 }
 

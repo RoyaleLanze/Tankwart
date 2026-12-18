@@ -1,12 +1,14 @@
 // Texts for the refueling validation codes (ADR 0014, 0016). The logic only knows codes; they
 // map to i18n keys here, and limits are formatted here, on the presentation side.
-import { formatEuro, formatKm } from "@/lib/format";
+import { formatDate, formatEuro, formatKm } from "@/lib/format";
 import { i18n, translate, type TextKey } from "@/lib/i18n";
 import { TENTH_CENTS_PER_CENT } from "@/lib/units";
 
 import { decodeOdometerMessage } from "./logic/odometerMessage";
 import type { ReceiptErrorCode } from "./logic/receiptError";
 import type { SaveErrorKind } from "./logic/saveError";
+import type { SendFailureKind } from "./logic/saveOutcome";
+import type { SendErrorCode } from "./logic/sendError";
 import {
   DISTANCE_WARNING_KM,
   MAX_PRICE_PER_LITER_TENTH_CENTS,
@@ -97,6 +99,41 @@ export function saveErrorText(kind: SaveErrorKind): string {
   }
 }
 
+/** Text for a failed send from the open form; the sign-in cases need a new sign-in, not a retry. */
+export function sendFailureText(kind: SendFailureKind): string {
+  switch (kind) {
+    case "sessionExpired":
+      return i18n.t("refuelings.sendSessionExpired");
+    case "foreignUser":
+      return i18n.t("refuelings.sendForeignUser");
+    case "network":
+    case "rejected":
+    case "gone":
+      return saveErrorText(kind);
+  }
+}
+
+/**
+ * Why a refueling recorded offline could not be sent (ADR 0023), from its stored code; null if
+ * the reason is unknown. "foreignUser" and "differs" leave the queue at once and never show.
+ */
+export function syncErrorText(code: SendErrorCode | null): string {
+  switch (code) {
+    case "odometerDuplicateSameDay":
+      return refuelingErrorText(code);
+    case "network":
+    case "gone":
+    case "rejected":
+      return saveErrorText(code);
+    case "sessionExpired":
+      return i18n.t("refuelings.sync.sessionExpired");
+    // foreignUser leaves the queue at once and never shows (see above), so the general text
+    // is right here, not the sign-in text of sendFailureText.
+    default:
+      return i18n.t("refuelings.sync.unknownError");
+  }
+}
+
 export function refuelingWarningText(code: RefuelingWarningCode): string {
   return translate(WARNING_KEYS[code], { distance: formatKm(DISTANCE_WARNING_KM) });
 }
@@ -115,4 +152,17 @@ export function receiptErrorText(action: "upload" | "remove", code: ReceiptError
     rejected: "receipt.uploadFailedRejected",
   } as const;
   return i18n.t(keys[kind]);
+}
+
+/** The refueling a delete dialog is about. */
+export type DeleteSubject = { stationName: string; refueledOn: string };
+
+/** "„Aral“ vom 27. November 2026 löschen?"; without a station name the generic question. */
+export function deleteRefuelingTitle(subject: DeleteSubject): string {
+  const station = subject.stationName.trim();
+  if (!station) return i18n.t("refuelingForm.deleteTitle");
+  return i18n.t("refuelingForm.deleteTitleNamed", {
+    station,
+    date: formatDate(subject.refueledOn),
+  });
 }

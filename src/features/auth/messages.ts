@@ -4,6 +4,7 @@ import { i18n, translate, type TextKey } from "@/lib/i18n";
 
 import type { AuthServerErrorCode } from "./logic/authErrors";
 import { MIN_PASSWORD_LENGTH, type AuthFieldErrorCode } from "./logic/authSchema";
+import type { DeleteAccountErrorCode } from "./logic/deleteAccountErrors";
 
 // Records over the full unions: a new code without a key is a type error.
 const FIELD_ERROR_KEYS: Record<AuthFieldErrorCode, TextKey> = {
@@ -42,4 +43,18 @@ export function authServerErrorText(code: AuthServerErrorCode): string {
   // Only weakPassword has a {{min}} placeholder.
   const params = code === "weakPassword" ? { min: MIN_PASSWORD_LENGTH } : undefined;
   return translate(SERVER_ERROR_KEYS[code], params);
+}
+
+// alreadyDeleted has no text: the hook signs out instead of showing it.
+type ShownDeleteAccountErrorCode = Exclude<DeleteAccountErrorCode, "alreadyDeleted">;
+
+const DELETE_ACCOUNT_ERROR_KEYS: Record<ShownDeleteAccountErrorCode, TextKey> = {
+  unauthorized: "settings.deleteAccount.errors.unauthorized",
+  deleteFailed: "settings.deleteAccount.errors.deleteFailed",
+  network: "common.networkError",
+  unknown: "settings.deleteAccount.errors.unknown",
+};
+
+export function deleteAccountErrorText(code: ShownDeleteAccountErrorCode): string {
+  return translate(DELETE_ACCOUNT_ERROR_KEYS[code]);
 }

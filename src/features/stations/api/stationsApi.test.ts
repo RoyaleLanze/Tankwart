@@ -112,6 +112,11 @@ describe("fetchStationDetail", () => {
     expect(await codeOf(fetchStationDetail(STATION_ID))).toBe("stationNotFound");
   });
 
+  it("reports unknown for a 404 without a body: only the body names the station as missing", async () => {
+    failWith(httpError(404, ""));
+    expect(await codeOf(fetchStationDetail(STATION_ID))).toBe("unknown");
+  });
+
   it("reports network if the request did not reach the function", async () => {
     failWith(new FunctionsFetchError(new TypeError("Network request failed")));
     expect(await codeOf(fetchStationDetail(STATION_ID))).toBe("network");

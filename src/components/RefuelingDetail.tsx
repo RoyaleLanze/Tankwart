@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { Divider, Text } from "react-native-paper";
@@ -5,7 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import type { RefuelingConsumption } from "@/features/refuelings/logic/consumption";
 import type { ConsumptionInsight } from "@/features/refuelings/logic/consumptionTrend";
-import type { Refueling } from "@/features/refuelings/types";
+import type { ListedRefueling } from "@/features/refuelings/types";
 import {
   formatDate,
   formatEuro,
@@ -20,23 +21,34 @@ import { ConsumptionSummary } from "./ConsumptionSummary";
 import { DetailRow } from "./DetailRow";
 import { PriceTag } from "./PriceTag";
 import { ReceiptViewer } from "./ReceiptViewer";
+import { SyncStateNotice } from "./SyncStateNotice";
 
 type Props = {
-  refueling: Refueling;
+  refueling: ListedRefueling;
   consumption: RefuelingConsumption | undefined;
   insight: ConsumptionInsight | undefined;
   /** The receipt photo; null without one. */
   receipt: { uri: string | null; isLoading: boolean; loadFailed: boolean } | null;
+  /** What to do with a refueling whose send failed, below its state. */
+  syncActions?: ReactNode;
 };
 
 /** All facts of one refueling (mockup 7.6): station, amounts, consumption and receipt photo. */
-export function RefuelingDetail({ refueling, consumption, insight, receipt }: Props) {
+export function RefuelingDetail(props: Props) {
+  const { refueling, consumption, insight, receipt, syncActions } = props;
   const { t } = useTranslation();
   const { colors } = useAppTheme();
 
   return (
     <SafeAreaView edges={["bottom"]} style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content}>
+        {refueling.syncState ? (
+          <SyncStateNotice
+            syncState={refueling.syncState}
+            syncError={refueling.syncError ?? null}
+          />
+        ) : null}
+        {syncActions}
         <View>
           <Text variant="titleLarge" accessibilityRole="header">
             {refueling.stationName}

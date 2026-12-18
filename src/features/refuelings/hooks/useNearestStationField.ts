@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState, type RefObject } from "react";
 import { Linking } from "react-native";
 
+import { decimalSeparator } from "@/lib/format";
 import type { FuelType } from "@/features/vehicles/types";
 import { useStationSuggestion } from "@/features/stations/hooks/useStationSuggestion";
 import {
@@ -42,7 +43,7 @@ export function useNearestStationField(
   }, []);
 
   function fillIn(suggested: SuggestedStation) {
-    const values = suggestStation(getValues(), suggested, fuelType);
+    const values = suggestStation(getValues(), suggested, fuelType, decimalSeparator());
     const { stationId, stationName, stationAddress, pricePerLiter } = values;
     linkedRef.current = { stationId, stationName, stationAddress };
     // The name first: while it differs from the link, the form would see a renamed station and

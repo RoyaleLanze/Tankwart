@@ -28,6 +28,12 @@ export const HOME_KPI_STACK_SCALE = 1.1;
  */
 export const STATION_CARD_STACK_SCALE = 1.1;
 
+/**
+ * The two footer buttons of the station detail stack from here: in half the width the label
+ * "Directions" breaks inside the word. Fits side by side at 1.3 (Pixel 8), checked on the emulator.
+ */
+export const STATION_FOOTER_STACK_SCALE = 1.5;
+
 export function isFontScaleFrom(fontScale: number, threshold: number): boolean {
   return fontScale >= threshold;
 }

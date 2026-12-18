@@ -1,5 +1,10 @@
 import type { OpeningTime } from "../types";
-import { formatOpeningRange, prepareOpeningHours } from "./openingHours";
+import {
+  formatOpeningRange,
+  prepareOpeningHours,
+  translateDays,
+  type Weekday,
+} from "./openingHours";
 
 const period = (text: string, start: string, end: string): OpeningTime => ({ text, start, end });
 
@@ -59,6 +64,21 @@ describe("prepareOpeningHours", () => {
     ]);
   });
 
+  it("keeps the given order of periods with the same start", () => {
+    const times = [period("Mo", "06:00:00", "20:00:00"), period("Mo", "06:00:00", "12:00:00")];
+    const [row] = rowsOf(times);
+    expect(row.ranges).toEqual([
+      { start: "06:00", end: "20:00" },
+      { start: "06:00", end: "12:00" },
+    ]);
+  });
+
+  it("gives a row with an empty days text instead of dropping the period", () => {
+    expect(rowsOf([period("", "06:00:00", "22:00:00")])).toEqual([
+      { days: "", ranges: [{ start: "06:00", end: "22:00" }] },
+    ]);
+  });
+
   it.each([
     ["00:00:00", "24:00"],
     ["24:00:00", "24:00"],
@@ -92,5 +112,37 @@ describe("prepareOpeningHours", () => {
 describe("formatOpeningRange", () => {
   it("joins start and end with an en dash", () => {
     expect(formatOpeningRange({ start: "06:00", end: "22:00" })).toBe("06:00–22:00");
+  });
+});
+
+describe("translateDays", () => {
+  const english: Record<Weekday, string> = {
+    Mo: "Mon",
+    Di: "Tue",
+    Mi: "Wed",
+    Do: "Thu",
+    Fr: "Fri",
+    Sa: "Sat",
+    So: "Sun",
+  };
+
+  it.each([
+    ["Mo-Fr", "Mon-Fri"],
+    ["Sa, So", "Sat, Sun"],
+    ["Mo–Mi, Fr", "Mon–Wed, Fri"],
+    ["Do", "Thu"],
+  ])("turns %j into %j", (days, expected) => {
+    expect(translateDays(days, english)).toBe(expected);
+  });
+
+  it("leaves other texts and words that only contain an abbreviation alone", () => {
+    expect(translateDays("Feiertag", english)).toBe("Feiertag");
+    expect(translateDays("Sonntag, Mo", english)).toBe("Sonntag, Mon");
+    expect(translateDays("", english)).toBe("");
+  });
+
+  it("does not change German names", () => {
+    const german = { Mo: "Mo", Di: "Di", Mi: "Mi", Do: "Do", Fr: "Fr", Sa: "Sa", So: "So" };
+    expect(translateDays("Mo-Fr, So", german)).toBe("Mo-Fr, So");
   });
 });

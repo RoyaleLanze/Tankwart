@@ -1,6 +1,6 @@
 import type { ComponentProps } from "react";
 import { type StyleProp, StyleSheet, type TextStyle, View, type ViewStyle } from "react-native";
-import { Icon, Text, TouchableRipple } from "react-native-paper";
+import { ActivityIndicator, Icon, Text, TouchableRipple } from "react-native-paper";
 
 import { ICON_SIZE, radius, sizes, spacing, useAppTheme } from "@/lib/theme";
 
@@ -17,8 +17,12 @@ type Props = {
   /** Part of a single-choice group: announced as a radio button with this state. */
   selected?: boolean;
   disabled?: boolean;
+  /** Running: a spinner takes the place of the icon (so the width stays), the button is disabled and busy. */
+  loading?: boolean;
   onPress: () => void;
   style?: StyleProp<ViewStyle>;
+  /** Overrides the style of the row inside the button, e.g. to fill a button a parent made taller. */
+  contentStyle?: StyleProp<ViewStyle>;
   /** Overrides the label text style, e.g. the weight. */
   labelStyle?: StyleProp<TextStyle>;
 };
@@ -34,12 +38,15 @@ export function WrappingButton({
   accessibilityHint,
   icon,
   selected,
-  disabled,
+  disabled: disabledProp,
+  loading = false,
   onPress,
   style,
+  contentStyle,
   labelStyle,
 }: Props) {
   const { colors } = useAppTheme();
+  const disabled = disabledProp || loading;
   const palette = {
     contained: { background: colors.primary, content: colors.onPrimary },
     tonal: { background: colors.secondaryContainer, content: colors.onSecondaryContainer },
@@ -59,6 +66,7 @@ export function WrappingButton({
       accessibilityRole={selected === undefined ? "button" : "radio"}
       accessibilityState={{
         disabled,
+        busy: loading || undefined,
         selected,
         ...(selected === undefined ? {} : { checked: selected }),
       }}
@@ -70,13 +78,17 @@ export function WrappingButton({
         mode === "outlined" && { borderWidth: 1, borderColor: colors.outline },
       ]}
     >
-      <View style={[styles.content, mode === "text" && styles.contentText]}>
-        {icon ? <Icon source={icon} size={ICON_SIZE} color={color} /> : null}
+      <View style={[styles.content, mode === "text" && styles.contentText, contentStyle]}>
+        {loading ? (
+          <ActivityIndicator size={ICON_SIZE} color={color} />
+        ) : icon ? (
+          <Icon source={icon} size={ICON_SIZE} color={color} />
+        ) : null}
         <Text
           variant="labelLarge"
           style={[
             styles.label,
-            icon ? styles.labelBesideIcon : styles.labelCentered,
+            icon || loading ? styles.labelBesideIcon : styles.labelCentered,
             { color },
             labelStyle,
           ]}

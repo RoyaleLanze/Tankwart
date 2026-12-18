@@ -77,3 +77,34 @@ export const DEFAULT_AXIS_LABEL_HEIGHT = 18;
 export function axisLabelHeight(lineHeight: number, fontScale: number): number {
   return Math.max(DEFAULT_AXIS_LABEL_HEIGHT, Math.ceil(lineHeight * fontScale));
 }
+
+/**
+ * The month a TalkBack increment (+1) or decrement (-1) selects. Without a selection, increment
+ * starts at the first month and decrement at the last. At either end the selection stays. Without
+ * bars there is nothing to select: the current selection stays.
+ */
+export function stepMonth(
+  bars: readonly ChartBar[],
+  selected: MonthKey | null,
+  step: 1 | -1,
+): MonthKey | null {
+  if (bars.length === 0) return selected;
+  const index = bars.findIndex((bar) => bar.month === selected);
+  const start = step === 1 ? -1 : bars.length;
+  const next = (index === -1 ? start : index) + step;
+  return bars[Math.min(Math.max(next, 0), bars.length - 1)].month;
+}
+
+export const SELECTED_BORDER_WIDTH = 2;
+// The amber peak bar has 2.05:1 against the background; a 1 dp outline-strong border (3:1) closes the gap.
+export const PEAK_BORDER_WIDTH = 1;
+
+/** Border of a bar in dp: the selection wins over the peak outline, other bars have none. */
+export function barBorder(
+  mark: BarMark,
+  isSelected: boolean,
+): { width: number; emphasis: "selected" | "peak" | "none" } {
+  if (isSelected) return { width: SELECTED_BORDER_WIDTH, emphasis: "selected" };
+  if (mark === "highest") return { width: PEAK_BORDER_WIDTH, emphasis: "peak" };
+  return { width: 0, emphasis: "none" };
+}

@@ -1,6 +1,6 @@
 import type { Control, UseFormSetFocus } from "react-hook-form";
 import { useTranslation } from "react-i18next";
-import { StyleSheet } from "react-native";
+import { type LayoutChangeEvent, StyleSheet, View } from "react-native";
 import { ActivityIndicator, Button, TextInput } from "react-native-paper";
 
 import type { RefuelingFormValues } from "@/features/refuelings/logic/formValues";
@@ -23,6 +23,12 @@ type Props = {
   stationSuggestion?: StationSuggestionModel;
   /** Quick picks of the latest stations below the station field (adding only). */
   recentStations?: RecentStationsModel;
+  /**
+   * Layout of the station field with its hint or error text, for scrolling it into view. The
+   * fragment must sit directly in the ScrollView content, since the position is measured relative to it.
+   */
+  onStationLayout?: (event: LayoutChangeEvent) => void;
+  onStationFocusChange?: (isFocused: boolean) => void;
 };
 
 /** Station, the two switches and the note: what a refueling needs besides amounts and odometer. */
@@ -31,6 +37,8 @@ export function RefuelingDetailFields({
   setFocus,
   stationSuggestion,
   recentStations,
+  onStationLayout,
+  onStationFocusChange,
 }: Props) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
@@ -43,33 +51,36 @@ export function RefuelingDetailFields({
 
   return (
     <>
-      <FormTextField
-        control={control}
-        name="stationName"
-        label={t("refuelingForm.station")}
-        icon="gas-station"
-        errorText={refuelingErrorText}
-        autoCapitalize="words"
-        helperText={hint?.text}
-        helperColor={warning ? colors.warningStrong : undefined}
-        helperIcon={warning ? "alert-outline" : undefined}
-        helperLive
-        right={
-          stationSuggestion && (
-            <TextInput.Icon
-              icon={loading ? () => <ActivityIndicator size="small" /> : "crosshairs-gps"}
-              onPress={stationSuggestion.onSuggest}
-              disabled={loading}
-              // A tap is no wish to type: without this the keyboard opens and hides the hint.
-              forceTextInputFocus={false}
-              style={styles.suggestionButton}
-              accessibilityLabel={t("refuelingForm.nearestStation")}
-            />
-          )
-        }
-        returnKeyType="next"
-        onSubmitEditing={() => setFocus("note")}
-      />
+      <View onLayout={onStationLayout}>
+        <FormTextField
+          control={control}
+          name="stationName"
+          label={t("refuelingForm.station")}
+          icon="gas-station"
+          errorText={refuelingErrorText}
+          autoCapitalize="words"
+          helperText={hint?.text}
+          helperColor={warning ? colors.warningStrong : undefined}
+          helperIcon={warning ? "alert-outline" : undefined}
+          helperLive
+          right={
+            stationSuggestion && (
+              <TextInput.Icon
+                icon={loading ? () => <ActivityIndicator size="small" /> : "crosshairs-gps"}
+                onPress={stationSuggestion.onSuggest}
+                disabled={loading}
+                // A tap is no wish to type: without this the keyboard opens and hides the hint.
+                forceTextInputFocus={false}
+                style={styles.suggestionButton}
+                accessibilityLabel={t("refuelingForm.nearestStation")}
+              />
+            )
+          }
+          returnKeyType="next"
+          onSubmitEditing={() => setFocus("note")}
+          onFocusChange={onStationFocusChange}
+        />
+      </View>
       {recentStations && <RecentStationChips {...recentStations} />}
       {stationSuggestion?.onOpenSettings && (
         <Button

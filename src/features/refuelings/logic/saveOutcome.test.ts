@@ -1,11 +1,34 @@
+import type { SendErrorCode } from "./sendError";
 import type { SaveFieldError } from "./saveError";
 import {
   failedOutcome,
+  endsDraft,
   failedSendOutcome,
   formStateOf,
   isRowStored,
   type SaveOutcome,
 } from "./saveOutcome";
+
+// One entry per status: a new SaveOutcome status is a type error here until it is placed.
+const ENDS_DRAFT: Record<SaveOutcome["status"], { outcome: SaveOutcome; expected: boolean }> = {
+  saved: { outcome: { status: "saved" }, expected: true },
+  queued: { outcome: { status: "queued" }, expected: true },
+  differs: { outcome: { status: "differs", message: "x" }, expected: true },
+  fieldError: {
+    outcome: {
+      status: "fieldError",
+      error: { field: "odometerKm", code: "odometerNotAbovePrevious" },
+    },
+    expected: false,
+  },
+  failed: { outcome: { status: "failed", message: "x" }, expected: false },
+};
+
+describe("endsDraft", () => {
+  it.each(Object.entries(ENDS_DRAFT))("%s", (_status, { outcome, expected }) => {
+    expect(endsDraft(outcome)).toBe(expected);
+  });
+});
 
 describe("isRowStored", () => {
   it.each([
@@ -25,11 +48,11 @@ describe("isRowStored", () => {
 
 describe("formStateOf", () => {
   it("leaves with no error after a save", () => {
-    expect(formStateOf({ status: "saved" })).toEqual({ saved: true, error: null });
+    expect(formStateOf({ status: "saved" })).toEqual({ savedAs: "saved", error: null });
   });
 
   it("leaves with no error once handed over to be sent later", () => {
-    expect(formStateOf({ status: "queued" })).toEqual({ saved: true, error: null });
+    expect(formStateOf({ status: "queued" })).toEqual({ savedAs: "queued", error: null });
   });
 
   it("puts a field error at the field and focuses it", () => {
@@ -38,7 +61,7 @@ describe("formStateOf", () => {
       error: { field: "odometerKm", code: "odometerDuplicateSameDay" },
     });
     expect(state).toEqual({
-      saved: false,
+      savedAs: null,
       error: { name: "odometerKm", message: "odometerDuplicateSameDay", shouldFocus: true },
     });
   });
@@ -53,14 +76,14 @@ describe("formStateOf", () => {
 
   it("shows a failed save on root without moving the focus", () => {
     expect(formStateOf({ status: "failed", message: "Kein Netz" })).toEqual({
-      saved: false,
+      savedAs: null,
       error: { name: "root", message: "Kein Netz", shouldFocus: false },
     });
   });
 
   it("shows differs on root and does not count as saved", () => {
     expect(formStateOf({ status: "differs", message: "Anders gespeichert" })).toEqual({
-      saved: false,
+      savedAs: null,
       error: { name: "root", message: "Anders gespeichert", shouldFocus: false },
     });
   });
@@ -89,14 +112,14 @@ describe("formStateOf", () => {
     ];
     const states = outcomes.map((outcome) => ({
       status: outcome.status,
-      saved: formStateOf(outcome).saved,
+      savedAs: formStateOf(outcome).savedAs,
       shouldFocus: formStateOf(outcome).error?.shouldFocus ?? false,
     }));
     expect(states).toEqual([
-      { status: "saved", saved: true, shouldFocus: false },
-      { status: "fieldError", saved: false, shouldFocus: true },
-      { status: "differs", saved: false, shouldFocus: false },
-      { status: "failed", saved: false, shouldFocus: false },
+      { status: "saved", savedAs: "saved", shouldFocus: false },
+      { status: "fieldError", savedAs: null, shouldFocus: true },
+      { status: "differs", savedAs: null, shouldFocus: false },
+      { status: "failed", savedAs: null, shouldFocus: false },
     ]);
   });
 });
@@ -166,17 +189,45 @@ describe("failedSendOutcome", () => {
     });
   });
 
-  it.each(["network", "rejected", "gone"] as const)("shows the text for %s", (code) => {
-    expect(failedSendOutcome(code, textOf)).toEqual({ status: "failed", message: `text:${code}` });
+  // A Record over every SendErrorCode: a new code is a type error here until it is placed.
+  const expectedByCode: Record<SendErrorCode, SaveOutcome> = {
+    odometerDuplicateSameDay: {
+      status: "fieldError",
+      error: { field: "odometerKm", code: "odometerDuplicateSameDay" },
+    },
+    network: { status: "failed", message: "text:network" },
+    gone: { status: "failed", message: "text:gone" },
+    foreignUser: { status: "failed", message: "text:foreignUser" },
+    sessionExpired: { status: "failed", message: "text:sessionExpired" },
+    rejected: { status: "failed", message: "text:rejected" },
+    differs: { status: "failed", message: "text:rejected" },
+  };
+
+  it.each(Object.entries(expectedByCode))("maps the code %s", (code, expected) => {
+    expect(failedSendOutcome(code as SendErrorCode, textOf)).toEqual(expected);
   });
 
-  it.each(["foreignUser", "sessionExpired", "differs", null] as const)(
-    "treats %p as rejected",
-    (code) => {
-      expect(failedSendOutcome(code, textOf)).toEqual({
-        status: "failed",
-        message: "text:rejected",
-      });
-    },
-  );
+  it("treats null (no send error) as rejected", () => {
+    expect(failedSendOutcome(null, textOf)).toEqual({ status: "failed", message: "text:rejected" });
+  });
+
+  it("does not ask for a text at a field error, and the form shows it at the field", () => {
+    const unused = jest.fn(() => "unused");
+    const outcome = failedSendOutcome("odometerDuplicateSameDay", unused);
+    expect(unused).not.toHaveBeenCalled();
+    expect(formStateOf(outcome).error).toEqual({
+      name: "odometerKm",
+      message: "odometerDuplicateSameDay",
+      shouldFocus: true,
+    });
+  });
+
+  it("carries the sign-in text to the form's root error", () => {
+    const outcome = failedSendOutcome("sessionExpired", textOf);
+    expect(formStateOf(outcome).error).toEqual({
+      name: "root",
+      message: "text:sessionExpired",
+      shouldFocus: false,
+    });
+  });
 });

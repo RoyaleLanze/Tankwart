@@ -94,13 +94,13 @@ Extended FAB „Betankung erfassen“ unten rechts auf Home und Verlauf, 16 dp �
 Material-3-Buttons in Pill-Form, mindestens 48 dp hoch.
 
 - **Filled** (`tw-btn--filled`, `primary`): genau eine Hauptaktion pro Screen – „Speichern“, „Anmelden“, „Hier tanken“.
-- **Tonal** (`primary-container`): sekundäre, häufige Aktionen – „Preise laden“, „Als aktiv setzen“.
-- **Outlined**: gleichwertige Alternativen – „Ort suchen“, „Navigation“.
+- **Tonal** (`primary-container`): sekundäre, häufige Aktionen – „Preise laden“, „Als aktiv setzen“, „Route“ (im Tankstellen-Detail links neben „Hier tanken“, beide gleich breit in der festen Leiste unten; bei sehr großer Schrift untereinander, „Hier tanken“ oben).
+- **Outlined**: gleichwertige Alternativen – „Ort suchen“.
 - **Text**: Inline-Aktionen in Karten – „Ändern“, „Verwerfen“.
 - **Gefahr** (`error-container`): „Löschen“; öffnet immer einen Bestätigungsdialog.
 - Deaktiviert: 38 % Deckkraft, bis Pflichtfelder gültig sind.
 
-Labels sind Verben im Infinitiv, ohne Pfeil-Icons am Ende.
+Labels sind Verben im Infinitiv, ohne Pfeil-Icons am Ende. Ausnahme ist „Route“: kurz und wie in Karten-Apps üblich.
 
 ## TextField
 Outlined Text Field (M3) mit Label über dem Feld, 56 dp hoch, Rahmen `outline-strong`.
@@ -115,8 +115,11 @@ Filter-Chips; 32 dp hoch, Touch-Fläche 48 dp.
 
 - Formulare: Auswahl-Chips (einfache Auswahl). Ausgewählt: `primary-container` + Häkchen-Icon. Nicht ausgewählt: Kontur `outline-strong`.
 - Statistik: Die Kennzahl des Jahresdiagramms (km, Ausgaben, Ø-Preis, Verbrauch) wählt man mit Auswahl-Chips; TalkBack liest „Kennzahl: Verbrauch“.
+- Statistik, Jahresdiagramm: Bewusste Ausnahme zu 48 × 48 dp. Die zwölf Monats-Tippziele liegen nebeneinander, über die volle Diagrammhöhe und ohne Lücken (ca. 32 dp breit bei 411 dp Bildschirmbreite). Für TalkBack ist das Diagramm ein einziges einstellbares Element („Monat einstellbar“), das Monat und Wert ansagt und mit „Nächster/Vorheriger Monat“ weiterschaltet.
 - Tankstellenliste: Kraftstoff, Radius und Sortierung als Dropdown-Chips in einer Zeile („Super E10 ▾“, „5 km ▾“, „Nach Preis ▾“). Sortierungen: „Nach Preis“, „Nach Entfernung“ und „Ersparnis“ (Kosten inkl. Umweg, ADR 0022; kurz, damit die Chips auf dem Pixel 8 in einer Zeile bleiben). Antippen öffnet ein Menü wie beim Fahrzeugwechsler, die Auswahl trägt ein Häkchen. TalkBack liest „Kraftstoff: Super E10“. Im Leerzustand bleiben die Radius-Auswahl-Chips (Radius zuerst größer wählen).
 - Vierter Chip „Tankmenge 80 % ▾“ (25/50/80/100 %, Menü mit Schalter „Umweg einrechnen“ darunter, ADR 0022). Ist der Umweg aus, steht „Tankmenge 80 % · ohne Umweg“ im Chip. Auf dem Pixel 8 bricht er in eine zweite Zeile um.
+- Verlauf: Zwei Dropdown-Chips über der Liste, „Alle Tankstellen ▾“ und „Gesamter Zeitraum ▾“ (Zeitraum: 3 Monate, 12 Monate, Gesamter Zeitraum). Ein vom Standard abweichender Filter ist hervorgehoben (Container-Farbe `secondary-container` und Häkchen vor dem Text), TalkBack liest „Tankstelle: Aral“ und meldet „ausgeklappt“, solange das Menü offen ist. Die Chips brechen bei großer Schrift um. Die Monatssummen zählen nur die gelisteten Betankungen. Ohne Treffer steht ein Hinweis mit „Filter zurücksetzen“.
+- Lange Namen in allen Dropdown-Chips: Die Breite ist auf die Zeile begrenzt, der Text bricht auf bis zu zwei Zeilen um und wird erst danach am Ende gekürzt. Der Dropdown-Pfeil steht neben dem Text und bleibt immer sichtbar. TalkBack liest den vollen Namen.
 - Chip-Reihen dürfen nicht abgeschnitten werden: umbrechen oder horizontal scrollbar mit sichtbarem Anschnitt am rechten Rand (Mockup 7.4 schneidet „Diesel“ ab, 7.8 den Radius).
 - Kraftstoffliste immer vollständig: Super E5, Super E10, Diesel (nur die Sorten von Tankerkönig, Entscheidung vom 17.11.2026).
 
@@ -124,16 +127,25 @@ Filter-Chips; 32 dp hoch, Touch-Fläche 48 dp.
 Kleine Pill-Labels für Zustände; Farbe trägt nie allein die Bedeutung.
 
 - **success-container**: „Geöffnet“, Verbrauch unter Ø (mit ↓).
-- **warning-container**: Verbrauch über Ø (mit ↑) in der Betankungsansicht. Die Verlaufszeilen haben keine Badges (siehe EntryListItem).
+- **warning-container**: Verbrauch über Ø (mit ↑) in der Betankungsansicht. Die Verlaufszeilen haben keine Badges (siehe EntryListItem), außer dem Sync-Zustand einer offline erfassten Betankung.
+- Sync-Zustand (Verlaufszeile und Detail, immer mit Icon): „Noch nicht gesendet“ **neutral** mit Wolken-Icon, „Nicht gespeichert“ **warning-container** mit Warn-Icon. Nicht gespeicherte zählen in keiner Summe.
 - **accent** (Amber-Fläche, dunkler Text): „Günstigste“ bzw. „Günstigste inkl. Umweg“ (wenn der Umweg eingerechnet ist, darf bei großer Schrift umbrechen), „Lohnt sich am meisten“ – höchstens ein Badge je Art pro Liste.
 - **neutral**: „Geschlossen“, „nicht gewertet“, „Referenz“.
 - Verbrauchswerte immer mit Einheit („6,1 L/100 km“, nicht „6,1 L“).
+
+## Banner
+Hinweis über einer Liste oder einem Detail, die sichtbar bleiben: Aktualisieren ist fehlgeschlagen, die alten Daten stehen darunter (`RefreshFailedBanner`). Nicht Paper-`Banner` (ca. 137 dp hoch), sondern eine Zeile auf `surface`, `elevation-1`.
+- Aufbau: Icon (`on-surface-variant`), Meldung, Textbutton „Erneut versuchen“. Während der Wiederholung zeigt der Button einen Spinner und ist deaktiviert, die Breite bleibt gleich.
+- Die Meldung nennt, was der Nutzer stattdessen sieht („Preise von 09:52“); sie ist die einzige Live-Region der Zeile, damit der Button beim Wiederholen nicht vorgelesen wird.
+- Bei „unauthorized“ (Icon `account-alert-outline`) steht zusätzlich der Textbutton „Abmelden“ (Icon `logout`, fest, damit die Breite beim Laden nicht springt). Dann hat die Meldung die volle Breite, beide Buttons stehen darunter in einer Reihe, rechtsbündig: „Abmelden“, dann „Erneut versuchen“. „Abmelden“ fragt wie in den Einstellungen nach (Dialog nennt nicht gesendete Betankungen); Wiederholen bleibt möglich.
+- Buttons mindestens 48 dp hoch. Bei großer Schrift oder langer Meldung bricht der Button unter die Meldung und bleibt am rechten Rand.
+- Ersetzt keinen Fehlerzustand: ohne Daten gibt es den Vollbild-Fehler (Icon, Meldung, „Erneut versuchen“, bei „unauthorized“ zusätzlich „Abmelden“).
 
 ## KpiTile
 Kennzahl-Kachel auf `surface` mit `elevation-1` (Schatten nur im Hellmodus; im Dunkelmodus hebt der Tonwert von `surface` sie ab): Label oben (label-sm), Wert darunter (kpi-value, Manrope, tabellarische Ziffern), Einheit kleiner.
 
 - Reihe mit drei Kacheln auf Home, 2 × 2-Raster auf Statistik.
-- Auf Home mit dekorativem Icon (`primary`) oben, dann Wert, Einheit und darunter das Label (`valueFirst`); auf Statistik Label oben. Die Reichweite ist dort keine Kachel, sondern eine Textzeile mit Icon: „Reichweite voller Tank: **ca. 780 km**“ (ohne Verbrauch ausgeblendet).
+- Auf Home mit dekorativem Icon (`primary`) oben, dann Wert, Einheit und darunter das Label (`valueFirst`); auf Statistik Label oben. Die Reichweite ist dort keine Kachel, sondern eine Textzeile mit Icon: „Reichweite voller Tank: **ca. 780 km**“ (ohne Verbrauch ausgeblendet). Der Herstellervergleich steht ebenfalls als Textzeile mit Icon direkt unter den Kacheln: „↑ Ø-Verbrauch 0,6 L/100 km über Herstellerangabe“ (Pfeil nach oben, unten oder Gleichzeichen, Pfeil und Text tragen die Bedeutung, nicht die Farbe; ohne Herstellerwert ausgeblendet).
 - Labels in `on-surface`, wie die Werte (17,9:1 auf `surface`).
 - Zeitraum gehört ins Label („Kosten (Nov.)“), nicht in einen Untertitel.
 - Ohne Wert: Strich, in der Einheitenzeile ein kurzer Grund (wird vorgelesen).
@@ -152,7 +164,7 @@ Literpreis wie an der Preistafel: „1,74⁹ €“ in `price` (dunkles Amber), 
 ## StationCard
 Karte einer Tankstelle in der Umkreisliste (7.8) und auf Home (N-02).
 
-- Links: optionales Label (Amber), Name, Adresse · Entfernung. Rechts: PriceTag mit dem Geöffnet/Geschlossen-Badge darunter.
+- Optional oben das Label (Amber), über der ganzen Zeile, damit der Preis auf Höhe des Namens steht. Darunter links Name, Adresse · Entfernung, rechts PriceTag mit dem Geöffnet/Geschlossen-Badge darunter.
 - Ab Systemschrift 1,1 (`STATION_CARD_STACK_SCALE`) stehen PriceTag und Badge nebeneinander in einer Zeile unter Name und Adresse, damit die Texte die volle Breite behalten. Reihenfolge und Screenreader-Label bleiben gleich.
 - Die günstigste Karte hat zusätzlich einen 2 dp Rahmen `primary`; Label und Ersparnis-Zeile bleiben (Farbe nie allein).
 - Fußzeile: bei der günstigsten Karte die Ersparnis-Zeile. Ist der Umweg eingerechnet, nennt das Label ihn („Günstigste inkl. Umweg“), ebenso das Screenreader-Label.
@@ -169,7 +181,8 @@ Zeile einer Betankung im Verlauf (7.5), mindestens 72 dp hoch.
 - Der Verbrauch steht als Text mit Trendpfeil (↓ besser in `success-strong`, ↑ schlechter in `warning-strong`, = wie im Schnitt neutral); die Farbe unterstützt nur, Pfeil und Text tragen die Bedeutung. Bester Verbrauch: kleiner gefüllter Pokal hinter dem Verbrauch. Nicht gewertete Intervalle: „nicht gewertet“ statt des Werts. Pfeil und Pokal wachsen mit der Systemschrift (bis 24 dp).
 - Teilbetankung: das Wort „(Teil)“ hinter den Litern in `on-surface-variant`, kein Verbrauch.
 - Schnäppchen: das Wort „· Schnäppchen“ klein (`labelMedium`) und grau (`on-surface-variant`) direkt hinter dem Tankstellennamen in der Titelzeile, im selben Textblock wie der Name. Der Betrag rechts wird nie verdrängt: lange Namen brechen auf zwei Zeilen um und werden dann gekürzt, bei großer Schrift bricht das Wort mit um.
-- Das Screenreader-Label der Zeile nennt in Bildschirmreihenfolge Tankstelle, Schnäppchen, Datum, Liter, Preis, Betrag, Teilbetankung, Verbrauch mit Trend und „Bester Verbrauch“ als Text; die Icons sind dekorativ.
+- Schnäppchen = Betankung unter dem Ø-Literpreis des Monats. Kein Badge, nur dieses Wort. Das Screenreader-Label sagt „Schnäppchen, Literpreis unter dem Monatsdurchschnitt“.
+- Das Screenreader-Label der Zeile nennt: Sync-Zustand (falls vorhanden), Tankstelle, Schnäppchen, Datum (Monat ausgeschrieben, Jahr nur bei einem anderen Jahr), Liter, Preis, Betrag, dann Teilbetankung, Verbrauch mit Trend und „Bester Verbrauch“ als Text. Einheiten stehen ausgeschrieben („Liter“, „Euro“); die Icons sind dekorativ.
 - Die Zeile hat zwei Textzeilen (Titel, Details). Die Detailzeile passt bei Schrift 1,0 und 1,3 auf eine Zeile, bei sehr großer Schrift bricht sie zwischen den Teilen um, der Trenner „·“ bleibt am Ende des vorherigen Teils.
 - Monatsköpfe darüber, schlank: der Monat als Pille in `primary-container` links, die Zeitleisten-Linie läuft hinter ihr durch (vor dem ersten Monat beginnt sie erst an der Pille); rechts „112,69 € · 2 Betankungen · 66,8 L“ (Summe fett). Sie scrollen mit der Liste (nicht sticky). Ab Systemschrift 1,2 steht die Summe unter der Pille, eingerückt auf den Text der Zeilen, die Details in einer zweiten Zeile.
 - Die Zeilen liegen ohne Divider untereinander, die Zeitleiste gliedert sie.

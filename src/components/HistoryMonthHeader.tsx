@@ -7,6 +7,7 @@ import {
   DETAILS_SEPARATOR,
   formatEuro,
   formatLiters,
+  formatEuroSpoken,
   formatLitersSpoken,
   formatMonthKey,
   joinDetails,
@@ -59,13 +60,13 @@ export function HistoryMonthHeader({
   const monthName = formatMonthKey(month);
   const count = t("yearChart.refuelings", { count: refuelingCount });
   const total = formatEuro(totalCents);
-  // "November 2026: 2 Betankungen, 66,8 Liter, 112,69 €" instead of the visible "·" separators.
+  // "November 2026: 112,69 Euro, 2 Betankungen, 66,8 Liter": screen order, without the visible "·".
   const label = toSpokenText(
     t("history.monthLabel", {
       month: monthName,
       refuelings: count,
       liters: formatLitersSpoken(volumeMl),
-      total,
+      total: formatEuroSpoken(totalCents),
     }),
   );
 
@@ -77,6 +78,7 @@ export function HistoryMonthHeader({
       accessibilityLabel={label}
     >
       <View
+        testID="month-header-line"
         style={[
           styles.line,
           { left: lineLeft, backgroundColor: colors.outline },

@@ -15,6 +15,7 @@ const STATION: StationDetail = {
   coordinates: { lat: 48.78, lng: 9.18 },
   pricesTenthCents: { e5: null, e10: 1729, diesel: null },
   openingTimes: [],
+  overrides: [],
   wholeDay: false,
   fetchedAt: new Date(0),
 };
@@ -65,6 +66,15 @@ describe("useStationRoute", () => {
 
     expect(openUrl).not.toHaveBeenCalled();
     expect(hook.result.current.failed).toBe(true);
+  });
+
+  it("does nothing without a position of the station", async () => {
+    const hook = await renderHook(() => useStationRoute({ ...STATION, coordinates: null }));
+
+    await act(async () => hook.result.current.open());
+
+    expect(openUrl).not.toHaveBeenCalled();
+    expect(hook.result.current.failed).toBe(false);
   });
 
   it("does nothing without a station", async () => {

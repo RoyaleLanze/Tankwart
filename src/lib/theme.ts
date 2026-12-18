@@ -1,5 +1,5 @@
 // Paper themes built from docs/design/tokens.json, the single source for design values (ADR 0013).
-import type { ViewStyle } from "react-native";
+import type { TextStyle, ViewStyle } from "react-native";
 import {
   configureFonts,
   MD3DarkTheme,
@@ -66,7 +66,13 @@ export const radius = scale(tokens.radius, [
   "radius-xl",
   "radius-full",
 ]);
-export const sizes = scale(tokens.size, ["touch-min", "top-app-bar", "navigation-bar", "fab"]);
+export const sizes = scale(tokens.size, [
+  "touch-min",
+  "top-app-bar",
+  "navigation-bar",
+  "fab",
+  "text-field",
+]);
 
 /** design-system.md: scrolling content keeps 88 dp free at the bottom, so the FAB hides nothing. */
 export const LIST_BOTTOM_PADDING = 88;
@@ -101,8 +107,16 @@ function touchMinHitSlop(paperHeight: number) {
 }
 
 // Paper's M3 chips are 32 dp high.
-const PAPER_CHIP_HEIGHT = 32;
-export const CHIP_HIT_SLOP = touchMinHitSlop(PAPER_CHIP_HEIGHT);
+export const CHIP_HEIGHT = 32;
+export const CHIP_HIT_SLOP = touchMinHitSlop(CHIP_HEIGHT);
+/** Paper draws chip icons (check mark, dropdown arrow) at 18 dp. */
+export const CHIP_ICON_SIZE = 18;
+export const CHIP_BORDER_WIDTH = 1;
+/**
+ * Space a chip with a touch-min high touch area (FilterChipButton, VehicleChip) takes above and
+ * below its visible surface. A chip row subtracts it from its padding to keep the old look.
+ */
+export const CHIP_TOUCH_INSET = (sizes("touch-min") - CHIP_HEIGHT) / 2;
 
 // Paper's segment pressable is 2 * 9 dp padding + one label line: about 36 dp at font scale 0.9
 // (measured), a little more at 1.0. The slop is sized for the smaller one; the segment clips it.
@@ -255,3 +269,20 @@ export function cardSurface(theme: AppTheme): ViewStyle {
     elevation: theme.dark ? 0 : CARD_ELEVATION,
   };
 }
+
+/** Paper draws the outline of an outlined input this far below the top edge, for the label. Not exported by Paper. */
+export const PAPER_OUTLINE_OFFSET = 6;
+/** Paper adds this padding above the inner input of a labeled outlined field. Not exported by Paper. */
+const PAPER_LABEL_PADDING = 8;
+
+/**
+ * Height of the inner input that makes the visible outline text-field high: Paper's whole
+ * component is outline + offset tall, and the input sits below the label padding.
+ */
+const TEXT_FIELD_INPUT_HEIGHT = sizes("text-field") + PAPER_OUTLINE_OFFSET - PAPER_LABEL_PADDING;
+
+/** Style of a single-line outlined TextInput: the outline is exactly 56 dp high (design-system.md). */
+export const TEXT_FIELD_STYLE: TextStyle = { height: TEXT_FIELD_INPUT_HEIGHT };
+
+/** For a multiline field, which must keep growing: the input is at least as high, but not fixed. */
+export const TEXT_FIELD_MULTILINE_CONTENT_STYLE: TextStyle = { minHeight: TEXT_FIELD_INPUT_HEIGHT };

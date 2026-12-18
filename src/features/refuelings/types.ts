@@ -5,6 +5,7 @@ import type { SuggestionHint } from "@/features/stations/messages";
 import type { RefuelingFormValues } from "./logic/formValues";
 import type { StationLink } from "./logic/prefill";
 import type { RefuelingFields } from "./logic/schema";
+import type { SendErrorCode } from "./logic/sendError";
 
 /**
  * What the user enters when adding or editing a refueling: the fields the schema validates
@@ -27,6 +28,18 @@ export type Refueling = RefuelingInput & {
   createdAt: string;
   /** Object name of the receipt photo in the bucket (`<uid>/<id>.jpg`), null without a photo. */
   receiptPath: string | null;
+};
+
+/** A refueling recorded offline that is not on the server yet: waiting, or sending failed (ADR 0023). */
+export type SyncState = "pending" | "failed";
+
+/**
+ * A refueling as the lists show it: stored on the server (no `syncState`) or still in the queue.
+ * `syncError` says why sending failed; null if the reason is unknown.
+ */
+export type ListedRefueling = Refueling & {
+  syncState?: SyncState;
+  syncError?: SendErrorCode | null;
 };
 
 /** Why the camera could not be used; `denied` is fixed in the system settings, not in the app. */
@@ -62,6 +75,8 @@ export type ReceiptFieldModel = {
   hasPendingChange: boolean;
   onTake: () => void;
   onRemove: () => void;
+  /** Set only after removing a stored photo, until saved: brings the stored photo back. */
+  onUndoRemove?: () => void;
   onOpenSettings: () => void;
   /**
    * Only the form for a new refueling sets it: without network a photo cannot be taken, and one

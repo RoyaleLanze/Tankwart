@@ -5,7 +5,7 @@ import { StationsFilters } from "@/components/StationsFilters";
 import type { SavingsSettings } from "@/features/stations/logic/savingsSettings";
 import type { RadiusKm, StationSortOrder } from "@/features/stations/logic/sortStations";
 import type { FuelType, StationsSelection } from "@/features/stations/types";
-import { spacing, useAppTheme } from "@/lib/theme";
+import { CHIP_TOUCH_INSET, spacing, useAppTheme } from "@/lib/theme";
 
 type Props = {
   selection: StationsSelection;
@@ -42,6 +42,10 @@ export function StationsFiltersFrame({ children, ...filters }: Props) {
 const styles = StyleSheet.create({
   frame: { flex: 1 },
   content: { flexGrow: 1 },
-  chips: { padding: spacing("space-4") },
+  // Less vertical padding: the chips bring a 48 dp touch area around their 32 dp surface.
+  chips: {
+    paddingHorizontal: spacing("space-4"),
+    paddingVertical: spacing("space-4") - CHIP_TOUCH_INSET,
+  },
   body: { flexGrow: 1, flexDirection: "row" },
 });

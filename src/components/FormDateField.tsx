@@ -2,10 +2,12 @@ import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 import { Controller, type Control, type FieldValues, type Path } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
-import { HelperText, TextInput } from "react-native-paper";
+import { TextInput } from "react-native-paper";
 
+import { HelperText } from "@/components/HelperText";
 import { formatDate, formatDateNumeric } from "@/lib/format";
 import { isoDateToLocalDate } from "@/lib/isoDate";
+import { ICON_BUTTON_TOUCH, TEXT_FIELD_STYLE } from "@/lib/theme";
 import { todayIsoDate } from "@/lib/today";
 
 // TTransformed: the values after validation, when the schema turns the text into other types.
@@ -73,11 +75,19 @@ export function FormDateField<T extends FieldValues, TTransformed = T>({
               <View pointerEvents="none" importantForAccessibility="no-hide-descendants">
                 <TextInput
                   mode="outlined"
+                  style={TEXT_FIELD_STYLE}
                   label={label}
                   value={selected ? formatDateNumeric(isoDate) : ""}
                   editable={false}
                   error={error !== undefined}
-                  left={<TextInput.Icon icon={icon} />}
+                  left={
+                    <TextInput.Icon
+                      icon={icon}
+                      style={ICON_BUTTON_TOUCH}
+                      accessible={false}
+                      focusable={false}
+                    />
+                  }
                 />
               </View>
             </Pressable>

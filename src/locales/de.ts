@@ -4,6 +4,7 @@ export const de = {
   common: {
     cancel: "Abbrechen",
     delete: "Löschen",
+    deleting: "Wird gelöscht …",
     edit: "Bearbeiten",
     save: "Speichern",
     back: "Zurück",
@@ -25,14 +26,18 @@ export const de = {
   format: {
     fetchedAt: "abgerufen um {{time}}",
     fetchedAtOn: "abgerufen am {{date}} um {{time}}",
+    dayAndTime: "{{date}}, {{time}}",
     centPerLiter: "{{value}} Cent pro Liter",
-    euroAndCentPerLiter: "{{euros}} Euro {{value}} Cent pro Liter",
+    euroAndCentPerLiter_one: "{{euros}} Euro {{value}} Cent pro Liter",
+    euroAndCentPerLiter_other: "{{euros}} Euro {{value}} Cent pro Liter",
     litersSpoken: "{{value}} Liter",
+    euroSpoken: "{{value}} Euro",
     consumptionSpoken: "{{value}} Liter pro 100 Kilometer",
-    costPerKmSpoken: "{{value}} Euro pro Kilometer",
+    costPerKmSpoken: "{{value}} Cent pro Kilometer",
     approxValue: "ca.\u00A0{{value}}",
     kmSpoken: "{{value}} Kilometer",
     approxKmSpoken: "circa {{value}} Kilometer",
+    metersSpoken: "{{value}} Meter",
   },
   auth: {
     sessionUnreachable:
@@ -42,6 +47,12 @@ export const de = {
     signOutConfirmTitle: "Abmelden?",
     signOutConfirmMessage:
       "Wenn du dich abmeldest, gehen nicht gespeicherte Eingaben verloren, zum Beispiel eine angefangene Betankung.",
+    signOutUnsent_one:
+      "{{count}}\u00A0Betankung ist noch nicht gesendet und geht beim Abmelden verloren.",
+    signOutUnsent_other:
+      "{{count}}\u00A0Betankungen sind noch nicht gesendet und gehen beim Abmelden verloren.",
+    signOutUnsentHint_one: "Brich ab und prüfe sie im Verlauf.",
+    signOutUnsentHint_other: "Brich ab und prüfe sie im Verlauf.",
     signIn: "Anmelden",
     signUp: "Registrieren",
     modeGroup: "Anmelden oder registrieren",
@@ -71,6 +82,21 @@ export const de = {
     },
   },
   settings: {
+    deleteAccount: {
+      action: "Konto löschen",
+      title: "Konto löschen?",
+      message:
+        "Dein Konto wird endgültig gelöscht, mit allen Fahrzeugen, Betankungen und Belegfotos. Das lässt sich nicht rückgängig machen.",
+      confirm: "Endgültig löschen",
+      errors: {
+        unauthorized: "Sitzung abgelaufen. Melde dich ab und wieder an, dann versuche es erneut.",
+        deleteFailed:
+          "Das Konto konnte nicht vollständig gelöscht werden. Einzelne Belegfotos können bereits fehlen. Versuche es erneut.",
+        unknown: "Das hat nicht geklappt. Versuche es später erneut.",
+        signOutFailed:
+          "Das Konto ist gelöscht, aber das Abmelden hat nicht geklappt. Tippe erneut auf „Endgültig löschen“, um dich abzumelden.",
+      },
+    },
     account: "Konto",
     about: "Über",
     activeVehicle_one: "{{count}}\u00A0Fahrzeug · aktiv: {{name}}",
@@ -169,8 +195,8 @@ export const de = {
     notFound: "Dieses Fahrzeug gibt es nicht mehr.",
     figures: {
       odometer: "Kilometerstand",
-      average: "Ø-Verbrauch",
-      averageSpoken: "Durchschnittsverbrauch",
+      average: "Ø-Verbrauch (gesamt)",
+      averageSpokenLabel: "Durchschnittsverbrauch über alle Betankungen",
       loading: "Kennzahlen werden geladen …",
       error: "Kennzahlen konnten nicht geladen werden.",
       tooFewFullRefuelings: "Zu wenige Vollbetankungen",
@@ -212,8 +238,30 @@ export const de = {
       "Die Betankung konnte nicht gespeichert werden. Prüfe deine Internetverbindung und versuche es erneut.",
     saveRejected:
       "Die Betankung konnte nicht gespeichert werden. Prüfe deine Eingaben oder versuche es später noch einmal.",
+    sendSessionExpired:
+      "Deine Anmeldung ist abgelaufen. Melde dich neu an und gib die Betankung dann noch einmal ein.",
+    sendForeignUser:
+      "Du bist nicht mit dem Konto angemeldet, mit dem du die Betankung begonnen hast. Melde dich neu an und gib sie dann noch einmal ein.",
     savedNotice: "Betankung gespeichert",
+    queuedNotice: "Gespeichert. Wird gesendet, sobald du online bist.",
+    sync: {
+      pending: "Noch nicht gesendet",
+      failed: "Nicht gespeichert",
+      pendingReason:
+        "Die Betankung wird gesendet, sobald du online bist. Danach kannst du sie bearbeiten, löschen und ein Belegfoto hinzufügen.",
+      sessionExpired:
+        "Die Betankung konnte nicht gesendet werden, weil deine Anmeldung abgelaufen ist.",
+      unknownError: "Die Betankung konnte nicht gespeichert werden.",
+      correct: "Korrigieren",
+      correctTitle: "Betankung korrigieren",
+      resend: "Erneut senden",
+      discard: "Verwerfen",
+      discardTitle: "Betankung verwerfen?",
+      discardMessage:
+        "Die Betankung geht verloren, falls sie noch nicht angekommen ist. Das lässt sich nicht rückgängig machen.",
+    },
     deletedNotice: "Betankung gelöscht",
+    discardedNotice: "Betankung verworfen",
   },
   refuelingForm: {
     title: "Betankung erfassen",
@@ -256,6 +304,8 @@ export const de = {
     draftRestored: "Entwurf wiederhergestellt",
     draftDiscard: "Verwerfen",
     deleteTitle: "Betankung löschen?",
+    // "„Aral“ vom 27. November 2026 löschen?"
+    deleteTitleNamed: "„{{station}}“ vom {{date}} löschen?",
     deleteMessage:
       "Die Betankung wird dauerhaft gelöscht. Verbrauch und Statistik werden neu berechnet.",
     deleteFailedNetwork:
@@ -305,6 +355,9 @@ export const de = {
     remove: "Entfernen",
     replaceLabel: "Beleg ersetzen",
     removeLabel: "Beleg entfernen",
+    undoRemove: "Rückgängig",
+    undoRemoveLabel: "Rückgängig: Entfernen des Belegs",
+    restored: "Beleg wiederhergestellt.",
     pendingHint: "Wird beim Speichern übernommen.",
     photoLabel: "Foto des Belegs",
     openFullscreen: "Beleg im Vollbild anzeigen",
@@ -315,6 +368,7 @@ export const de = {
       "Ohne Zugriff auf die Kamera kann die App kein Foto aufnehmen. Du kannst den Zugriff in den Einstellungen erlauben.",
     cameraMissing: "Die Kamera konnte nicht geöffnet werden. Versuche es noch einmal.",
     openSettings: "Einstellungen öffnen",
+    cameraGranted: "Kamerazugriff erlaubt. Du kannst jetzt ein Foto aufnehmen.",
     offlineHint:
       "Ohne Internet kannst du kein Foto aufnehmen. Du kannst es später in der Betankung ergänzen.",
     offlineWithPhoto:
@@ -353,11 +407,36 @@ export const de = {
     distanceSpokenLabel: "Gefahrene Kilometer in diesem Monat",
     price: "Ø-Preis (Monat)",
     priceSpokenLabel: "Durchschnittlicher Literpreis in diesem Monat",
+    // Comparison line below the tiles; the amount is e.g. "0,6 L/100 km", the arrow icon is added by the component
+    manufacturerSubject: "Ø-Verbrauch",
+    // "Ø" is read badly, so the spoken sentence names the average in full
+    manufacturerSubjectSpoken: "Durchschnittsverbrauch",
+    aboveManufacturer: "{{subject}} {{amount}} über Herstellerangabe",
+    belowManufacturer: "{{subject}} {{amount}} unter Herstellerangabe",
+    equalManufacturer: "{{subject}} entspricht der Herstellerangabe",
     range: "Reichweite voller Tank",
     rangeSpokenLabel: "Geschätzte Reichweite mit vollem Tank",
     recent: "Zuletzt getankt",
     recentHistory: "Verlauf",
     recentHistoryLabel: "Gesamten Verlauf anzeigen",
+  },
+  export: {
+    action: "Alle Betankungen als CSV exportieren",
+    dialogTitle: "Betankungen als CSV teilen",
+    columns: {
+      date: "Datum",
+      odometer: "Kilometerstand (km)",
+      liters: "Liter (L)",
+      pricePerLiter: "Preis pro Liter (EUR)",
+      total: "Gesamtpreis (EUR)",
+      fullTank: "Volltank",
+      station: "Tankstelle",
+      address: "Adresse",
+    },
+    yes: "ja",
+    no: "nein",
+    unavailable: "Teilen ist auf diesem Gerät nicht möglich.",
+    failed: "Der Export hat nicht geklappt. Versuche es noch einmal.",
   },
   comparison: {
     title: "Monatsvergleich",
@@ -369,13 +448,13 @@ export const de = {
     earlierMonth: "{{label}}, früherer Monat",
     laterMonth: "{{label}}, späterer Monat",
     avgPrice: "Ø-Literpreis",
-    avgPriceSpoken: "Durchschnittlicher Literpreis",
+    avgPriceSpokenLabel: "Durchschnittlicher Literpreis",
     spending: "Ausgaben",
     distance: "Gefahrene km",
-    distanceSpoken: "Gefahrene Kilometer",
+    distanceSpokenLabel: "Gefahrene Kilometer",
     liters: "Getankte Liter",
     consumption: "Ø-Verbrauch",
-    consumptionSpoken: "Durchschnittsverbrauch",
+    consumptionSpokenLabel: "Durchschnittsverbrauch",
     costPerKm: "Kosten pro km",
     // Difference of the Vergleichsmonat to the Ausgangsmonat
     more: "{{amount}} mehr",
@@ -402,15 +481,27 @@ export const de = {
     partialShort: "(Teil)",
     notCounted: "nicht gewertet",
     bargain: "Schnäppchen",
+    bargainSpoken: "Schnäppchen, Literpreis unter dem Monatsdurchschnitt",
     trendBetter: "besser als im Schnitt",
     trendWorse: "schlechter als im Schnitt",
     trendEqual: "wie im Schnitt",
     best: "Bester Verbrauch",
+    filters: {
+      station: "Tankstelle",
+      periodGroup: "Zeitraum",
+      allStations: "Alle Tankstellen",
+      period: { "3m": "3 Monate", "12m": "12 Monate", all: "Gesamter Zeitraum" },
+      noMatch:
+        "Mit diesen Filtern gibt es keine Betankungen. Ändere die Filter oder setze sie zurück.",
+      reset: "Filter zurücksetzen",
+    },
     itemHint: "Öffnet die Betankung",
-    // Spoken label of a row: "Shell, 18. Nov., 42,5 L, 1 Euro 74,9 Cent pro Liter, 74,10 €"
+    // Spoken label of a row: "Shell, 18. November, 42,5 Liter, 1 Euro 74,9 Cent pro Liter, 74,10 Euro"
     itemLabel: "{{station}}, {{date}}, {{liters}}, {{price}}, {{total}}",
-    // Spoken label of a month header: "November 2026: 2 Betankungen, 66,8 Liter, 112,69 €"
-    monthLabel: "{{month}}: {{refuelings}}, {{liters}}, {{total}}",
+    // A row not yet sent starts with its state: "Noch nicht gesendet: Shell, 18. November, …"
+    itemLabelSync: "{{state}}: {{label}}",
+    // Spoken label of a month header, in screen order: "November 2026: 112,69 Euro, 2 Betankungen, 66,8 Liter"
+    monthLabel: "{{month}}: {{total}}, {{refuelings}}, {{liters}}",
   },
   yearChart: {
     loading: "Statistik wird geladen …",
@@ -418,13 +509,18 @@ export const de = {
       "Du hast noch keine Betankung erfasst. Lege die erste an, dann erscheint hier deine Statistik.",
     metricGroup: "Kennzahl",
     distance: "km",
-    distanceSpoken: "Gefahrene Kilometer",
+    distanceSpokenLabel: "Gefahrene Kilometer",
     spending: "Ausgaben",
     price: "Ø-Preis",
-    priceSpoken: "Durchschnittlicher Literpreis",
+    priceSpokenLabel: "Durchschnittlicher Literpreis",
     consumption: "Verbrauch",
     // Spoken label of a bar: "März 2026: 182,40 €"
     barLabel: "{{month}}: {{value}}.",
+    // The chart as one TalkBack element (adjustable): the value is the selected month
+    chartLabel: "Jahresdiagramm",
+    chartHint: "Monat einstellbar",
+    nextMonth: "Nächster Monat",
+    previousMonth: "Vorheriger Monat",
     highest: "Höchster Monat: {{month}}",
     lowest: "Niedrigster Monat: {{month}}",
     // Header above the chart: "Ausgaben · 2026" or "Ausgaben · März 2026"
@@ -440,11 +536,11 @@ export const de = {
     // Labels of the year tiles carry the period (design-system.md → KpiTile)
     tileSpending: "Ausgaben {{year}}",
     tileDistance: "Gefahrene km {{year}}",
-    tileDistanceSpoken: "Gefahrene Kilometer {{year}}",
+    tileDistanceSpokenLabel: "Gefahrene Kilometer {{year}}",
     tilePrice: "Ø-Literpreis {{year}}",
     tileConsumption: "Ø-Verbrauch {{year}}",
-    tilePriceSpoken: "Durchschnittlicher Literpreis {{year}}",
-    tileConsumptionSpoken: "Durchschnittsverbrauch {{year}}",
+    tilePriceSpokenLabel: "Durchschnittlicher Literpreis {{year}}",
+    tileConsumptionSpokenLabel: "Durchschnittsverbrauch {{year}}",
     compareMonths: "Monate vergleichen",
     refuelings_one: "{{count}}\u00A0Betankung",
     refuelings_other: "{{count}}\u00A0Betankungen",
@@ -455,12 +551,12 @@ export const de = {
     noPrice: "Kein Preis",
     noPriceSpoken: "kein Preis für diesen Kraftstoff",
     label: "{{name}}, {{place}}, {{price}}, {{state}}",
-    hint: "Öffnet die Tankstelle",
+    hint: "Zeigt Preise, Öffnungszeiten und Route",
     cheapest: "Günstigste",
     cheapestSpoken: "günstigste Tankstelle",
     // "+4 ct zum günstigsten geöffneten Preis": the gap to the cheapest open station (#102).
     // "geöffneten" because closed stations, which may be cheaper, are in the list as well.
-    priceGap: "+{{amount}}\u00A0ct zum günstigsten geöffneten Preis",
+    priceGap: "+{{amount}}\u00A0{{unit}} zum günstigsten geöffneten Preis",
     priceGapSpoken: "{{amount}} Cent teurer als die günstigste geöffnete Tankstelle",
     cheapestDetour: "Günstigste inkl. Umweg",
     cheapestDetourSpoken: "günstigste Tankstelle inklusive Umweg",
@@ -482,27 +578,48 @@ export const de = {
     loading: "Tankstelle wird geladen …",
     prices: "Preise",
     noPrice: "nicht verfügbar",
+    yourFuel: "Deine Sorte",
     openingHours: "Öffnungszeiten",
     // "06:00–22:00 Uhr" or "06:00–12:00, 14:00–22:00 Uhr"
     timeRange: "{{times}} Uhr",
     // Spoken with timeRange: "von 06:00 bis 12:00 und von 14:00 bis 22:00 Uhr"
     spokenRange: "von {{start}} bis {{end}}",
     spokenRangeJoin: " und ",
+    // The day abbreviations of Tankerkönig's days text ("Mo-Fr"), see translateDays
+    days: { mo: "Mo", di: "Di", mi: "Mi", do: "Do", fr: "Fr", sa: "Sa", so: "So" },
     wholeDay: "Rund um die Uhr geöffnet",
     noHours: "Keine Öffnungszeiten bekannt",
+    specialHours: "Sonderöffnungszeiten",
+    // Shown only, e.g. "18. Nov., 15:00 – 20. Nov., 18:00"; spoken via spokenRange and timeRange
+    specialRange: "{{start}} – {{end}}",
+    // Same day: "24. Dez., 06:00 – 14:00"; spoken "24. Dez., von 06:00 bis 14:00 Uhr"
+    specialSameDay: "{{date}}, {{start}} – {{end}}",
+    specialSameDaySpoken: "{{date}}, {{times}}",
+    // Whole day: "24. Dez., ganztägig"; whole days: "24. Dez. – 26. Dez." (range key), spoken below
+    specialAllDay: "{{date}}, ganztägig",
+    specialAllDaysSpoken: "vom {{start}} bis {{end}}",
+    specialNow: "Jetzt",
+    closed: "Geschlossen",
     refuelHere: "Hier tanken",
-    route: "In Karten öffnen",
+    route: "Route",
     // Starts with the visible label (WCAG 2.5.3, label in name), then names the station.
-    routeSpoken: "In Karten öffnen, {{name}}",
+    routeSpoken: "Route zu {{name}}",
     routeHint: "Öffnet die Karten-App",
     routeDismiss: "OK",
     routeFailed:
       "Die Route konnte nicht geöffnet werden. Installiere eine Karten-App und versuche es erneut.",
     costs: {
-      title: "Kosten für {{fuel}}",
+      title: "Kosten für {{fuel}}, Tankmenge {{share}}\u00A0%",
+      titleGeneric: "Kosten",
       refill: "Tanken ({{volume}})",
-      detour: "Anfahrt (+{{volume}})",
+      detour: "Anfahrt (ca. {{distance}}, hin und zurück)",
+      detourSpoken: "Anfahrt (circa {{distance}}, hin und zurück)",
       total: "Gesamt",
+      unavailable: {
+        noRoute: "Öffne die Tankstelle aus der Liste, dann zeigen wir dir hier die Kosten.",
+        noVehicle: "Lege ein Fahrzeug an, dann zeigen wir dir hier die Kosten.",
+        fuelNotOffered: "{{fuel}} gibt es hier nicht, deshalb fehlen die Kosten.",
+      },
     },
   },
   vehicleForm: {
@@ -537,8 +654,7 @@ export const de = {
       stationNotFound: "Diese Tankstelle wurde nicht gefunden.",
       upstreamUnavailable:
         "Der Preisdienst Tankerkönig ist gerade nicht erreichbar. Versuche es gleich erneut.",
-      rateLimited:
-        "Gerade kommen zu viele Preisabfragen an. Versuche es in einer Minute erneut.",
+      rateLimited: "Gerade kommen zu viele Preisabfragen an. Versuche es in einer Minute erneut.",
     },
     intro:
       "Finde die günstigste Tankstelle an deinem Standort oder an einem Ort deiner Wahl. Der Standort wird nur für diese Suche verwendet.",
@@ -550,8 +666,8 @@ export const de = {
     loading: "Preise werden geladen …",
     refresh: "Preise aktualisieren",
     refreshFailed: "Aktualisierung fehlgeschlagen, Preise von {{time}}",
-    refreshFailedEmpty:
-      "Aktualisierung fehlgeschlagen. Letzter Abruf um {{time}}: keine Tankstellen im Umkreis.",
+    refreshFailedUnauthorized: "Anmeldung konnte nicht geprüft werden. Preise von {{time}}.",
+    refreshFailedEmpty: "Aktualisierung fehlgeschlagen. Stand {{time}}: keine Treffer.",
     stored: {
       banner:
         "Keine neuen Preise. Gespeicherter Stand der Suche {{origin}}. Entfernungen gelten für diese Suche.",
@@ -564,6 +680,7 @@ export const de = {
       price: "Günstigste geöffnete zuerst",
       distance: "Nächste zuerst",
       savings: "Größte Ersparnis inkl. Umweg zuerst",
+      savingsNoDetour: "Größte Ersparnis zuerst",
     },
     filters: {
       fuel: "Kraftstoff",
@@ -607,6 +724,7 @@ export const de = {
       credit: "Ortsdaten: GeoNames (CC BY 4.0)",
       origin: "Tankstellen bei {{place}}",
       choose: "Welchen Ort meinst du?",
+      moreHint: "Dein Ort ist nicht dabei? Gib PLZ und Ort ein.",
       problem: {
         tooShort: "Gib mindestens {{min}} Zeichen ein.",
         notFound: "Ort nicht gefunden. Versuche die PLZ.",

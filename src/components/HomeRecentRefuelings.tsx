@@ -3,7 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { Text } from "react-native-paper";
 
 import type { ConsumptionInsight } from "@/features/refuelings/logic/consumptionTrend";
-import type { Refueling } from "@/features/refuelings/types";
+import type { ListedRefueling } from "@/features/refuelings/types";
 import type { StatsEntry } from "@/features/stats/logic/period";
 import { spacing } from "@/lib/theme";
 
@@ -12,7 +12,7 @@ import { WrappingButton } from "./WrappingButton";
 
 type Props = {
   /** The newest refuelings, newest first. */
-  entries: readonly StatsEntry<Refueling>[];
+  entries: readonly StatsEntry<ListedRefueling>[];
   insights: ReadonlyMap<string, ConsumptionInsight> | undefined;
   bargains: ReadonlySet<string> | undefined;
   onOpenRefueling: (id: string) => void;

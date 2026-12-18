@@ -1,8 +1,14 @@
 import { Controller, type Control, type FieldValues, type Path } from "react-hook-form";
 import { StyleSheet, View } from "react-native";
-import { HelperText, Icon, TextInput, type TextInputProps } from "react-native-paper";
+import { Icon, TextInput, type TextInputProps } from "react-native-paper";
 
-import { spacing } from "@/lib/theme";
+import { HelperText } from "@/components/HelperText";
+import {
+  ICON_BUTTON_TOUCH,
+  spacing,
+  TEXT_FIELD_MULTILINE_CONTENT_STYLE,
+  TEXT_FIELD_STYLE,
+} from "@/lib/theme";
 
 /** Size of the icon before a hint; matches the hint text. */
 const ICON_SIZE = 16;
@@ -75,6 +81,12 @@ export function FormTextField<T extends FieldValues, TTransformed = T>({
               // Lets react-hook-form focus the field, e.g. the first invalid one after submitting.
               ref={field.ref}
               mode="outlined"
+              // A fixed height would stop a multiline field from growing; it gets a minimum instead.
+              style={[inputProps.style, inputProps.multiline ? undefined : TEXT_FIELD_STYLE]}
+              contentStyle={[
+                inputProps.multiline ? TEXT_FIELD_MULTILINE_CONTENT_STYLE : undefined,
+                inputProps.contentStyle,
+              ]}
               label={label}
               // Paper's label is a separate text view; the native field needs its own name.
               accessibilityLabel={label}
@@ -86,7 +98,14 @@ export function FormTextField<T extends FieldValues, TTransformed = T>({
               }
               left={
                 icon ? (
-                  <TextInput.Icon icon={icon} importantForAccessibility="no" focusable={false} />
+                  <TextInput.Icon
+                    icon={icon}
+                    style={ICON_BUTTON_TOUCH}
+                    importantForAccessibility="no"
+                    // Both are needed: on Android `accessible` also sets the native focusable flag.
+                    accessible={false}
+                    focusable={false}
+                  />
                 ) : undefined
               }
               value={field.value}

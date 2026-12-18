@@ -3,7 +3,7 @@ import { onlineManager } from "@tanstack/react-query";
 import { i18n } from "@/lib/i18n";
 
 import { SendError } from "../logic/sendError";
-import { SAVE_REJECTED_TEXT } from "../messages";
+import { SAVE_REJECTED_TEXT, sendFailureText } from "../messages";
 import type { Refueling, RefuelingInput } from "../types";
 import { useSaveRefueling } from "./useSaveRefueling";
 
@@ -83,7 +83,16 @@ it.each([
     new SendError("odometerDuplicateSameDay"),
     { status: "fieldError", error: { field: "odometerKm", code: "odometerDuplicateSameDay" } },
   ],
-  ["foreignUser as rejected", new SendError("foreignUser"), rejected],
+  [
+    "foreignUser with its own text",
+    new SendError("foreignUser"),
+    { status: "failed", message: sendFailureText("foreignUser") },
+  ],
+  [
+    "sessionExpired with its own text",
+    new SendError("sessionExpired"),
+    { status: "failed", message: sendFailureText("sessionExpired") },
+  ],
   ["an error that is no send error as rejected", new Error("x"), rejected],
 ])("reports %s", async (_case, error, outcome) => {
   mockCreate.mockRejectedValue(error);

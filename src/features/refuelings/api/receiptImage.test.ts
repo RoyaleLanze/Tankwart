@@ -16,7 +16,12 @@ jest.mock("expo-image-manipulator", () => ({
 const SAVED_URI = "file:///cache/ImageManipulator/new.jpg";
 const SAVE_OPTIONS = { format: "jpeg", compress: RECEIPT_JPEG_QUALITY };
 
-const imageOf = (width: number, height: number) => ({ width, height, saveAsync: mockSave });
+const imageOf = (width: number, height: number) => ({
+  width,
+  height,
+  saveAsync: mockSave,
+  release: jest.fn(),
+});
 
 beforeEach(() => {
   jest.resetAllMocks();
@@ -26,8 +31,10 @@ beforeEach(() => {
 
 describe("reencodeReceiptImage", () => {
   it("saves a small photo as JPEG without resizing, so the metadata is dropped anyway", async () => {
-    mockRender.mockResolvedValue(imageOf(1392, 1856));
+    const original = imageOf(1392, 1856);
+    mockRender.mockResolvedValue(original);
     await expect(reencodeReceiptImage("file:///cache/photo.jpg")).resolves.toBe(SAVED_URI);
+    expect(original.release).toHaveBeenCalledTimes(1);
     expect(mockResize).not.toHaveBeenCalled();
     expect(mockSave).toHaveBeenCalledWith(SAVE_OPTIONS);
     expect(mockRelease).toHaveBeenCalledTimes(1);
@@ -38,8 +45,11 @@ describe("reencodeReceiptImage", () => {
       ...imageOf(2048, 1536),
       saveAsync: jest.fn().mockResolvedValue({ uri: SAVED_URI }),
     };
-    mockRender.mockResolvedValueOnce(imageOf(4000, 3000)).mockResolvedValueOnce(resized);
+    const original = imageOf(4000, 3000);
+    mockRender.mockResolvedValueOnce(original).mockResolvedValueOnce(resized);
     await expect(reencodeReceiptImage("file:///cache/photo.jpg")).resolves.toBe(SAVED_URI);
+    expect(original.release).toHaveBeenCalledTimes(1);
+    expect(resized.release).toHaveBeenCalledTimes(1);
     expect(mockResize).toHaveBeenCalledWith({ width: RECEIPT_MAX_SIDE_PX });
     expect(resized.saveAsync).toHaveBeenCalledWith(SAVE_OPTIONS);
     expect(mockSave).not.toHaveBeenCalled(); // the original is not saved
@@ -53,9 +63,11 @@ describe("reencodeReceiptImage", () => {
   });
 
   it("releases the context when saving fails", async () => {
-    mockRender.mockResolvedValue(imageOf(100, 100));
+    const original = imageOf(100, 100);
+    mockRender.mockResolvedValue(original);
     mockSave.mockRejectedValue(new Error("disk full"));
     await expect(reencodeReceiptImage("file:///cache/photo.jpg")).rejects.toThrow("disk full");
     expect(mockRelease).toHaveBeenCalledTimes(1);
+    expect(original.release).toHaveBeenCalledTimes(1);
   });
 });

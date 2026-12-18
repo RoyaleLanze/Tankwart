@@ -32,22 +32,34 @@ export const refuelingFormValuesSchema = z.object({
 
 export type RefuelingFormValues = z.infer<typeof refuelingFormValuesSchema>;
 
-/** 1749 tenths of a cent → "1,749": the text of the price field for a price from the database. */
-export function pricePerLiterInputText(tenthCents: number): string {
-  return decimalInputText(tenthCents / TENTH_CENTS_PER_EURO, PRICE_PER_LITER_FRACTION_DIGITS);
+/**
+ * 1749 tenths of a cent → "1,749": the text of the price field for a price from the database.
+ * `separator` is the decimal separator of the UI language (see decimalInputText).
+ */
+export function pricePerLiterInputText(tenthCents: number, separator: string): string {
+  return decimalInputText(
+    tenthCents / TENTH_CENTS_PER_EURO,
+    separator,
+    PRICE_PER_LITER_FRACTION_DIGITS,
+  );
 }
 
 /**
  * The form values for editing a stored refueling: database units back to the text the user
- * types (decimal comma, no unit, no grouping; euros with 2 and the price with 3 decimals), so saving without a change yields the same
- * values (see decimalInputText). Missing optional fields become empty text.
+ * types (decimal separator of the UI language, no unit, no grouping; euros with 2 and the price
+ * with 3 decimals), so saving without a change yields the same values (see decimalInputText).
+ * Missing optional fields become empty text.
  */
-export function formValuesOf(refueling: RefuelingInput): RefuelingFormValues {
+export function formValuesOf(refueling: RefuelingInput, separator: string): RefuelingFormValues {
   return {
     refueledOn: refueling.refueledOn,
-    volumeLiters: decimalInputText(refueling.volumeMl / ML_PER_LITER),
-    pricePerLiter: pricePerLiterInputText(refueling.pricePerLiterTenthCents),
-    totalEuros: decimalInputText(refueling.totalCents / CENTS_PER_EURO, EURO_FRACTION_DIGITS),
+    volumeLiters: decimalInputText(refueling.volumeMl / ML_PER_LITER, separator),
+    pricePerLiter: pricePerLiterInputText(refueling.pricePerLiterTenthCents, separator),
+    totalEuros: decimalInputText(
+      refueling.totalCents / CENTS_PER_EURO,
+      separator,
+      EURO_FRACTION_DIGITS,
+    ),
     odometerKm: String(refueling.odometerKm),
     stationId: refueling.stationId,
     stationName: refueling.stationName,

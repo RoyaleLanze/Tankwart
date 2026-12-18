@@ -21,3 +21,6 @@ export function stationsErrorAction(code: StationsErrorCode): StationsErrorActio
       return "retry";
   }
 }
+
+/** Icon of an error that is about the account, not the network: "offline" would mislead. */
+export const SIGN_OUT_ERROR_ICON = "account-alert-outline";

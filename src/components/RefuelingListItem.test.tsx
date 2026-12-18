@@ -3,7 +3,7 @@ import { Dimensions } from "react-native";
 
 import type { ConsumptionInsight } from "@/features/refuelings/logic/consumptionTrend";
 import type { RefuelingConsumption } from "@/features/refuelings/logic/consumption";
-import type { Refueling } from "@/features/refuelings/types";
+import type { ListedRefueling, Refueling } from "@/features/refuelings/types";
 import { LARGE_FONT_SCALE } from "@/lib/fontScale";
 import { renderWithProviders } from "@/test/renderWithProviders";
 
@@ -35,6 +35,7 @@ const INTERVAL: RefuelingConsumption = {
 };
 
 type RowProps = {
+  refueling?: ListedRefueling;
   consumption?: RefuelingConsumption;
   insight?: ConsumptionInsight;
   isBargain?: boolean;
@@ -43,6 +44,7 @@ type RowProps = {
 };
 
 async function renderRow({
+  refueling = REFUELING,
   consumption,
   insight,
   isBargain = false,
@@ -51,7 +53,7 @@ async function renderRow({
 }: RowProps = {}) {
   await renderWithProviders(
     <RefuelingListItem
-      refueling={REFUELING}
+      refueling={refueling}
       consumption={consumption}
       insight={insight}
       isBargain={isBargain}
@@ -61,6 +63,7 @@ async function renderRow({
   );
 }
 
+const TODAY = new Date(2026, 11, 3);
 const DEFAULT_WINDOW = Dimensions.get("window");
 
 /** Jest's default font scale is 2, so layout tests set the scale they need. */
@@ -69,8 +72,15 @@ function setFontScale(fontScale: number) {
 }
 
 describe("RefuelingListItem", () => {
-  beforeEach(() => setFontScale(1));
-  afterEach(() => Dimensions.set({ window: DEFAULT_WINDOW }));
+  beforeEach(() => {
+    setFontScale(1);
+    // The year decides whether the spoken date names it.
+    jest.useFakeTimers({ now: TODAY });
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    Dimensions.set({ window: DEFAULT_WINDOW });
+  });
 
   it("shows station, details and total", async () => {
     await renderRow();
@@ -176,6 +186,45 @@ describe("RefuelingListItem", () => {
     expect(rail.props.accessibilityElementsHidden).toBe(true);
     expect(rail.props.importantForAccessibility).toBe("no-hide-descendants");
     const row = screen.getByRole("button", { name: /Aral Musterstadt/ });
-    expect(row.props.accessibilityLabel).toMatch(/18\. Nov\..*42,5.*L.*1 Euro 74,9 Cent pro Liter/);
+    expect(row.props.accessibilityLabel).toMatch(
+      /18\. November.*42,5 Liter, 1 Euro 74,9 Cent pro Liter, 74,33 Euro/,
+    );
+  });
+
+  it("speaks the long date with the year only when it is not the current year", async () => {
+    await renderRow({ refueling: { ...REFUELING, refueledOn: "2024-11-18" } });
+
+    const row = screen.getByRole("button", { name: /Aral Musterstadt/ });
+    expect(row.props.accessibilityLabel).toContain("18. November 2024");
+    expect(screen.queryByText(/November/)).toBeNull();
+  });
+
+  it("explains the bargain in the spoken label", async () => {
+    await renderRow({ isBargain: true });
+
+    const row = screen.getByRole("button", { name: /Aral Musterstadt/ });
+    expect(row.props.accessibilityLabel).toContain(
+      "Aral Musterstadt, Schnäppchen, Literpreis unter dem Monatsdurchschnitt, ",
+    );
+  });
+
+  it("marks a refueling recorded offline with text and says so", async () => {
+    await renderRow({ refueling: { ...REFUELING, syncState: "pending", syncError: null } });
+
+    expect(screen.getByText("Noch nicht gesendet")).toBeTruthy();
+    const row = screen.getByRole("button", { name: /Aral Musterstadt/ });
+    expect(row.props.accessibilityLabel).toMatch(/^Noch nicht gesendet: Aral Musterstadt, /);
+  });
+
+  it("marks one that failed as not saved", async () => {
+    await renderRow({ refueling: { ...REFUELING, syncState: "failed", syncError: "rejected" } });
+
+    expect(screen.getByText("Nicht gespeichert")).toBeTruthy();
+  });
+
+  it("shows no sync mark on a stored refueling", async () => {
+    await renderRow();
+
+    expect(screen.queryByText("Noch nicht gesendet")).toBeNull();
   });
 });

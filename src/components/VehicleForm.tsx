@@ -1,8 +1,9 @@
 import { useTranslation } from "react-i18next";
 import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from "react-native";
-import { Button, HelperText, Text, TextInput } from "react-native-paper";
+import { Button, Text, TextInput } from "react-native-paper";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { HelperText } from "@/components/HelperText";
 import type { useVehicleForm } from "@/features/vehicles/hooks/useVehicleForm";
 import { vehicleErrorText } from "@/features/vehicles/messages";
 import { sizes, spacing, useAppTheme } from "@/lib/theme";

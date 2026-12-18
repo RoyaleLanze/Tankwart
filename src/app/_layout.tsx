@@ -19,7 +19,7 @@ import {
   resumeQueuedRefuelings,
   shouldPersistMutation,
 } from "@/features/refuelings/hooks/queueRefuelingMutation";
-import { refuelingsKey } from "@/features/refuelings/hooks/useRefuelings";
+import { refuelingsKey } from "@/features/refuelings/hooks/refuelingsKey";
 import { clearAllRefuelingDrafts } from "@/features/refuelings/hooks/useClearDraft";
 import {
   clearAllLocalPhotos,
@@ -216,7 +216,8 @@ function RootNavigator({ isSignedIn }: { isSignedIn: boolean }) {
         <Stack.Screen name="vehicles/index" options={{ title: t("vehicles.title") }} />
         <Stack.Screen name="vehicles/new" options={{ title: t("vehicles.add") }} />
         <Stack.Screen name="vehicles/[id]" options={{ title: t("vehicles.editTitle") }} />
-        <Stack.Screen name="stats/compare" options={{ title: t("comparison.title") }} />
+        {/* The comparison draws its own app bar, it has the export action. */}
+        <Stack.Screen name="stats/compare" options={{ headerShown: false }} />
         <Stack.Screen name="stations/[id]" options={{ title: t("stationDetail.title") }} />
         <Stack.Screen name="refuelings/new" options={{ title: t("refuelingForm.title") }} />
         {/* The detail screen draws its own app bar, it has the edit and delete actions. */}
@@ -224,6 +225,10 @@ function RootNavigator({ isSignedIn }: { isSignedIn: boolean }) {
         <Stack.Screen
           name="refuelings/[id]/edit"
           options={{ title: t("refuelingForm.editTitle") }}
+        />
+        <Stack.Screen
+          name="refuelings/[id]/correct"
+          options={{ title: t("refuelings.sync.correctTitle") }}
         />
       </Stack.Protected>
       {/* Without a vehicle the app leads straight to adding one (M1). */}

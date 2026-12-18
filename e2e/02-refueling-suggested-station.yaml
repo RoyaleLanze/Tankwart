@@ -38,7 +38,8 @@ appId: de.dhbw.tankwart
 
 # The form closes and the new entry is in the history, with station and total.
 - extendedWaitUntil:
-    notVisible: "Datum"
+    visible:
+      id: "tab-history"
     timeout: 20000
 - tapOn:
     id: "tab-history"

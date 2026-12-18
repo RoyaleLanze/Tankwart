@@ -38,4 +38,18 @@ describe("useHomeOverview range", () => {
     const { result } = await renderHook(() => useHomeOverview(vehicle));
     expect(result.current.rangeKm).toBeNull();
   });
+
+  it("compares the average with the manufacturer figure of the vehicle", async () => {
+    mockList = twoFullTanks("2026-11-01", "2026-11-20");
+    const withFigure = { ...vehicle, manufacturerConsumptionMlPer100Km: 5_800 } as Vehicle;
+    const { result } = await renderHook(() => useHomeOverview(withFigure));
+    expect(result.current.manufacturerComparison).toEqual({ kind: "above", differenceMl: 600 });
+  });
+
+  it("has no comparison without a manufacturer figure", async () => {
+    mockList = twoFullTanks("2026-11-01", "2026-11-20");
+    const withoutFigure = { ...vehicle, manufacturerConsumptionMlPer100Km: null } as Vehicle;
+    const { result } = await renderHook(() => useHomeOverview(withoutFigure));
+    expect(result.current.manufacturerComparison).toBeNull();
+  });
 });

@@ -15,7 +15,7 @@ export function useActiveVehicleId({ enabled = true } = {}) {
 
 /**
  * The vehicle all screens refer to (M2). The root layout loads vehicles and choice before it
- * shows the main screens, so there it is only undefined while signed out.
+ * shows the main screens, so there it is undefined only while signed out, while data is missing, or after the last vehicle was deleted.
  */
 export function useActiveVehicle(): Vehicle | undefined {
   const vehicles = useVehicles();

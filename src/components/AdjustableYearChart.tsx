@@ -1,0 +1,73 @@
+import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { AccessibilityInfo, type AccessibilityActionEvent, View } from "react-native";
+
+import { speakMetric } from "@/features/stats/formatMetric";
+import type { MonthKey } from "@/features/stats/logic/period";
+import { type ChartBar, stepMonth } from "@/features/stats/logic/yearChart";
+import type { YearMetric } from "@/features/stats/logic/yearStats";
+import { formatMonthKey, toSpokenText } from "@/lib/format";
+
+import { YearChartMonthTargets } from "./YearChartMonthTargets";
+
+type Props = {
+  bars: readonly ChartBar[];
+  metric: YearMetric;
+  selected: MonthKey | null;
+  onSelect: (month: MonthKey) => void;
+  /** Width of the drawn chart; the touch layer gets exactly the same, so they cannot drift apart. */
+  width: number;
+  /** The drawn chart; hidden from TalkBack, which only sees this wrapper. */
+  children: ReactNode;
+};
+
+/**
+ * Makes the year chart one TalkBack element: role "adjustable", the selected month and its value
+ * as the value (announced when it changes), increment/decrement step through the months. The drawn
+ * chart and the touch layer on top of it are hidden from accessibility (no empty focus stops).
+ */
+export function AdjustableYearChart({ bars, metric, selected, onSelect, width, children }: Props) {
+  const { t } = useTranslation();
+  const selectedBar = bars.find((bar) => bar.month === selected);
+  const spoken = selectedBar
+    ? toSpokenText(
+        t("yearChart.barLabel", {
+          month: formatMonthKey(selectedBar.month),
+          value: speakMetric(metric, selectedBar.value),
+        }),
+      )
+    : undefined;
+
+  const onAction = ({ nativeEvent }: AccessibilityActionEvent) => {
+    const step = nativeEvent.actionName === "increment" ? 1 : -1;
+    const next = stepMonth(bars, selected, step);
+    if (next !== null && next !== selected) onSelect(next);
+    // At the first/last month the value does not change, so TalkBack would stay silent.
+    else if (spoken) AccessibilityInfo.announceForAccessibility(spoken);
+  };
+
+  return (
+    <View
+      style={{ width }}
+      accessible
+      accessibilityRole="adjustable"
+      accessibilityLabel={t("yearChart.chartLabel")}
+      accessibilityHint={t("yearChart.chartHint")}
+      accessibilityValue={{ text: spoken }}
+      accessibilityActions={[
+        { name: "increment", label: t("yearChart.nextMonth") },
+        { name: "decrement", label: t("yearChart.previousMonth") },
+      ]}
+      onAccessibilityAction={onAction}
+    >
+      <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+        {children}
+      </View>
+      <YearChartMonthTargets
+        months={bars.map((bar) => bar.month)}
+        width={width}
+        onSelect={onSelect}
+      />
+    </View>
+  );
+}

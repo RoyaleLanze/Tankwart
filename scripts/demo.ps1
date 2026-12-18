@@ -19,6 +19,9 @@ $WaitTimeoutS = 180
 $WaitStepS = 10
 $PortWaitTimeoutS = 15
 $PortWaitStepS = 5
+# Right after a cold boot adb may report "device offline" for a moment; the app start is retried
+$LaunchAttempts = 5
+$LaunchRetryDelayS = 3
 $PollIntervalS = 2
 $HttpTimeoutS = 5
 $ConfigToml = "supabase/config.toml"
@@ -396,6 +399,16 @@ function Select-Apk([string]$Requested) {
     }
 }
 
+# Starts the app; retried with a pause because a device that just booted may be "offline" for a few seconds.
+function Start-App {
+    for ($attempt = 1; $attempt -le $LaunchAttempts; $attempt++) {
+        $null = Invoke-Adb @("shell", "monkey", "-p", $AppId, "-c", "android.intent.category.LAUNCHER", "1")
+        if ($script:NativeExit -eq 0) { return }
+        Start-Sleep -Seconds $LaunchRetryDelayS
+    }
+    Die "App konnte nicht gestartet werden (Gerät nach $LaunchAttempts Versuchen nicht bereit)."
+}
+
 # Always reinstalls: a cold boot may restore an old snapshot build.
 function Install-AndLaunch {
     Step "App installieren und starten"
@@ -419,8 +432,7 @@ function Install-AndLaunch {
         @("shell", "am", "force-stop", "com.android.cli.interact.instrumentation")
     )
     foreach ($arguments in $comfortSteps) { $null = Invoke-Adb $arguments }
-    $null = Invoke-Adb @("shell", "monkey", "-p", $AppId, "-c", "android.intent.category.LAUNCHER", "1")
-    if ($script:NativeExit -ne 0) { Die "App konnte nicht gestartet werden." }
+    Start-App
 }
 
 # Reads seed user A's login from the comment in supabase/seed/users.sql (single source of truth).

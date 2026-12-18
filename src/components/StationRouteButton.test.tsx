@@ -11,6 +11,7 @@ function renderButton(failed: boolean, onPress = jest.fn(), onDismissFailure = j
       onPress={onPress}
       failed={failed}
       onDismissFailure={onDismissFailure}
+      snackbarOffset={0}
     />,
   );
 }
@@ -20,10 +21,10 @@ describe("StationRouteButton", () => {
     const onPress = jest.fn();
     await renderButton(false, onPress);
 
-    await userEvent.press(screen.getByRole("button", { name: "In Karten öffnen, ARAL" }));
+    await userEvent.press(screen.getByRole("button", { name: "Route zu ARAL" }));
 
-    expect(screen.getByText("In Karten öffnen")).toBeOnTheScreen();
-    expect(screen.getByRole("button", { name: "In Karten öffnen, ARAL" })).toHaveProp(
+    expect(screen.getByText("Route")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Route zu ARAL" })).toHaveProp(
       "accessibilityHint",
       "Öffnet die Karten-App",
     );

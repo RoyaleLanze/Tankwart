@@ -27,7 +27,7 @@ export default function StatsScreen() {
 
   return (
     <View style={styles.screen}>
-      {/* Only without a vehicle while signed out: the root layout shows the tabs only with one. */}
+      {/* No vehicle only while the guard closes the tabs (sign-out, last vehicle deleted). */}
       {vehicle ? <Stats vehicle={vehicle} /> : <LoadingScreen label={t("yearChart.loading")} />}
       <RefuelingNoticeSnackbar {...notice} placement="aboveNavigationBar" />
     </View>

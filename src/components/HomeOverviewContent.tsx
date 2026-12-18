@@ -2,12 +2,11 @@ import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, View } from "react-native";
 
 import type { ConsumptionInsight } from "@/features/refuelings/logic/consumptionTrend";
-import type { Refueling } from "@/features/refuelings/types";
+import type { ListedRefueling } from "@/features/refuelings/types";
+import type { ManufacturerComparison } from "@/features/stats/logic/manufacturerComparison";
 import type { ConsumptionReason, HomeOverview } from "@/features/stats/logic/overview";
 import type { StatsEntry } from "@/features/stats/logic/period";
 import {
-  formatConsumptionParts,
-  formatConsumptionSpoken,
   formatKmParts,
   formatKmSpoken,
   formatPricePerLiterSpoken,
@@ -16,6 +15,8 @@ import {
 import { HOME_KPI_STACK_SCALE, useIsFontScaleFrom } from "@/lib/fontScale";
 import { LIST_BOTTOM_PADDING, spacing } from "@/lib/theme";
 
+import { HomeConsumptionTile } from "./HomeConsumptionTile";
+import { HomeManufacturerLine } from "./HomeManufacturerLine";
 import { HomeRangeLine } from "./HomeRangeLine";
 import { HomeRecentRefuelings } from "./HomeRecentRefuelings";
 import { HomeSummaryCard } from "./HomeSummaryCard";
@@ -26,8 +27,10 @@ type Props = {
   overview: HomeOverview;
   /** Estimated range of a full tank, null without an average consumption. */
   rangeKm: number | null;
+  /** The average against the manufacturer figure; null without either of them. */
+  manufacturerComparison: ManufacturerComparison | null;
   /** The newest refuelings for the "Zuletzt getankt" rows, newest first. */
-  recent: readonly StatsEntry<Refueling>[];
+  recent: readonly StatsEntry<ListedRefueling>[];
   insights: ReadonlyMap<string, ConsumptionInsight> | undefined;
   bargains: ReadonlySet<string> | undefined;
   onOpenRefueling: (id: string) => void;
@@ -40,10 +43,11 @@ const CONSUMPTION_REASON_KEYS = {
   tooFewData: "common.tooFewData",
 } as const satisfies Record<ConsumptionReason, string>;
 
-/** Hero card, the three key figures, the range line and the latest refuelings of the home screen (M8). */
+/** Hero card, the three key figures, the comparison and range lines and the latest refuelings of the home screen (M8). */
 export function HomeOverviewContent({
   overview,
   rangeKm,
+  manufacturerComparison,
   recent,
   insights,
   bargains,
@@ -66,24 +70,11 @@ export function HomeOverviewContent({
         costDifferenceCents={overview.costDifferenceCents}
       />
       <View style={stacked ? styles.kpisStacked : styles.kpisRow}>
-        {consumption === null ? (
-          <NoValueTile
-            {...tileProps}
-            icon="speedometer"
-            label={t("home.consumption")}
-            spokenLabel={t("home.consumptionSpokenLabel")}
-            hint={noConsumptionHint}
-          />
-        ) : (
-          <KpiTile
-            {...tileProps}
-            icon="speedometer"
-            label={t("home.consumption")}
-            spokenLabel={t("home.consumptionSpokenLabel")}
-            {...formatConsumptionParts(consumption)}
-            spokenValue={formatConsumptionSpoken(consumption)}
-          />
-        )}
+        <HomeConsumptionTile
+          consumption={consumption}
+          noValueHint={noConsumptionHint}
+          tileProps={tileProps}
+        />
         <KpiTile
           {...tileProps}
           icon="road-variant"
@@ -111,6 +102,7 @@ export function HomeOverviewContent({
           />
         )}
       </View>
+      <HomeManufacturerLine comparison={manufacturerComparison} />
       <HomeRangeLine rangeKm={rangeKm} />
       {recent.length > 0 && (
         <View style={styles.fullWidth}>

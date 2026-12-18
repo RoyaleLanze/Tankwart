@@ -2,26 +2,38 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet } from "react-native";
 import { Button, Dialog, Portal, Text } from "react-native-paper";
 
-import { sizes } from "@/lib/theme";
+import { sizes, spacing } from "@/lib/theme";
 
 type Props = {
   visible: boolean;
   onConfirm: () => void;
   onDismiss: () => void;
+  /** Refuelings in the queue (waiting or failed); signing out drops them (ADR 0023). */
+  unsentCount: number;
 };
 
 /**
  * Asks before signing out, because signing out deletes what is stored on the device, for
- * example a refueling draft (ADR 0010). Cancel is the dismiss action (back button, tap outside).
+ * example a refueling draft (ADR 0010) and the refuelings not sent yet. With unsent ones, their
+ * count comes first, then what to do instead, then the general draft warning.
+ * Cancel is the dismiss action (back button, tap outside).
  */
-export function ConfirmSignOutDialog({ visible, onConfirm, onDismiss }: Props) {
+export function ConfirmSignOutDialog({ visible, onConfirm, onDismiss, unsentCount }: Props) {
   const { t } = useTranslation();
 
   return (
     <Portal>
       <Dialog visible={visible} onDismiss={onDismiss}>
         <Dialog.Title>{t("auth.signOutConfirmTitle")}</Dialog.Title>
-        <Dialog.Content>
+        <Dialog.Content style={styles.content}>
+          {unsentCount > 0 ? (
+            <>
+              <Text variant="bodyMedium">{t("auth.signOutUnsent", { count: unsentCount })}</Text>
+              <Text variant="bodyMedium">
+                {t("auth.signOutUnsentHint", { count: unsentCount })}
+              </Text>
+            </>
+          ) : null}
           <Text variant="bodyMedium">{t("auth.signOutConfirmMessage")}</Text>
         </Dialog.Content>
         <Dialog.Actions>
@@ -38,6 +50,9 @@ export function ConfirmSignOutDialog({ visible, onConfirm, onDismiss }: Props) {
 }
 
 const styles = StyleSheet.create({
+  content: {
+    gap: spacing("space-2"),
+  },
   buttonContent: {
     minHeight: sizes("touch-min"),
   },

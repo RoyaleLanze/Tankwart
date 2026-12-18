@@ -2,6 +2,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useRef } from "react";
 import { useForm, type DefaultValues, type UseFormSetError } from "react-hook-form";
 
+import { decimalSeparator } from "@/lib/format";
+
 import type { VehicleEditErrors } from "../logic/vehicleEditRules";
 import { vehicleSchema, vehicleToFormValues, type VehicleFormValues } from "../logic/vehicleSchema";
 import { SAVE_ERROR_TEXT, vehicleEditErrorMessage } from "../messages";
@@ -54,7 +56,7 @@ export function useVehicleForm(
     VehicleInput
   >({
     resolver: zodResolver(vehicleSchema),
-    defaultValues: stored ? vehicleToFormValues(stored) : EMPTY_FORM,
+    defaultValues: stored ? vehicleToFormValues(stored, decimalSeparator()) : EMPTY_FORM,
   });
 
   // react-hook-form does not block a second submit while the first one runs. The keyboard's

@@ -6,7 +6,7 @@ import { i18n } from "@/lib/i18n";
 import { decideRetry } from "../logic/retryDecision";
 import { failedSendOutcome, type SaveOutcome } from "../logic/saveOutcome";
 import { sendErrorCodeOf } from "../logic/sendError";
-import { saveErrorText } from "../messages";
+import { sendFailureText } from "../messages";
 import type { RefuelingInput } from "../types";
 import { useCreateRefueling } from "./createRefuelingMutation";
 import { useQueueRefueling } from "./queueRefuelingMutation";
@@ -37,7 +37,7 @@ export function useSaveRefueling(vehicleId: string, id: string) {
       }
       return { status: "differs", message: i18n.t("refuelingForm.savedButDiffers") };
     } catch (error) {
-      return failedSendOutcome(sendErrorCodeOf(error), saveErrorText);
+      return failedSendOutcome(sendErrorCodeOf(error), sendFailureText);
     }
   };
 }

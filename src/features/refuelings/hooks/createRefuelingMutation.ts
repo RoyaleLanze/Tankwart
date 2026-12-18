@@ -6,7 +6,7 @@ import { createRefueling, getRefueling } from "../api/refuelingsApi";
 import { isAlreadySaved } from "../logic/saveError";
 import { SendError, toSendErrorCode } from "../logic/sendError";
 import type { Refueling, RefuelingInput } from "../types";
-import { refuelingsKey } from "./useRefuelings";
+import { refuelingsKey } from "./refuelingsKey";
 
 /** Saving from the open form: runs at once, no retry, the form shows the result. */
 export const CREATE_REFUELING_MUTATION_KEY = ["refuelings", "create"] as const;
@@ -75,9 +75,9 @@ export async function sendRefueling(variables: CreateRefuelingVariables): Promis
 
 /**
  * After saving, the list is loaded again; returning the promise keeps the mutation pending until
- * then. Shared by the form and the queue.
+ * then. The queue reloads differently (queueRefuelingMutation.ts).
  */
-export function reloadListAfterSend(queryClient: QueryClient) {
+function reloadListAfterSend(queryClient: QueryClient) {
   return (_sent: SentRefueling, { vehicleId }: CreateRefuelingVariables) =>
     queryClient.invalidateQueries({ queryKey: refuelingsKey(vehicleId) });
 }

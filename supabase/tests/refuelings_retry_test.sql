@@ -7,6 +7,11 @@ insert into auth.users (id, email) values ('dddddddd-0000-0000-0000-000000000000
 insert into public.vehicles (id, user_id, name, fuel_type, initial_odometer_km, tank_capacity_ml) values
   ('dddddddd-0000-0000-0000-00000000000d', 'dddddddd-0000-0000-0000-000000000000', 'Polo', 'e5', 0, 45000);
 
+-- As the signed-in user, like the app: column privileges (#411) and RLS must let the repeated
+-- insert reach the primary key, otherwise the app could not read the row back.
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"dddddddd-0000-0000-0000-000000000000","role":"authenticated"}', true);
+
 select lives_ok(
   $$insert into public.refuelings
       (id, vehicle_id, refueled_on, volume_ml, price_per_liter_tenth_cents, total_cents, odometer_km, station_name)

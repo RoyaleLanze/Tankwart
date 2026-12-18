@@ -20,13 +20,34 @@ function detailBody(overrides: Record<string, unknown> = {}) {
       diesel: 1.659,
       isOpen: true,
       openingTimes: [{ text: "Mo-Fr", start: "06:00:00", end: "22:00:00" }],
-      overrideOpeningTimes: [],
+      overrides: [],
       wholeDay: false,
       ...overrides,
     },
     fetchedAt: FETCHED_AT,
   };
 }
+
+describe("parseStationDetail overrides", () => {
+  const ENTRY = "13.04.2017, 15:00:00 - 13.11.2017, 15:00:00: geschlossen";
+
+  it("passes the strings through", () => {
+    expect(parseStationDetail(detailBody({ overrides: [ENTRY] })).overrides).toEqual([ENTRY]);
+  });
+
+  it("treats missing and null as empty", () => {
+    const { overrides: _omitted, ...withoutOverrides } = detailBody().station;
+    expect(parseStationDetail({ ...detailBody(), station: withoutOverrides }).overrides).toEqual(
+      [],
+    );
+    expect(parseStationDetail(detailBody({ overrides: null })).overrides).toEqual([]);
+  });
+
+  it("skips elements that are not strings", () => {
+    const body = detailBody({ overrides: [ENTRY, 5, null, { a: 1 }] });
+    expect(parseStationDetail(body).overrides).toEqual([ENTRY]);
+  });
+});
 
 describe("parseStationDetail", () => {
   it("maps the station with prices, opening times and fetch time", () => {
@@ -41,6 +62,7 @@ describe("parseStationDetail", () => {
       coordinates: { lat: 48.78, lng: 9.18 },
       pricesTenthCents: { e5: 1789, e10: 1729, diesel: 1659 },
       openingTimes: [{ text: "Mo-Fr", start: "06:00:00", end: "22:00:00" }],
+      overrides: [],
       wholeDay: false,
       fetchedAt: new Date(FETCHED_AT),
     });
@@ -99,11 +121,56 @@ describe("parseStationDetail", () => {
   });
 
   it.each([
-    ["missing", undefined],
     ["out of range", 91],
     ["not a number", "48.78"],
   ])("rejects a station whose latitude is %s", (_name, lat) => {
     expect(() => parseStationDetail(detailBody({ lat }))).toThrow();
+  });
+
+  it.each([
+    ["latitude", { lat: undefined }],
+    ["longitude", { lng: null }],
+    ["both coordinates", { lat: null, lng: undefined }],
+  ])("keeps the detail without a route position if the %s is missing", (_name, missing) => {
+    const detail = parseStationDetail(detailBody(missing));
+    expect(detail.coordinates).toBeNull();
+    expect(detail.name).toBe("Mock Tankstelle Nord");
+  });
+
+  it.each(["id", "name"])("rejects a station without the required field %s", (field) => {
+    const station: Record<string, unknown> = { ...detailBody().station };
+    delete station[field];
+    expect(() => parseStationDetail({ station, fetchedAt: FETCHED_AT })).toThrow();
+  });
+
+  it("keeps a closed station as closed", () => {
+    expect(parseStationDetail(detailBody({ isOpen: false })).isOpen).toBe(false);
+  });
+
+  it("turns empty and blank address texts into null", () => {
+    const detail = parseStationDetail(
+      detailBody({ brand: "", street: "   ", houseNumber: null, place: undefined }),
+    );
+    expect([detail.brand, detail.street, detail.houseNumber, detail.place]).toEqual([
+      null,
+      null,
+      null,
+      null,
+    ]);
+  });
+
+  it("trims the address texts and the days text of an opening time", () => {
+    const openingTimes = [{ text: "  Mo-Fr ", start: "06:00:00", end: "22:00:00" }];
+    const detail = parseStationDetail(detailBody({ place: " Stuttgart ", openingTimes }));
+    expect(detail.place).toBe("Stuttgart");
+    expect(detail.openingTimes[0].text).toBe("Mo-Fr");
+  });
+
+  it("keeps an opening time with an empty days text", () => {
+    const openingTimes = [{ text: "  ", start: "06:00:00", end: "22:00:00" }];
+    expect(parseStationDetail(detailBody({ openingTimes })).openingTimes).toEqual([
+      { text: "", start: "06:00:00", end: "22:00:00" },
+    ]);
   });
 
   it("reads wholeDay", () => {

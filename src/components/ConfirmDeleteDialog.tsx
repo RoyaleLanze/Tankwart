@@ -13,6 +13,8 @@ type Props = {
   /** Error of the last attempt. The dialog stays open, so the user can try again. */
   error?: string;
   isDeleting: boolean;
+  /** The confirm button; "Löschen" unless the action is called otherwise (e.g. "Verwerfen"). */
+  confirmLabel?: string;
   onConfirm: () => void;
   onDismiss: () => void;
 };
@@ -23,7 +25,7 @@ type Props = {
  * uses error-container. Red text would fall below 4.5:1 there in dark mode.
  */
 export function ConfirmDeleteDialog(props: Props) {
-  const { visible, title, message, error, isDeleting, onConfirm, onDismiss } = props;
+  const { visible, title, message, error, isDeleting, confirmLabel, onConfirm, onDismiss } = props;
   const { t } = useTranslation();
   const { colors } = useAppTheme();
 
@@ -57,9 +59,11 @@ export function ConfirmDeleteDialog(props: Props) {
             onPress={onConfirm}
             loading={isDeleting}
             disabled={isDeleting}
+            // Paper's Button sets its own accessibilityState, so "busy" can only be spoken.
+            accessibilityLabel={isDeleting ? t("common.deleting") : undefined}
             contentStyle={styles.buttonContent}
           >
-            {t("common.delete")}
+            {confirmLabel ?? t("common.delete")}
           </Button>
         </Dialog.Actions>
       </Dialog>

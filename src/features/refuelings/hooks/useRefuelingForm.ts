@@ -21,7 +21,7 @@ import {
 import type { RefuelingFormValues } from "../logic/formValues";
 import { lastOdometer } from "../logic/lastOdometer";
 import { withoutRefueling, type RefuelingContext } from "../logic/rules";
-import { formStateOf, type SaveOutcome } from "../logic/saveOutcome";
+import { formStateOf, type SaveOutcome, type SavedAs } from "../logic/saveOutcome";
 import type { Refueling, RefuelingInput } from "../types";
 
 /** What the validation rules need: the vehicle and its other refuelings. */
@@ -43,8 +43,9 @@ type Form = {
 };
 
 /**
- * Returns `submit`: validates and saves, and resolves to true if the refueling is saved, so the
- * caller can leave. A rejected save becomes a field error or an error above the button.
+ * Returns `submit`: validates and saves, and resolves to how the refueling was taken ("saved" or,
+ * offline, "queued"), so the caller can leave, or to null if the form stays. A rejected save
+ * becomes a field error or an error above the button.
  */
 function useSubmit(
   { handleSubmit, setError }: Form,
@@ -54,14 +55,14 @@ function useSubmit(
   // same frame both see isSubmitting as false, so this ref lets only the first one through.
   const isSaving = useRef(false);
 
-  return async function submit(): Promise<boolean> {
-    if (isSaving.current) return false;
+  return async function submit(): Promise<SavedAs | null> {
+    if (isSaving.current) return null;
     isSaving.current = true;
-    let saved = false;
+    let savedAs: SavedAs | null = null;
     try {
       await handleSubmit(async (input) => {
         const state = formStateOf(await save(input));
-        saved = state.saved;
+        savedAs = state.savedAs;
         if (state.error) {
           const { name, message, shouldFocus } = state.error;
           setError(name, { message }, { shouldFocus });
@@ -70,7 +71,7 @@ function useSubmit(
     } finally {
       isSaving.current = false;
     }
-    return saved;
+    return savedAs;
   };
 }
 

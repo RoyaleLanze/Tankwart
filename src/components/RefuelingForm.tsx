@@ -1,11 +1,13 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import type { Control, UseFormSetFocus } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from "react-native";
-import { Button, HelperText } from "react-native-paper";
+import { Button } from "react-native-paper";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { HelperText } from "@/components/HelperText";
 import type { ComputedAmount } from "@/features/refuelings/logic/computeMissing";
+import { focusAfter, type RevealField } from "@/features/refuelings/logic/focusedField";
 import type { RefuelingFormValues } from "@/features/refuelings/logic/formValues";
 import type { LastOdometer } from "@/features/refuelings/logic/lastOdometer";
 import type { RefuelingWarningCode } from "@/features/refuelings/logic/rules";
@@ -22,10 +24,14 @@ import { useRevealOnGrow } from "@/lib/useRevealOnGrow";
 import { FormDateField } from "./FormDateField";
 import { OdometerField } from "./OdometerField";
 import { ReceiptField } from "./ReceiptField";
+import { useFocusedErrorReveal } from "@/features/refuelings/hooks/useFocusedErrorReveal";
+import { useReceiptReveal } from "@/features/refuelings/hooks/useReceiptReveal";
 import { RefuelingAmountFields } from "./RefuelingAmountFields";
 import { RefuelingDetailFields } from "./RefuelingDetailFields";
 
 type Props = {
+  /** Shown above the fields, e.g. why sending failed (correcting only). */
+  header?: ReactNode;
   control: Control<RefuelingFormValues, unknown, RefuelingInput>;
   setFocus: UseFormSetFocus<RefuelingFormValues>;
   onSubmit: () => void;
@@ -57,6 +63,7 @@ type Props = {
  * bottom (design-system.md → Layout).
  */
 export function RefuelingForm({
+  header,
   control,
   setFocus,
   onSubmit,
@@ -76,9 +83,13 @@ export function RefuelingForm({
   const { colors } = useAppTheme();
   const insets = useSafeAreaInsets();
   const isBusy = isSubmitting || isDeleting;
-  // A warning below the odometer field must not stay behind the keyboard and the save button.
-  const [isOdometerFocused, setOdometerFocused] = useState(false);
-  const { scrollProps, onTargetLayout } = useRevealOnGrow(isOdometerFocused);
+  // A warning or error below a field must not stay behind the keyboard and the save button.
+  const [focusedField, setFocusedField] = useState<RevealField | null>(null);
+  const focusChangeOf = (field: RevealField) => (isFocused: boolean) =>
+    setFocusedField((current) => focusAfter(current, field, isFocused));
+  const { scrollProps, onTargetLayoutFor, revealTarget } = useRevealOnGrow();
+  useFocusedErrorReveal(control, focusedField, revealTarget);
+  const receiptReveal = useReceiptReveal(receipt, onTargetLayoutFor);
 
   return (
     // The app is drawn edge to edge, so keep the button above the system navigation.
@@ -93,6 +104,7 @@ export function RefuelingForm({
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
         >
+          {header}
           <FormDateField
             control={control}
             name="refueledOn"
@@ -107,13 +119,17 @@ export function RefuelingForm({
             computed={computed}
             hint={amountsHint}
           />
-          <View onLayout={onTargetLayout}>
+          <View
+            onLayout={(event) =>
+              onTargetLayoutFor("odometerKm", focusedField === "odometerKm", event)
+            }
+          >
             <OdometerField
               control={control}
               setFocus={setFocus}
               warning={odometerWarning}
               lastOdometer={lastOdometer}
-              onFocusChange={setOdometerFocused}
+              onFocusChange={focusChangeOf("odometerKm")}
             />
           </View>
           <RefuelingDetailFields
@@ -121,8 +137,12 @@ export function RefuelingForm({
             setFocus={setFocus}
             stationSuggestion={stationSuggestion}
             recentStations={recentStations}
+            onStationLayout={(event) =>
+              onTargetLayoutFor("stationName", focusedField === "stationName", event)
+            }
+            onStationFocusChange={focusChangeOf("stationName")}
           />
-          <ReceiptField {...receipt} disabled={isBusy} />
+          <ReceiptField {...receipt} {...receiptReveal} disabled={isBusy} />
           {onDelete && (
             <Button
               mode="contained"

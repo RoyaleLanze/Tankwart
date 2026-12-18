@@ -1,11 +1,15 @@
+import type { SendErrorCode } from "./logic/sendError";
 import { readable } from "@/lib/readableText";
 import {
+  deleteRefuelingTitle,
   refuelingErrorText,
   receiptErrorText,
   refuelingWarningText,
   SAVE_ERROR_TEXT,
   SAVE_REJECTED_TEXT,
   saveErrorText,
+  sendFailureText,
+  syncErrorText,
   UNKNOWN_ERROR_TEXT,
 } from "./messages";
 
@@ -93,6 +97,28 @@ describe("saveErrorText", () => {
   });
 });
 
+describe("syncErrorText", () => {
+  const unknown = "Die Betankung konnte nicht gespeichert werden.";
+  it.each([
+    ["odometerDuplicateSameDay", refuelingErrorText("odometerDuplicateSameDay")],
+    ["network", SAVE_ERROR_TEXT],
+    ["rejected", SAVE_REJECTED_TEXT],
+    ["gone", "Diese Betankung gibt es nicht mehr."],
+    [
+      "sessionExpired",
+      "Die Betankung konnte nicht gesendet werden, weil deine Anmeldung abgelaufen ist.",
+    ],
+    ["foreignUser", unknown],
+    ["differs", unknown],
+    [null, unknown],
+  ] as const satisfies readonly (readonly [SendErrorCode | null, string])[])(
+    "%s -> %s",
+    (code, text) => {
+      expect(syncErrorText(code)).toBe(text);
+    },
+  );
+});
+
 describe("refuelingWarningText", () => {
   it("names the distance limit, formatted from the constant", () => {
     expect(readable(refuelingWarningText("distanceUnusuallyLarge"))).toBe(
@@ -118,5 +144,39 @@ describe("receiptErrorText", () => {
     // The refueling is saved in every case, and saving again is the way to retry.
     expect(text).toContain("Die Betankung ist gespeichert.");
     expect(text).toContain("Speichern");
+  });
+});
+
+describe("sendFailureText", () => {
+  it("asks for a new sign-in and to enter the refueling again when the session expired", () => {
+    expect(sendFailureText("sessionExpired")).toBe(
+      "Deine Anmeldung ist abgelaufen. Melde dich neu an und gib die Betankung dann noch einmal ein.",
+    );
+  });
+
+  it("asks for a new sign-in and to enter the refueling again for another user", () => {
+    expect(sendFailureText("foreignUser")).toBe(
+      "Du bist nicht mit dem Konto angemeldet, mit dem du die Betankung begonnen hast. Melde dich neu an und gib sie dann noch einmal ein.",
+    );
+  });
+
+  it("keeps the texts of the save error kinds", () => {
+    expect(sendFailureText("network")).toBe(SAVE_ERROR_TEXT);
+    expect(sendFailureText("rejected")).toBe(SAVE_REJECTED_TEXT);
+    expect(sendFailureText("gone")).toBe(saveErrorText("gone"));
+  });
+});
+
+describe("deleteRefuelingTitle", () => {
+  it("names station and date", () => {
+    expect(
+      readable(deleteRefuelingTitle({ stationName: " Aral ", refueledOn: "2026-11-27" })),
+    ).toBe("„Aral“ vom 27. November 2026 löschen?");
+  });
+
+  it("asks generically without a station name", () => {
+    expect(deleteRefuelingTitle({ stationName: "  ", refueledOn: "2026-11-27" })).toBe(
+      "Betankung löschen?",
+    );
   });
 });

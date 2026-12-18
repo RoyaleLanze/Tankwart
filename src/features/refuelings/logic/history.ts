@@ -3,6 +3,7 @@
 // and the statistics never disagree about a month.
 
 import {
+  monthOf,
   type MonthKey,
   type PeriodStats,
   periodStats,
@@ -10,6 +11,8 @@ import {
   type StatsInput,
   statsEntries,
 } from "@/features/stats/logic/period";
+
+import { compareNewestFirst } from "./mergePending";
 
 export type HistorySection<T extends StatsInput = StatsInput> = {
   month: MonthKey;
@@ -36,6 +39,33 @@ export function historySections<T extends StatsInput>(
     byMonth.set(entry.month, entries);
   }
   return [...byMonth].map(([month, data]) => ({ month, stats: periodStats(data), data }));
+}
+
+/**
+ * The sections with refuelings that failed to be sent (ADR 0023) added as rows. They count
+ * nowhere: the month figures stay as they are, and they have no km and no consumption. A month
+ * with only failed ones gets a section with empty figures. Without any, `sections` comes back
+ * as it is.
+ */
+export function withFailedEntries<T extends StatsInput>(
+  sections: HistorySection<T>[],
+  failed: readonly T[],
+): HistorySection<T>[] {
+  if (failed.length === 0) return sections;
+  const byMonth = new Map(sections.map((section) => [section.month, [...section.data]]));
+  for (const refueling of failed) {
+    const month = monthOf(refueling.refueledOn);
+    const entry = { refueling, month, distanceKm: 0, consumption: undefined };
+    byMonth.set(month, [...(byMonth.get(month) ?? []), entry]);
+  }
+  const statsOf = new Map(sections.map((section) => [section.month, section.stats]));
+  return [...byMonth]
+    .sort(([a], [b]) => (a < b ? 1 : -1))
+    .map(([month, data]) => ({
+      month,
+      stats: statsOf.get(month) ?? periodStats([]),
+      data: data.sort((a, b) => compareNewestFirst(a.refueling, b.refueling)),
+    }));
 }
 
 /** The entry with the given refueling id, or undefined if the history has none (deleted, old link). */

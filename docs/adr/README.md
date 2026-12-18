@@ -31,3 +31,4 @@ Kurze, nummerierte Entscheidungen im Format von [MADR](https://adr.github.io/mad
 | 0021 | Datumsauswahl (@react-native-community/datetimepicker) | Accepted |
 | 0022 | Ersparnis inklusive Umweg | Accepted |
 | 0023 | Betankungen offline erfassen (TanStack-Persistenz, expo-network) | Accepted |
+| 0024 | CSV-Export über den Teilen-Dialog (expo-sharing) | Accepted |

@@ -51,7 +51,7 @@ export function YearKpiTiles({ year, total }: Props) {
     },
     {
       label: t("yearChart.tileDistance", { year }),
-      spokenLabel: t("yearChart.tileDistanceSpoken", { year }),
+      spokenLabel: t("yearChart.tileDistanceSpokenLabel", { year }),
       figure: hasRefuelings
         ? { ...formatKmParts(total.distanceKm), spokenValue: formatKmSpoken(total.distanceKm) }
         : null,
@@ -59,7 +59,7 @@ export function YearKpiTiles({ year, total }: Props) {
     },
     {
       label: t("yearChart.tilePrice", { year }),
-      spokenLabel: t("yearChart.tilePriceSpoken", { year }),
+      spokenLabel: t("yearChart.tilePriceSpokenLabel", { year }),
       // Plain text without superscript, like the other tiles (design-system.md → KpiTile).
       figure:
         price === null
@@ -72,7 +72,7 @@ export function YearKpiTiles({ year, total }: Props) {
     },
     {
       label: t("yearChart.tileConsumption", { year }),
-      spokenLabel: t("yearChart.tileConsumptionSpoken", { year }),
+      spokenLabel: t("yearChart.tileConsumptionSpokenLabel", { year }),
       figure:
         consumption === null
           ? null

@@ -1,4 +1,5 @@
 import {
+  decimalSeparator,
   formatApproxKm,
   formatApproxKmParts,
   formatApproxKmSpoken,
@@ -7,12 +8,15 @@ import {
   formatConsumptionSpoken,
   formatCostPerKm,
   formatCostPerKmSpoken,
+  formatEuroSpoken,
   formatDate,
   formatDateNumeric,
   formatDayShort,
   formatDayShortParts,
+  formatDateSpoken,
   formatDayWithYearIfOld,
   formatDistance,
+  formatDistanceSpoken,
   formatEuro,
   formatEuroParts,
   formatFetchedAt,
@@ -31,6 +35,7 @@ import {
   formatPricePerLiterText,
   formatPricePerLiterTextParts,
   joinDetails,
+  joinSpoken,
   speakNoValue,
   toSpokenText,
 } from "./format";
@@ -69,6 +74,23 @@ describe("number formats", () => {
     expect(readable(formatDistance(meters))).toBe(expected);
   });
 
+  it.each([
+    [0, "0 Meter"],
+    [850, "850 Meter"],
+    [999.6, "1,0 Kilometer"],
+    [1_240, "1,2 Kilometer"],
+    [4_940, "4,9 Kilometer"],
+  ])("formatDistanceSpoken(%f) = %s", (meters, expected) => {
+    expect(formatDistanceSpoken(meters)).toBe(expected);
+  });
+
+  it.each([-5, Number.NaN, Number.POSITIVE_INFINITY])(
+    "formatDistanceSpoken rejects %d",
+    (meters) => {
+      expect(() => formatDistanceSpoken(meters)).toThrow("Invalid distance");
+    },
+  );
+
   it.each([-5, Number.NaN, Number.POSITIVE_INFINITY])(
     "formatDistance rejects %d instead of printing broken text",
     (meters) => {
@@ -83,6 +105,14 @@ describe("number formats", () => {
     [["", null], ""],
   ])("joinDetails(%j) = %s", (parts, expected) => {
     expect(joinDetails(parts)).toBe(expected);
+  });
+
+  it.each<[Parameters<typeof joinSpoken>[0], string]>([
+    [["ARAL", "Hauptstr. 1"], "ARAL, Hauptstr. 1"],
+    [["ARAL", null, false, "850 m"], "ARAL, 850 m"],
+    [[undefined, ""], ""],
+  ])("joinSpoken(%j) = %s", (parts, expected) => {
+    expect(joinSpoken(parts)).toBe(expected);
   });
 
   it("toSpokenText drops word joiners and keeps the rest", () => {
@@ -129,6 +159,12 @@ describe("value and unit parts", () => {
     expect(formatConsumptionParts(6_400)).toEqual({ value: "6,4", unit: "L/\u2060100\u00A0km" });
     expect(formatKmParts(84_230)).toEqual({ value: "84.230", unit: "km" });
     expect(formatPricePerLiterTextParts(1749)).toEqual({ value: "1,749", unit: "€/\u2060L" });
+  });
+});
+
+describe("decimalSeparator", () => {
+  it("is a comma in German", () => {
+    expect(decimalSeparator()).toBe(",");
   });
 });
 
@@ -215,6 +251,15 @@ describe("date formats", () => {
     ["2027-01-10", "2026-12-03", "10. Januar 2027"],
   ])("formatDayWithYearIfOld(%s, today %s) = %s", (isoDate, today, expected) => {
     expect(formatDayWithYearIfOld(isoDate, today)).toBe(expected);
+  });
+
+  it.each([
+    ["2026-11-18", "2026-12-03", "18. November"],
+    ["2026-01-02", "2026-12-03", "2. Januar"],
+    ["2025-12-31", "2026-01-01", "31. Dezember 2025"],
+    ["2027-01-10", "2026-12-03", "10. Januar 2027"],
+  ])("formatDateSpoken(%s, today %s) = %s", (isoDate, today, expected) => {
+    expect(formatDateSpoken(isoDate, today)).toBe(expected);
   });
 
   it.each([
@@ -351,8 +396,9 @@ describe("date formats", () => {
 describe("spoken forms", () => {
   it("speaks liters, consumption and cost per km in words", () => {
     expect(formatLitersSpoken(52_400)).toBe("52,4 Liter");
+    expect(formatEuroSpoken(7_433)).toBe("74,33 Euro");
     expect(formatConsumptionSpoken(6_400)).toBe("6,4 Liter pro 100 Kilometer");
-    expect(formatCostPerKmSpoken(128)).toBe("0,128 Euro pro Kilometer");
+    expect(formatCostPerKmSpoken(128)).toBe("12,8 Cent pro Kilometer");
     expect(formatApproxKmSpoken(1_040)).toBe("circa 1.040 Kilometer");
     expect(formatKmSpoken(84_230)).toBe("84.230 Kilometer");
   });

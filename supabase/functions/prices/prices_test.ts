@@ -9,6 +9,7 @@ import {
   GLOBAL_RATE_LIMIT_PER_MINUTE,
   RATE_LIMIT_PER_MINUTE,
 } from "./handler.ts";
+import { AUTOHOF_ID, mockDetail, WEST_ID } from "./mock.ts";
 
 const NOW = new Date("2026-11-25T12:00:30Z");
 const USER_ID = "aaaaaaaa-0000-0000-0000-000000000000";
@@ -109,19 +110,75 @@ Deno.test("mock mode works without an API key and never calls Tankerkoenig", asy
   const large = await (await handle(post(LIST))).json();
   equal(small.stations.length, 2);
   equal(large.stations.length, 3);
+  const wide = await (await handle(post({ ...LIST, radiusKm: 10 }))).json();
+  equal(wide.stations.length, 4);
+  ok(wide.stations.some((s: { id: string }) => s.id === WEST_ID));
   equal(large.fetchedAt, NOW.toISOString());
   equal(calls.length, 0);
 });
 
-Deno.test("mock detail has opening times, unknown station is 404", async () => {
+Deno.test("mock detail: unknown station is 404", async () => {
   const { handle } = setup({ mock: true, apiKey: undefined });
   const detail = await (await handle(post({ action: "detail", stationId: STATION_ID }))).json();
   equal(detail.station.id, STATION_ID);
   equal(typeof detail.station.lat, "number");
   equal(typeof detail.station.lng, "number");
-  ok(detail.station.openingTimes.length > 0);
+  deepStrictEqual(detail.station.overrides, []);
+  equal(detail.station.overrideOpeningTimes, undefined);
   const missing = await handle(post({ action: "detail", stationId: crypto.randomUUID() }));
   equal(missing.status, 404);
+});
+
+Deno.test("mock detail: Autohof has a running and an upcoming override in German time", async () => {
+  // 2026-11-25 12:00:30 UTC is 13:00:30 in Germany (CET); +3 days stays in winter time.
+  const { handle } = setup({ mock: true, apiKey: undefined });
+  const res = await handle(
+    post({ action: "detail", stationId: AUTOHOF_ID }),
+  );
+  const { station } = await res.json();
+  deepStrictEqual(station.overrides, [
+    "24.11.2026, 13:00:30 - 26.11.2026, 13:00:30: geschlossen",
+    "28.11.2026, 13:00:30 - 28.11.2026, 19:00:30: Sonderöffnungszeit, nur Kasse geöffnet",
+  ]);
+});
+
+Deno.test("mock detail: stations show different opening-times cases", async () => {
+  const { handle } = setup({ mock: true, apiKey: undefined });
+  const detailOf = async (n: number) =>
+    (await (await handle(post({ action: "detail", stationId: `00000000-0000-4000-8000-00000000000${n}` }))).json())
+      .station;
+  const north = await detailOf(1);
+  equal(north.wholeDay, true);
+  deepStrictEqual(north.openingTimes, []);
+  const south = await detailOf(2);
+  equal(south.wholeDay, false);
+  deepStrictEqual(
+    south.openingTimes.map((t: { text: string; start: string }) => `${t.text} ${t.start}`),
+    ["Mo-Fr 06:00:00", "Sa, So 08:00:00"],
+  );
+  const closed = await detailOf(3);
+  equal(closed.wholeDay, false);
+  deepStrictEqual(
+    closed.openingTimes.map((t: { text: string; start: string }) => `${t.text} ${t.start}`),
+    ["Mo-Fr 06:00:00", "Mo-Fr 13:00:00", "Sa, So 08:00:00"],
+  );
+});
+
+Deno.test("mock detail: West has no opening times known", async () => {
+  const { handle } = setup({ mock: true, apiKey: undefined });
+  const res = await handle(post({ action: "detail", stationId: WEST_ID }));
+  const { station } = await res.json();
+  deepStrictEqual(station.openingTimes, []);
+  equal(station.wholeDay, false);
+  deepStrictEqual(station.overrides, []);
+});
+
+Deno.test("mock list has no opening times", async () => {
+  const { handle } = setup({ mock: true, apiKey: undefined });
+  const { stations } = await (await handle(post(LIST))).json();
+  for (const station of stations) {
+    ok(!("openingTimes" in station) && !("wholeDay" in station));
+  }
 });
 
 Deno.test("without mock mode a missing API key is a server error", async () => {
@@ -431,4 +488,17 @@ Deno.test("a failing global counter does not block prices", async () => {
   }
   equal(calls.length, 1);
   equal(errors.length, 1);
+});
+
+const firstOverrideStart = (now: string) =>
+  mockDetail(AUTOHOF_ID, new Date(now))!.station.overrides[1].split(" - ")[0];
+
+Deno.test("mock overrides use summer time (CEST) in July", () => {
+  // 2026-07-15 10:00 UTC is 12:00 in Germany; the upcoming entry starts 3 days later.
+  equal(firstOverrideStart("2026-07-15T10:00:00Z"), "18.07.2026, 12:00:00");
+});
+
+Deno.test("mock overrides roll over midnight in winter time without hour 24", () => {
+  equal(firstOverrideStart("2026-11-25T22:30:00Z"), "28.11.2026, 23:30:00");
+  equal(firstOverrideStart("2026-11-25T23:00:00Z"), "29.11.2026, 00:00:00");
 });

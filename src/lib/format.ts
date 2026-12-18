@@ -61,8 +61,10 @@ export const UNIT_PRICE_PER_LITER = `€/${WJ}L`;
 export const UNIT_COST_PER_KM = `€/${WJ}km`;
 export const UNIT_KM = "km";
 export const UNIT_METER = "m";
+/** Short form of cent; the spoken form ("Cent") lives in the texts. */
+export const UNIT_CENT = "ct";
 
-/** Unit after every euro amount, e.g. "182,40 €". */
+/** Unit after every euro amount, e.g. "182,40 €" (German) or "182.40 €" (English). */
 export const EURO_SUFFIX = `${NBSP}${UNIT_EURO}`;
 
 const twoDecimals = perLocale(
@@ -92,6 +94,13 @@ const wholeNumber = perLocale(
   (locale) => new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }),
 );
 
+/** "," in German, "." in English: euros and cents of a price board, text of a decimal field. */
+export const decimalSeparator = perLocale(
+  (locale) =>
+    new Intl.NumberFormat(locale).formatToParts(1.1).find((part) => part.type === "decimal")
+      ?.value ?? ".",
+);
+
 /** 52400 → "52,4 L" */
 export function formatLiters(ml: number): string {
   return `${liters().format(ml / ML_PER_LITER)}${NBSP}${UNIT_LITER}`;
@@ -104,22 +113,27 @@ function joinValueUnit({ value, unit }: ValueWithUnit): string {
   return `${value}${NBSP}${unit}`;
 }
 
-/** 18240 → { value: "182,40", unit: "€" } */
+/** 18240 → { value: "182,40", unit: "€" } ("182.40" in English) */
 export function formatEuroParts(cents: number): ValueWithUnit {
   return { value: twoDecimals().format(cents / CENTS_PER_EURO), unit: UNIT_EURO };
 }
 
-/** 18240 → "182,40 €" */
+/** 18240 → "182,40 €" ("182.40 €" in English) */
 export function formatEuro(cents: number): string {
   return joinValueUnit(formatEuroParts(cents));
 }
 
-/** 84230 → { value: "84.230", unit: "km" } */
+/** 18240 → "182,40 Euro": TalkBack reads a lone "€" badly. */
+export function formatEuroSpoken(cents: number): string {
+  return i18n.t("format.euroSpoken", { value: twoDecimals().format(cents / CENTS_PER_EURO) });
+}
+
+/** 84230 → { value: "84.230", unit: "km" } ("84,230" in English) */
 export function formatKmParts(km: number): ValueWithUnit {
   return { value: wholeNumber().format(km), unit: UNIT_KM };
 }
 
-/** 84230 → "84.230 km" */
+/** 84230 → "84.230 km" ("84,230 km" in English) */
 export function formatKm(km: number): string {
   return joinValueUnit(formatKmParts(km));
 }
@@ -147,14 +161,28 @@ export function formatApproxKmSpoken(km: number): string {
   return i18n.t("format.approxKmSpoken", { value: wholeNumber().format(km) });
 }
 
-/** Distance to a station in meters: 850 → "850 m", 1240 → "1,2 km". Rounded before the unit is chosen. */
-export function formatDistance(meters: number): string {
+/** Whole meters of a distance; throws for values that are no distance. */
+function roundedMeters(meters: number): number {
   if (!Number.isFinite(meters) || meters < 0) {
     throw new Error(`Invalid distance in meters: ${meters}`);
   }
-  const rounded = Math.round(meters);
+  return Math.round(meters);
+}
+
+/** Distance to a station in meters: 850 → "850 m", 1240 → "1,2 km". Rounded before the unit is chosen. */
+export function formatDistance(meters: number): string {
+  const rounded = roundedMeters(meters);
   if (rounded < METERS_PER_KM) return `${wholeNumber().format(rounded)}${NBSP}${UNIT_METER}`;
   return `${oneDecimal().format(rounded / METERS_PER_KM)}${NBSP}${UNIT_KM}`;
+}
+
+/** 850 → "850 Meter", 1240 → "1,2 Kilometer": TalkBack reads "m" and "km" as letters. */
+export function formatDistanceSpoken(meters: number): string {
+  const rounded = roundedMeters(meters);
+  if (rounded < METERS_PER_KM) {
+    return i18n.t("format.metersSpoken", { value: wholeNumber().format(rounded) });
+  }
+  return i18n.t("format.kmSpoken", { value: oneDecimal().format(rounded / METERS_PER_KM) });
 }
 
 /** Separator dot between the details of a line, on its own for layouts that place it themselves. */
@@ -174,6 +202,14 @@ export function toSpokenText(text: string): string {
 /** Joins the given parts for a card subtitle and skips missing ones: ["WES-GT 740", "Diesel"] → "WES-GT 740 · Diesel". */
 export function joinDetails(parts: readonly (string | null | undefined)[]): string {
   return parts.filter(Boolean).join(DETAILS_SEPARATOR);
+}
+
+/** What a screen reader hears between the parts of a line instead of the visible "·". */
+const SPOKEN_SEPARATOR = ", ";
+
+/** Spoken twin of `joinDetails`: ["ARAL", "Hauptstr. 1"] → "ARAL, Hauptstr. 1". Skips `false` for `cond && text`. */
+export function joinSpoken(parts: readonly (string | false | null | undefined)[]): string {
+  return parts.filter(Boolean).join(SPOKEN_SEPARATOR);
 }
 
 /** 6400 ml per 100 km → { value: "6,4", unit: "L/100 km" } */
@@ -217,12 +253,12 @@ export function formatPricePerLiter(tenthCents: number): PricePerLiterParts {
   const cents = Math.floor(restTenthCents / TENTH_CENTS_PER_CENT);
   const centValue = oneDecimal().format(restTenthCents / TENTH_CENTS_PER_CENT);
   return {
-    euroAndCents: `${euros},${String(cents).padStart(2, "0")}`,
+    euroAndCents: `${euros}${decimalSeparator()}${String(cents).padStart(2, "0")}`,
     tenthCent: String(restTenthCents % TENTH_CENTS_PER_CENT),
     // "50,0 Cent pro Liter" instead of "0 Euro 50,0 Cent pro Liter".
     accessibilityLabel:
       euros > 0
-        ? i18n.t("format.euroAndCentPerLiter", { euros, value: centValue })
+        ? i18n.t("format.euroAndCentPerLiter", { count: euros, euros, value: centValue })
         : i18n.t("format.centPerLiter", { value: centValue }),
   };
 }
@@ -260,9 +296,9 @@ export function formatCostPerKm(tenthCents: number): string {
   return joinValueUnit({ value: costPerKmValue(tenthCents), unit: UNIT_COST_PER_KM });
 }
 
-/** 128 → "0,128 Euro pro Kilometer" */
+/** 128 → "12,8 Cent pro Kilometer", like the price per liter */
 export function formatCostPerKmSpoken(tenthCents: number): string {
-  return i18n.t("format.costPerKmSpoken", { value: costPerKmValue(tenthCents) });
+  return i18n.t("format.costPerKmSpoken", { value: formatCentsValue(tenthCents) });
 }
 
 // Dates from the database are ISO dates without time ("2026-11-18"). They are read and
@@ -287,6 +323,9 @@ const dayNumeric = perLocale(
       year: "numeric",
       timeZone: "UTC",
     }),
+);
+const dayLongNoYear = perLocale(
+  (locale) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", timeZone: "UTC" }),
 );
 const monthLong = perLocale(
   (locale) => new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }),
@@ -319,9 +358,23 @@ export function formatDayShortParts(isoDate: string): { day: string; month: stri
   return { day: part("day"), month: part("month") };
 }
 
+function isCurrentYear(isoDate: string, today: string): boolean {
+  return isoDate.slice(0, 4) === today.slice(0, 4);
+}
+
 /** "2026-11-18" → "18. November 2026" */
 export function formatDate(isoDate: string): string {
   return dayLong().format(parseIsoDate(isoDate));
+}
+
+/**
+ * "2026-11-18" → "18. November" in the current year, "18. November 2025" in another one: the
+ * spoken date, because TalkBack reads abbreviations like "Nov." badly. `today` is injectable for tests.
+ */
+export function formatDateSpoken(isoDate: string, today: string = todayIsoDate()): string {
+  return isCurrentYear(isoDate, today)
+    ? dayLongNoYear().format(parseIsoDate(isoDate))
+    : formatDate(isoDate);
 }
 
 /** "2026-11-18" → "18.11.2026", for a date shown in an input field */
@@ -334,8 +387,7 @@ export function formatDateNumeric(isoDate: string): string {
  * date is never mistaken for a recent one. `today` is injectable for tests.
  */
 export function formatDayWithYearIfOld(isoDate: string, today: string = todayIsoDate()): string {
-  const sameYear = isoDate.slice(0, 4) === today.slice(0, 4);
-  return sameYear ? formatDayShort(isoDate) : formatDate(isoDate);
+  return isCurrentYear(isoDate, today) ? formatDayShort(isoDate) : formatDate(isoDate);
 }
 
 /** "2026-11-18" (any day of the month) → "November 2026" */
@@ -377,4 +429,17 @@ export function formatFetchedAt(fetchedAt: Date, now: Date = new Date()): string
   const today = todayIsoDate(now);
   if (day === today) return i18n.t("format.fetchedAt", { time });
   return i18n.t("format.fetchedAtOn", { date: formatDayWithYearIfOld(day, today), time });
+}
+
+/** Local day of an instant → "18. Nov." (with the year if it is not the year of `now`). */
+export function formatDayRelativeTo(date: Date, now: Date = new Date()): string {
+  return formatDayWithYearIfOld(todayIsoDate(date), todayIsoDate(now));
+}
+
+/** Local day and time of an instant → "18. Nov., 15:00" (with the year if it is not the current one). */
+export function formatDayAndTime(date: Date, now: Date = new Date()): string {
+  return i18n.t("format.dayAndTime", {
+    date: formatDayRelativeTo(date, now),
+    time: formatTimeOfDay(date),
+  });
 }

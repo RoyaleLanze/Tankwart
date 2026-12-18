@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/react-native";
+import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { Dimensions } from "react-native";
 
 import type { Station } from "@/features/stations/types";
@@ -7,6 +7,8 @@ import { lightTheme } from "@/lib/theme";
 import { renderWithProviders } from "@/test/renderWithProviders";
 
 import { StationCard } from "./StationCard";
+
+const NBSP = String.fromCharCode(0xa0);
 
 const STATION: Station = {
   id: "s1",
@@ -28,7 +30,7 @@ function setFontScale(fontScale: number) {
 }
 
 describe("StationCard", () => {
-  afterEach(() => Dimensions.set({ window: DEFAULT_WINDOW }));
+  afterEach(() => act(() => Dimensions.set({ window: DEFAULT_WINDOW })));
 
   it("is one button that speaks name, place, price and open state", async () => {
     const onPress = jest.fn();
@@ -40,6 +42,40 @@ describe("StationCard", () => {
     expect(screen.getAllByRole("button")).toHaveLength(1);
     fireEvent.press(card);
     expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not make the price a second accessibility stop inside the card", async () => {
+    await renderWithProviders(<StationCard station={STATION} fuelType="e10" onPress={jest.fn()} />);
+
+    // The card label already speaks the price; a labelled price node would be a second stop.
+    expect(screen.queryByLabelText("1 Euro 74,9 Cent pro Liter")).not.toBeOnTheScreen();
+    expect(screen.getByRole("button")).toHaveProp(
+      "accessibilityLabel",
+      expect.stringContaining("1 Euro 74,9 Cent pro Liter"),
+    );
+  });
+
+  it("puts the badge above the row, so the price lines up with the name", async () => {
+    await renderWithProviders(
+      <StationCard
+        station={STATION}
+        fuelType="e10"
+        cheapest={{ savings: null, detour: "unknown" }}
+        onPress={jest.fn()}
+      />,
+    );
+
+    expect(within(screen.getByTestId("station-card-row")).queryByText("Günstigste")).toBeNull();
+    expect(screen.getByText("Günstigste")).toBeOnTheScreen();
+  });
+
+  it("hints at what the card opens", async () => {
+    await renderWithProviders(<StationCard station={STATION} fuelType="e10" onPress={jest.fn()} />);
+
+    expect(screen.getByRole("button")).toHaveProp(
+      "accessibilityHint",
+      "Zeigt Preise, Öffnungszeiten und Route",
+    );
   });
 
   it("starts the spoken label with 'cheapest' for the cheapest station", async () => {
@@ -90,6 +126,53 @@ describe("StationCard", () => {
       expect(screen.getByRole("button", { name: spoken })).toBeOnTheScreen();
     },
   );
+
+  it("speaks the whole label of the cheapest card in order, savings last", async () => {
+    const reference = { name: "Shell", distanceMeters: 1_200 };
+    await renderWithProviders(
+      <StationCard
+        station={STATION}
+        fuelType="e10"
+        cheapest={{ savings: { cents: 200, reference }, detour: "included" }}
+        onPress={jest.fn()}
+      />,
+    );
+
+    expect(screen.getByRole("button")).toHaveProp(
+      "accessibilityLabel",
+      `günstigste Tankstelle inklusive Umweg, Aral Musterstadt, Hauptstraße 12, Dortmund, 800${NBSP}m, 1 Euro 74,9 Cent pro Liter, Geöffnet, spart 2,00${NBSP}€ inklusive Umweg gegenüber Shell, 1,2${NBSP}km entfernt`,
+    );
+  });
+
+  it("shows no badge, savings or detour note on a card that is not the cheapest", async () => {
+    await renderWithProviders(<StationCard station={STATION} fuelType="e10" onPress={jest.fn()} />);
+
+    expect(screen.queryByText(/Günstigste/)).not.toBeOnTheScreen();
+    expect(screen.queryByText(/Spart/)).not.toBeOnTheScreen();
+    expect(screen.queryByText(/Ohne Umweg gerechnet/)).not.toBeOnTheScreen();
+    expect(screen.getByRole("button")).not.toHaveProp(
+      "accessibilityLabel",
+      expect.stringMatching(/günstigste Tankstelle|spart/),
+    );
+  });
+
+  it("marks the cheapest card with the badge but shows no savings line without savings", async () => {
+    await renderWithProviders(
+      <StationCard
+        station={STATION}
+        fuelType="e10"
+        cheapest={{ savings: null, detour: "included" }}
+        onPress={jest.fn()}
+      />,
+    );
+
+    expect(screen.getByText("Günstigste inkl. Umweg")).toBeOnTheScreen();
+    expect(screen.queryByText(/Spart/)).not.toBeOnTheScreen();
+    expect(screen.getByRole("button")).not.toHaveProp(
+      "accessibilityLabel",
+      expect.stringContaining("spart"),
+    );
+  });
 
   it("shows the gap to the cheapest price as text and in the spoken label", async () => {
     await renderWithProviders(
@@ -157,6 +240,14 @@ describe("StationCard", () => {
     expect(screen.getByTestId("station-card-container")).toHaveStyle({
       borderWidth: 2,
       borderColor: "transparent",
+    });
+  });
+
+  it("clips the ripple at the inner edge of the border with a wrapper around the button", async () => {
+    await renderWithProviders(<StationCard station={STATION} fuelType="e10" onPress={jest.fn()} />);
+    expect(screen.getByTestId("station-card-ripple-clip")).toHaveStyle({
+      borderRadius: 14,
+      overflow: "hidden",
     });
   });
 

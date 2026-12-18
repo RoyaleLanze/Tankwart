@@ -43,7 +43,7 @@ export function TimelineRail({ isFirst = false, isLast }: { isFirst?: boolean; i
       testID="timeline-rail"
     >
       <View style={styles.firstLine}>
-        <Text variant={firstLineVariant} style={styles.probe}>
+        <Text variant={firstLineVariant} style={styles.probe} testID="timeline-probe">
           {" "}
         </Text>
         {!isFirst && <View testID="timeline-line-above" style={[line, styles.above]} />}

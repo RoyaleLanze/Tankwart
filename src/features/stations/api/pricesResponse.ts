@@ -75,13 +75,22 @@ const stationDetailSchema = z.object({
   station: z
     .object({
       ...stationFields,
-      lat: z.number().min(-90).max(90),
-      lng: z.number().min(-180).max(180),
+      // Missing or null: only the route button is hidden, not the whole detail. A present but
+      // invalid value (out of range, not a number) still fails.
+      lat: z.number().min(-90).max(90).nullish(),
+      lng: z.number().min(-180).max(180).nullish(),
       // Missing or null: no times known, not around the clock.
       openingTimes: z
         .array(z.unknown())
         .nullish()
         .transform((times) => times ?? []),
+      // Special times as strings; anything else is skipped, an unreadable string later on.
+      overrides: z
+        .array(z.unknown())
+        .nullish()
+        .transform((entries) =>
+          (entries ?? []).filter((entry): entry is string => typeof entry === "string"),
+        ),
       wholeDay: z
         .boolean()
         .nullish()
@@ -89,7 +98,7 @@ const stationDetailSchema = z.object({
     })
     .transform(({ e5, e10, diesel, openingTimes, lat, lng, ...station }) => ({
       ...station,
-      coordinates: { lat, lng },
+      coordinates: lat == null || lng == null ? null : { lat, lng },
       pricesTenthCents: { e5, e10, diesel },
       // Like a station of the list: a malformed period is skipped, the rest stays visible.
       openingTimes: openingTimes.flatMap((time): OpeningTime[] => {

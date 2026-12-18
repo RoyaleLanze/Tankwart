@@ -5,10 +5,11 @@ import { createInstance, type ParseKeys } from "i18next";
 import { initReactI18next } from "react-i18next";
 
 import { de } from "@/locales/de";
+import { en } from "@/locales/en";
 
 import { FALLBACK_LANGUAGE, resolveLanguage } from "./language";
 
-const resources = { de: { translation: de } } as const;
+const resources = { de: { translation: de }, en: { translation: en } } as const;
 
 // Types the keys from the German file: t("common.cancl") is a compile error.
 declare module "i18next" {

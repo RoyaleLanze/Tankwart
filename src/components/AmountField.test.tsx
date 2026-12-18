@@ -1,3 +1,4 @@
+import { StyleSheet } from "react-native";
 import { screen } from "@testing-library/react-native";
 import { useForm } from "react-hook-form";
 
@@ -40,5 +41,27 @@ describe("AmountField computed hint", () => {
     await renderWithProviders(<Harness computed={{ field: "volumeMl", value: 52400 }} />);
 
     expect(screen.getByText("Wird berechnet: 52,4 L")).toBeTruthy();
+  });
+});
+
+// Paper's outline starts 6 dp below the top, so the input is 54 dp for a 56 dp outline.
+const INPUT_HEIGHT_FOR_56_DP_OUTLINE = 54;
+
+describe("AmountField height", () => {
+  it("keeps the 56 dp outline with the tonal background of the computed field", async () => {
+    await renderWithProviders(<Harness computed={{ field: "totalCents", value: 18240 }} />);
+
+    const input = screen.getByTestId("text-input-outlined", { includeHiddenElements: true });
+    const style = StyleSheet.flatten(input.props.style);
+    expect(style.height).toBe(INPUT_HEIGHT_FOR_56_DP_OUTLINE);
+  });
+
+  it("lays the computed label exactly over the outline", async () => {
+    await renderWithProviders(<Harness computed={{ field: "totalCents", value: 18240 }} />);
+
+    const label = screen.getByText("berechnet", { includeHiddenElements: true });
+    const style = StyleSheet.flatten(label.parent?.props.style);
+    expect(style.top).toBe(6);
+    expect(style.height).toBe(56);
   });
 });

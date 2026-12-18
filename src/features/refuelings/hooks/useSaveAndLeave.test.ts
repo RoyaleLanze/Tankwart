@@ -28,27 +28,33 @@ beforeEach(() => {
 
 describe("useSaveAndLeave", () => {
   it("does nothing when the save leaves the form open", async () => {
-    const saveAndLeave = useSaveAndLeave(async () => false, false);
+    const saveAndLeave = useSaveAndLeave(async () => null, false);
     await saveAndLeave();
     expect(events).toEqual([]);
   });
 
   it("posts the notice before it leaves, for the user the form was rendered for", async () => {
-    const saveAndLeave = useSaveAndLeave(async () => true, false);
+    const saveAndLeave = useSaveAndLeave(async () => "saved" as const, false);
     await saveAndLeave();
     expect(events).toEqual(["post", "navigate"]);
     expect(mockPost).toHaveBeenCalledWith("user-a", "saved");
   });
 
+  it("says it was queued when it was saved offline", async () => {
+    const saveAndLeave = useSaveAndLeave(async () => "queued" as const, false);
+    await saveAndLeave();
+    expect(mockPost).toHaveBeenCalledWith("user-a", "queued");
+  });
+
   it("leaves no notice behind when the screen does not close", async () => {
     isFocused = false;
-    const saveAndLeave = useSaveAndLeave(async () => true, false);
+    const saveAndLeave = useSaveAndLeave(async () => "saved" as const, false);
     await saveAndLeave();
     expect(events).toEqual([]);
   });
 
   it("hands the busy state and the target to the leave hook", () => {
-    useSaveAndLeave(async () => true, true, "/history");
+    useSaveAndLeave(async () => "saved" as const, true, "/history");
     expect(mockUseLeaveScreen).toHaveBeenCalledWith(true, "/history");
   });
 });

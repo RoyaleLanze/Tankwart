@@ -2,7 +2,7 @@ import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { StyleSheet, View } from "react-native";
 import { Icon, Text, TouchableRipple } from "react-native-paper";
 
-import { radius, sizes, spacing, useAppTheme } from "@/lib/theme";
+import { CHIP_HEIGHT, CHIP_ICON_SIZE, radius, sizes, spacing, useAppTheme } from "@/lib/theme";
 
 type Props = {
   name: string;
@@ -11,11 +11,6 @@ type Props = {
   /** Whether the vehicle menu is open; TalkBack announces the chip as expandable. */
   expanded: boolean;
 };
-
-// Paper draws chip icons at 18 dp; the dropdown arrow matches the car icon and the label color.
-const CHIP_ICON_SIZE = 18;
-// Paper's M3 chips are 32 dp high; the touchable around them is touch-min high.
-const CHIP_MIN_HEIGHT = 32;
 
 /**
  * Chip with the name of the active vehicle. Paper's Chip fixes its label to one line, so a long
@@ -64,7 +59,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: spacing("space-2"),
-    minHeight: CHIP_MIN_HEIGHT,
+    minHeight: CHIP_HEIGHT,
     paddingLeft: spacing("space-2"),
     paddingRight: spacing("space-4"),
     paddingVertical: spacing("space-1"),

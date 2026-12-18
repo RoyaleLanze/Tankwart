@@ -1,6 +1,7 @@
-import { useRef } from "react";
+import { type RefObject, useCallback, useRef } from "react";
 import type {
   LayoutChangeEvent,
+  LayoutRectangle,
   NativeScrollEvent,
   NativeSyntheticEvent,
   ScrollViewInstance,
@@ -28,16 +29,52 @@ export function revealOffset({ offset, height }: Viewport, { top, bottom }: Targ
 }
 
 /**
- * Scrolls a ScrollView down when a child grows while `isActive`, e.g. when a warning appears
- * below the focused field and the keyboard covers the lower part of the screen. Without
- * `isActive` (another field is being edited) nothing moves. Spread `scrollProps` on the
- * ScrollView and give `onTargetLayout` to a View that is a direct child of it.
+ * Like `revealOffset`, but also scrolls up when the target is above the viewport, for a target
+ * the user must see now, e.g. an error text after another save attempt.
  */
-export function useRevealOnGrow(isActive: boolean) {
+export function showOffset(viewport: Viewport, target: Target): number | null {
+  return target.top < viewport.offset ? target.top : revealOffset(viewport, target);
+}
+
+function scrollToReveal(
+  scrollRef: RefObject<ScrollViewInstance | null>,
+  viewport: Viewport,
+  layout: LayoutRectangle,
+  offsetFor: (viewport: Viewport, target: Target) => number | null = revealOffset,
+) {
+  const offset = offsetFor(viewport, { top: layout.y, bottom: layout.y + layout.height });
+  if (offset !== null) scrollRef.current?.scrollTo({ y: offset });
+}
+
+/**
+ * Scrolls a ScrollView down when a child grows while it is active, e.g. when a warning appears
+ * below the focused field and the keyboard covers the lower part of the screen. Without
+ * activity (another field is being edited) nothing moves. Spread `scrollProps` on the
+ * ScrollView and give `onTargetLayoutFor(id, active, event)` to each View that is a direct child
+ * of it. Every target has its own height and activity. The call returns true if the target grew
+ * while active, so a caller can make the reveal one-shot.
+ *
+ * A change that keeps the height, such as an error text replacing a hint of the same height,
+ * needs `revealTarget(id)`. It brings the target into view now, scrolling up if need be. After
+ * that it does the same on every layout of the ScrollView (the keyboard opens a moment later and
+ * changes its height) until the returned stop function is called. The function is stable and
+ * made to be returned from an effect.
+ */
+export function useRevealOnGrow() {
   const scrollRef = useRef<ScrollViewInstance>(null);
   const viewport = useRef<Viewport>({ offset: 0, height: 0 });
   // Not set before the first layout, so a warning that is there from the start does not scroll.
-  const targetHeight = useRef<number | undefined>(undefined);
+  const targetLayouts = useRef(new Map<string, LayoutRectangle>());
+  const armedId = useRef<string | null>(null);
+
+  const revealTarget = useCallback((id: string) => {
+    armedId.current = id;
+    const layout = targetLayouts.current.get(id);
+    if (layout) scrollToReveal(scrollRef, viewport.current, layout, showOffset);
+    return () => {
+      if (armedId.current === id) armedId.current = null;
+    };
+  }, []);
 
   const scrollProps = {
     ref: scrollRef,
@@ -48,19 +85,22 @@ export function useRevealOnGrow(isActive: boolean) {
     // The height shrinks while the keyboard is open (KeyboardAvoidingView).
     onLayout: (event: LayoutChangeEvent) => {
       viewport.current.height = event.nativeEvent.layout.height;
+      const armedLayout = armedId.current && targetLayouts.current.get(armedId.current);
+      if (armedLayout) scrollToReveal(scrollRef, viewport.current, armedLayout, showOffset);
     },
   };
 
-  const onTargetLayout = ({ nativeEvent: { layout } }: LayoutChangeEvent) => {
-    const previousHeight = targetHeight.current;
-    targetHeight.current = layout.height;
-    if (!isActive || previousHeight === undefined || layout.height <= previousHeight) return;
-    const offset = revealOffset(viewport.current, {
-      top: layout.y,
-      bottom: layout.y + layout.height,
-    });
-    if (offset !== null) scrollRef.current?.scrollTo({ y: offset });
+  const onTargetLayoutFor = (
+    id: string,
+    active: boolean,
+    { nativeEvent: { layout } }: LayoutChangeEvent,
+  ): boolean => {
+    const previous = targetLayouts.current.get(id);
+    targetLayouts.current.set(id, layout);
+    if (!active || previous === undefined || layout.height <= previous.height) return false;
+    scrollToReveal(scrollRef, viewport.current, layout);
+    return true;
   };
 
-  return { scrollProps, onTargetLayout };
+  return { scrollProps, onTargetLayoutFor, revealTarget };
 }
