@@ -70,7 +70,8 @@ function isWeekday(text: string): text is Weekday {
 
 /**
  * "Mo-Fr" → "Mon-Fri": replaces the German abbreviations by the given names and leaves
- * everything else (separators, words such as "Feiertag") as Tankerkönig sent it.
+ * everything else (separators, words such as "Feiertag") as Tankerkönig sent it. Only the seven
+ * day abbreviations are translated; free text stays German on purpose (known limit).
  */
 export function translateDays(days: string, names: Record<Weekday, string>): string {
   return days.replace(WEEKDAY_PATTERN, (token) => (isWeekday(token) ? names[token] : token));

@@ -8,6 +8,8 @@ import { ChoiceSwitch } from "./ChoiceSwitch";
 
 const DEFAULT_WINDOW = Dimensions.get("window");
 const NORMAL_FONT_SCALE = 1;
+/** Well above LARGE_FONT_SCALE, so the stacked layout does not depend on the Jest default. */
+const LARGE_TEST_FONT_SCALE = 2;
 
 const OPTIONS = [
   { value: "a", label: "Anmelden" },
@@ -65,8 +67,13 @@ describe("ChoiceSwitch", () => {
 });
 
 describe("ChoiceSwitch at a large system font", () => {
+  beforeEach(() =>
+    Dimensions.set({ window: { ...DEFAULT_WINDOW, fontScale: LARGE_TEST_FONT_SCALE } }),
+  );
+  afterEach(() => Dimensions.set({ window: DEFAULT_WINDOW }));
+
   it("stacks radio buttons, the selected one bolder and checked", async () => {
-    await renderSwitch(); // Jest's default font scale of 2 counts as large
+    await renderSwitch();
 
     expect(Number(weightOf("Anmelden"))).toBeGreaterThan(Number(weightOf("Registrieren")));
     expect(screen.getByRole("radio", { name: "Anmelden" })).toBeChecked();
