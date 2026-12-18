@@ -1,8 +1,9 @@
 import type { ComponentRef, RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { Keyboard, StyleSheet, View, type TextInput as NativeTextInput } from "react-native";
-import { HelperText, Text, TextInput } from "react-native-paper";
+import { Text, TextInput } from "react-native-paper";
 
+import { HelperText } from "@/components/HelperText";
 import { MIN_PLACE_QUERY_LENGTH } from "@/features/stations/logic/placeQuery";
 import type { PlaceSearchModel } from "@/features/stations/types";
 import { useIsStationsHeaderStacked } from "@/lib/fontScale";

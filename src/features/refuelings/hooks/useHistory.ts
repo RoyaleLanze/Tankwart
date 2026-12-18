@@ -30,9 +30,12 @@ export function useHistory(vehicle: Vehicle) {
   );
   const stations = useMemo(() => (allSections ? historyStations(allSections) : []), [allSections]);
   const filterState = useHistoryFilters(stations);
+  // Read at render and a dependency below: after midnight the period start moves with the next
+  // render (no timer, so a screen left untouched keeps the old day until then).
+  const today = todayIsoDate();
   const sections = useMemo(
-    () => allSections && filterSections(allSections, filterState.filters, todayIsoDate()),
-    [allSections, filterState.filters],
+    () => allSections && filterSections(allSections, filterState.filters, today),
+    [allSections, filterState.filters, today],
   );
   // Ids of the refuelings cheaper per liter than their month's average (M13).
   const bargains = useMemo(() => (list ? bargainIds(list) : undefined), [list]);

@@ -6,6 +6,8 @@ import { renderWithProviders } from "@/test/renderWithProviders";
 
 import { StoredStationsList } from "./StoredStationsList";
 
+jest.mock("@/lib/supabase", () => ({ supabase: {} }));
+
 // Stand-in that shows the `refreshing` the list hands to the pull control.
 jest.mock("@/components/ThemedRefreshControl", () => ({
   ThemedRefreshControl: ({ refreshing }: { refreshing: boolean }) =>

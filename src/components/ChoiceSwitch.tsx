@@ -36,6 +36,10 @@ export function ChoiceSwitch<T extends string>({
   const { fonts } = useAppTheme();
   // The selected option is shown by its bolder label, not by color alone. Both weights are
   // theme fonts (label-lg is semi-bold, body-md regular), so no weight is hard-coded.
+  // Deliberate deviation from M3, whose segments all use label-lg: Paper's check mark
+  // (showSelectedCheck) is off because it takes width from the label, which would be cut off
+  // earlier ("Registrier…"). The weight is the second cue next to the tonal fill instead, and
+  // the caller cannot override it.
   const weightOf = (selected: boolean): TextStyle => ({
     fontWeight: selected ? fonts.labelLarge.fontWeight : fonts.bodyMedium.fontWeight,
   });

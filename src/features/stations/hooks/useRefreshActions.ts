@@ -4,7 +4,7 @@ import { useRef, type RefObject } from "react";
 import type { useUserRetry } from "@/lib/useUserRetry";
 
 import type { RadiusKm } from "../logic/sortStations";
-import { showsRefreshFailure, type StationsView } from "../logic/stationsView";
+import { shownFailure, type StationsView } from "../logic/stationsView";
 import type { StationList, StationSearch } from "../types";
 import type { usePlaceOrigin } from "./usePlaceOrigin";
 import type { RefreshState } from "./useRefreshState";
@@ -37,7 +37,7 @@ export function useRefreshActions(input: RefreshInput) {
     if (refreshRunning.current || priceRetry.isRunning()) return;
     refreshRunning.current = true;
     state.setIsRefreshing(true);
-    state.setFailureShown(showsRefreshFailure(view));
+    state.setFailureShown(shownFailure(view));
     state.setPreviousList(list);
     state.setApproximateBefore(origin.approximate);
     try {
@@ -66,7 +66,7 @@ export function useRefreshActions(input: RefreshInput) {
   const retry = () => {
     if (refreshRunning.current || priceRetry.isRunning()) return;
     if (!search) return void refresh();
-    state.setFailureShown(showsRefreshFailure(view));
+    state.setFailureShown(shownFailure(view));
     void priceRetry.retry();
   };
   return { refresh, retry };

@@ -1,9 +1,10 @@
 import { useTranslation } from "react-i18next";
 import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from "react-native";
-import { Button, HelperText, Text } from "react-native-paper";
+import { Button, Text } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ConfirmSignOutDialog } from "@/components/ConfirmSignOutDialog";
+import { HelperText } from "@/components/HelperText";
 import { VehicleRequiredFields } from "@/components/VehicleRequiredFields";
 import { useSignOut } from "@/features/auth/hooks/useSignOut";
 import { useSignOutConfirmation } from "@/features/auth/hooks/useSignOutConfirmation";

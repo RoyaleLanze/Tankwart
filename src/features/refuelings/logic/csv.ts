@@ -57,7 +57,11 @@ const MAX_FILE_NAME_PART = 40;
 /** Accents and umlaut dots that "NFD" splits off a letter (U+0300 to U+036F). */
 const COMBINING_MARKS = /[\u0300-\u036f]/g;
 
-/** 52400, 1000, 3, "," → "52,400". Integer arithmetic only, so no rounding errors. */
+/**
+ * 52400, 1000, 3, "," → "52,400". Integer arithmetic only, so no rounding errors. Only for
+ * amounts of zero or more: a negative one would lose its sign in the fraction and the formula
+ * guard would turn it into text. The database constraints keep every amount positive.
+ */
 function scaled(amount: number, perUnit: number, digits: number, decimal: string): string {
   const whole = Math.trunc(amount / perUnit);
   const fraction = String(amount % perUnit).padStart(digits, "0");

@@ -27,11 +27,11 @@ export type OpeningTime = { text: string; start: string; end: string };
 
 /**
  * A station of the detail screen (M11): the facts of the list except the distance, plus the
- * position (for the route, #102) and the opening times. `wholeDay` means open around the clock;
- * then the list of times is empty.
+ * position (for the route, #102; null if unknown) and the opening times. `wholeDay` means open
+ * around the clock; then the list of times is empty.
  */
 export type StationDetail = Omit<Station, "distanceMeters"> & {
-  coordinates: Coordinates;
+  coordinates: Coordinates | null;
   openingTimes: OpeningTime[];
   /** Special times (holidays, closures) as Tankerkönig sends them; read by `currentSpecialOpeningTimes`. */
   overrides: string[];

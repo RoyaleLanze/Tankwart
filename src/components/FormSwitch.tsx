@@ -29,7 +29,7 @@ export function FormSwitch<T extends FieldValues, TTransformed = T>({
       name={name}
       render={({ field }) => (
         <TouchableRipple
-          onPress={() => field.onChange(!field.value)}
+          onPress={() => field.onChange(field.value !== true)}
           accessibilityRole="switch"
           accessibilityState={{ checked: field.value === true }}
           accessibilityLabel={label}

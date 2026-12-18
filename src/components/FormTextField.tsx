@@ -1,16 +1,15 @@
 import { Controller, type Control, type FieldValues, type Path } from "react-hook-form";
 import { StyleSheet, View } from "react-native";
-import { HelperText, Icon, TextInput, type TextInputProps } from "react-native-paper";
+import { Icon, TextInput, type TextInputProps } from "react-native-paper";
 
+import { HelperText } from "@/components/HelperText";
 import {
   ICON_BUTTON_TOUCH,
+  ICON_SIZE_SMALL,
   spacing,
   TEXT_FIELD_MULTILINE_CONTENT_STYLE,
   TEXT_FIELD_STYLE,
 } from "@/lib/theme";
-
-/** Size of the icon before a hint; matches the hint text. */
-const ICON_SIZE = 16;
 
 // TTransformed: the values after validation, when the schema turns the text into other types.
 export type FormTextFieldProps<T extends FieldValues, TTransformed = T> = {
@@ -171,7 +170,7 @@ function FieldHint({ text, color, icon, accessibilityLabel, isLive }: FieldHintP
   return (
     <View style={styles.hint}>
       <View style={styles.hintIcon} importantForAccessibility="no">
-        <Icon source={icon} size={ICON_SIZE} color={color} />
+        <Icon source={icon} size={ICON_SIZE_SMALL} color={color} />
       </View>
       <HelperText
         type="info"

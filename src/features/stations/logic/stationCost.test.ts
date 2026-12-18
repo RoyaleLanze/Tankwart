@@ -3,6 +3,7 @@ import { refueling } from "@/features/stats/__fixtures__/statsFixture";
 import {
   costBreakdown,
   detourConsumption,
+  detourMeters,
   detourMl,
   resolveDetour,
   stationCost,
@@ -38,6 +39,22 @@ describe("detourMl", () => {
     // 65 km by road there and back x 7 L/100 km = 4.55 L
     expect(detourMl(25_000, 7_000)).toBe(4_550);
   });
+
+  it("rounds once for a far station and an uneven consumption", () => {
+    // 65 km x 6.543 L/100 km = 4252.95 ml
+    expect(detourMl(25_000, 6_543)).toBe(4_253);
+  });
+});
+
+describe("detourMeters", () => {
+  it.each([
+    [0, 0],
+    [730, 1_898],
+    [5_000, 13_000],
+    [1, 3],
+  ])("is there and back on roads for %i m air line: %i m", (airLine, expected) => {
+    expect(detourMeters(airLine)).toBe(expected);
+  });
 });
 
 describe("stationCost", () => {
@@ -59,6 +76,18 @@ describe("stationCost", () => {
   it("adds no detour fuel at distance 0", () => {
     const refill = { volumeMl: 40_000, consumptionMlPer100Km: 7_000 };
     expect(stationCost(1749, 0, refill)).toBe(1749 * 40_000);
+  });
+
+  it("is only the detour fuel for a refill of 0 ml", () => {
+    const refill = { volumeMl: 0, consumptionMlPer100Km: 7_000 };
+    expect(stationCost(1749, 5_000, refill)).toBe(1749 * 910);
+  });
+
+  it("stays a whole number for a far station (25 km) and an uneven consumption", () => {
+    const refill = { volumeMl: 40_000, consumptionMlPer100Km: 6_543 };
+    const cost = stationCost(1749, 25_000, refill);
+    expect(cost).toBe(1749 * (40_000 + 4_253));
+    expect(Number.isSafeInteger(cost)).toBe(true);
   });
 });
 

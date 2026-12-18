@@ -6,6 +6,7 @@ type Texts<T> = { [K in keyof T]: T[K] extends string ? string : Texts<T[K]> };
 
 export const en: Texts<typeof de> = {
   common: {
+    deleting: "Deleting …",
     cancel: "Cancel",
     delete: "Delete",
     edit: "Edit",
@@ -33,11 +34,14 @@ export const en: Texts<typeof de> = {
     euroAndCentPerLiter_one: "{{euros}} euro {{value}} cents per litre",
     euroAndCentPerLiter_other: "{{euros}} euros {{value}} cents per litre",
     litersSpoken: "{{value}} litres",
+    // Amounts have decimals ("74.33 euros", "12.8 cents"), so only the plural is spoken.
+    euroSpoken: "{{value}} euros",
     consumptionSpoken: "{{value}} litres per 100 kilometres",
-    costPerKmSpoken: "{{value}} euro per kilometre",
+    costPerKmSpoken: "{{value}} cents per kilometre",
     approxValue: "approx. {{value}}",
     kmSpoken: "{{value}} kilometres",
     approxKmSpoken: "about {{value}} kilometres",
+    metersSpoken: "{{value}} metres",
   },
   auth: {
     sessionUnreachable:
@@ -82,6 +86,21 @@ export const en: Texts<typeof de> = {
     },
   },
   settings: {
+    deleteAccount: {
+      action: "Delete account",
+      title: "Delete account?",
+      message:
+        "Your account is deleted permanently, with all vehicles, refuellings and receipt photos. This cannot be undone.",
+      confirm: "Delete permanently",
+      errors: {
+        unauthorized: "Session expired. Sign out and sign in again, then try again.",
+        deleteFailed:
+          "The account could not be deleted completely. Some receipt photos may already be gone. Try again.",
+        unknown: "That did not work. Try again later.",
+        signOutFailed:
+          "The account is deleted, but signing out failed. Tap “Delete permanently” again to sign out.",
+      },
+    },
     account: "Account",
     about: "About",
     activeVehicle_one: "{{count}} vehicle · active: {{name}}",
@@ -176,7 +195,7 @@ export const en: Texts<typeof de> = {
     figures: {
       odometer: "Odometer",
       average: "Consumption (all time)",
-      averageSpoken: "Average consumption over all refuellings",
+      averageSpokenLabel: "Average consumption over all refuellings",
       loading: "Loading key figures …",
       error: "Key figures could not be loaded.",
       tooFewFullRefuelings: "Too few full tanks",
@@ -281,6 +300,7 @@ export const en: Texts<typeof de> = {
     draftRestored: "Draft restored",
     draftDiscard: "Discard",
     deleteTitle: "Delete refuelling?",
+    deleteTitleNamed: "Delete “{{station}}” from {{date}}?",
     deleteMessage:
       "The refuelling will be deleted permanently. Consumption and statistics are recalculated.",
     deleteFailedNetwork:
@@ -365,7 +385,7 @@ export const en: Texts<typeof de> = {
     spending: "Spending {{month}}",
     refuelingCount_one: "{{count}} refuelling",
     refuelingCount_other: "{{count}} refuellings",
-    // Spoken part of the hero for the bars, which TalkBack skips: "Previous month November 2026: 182.40 €"
+    // Spoken part of the hero for the bars, which TalkBack skips: "Previous month November 2026: 182.40 euros"
     previousMonthSpoken: "Previous month {{month}}: {{amount}}",
     moreThanPreviousMonth: "{{amount}} more than last month",
     lessThanPreviousMonth: "{{amount}} less than last month",
@@ -379,13 +399,12 @@ export const en: Texts<typeof de> = {
     distanceSpokenLabel: "Kilometres driven this month",
     price: "Avg. price (month)",
     priceSpokenLabel: "Average price per litre this month",
-    // Second line under the amount "0.6 L/100 km"; the arrow icon is added by the component
-    aboveManufacturer: "above manufacturer",
-    belowManufacturer: "below manufacturer",
-    equalManufacturer: "as manufacturer",
-    aboveManufacturerSpoken: "{{amount}} above manufacturer figure",
-    belowManufacturerSpoken: "{{amount}} below manufacturer figure",
-    equalManufacturerSpoken: "Matches manufacturer figure",
+    // Comparison line below the tiles; the amount is e.g. "0.6 L/100 km", the arrow icon is added by the component
+    manufacturerSubject: "Avg. consumption",
+    manufacturerSubjectSpoken: "Average consumption",
+    aboveManufacturer: "{{subject}} {{amount}} above manufacturer figure",
+    belowManufacturer: "{{subject}} {{amount}} below manufacturer figure",
+    equalManufacturer: "{{subject}} matches manufacturer figure",
     range: "Range on a full tank",
     rangeSpokenLabel: "Estimated range on a full tank",
     recent: "Recent refuellings",
@@ -398,7 +417,7 @@ export const en: Texts<typeof de> = {
     columns: {
       date: "Date",
       odometer: "Odometer (km)",
-      liters: "Litres",
+      liters: "Litres (L)",
       pricePerLiter: "Price per litre (EUR)",
       total: "Total price (EUR)",
       fullTank: "Full tank",
@@ -420,13 +439,13 @@ export const en: Texts<typeof de> = {
     earlierMonth: "{{label}}, earlier month",
     laterMonth: "{{label}}, later month",
     avgPrice: "Avg. price per litre",
-    avgPriceSpoken: "Average price per litre",
+    avgPriceSpokenLabel: "Average price per litre",
     spending: "Spending",
     distance: "Distance driven",
-    distanceSpoken: "Kilometres driven",
+    distanceSpokenLabel: "Kilometres driven",
     liters: "Litres filled",
     consumption: "Avg. consumption",
-    consumptionSpoken: "Average consumption",
+    consumptionSpokenLabel: "Average consumption",
     costPerKm: "Cost per km",
     // Difference of the comparison month to the base month
     more: "{{amount}} more",
@@ -452,6 +471,7 @@ export const en: Texts<typeof de> = {
     partialShort: "(part)",
     notCounted: "not counted",
     bargain: "Bargain",
+    bargainSpoken: "Bargain, price per litre below the monthly average",
     trendBetter: "better than average",
     trendWorse: "worse than average",
     trendEqual: "same as average",
@@ -465,10 +485,12 @@ export const en: Texts<typeof de> = {
       reset: "Reset filters",
     },
     itemHint: "Opens refuelling details",
-    // Spoken label of a row: "Shell, 18 Nov, 42.5 L, 1 euro 74.9 cents per litre, 74.10 €"
+    // Spoken label of a row: "Shell, 18 November, 42.5 litres, 1 euro 74.9 cents per litre, 74.10 euros"
     itemLabel: "{{station}}, {{date}}, {{liters}}, {{price}}, {{total}}",
-    // Spoken label of a month header: "November 2026: 2 refuellings, 66.8 litres, 112.69 €"
-    monthLabel: "{{month}}: {{refuelings}}, {{liters}}, {{total}}",
+    // A row not yet sent starts with its state: "Not sent yet: Shell, 18 November, …"
+    itemLabelSync: "{{state}}: {{label}}",
+    // Spoken label of a month header, in screen order: "November 2026: 112.69 euros, 2 refuellings, 66.8 litres"
+    monthLabel: "{{month}}: {{total}}, {{refuelings}}, {{liters}}",
   },
   yearChart: {
     loading: "Loading statistics …",
@@ -476,13 +498,20 @@ export const en: Texts<typeof de> = {
       "You have not recorded a refuelling yet. Add the first one and your statistics show up here.",
     metricGroup: "Key figure",
     distance: "km",
-    distanceSpoken: "Kilometres driven",
+    distanceSpokenLabel: "Kilometres driven",
     spending: "Spending",
     price: "Avg. price",
-    priceSpoken: "Average price per litre",
+    priceSpokenLabel: "Average price per litre",
     consumption: "Consumption",
-    // Spoken label of a bar: "March 2026: 182.40 €"
+    // Spoken label of a bar: "March 2026: 182.40 euros"
     barLabel: "{{month}}: {{value}}.",
+    // The chart as one TalkBack element (adjustable): the value is the selected month
+    chartLabel: "Year chart",
+    chartHint: "Month adjustable",
+    nextMonth: "Next month",
+    previousMonth: "Previous month",
+    clearSelection: "Clear selection",
+    selectionCleared: "Selection cleared",
     highest: "Highest month: {{month}}",
     lowest: "Lowest month: {{month}}",
     // Header above the chart: "Spending · 2026" or "Spending · March 2026"
@@ -498,11 +527,11 @@ export const en: Texts<typeof de> = {
     // Labels of the year tiles carry the period (design-system.md → KpiTile)
     tileSpending: "Spending {{year}}",
     tileDistance: "Distance {{year}}",
-    tileDistanceSpoken: "Kilometres driven {{year}}",
+    tileDistanceSpokenLabel: "Kilometres driven {{year}}",
     tilePrice: "Avg. price per litre {{year}}",
     tileConsumption: "Avg. consumption {{year}}",
-    tilePriceSpoken: "Average price per litre {{year}}",
-    tileConsumptionSpoken: "Average consumption {{year}}",
+    tilePriceSpokenLabel: "Average price per litre {{year}}",
+    tileConsumptionSpokenLabel: "Average consumption {{year}}",
     compareMonths: "Compare months",
     refuelings_one: "{{count}} refuelling",
     refuelings_other: "{{count}} refuellings",
@@ -516,9 +545,9 @@ export const en: Texts<typeof de> = {
     hint: "Shows prices, opening times and route",
     cheapest: "Cheapest",
     cheapestSpoken: "cheapest station",
-    // "+4 cents vs. cheapest open station": the gap to the cheapest open station (#102).
+    // "+4 ct vs. cheapest open station": the gap to the cheapest open station (#102).
     // "open" because closed stations, which may be cheaper, are in the list as well.
-    priceGap: "+{{amount}} cents vs. cheapest open station",
+    priceGap: "+{{amount}}\u00A0{{unit}} vs. cheapest open station",
     priceGapSpoken: "{{amount}} cents more than the cheapest open station",
     cheapestDetour: "Cheapest incl. detour",
     cheapestDetourSpoken: "cheapest station including detour",
@@ -547,6 +576,8 @@ export const en: Texts<typeof de> = {
     // Spoken with timeRange: "from 06:00 to 12:00 and from 14:00 to 22:00"
     spokenRange: "from {{start}} to {{end}}",
     spokenRangeJoin: " and ",
+    // The day abbreviations of Tankerkönig's days text ("Mo-Fr"), see translateDays
+    days: { mo: "Mon", di: "Tue", mi: "Wed", do: "Thu", fr: "Fri", sa: "Sat", so: "Sun" },
     wholeDay: "Open 24 hours",
     noHours: "No opening hours known",
     specialHours: "Special opening hours",
@@ -568,10 +599,17 @@ export const en: Texts<typeof de> = {
     routeDismiss: "OK",
     routeFailed: "The route could not be opened. Install a maps app and try again.",
     costs: {
-      title: "Costs for {{fuel}}",
+      title: "Costs for {{fuel}}, tank share {{share}}\u00A0%",
+      titleGeneric: "Costs",
       refill: "Refuelling ({{volume}})",
-      detour: "Getting there (+{{volume}})",
+      detour: "Getting there (approx. {{distance}}, there and back)",
+      detourSpoken: "Getting there (about {{distance}}, there and back)",
       total: "Total",
+      unavailable: {
+        noRoute: "The costs appear when you open the station from the list.",
+        noVehicle: "The costs appear once you have added a vehicle.",
+        fuelNotOffered: "{{fuel}} is not sold here, so there are no costs.",
+      },
     },
   },
   vehicleForm: {
@@ -617,7 +655,8 @@ export const en: Texts<typeof de> = {
     loading: "Loading prices …",
     refresh: "Refresh prices",
     refreshFailed: "Refresh failed, prices from {{time}}",
-    refreshFailedEmpty: "Refresh failed. Last fetch at {{time}}: no stations nearby.",
+    refreshFailedUnauthorized: "Sign-in could not be verified. Prices from {{time}}.",
+    refreshFailedEmpty: "Refresh failed. As of {{time}}: no results.",
     stored: {
       banner:
         "No new prices. Showing your saved search {{origin}}. Distances refer to that search.",
@@ -630,6 +669,7 @@ export const en: Texts<typeof de> = {
       price: "Cheapest open first",
       distance: "Nearest first",
       savings: "Biggest savings incl. detour first",
+      savingsNoDetour: "Biggest savings first",
     },
     filters: {
       fuel: "Fuel",

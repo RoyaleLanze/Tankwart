@@ -59,6 +59,8 @@ export function ConfirmDeleteDialog(props: Props) {
             onPress={onConfirm}
             loading={isDeleting}
             disabled={isDeleting}
+            // Paper's Button sets its own accessibilityState, so "busy" can only be spoken.
+            accessibilityLabel={isDeleting ? t("common.deleting") : undefined}
             contentStyle={styles.buttonContent}
           >
             {confirmLabel ?? t("common.delete")}

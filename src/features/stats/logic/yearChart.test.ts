@@ -1,9 +1,12 @@
 import { refueling } from "../__fixtures__/statsFixture";
 import {
   axisLabelHeight,
+  barBorder,
   chartBars,
   DEFAULT_AXIS_LABEL_HEIGHT,
   headerFigures,
+  stepMonth,
+  toggleMonth,
   yearOf,
 } from "./yearChart";
 import { summarizeMetric, yearStats, type YearMetric, type YearStats } from "./yearStats";
@@ -229,5 +232,60 @@ describe("axisLabelHeight", () => {
     expect(axisLabelHeight(16, 1.125)).toBe(18);
     // 16 * 1.126 = 18.016, rounds up to 19
     expect(axisLabelHeight(16, 1.126)).toBe(19);
+  });
+});
+
+describe("stepMonth", () => {
+  const bars = barsOf("totalCents");
+
+  it("moves to the next and previous month", () => {
+    expect(stepMonth(bars, "2026-03", 1)).toBe("2026-04");
+    expect(stepMonth(bars, "2026-03", -1)).toBe("2026-02");
+  });
+
+  it("stays at the first and last month", () => {
+    expect(stepMonth(bars, "2026-12", 1)).toBe("2026-12");
+    expect(stepMonth(bars, "2026-01", -1)).toBe("2026-01");
+  });
+
+  it("starts at the first month on increment and at the last on decrement", () => {
+    expect(stepMonth(bars, null, 1)).toBe("2026-01");
+    expect(stepMonth(bars, null, -1)).toBe("2026-12");
+  });
+
+  it("keeps the selection when there are no bars", () => {
+    expect(stepMonth([], null, 1)).toBeNull();
+    expect(stepMonth([], "2026-03", -1)).toBe("2026-03");
+  });
+});
+
+describe("toggleMonth", () => {
+  it("selects a tapped month", () => {
+    expect(toggleMonth(null, "2026-03")).toBe("2026-03");
+    expect(toggleMonth("2026-02", "2026-03")).toBe("2026-03");
+  });
+
+  it("clears the selection when the selected month is tapped again", () => {
+    expect(toggleMonth("2026-03", "2026-03")).toBeNull();
+  });
+});
+
+describe("barBorder", () => {
+  it("outlines the highest month with 1 dp as a peak", () => {
+    expect(barBorder("highest", false)).toEqual({ width: 1, emphasis: "peak" });
+  });
+
+  it("outlines the selected month with 2 dp", () => {
+    expect(barBorder(null, true)).toEqual({ width: 2, emphasis: "selected" });
+    expect(barBorder("lowest", true)).toEqual({ width: 2, emphasis: "selected" });
+  });
+
+  it("lets the selection win on the highest month", () => {
+    expect(barBorder("highest", true)).toEqual({ width: 2, emphasis: "selected" });
+  });
+
+  it("gives other bars no border", () => {
+    expect(barBorder(null, false).width).toBe(0);
+    expect(barBorder("lowest", false).width).toBe(0);
   });
 });

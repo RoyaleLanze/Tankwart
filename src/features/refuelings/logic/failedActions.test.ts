@@ -13,6 +13,8 @@ describe("canResend", () => {
     "gone",
     "differs",
     "foreignUser",
+    // Retried without limit, so it never ends as failed.
+    "rateLimited",
   ])("offers only correcting or discarding after %s", (code) => {
     expect(canResend(code)).toBe(false);
   });

@@ -1,4 +1,6 @@
 import { MAX_DB_INTEGER } from "@/lib/units";
+import { de } from "@/locales/de";
+import { en } from "@/locales/en";
 
 import type { ListedRefueling } from "../types";
 import { buildRefuelingsCsv, CSV_FORMATS, csvFileName, type CsvFormat, type CsvTexts } from "./csv";
@@ -39,6 +41,19 @@ function refueling(overrides: Partial<ListedRefueling> = {}): ListedRefueling {
     note: null,
     ...overrides,
   };
+}
+
+/** The export texts of a locale file as the texts the hook passes in (`columns` are the headers). */
+function localeTexts({
+  columns,
+  yes,
+  no,
+}: {
+  columns: CsvTexts["headers"];
+  yes: string;
+  no: string;
+}): CsvTexts {
+  return { headers: columns, yes, no };
 }
 
 function lines(csv: string): string[] {
@@ -106,6 +121,48 @@ describe("buildRefuelingsCsv", () => {
       texts,
     );
     expect(lines(csv)).toEqual([HEADER_DE, ""]);
+  });
+
+  it("leaves out waiting and failed ones but keeps the stored ones in between", () => {
+    const csv = buildRefuelingsCsv(
+      [
+        refueling({ odometerKm: 55000 }),
+        refueling({ odometerKm: 55100, syncState: "pending" }),
+        refueling({ odometerKm: 55200, syncState: "failed" }),
+        refueling({ odometerKm: 55300 }),
+      ],
+      CSV_FORMATS.de,
+      texts,
+    );
+    expect(lines(csv).map((line) => line.split(";")[1])).toEqual([
+      "km",
+      "55000",
+      "55300",
+      undefined,
+    ]);
+  });
+
+  it("writes an empty station name and address as empty cells", () => {
+    const csv = buildRefuelingsCsv(
+      [refueling({ stationName: "", stationAddress: "" })],
+      CSV_FORMATS.de,
+      texts,
+    );
+    expect(lines(csv)[1]).toMatch(/;ja;;$/);
+  });
+
+  it("writes the header row from the real German texts", () => {
+    const csv = buildRefuelingsCsv([], CSV_FORMATS.de, localeTexts(de.export));
+    expect(lines(csv)[0]).toBe(
+      "Datum;Kilometerstand (km);Liter (L);Preis pro Liter (EUR);Gesamtpreis (EUR);Volltank;Tankstelle;Adresse",
+    );
+  });
+
+  it("writes the header row from the real English texts", () => {
+    const csv = buildRefuelingsCsv([], CSV_FORMATS.en, localeTexts(en.export));
+    expect(lines(csv)[0]).toBe(
+      "Date,Odometer (km),Litres (L),Price per litre (EUR),Total price (EUR),Full tank,Station,Address",
+    );
   });
 
   it("takes separator and decimal sign from the format", () => {

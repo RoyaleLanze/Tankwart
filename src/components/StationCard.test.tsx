@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from "@testing-library/react-native";
+import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { Dimensions } from "react-native";
 
 import type { Station } from "@/features/stations/types";
@@ -44,6 +44,31 @@ describe("StationCard", () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
+  it("does not make the price a second accessibility stop inside the card", async () => {
+    await renderWithProviders(<StationCard station={STATION} fuelType="e10" onPress={jest.fn()} />);
+
+    // The card label already speaks the price; a labelled price node would be a second stop.
+    expect(screen.queryByLabelText("1 Euro 74,9 Cent pro Liter")).not.toBeOnTheScreen();
+    expect(screen.getByRole("button")).toHaveProp(
+      "accessibilityLabel",
+      expect.stringContaining("1 Euro 74,9 Cent pro Liter"),
+    );
+  });
+
+  it("puts the badge above the row, so the price lines up with the name", async () => {
+    await renderWithProviders(
+      <StationCard
+        station={STATION}
+        fuelType="e10"
+        cheapest={{ savings: null, detour: "unknown" }}
+        onPress={jest.fn()}
+      />,
+    );
+
+    expect(within(screen.getByTestId("station-card-row")).queryByText("Günstigste")).toBeNull();
+    expect(screen.getByText("Günstigste")).toBeOnTheScreen();
+  });
+
   it("hints at what the card opens", async () => {
     await renderWithProviders(<StationCard station={STATION} fuelType="e10" onPress={jest.fn()} />);
 
@@ -70,7 +95,7 @@ describe("StationCard", () => {
       "included",
       "Günstigste inkl. Umweg",
       /^Spart 2,00 € inkl\. Umweg ggü\. Shell, 1,2 km$/,
-      /^günstigste Tankstelle inklusive Umweg, .*spart 2,00 € inklusive Umweg/,
+      /^günstigste Tankstelle inklusive Umweg, .*spart 2,00 Euro inklusive Umweg/,
     ],
     [
       "unknown",
@@ -115,7 +140,7 @@ describe("StationCard", () => {
 
     expect(screen.getByRole("button")).toHaveProp(
       "accessibilityLabel",
-      `günstigste Tankstelle inklusive Umweg, Aral Musterstadt, Hauptstraße 12, Dortmund, 800${NBSP}m, 1 Euro 74,9 Cent pro Liter, Geöffnet, spart 2,00${NBSP}€ inklusive Umweg gegenüber Shell, 1,2${NBSP}km entfernt`,
+      `günstigste Tankstelle inklusive Umweg, Aral Musterstadt, Hauptstraße 12, Dortmund, 800${NBSP}m, 1 Euro 74,9 Cent pro Liter, Geöffnet, spart 2,00 Euro inklusive Umweg gegenüber Shell, 1,2${NBSP}km entfernt`,
     );
   });
 

@@ -61,6 +61,8 @@ export const UNIT_PRICE_PER_LITER = `€/${WJ}L`;
 export const UNIT_COST_PER_KM = `€/${WJ}km`;
 export const UNIT_KM = "km";
 export const UNIT_METER = "m";
+/** Short form of cent; the spoken form ("Cent") lives in the texts. */
+export const UNIT_CENT = "ct";
 
 /** Unit after every euro amount, e.g. "182,40 €" (German) or "182.40 €" (English). */
 export const EURO_SUFFIX = `${NBSP}${UNIT_EURO}`;
@@ -121,6 +123,11 @@ export function formatEuro(cents: number): string {
   return joinValueUnit(formatEuroParts(cents));
 }
 
+/** 18240 → "182,40 Euro": TalkBack reads a lone "€" badly. */
+export function formatEuroSpoken(cents: number): string {
+  return i18n.t("format.euroSpoken", { value: twoDecimals().format(cents / CENTS_PER_EURO) });
+}
+
 /** 84230 → { value: "84.230", unit: "km" } ("84,230" in English) */
 export function formatKmParts(km: number): ValueWithUnit {
   return { value: wholeNumber().format(km), unit: UNIT_KM };
@@ -154,14 +161,28 @@ export function formatApproxKmSpoken(km: number): string {
   return i18n.t("format.approxKmSpoken", { value: wholeNumber().format(km) });
 }
 
-/** Distance to a station in meters: 850 → "850 m", 1240 → "1,2 km". Rounded before the unit is chosen. */
-export function formatDistance(meters: number): string {
+/** Whole meters of a distance; throws for values that are no distance. */
+function roundedMeters(meters: number): number {
   if (!Number.isFinite(meters) || meters < 0) {
     throw new Error(`Invalid distance in meters: ${meters}`);
   }
-  const rounded = Math.round(meters);
+  return Math.round(meters);
+}
+
+/** Distance to a station in meters: 850 → "850 m", 1240 → "1,2 km". Rounded before the unit is chosen. */
+export function formatDistance(meters: number): string {
+  const rounded = roundedMeters(meters);
   if (rounded < METERS_PER_KM) return `${wholeNumber().format(rounded)}${NBSP}${UNIT_METER}`;
   return `${oneDecimal().format(rounded / METERS_PER_KM)}${NBSP}${UNIT_KM}`;
+}
+
+/** 850 → "850 Meter", 1240 → "1,2 Kilometer": TalkBack reads "m" and "km" as letters. */
+export function formatDistanceSpoken(meters: number): string {
+  const rounded = roundedMeters(meters);
+  if (rounded < METERS_PER_KM) {
+    return i18n.t("format.metersSpoken", { value: wholeNumber().format(rounded) });
+  }
+  return i18n.t("format.kmSpoken", { value: oneDecimal().format(rounded / METERS_PER_KM) });
 }
 
 /** Separator dot between the details of a line, on its own for layouts that place it themselves. */
@@ -275,9 +296,9 @@ export function formatCostPerKm(tenthCents: number): string {
   return joinValueUnit({ value: costPerKmValue(tenthCents), unit: UNIT_COST_PER_KM });
 }
 
-/** 128 → "0,128 Euro pro Kilometer" */
+/** 128 → "12,8 Cent pro Kilometer", like the price per liter */
 export function formatCostPerKmSpoken(tenthCents: number): string {
-  return i18n.t("format.costPerKmSpoken", { value: costPerKmValue(tenthCents) });
+  return i18n.t("format.costPerKmSpoken", { value: formatCentsValue(tenthCents) });
 }
 
 // Dates from the database are ISO dates without time ("2026-11-18"). They are read and
@@ -302,6 +323,9 @@ const dayNumeric = perLocale(
       year: "numeric",
       timeZone: "UTC",
     }),
+);
+const dayLongNoYear = perLocale(
+  (locale) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", timeZone: "UTC" }),
 );
 const monthLong = perLocale(
   (locale) => new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }),
@@ -334,9 +358,23 @@ export function formatDayShortParts(isoDate: string): { day: string; month: stri
   return { day: part("day"), month: part("month") };
 }
 
+function isCurrentYear(isoDate: string, today: string): boolean {
+  return isoDate.slice(0, 4) === today.slice(0, 4);
+}
+
 /** "2026-11-18" → "18. November 2026" */
 export function formatDate(isoDate: string): string {
   return dayLong().format(parseIsoDate(isoDate));
+}
+
+/**
+ * "2026-11-18" → "18. November" in the current year, "18. November 2025" in another one: the
+ * spoken date, because TalkBack reads abbreviations like "Nov." badly. `today` is injectable for tests.
+ */
+export function formatDateSpoken(isoDate: string, today: string = todayIsoDate()): string {
+  return isCurrentYear(isoDate, today)
+    ? dayLongNoYear().format(parseIsoDate(isoDate))
+    : formatDate(isoDate);
 }
 
 /** "2026-11-18" → "18.11.2026", for a date shown in an input field */
@@ -349,8 +387,7 @@ export function formatDateNumeric(isoDate: string): string {
  * date is never mistaken for a recent one. `today` is injectable for tests.
  */
 export function formatDayWithYearIfOld(isoDate: string, today: string = todayIsoDate()): string {
-  const sameYear = isoDate.slice(0, 4) === today.slice(0, 4);
-  return sameYear ? formatDayShort(isoDate) : formatDate(isoDate);
+  return isCurrentYear(isoDate, today) ? formatDayShort(isoDate) : formatDate(isoDate);
 }
 
 /** "2026-11-18" (any day of the month) → "November 2026" */

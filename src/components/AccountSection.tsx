@@ -1,8 +1,11 @@
+import type { ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { Button, HelperText, Icon, List, Text } from "react-native-paper";
+import { Button, Icon, List, Text } from "react-native-paper";
 
+import { ConfirmDeleteDialog } from "@/components/ConfirmDeleteDialog";
 import { ConfirmSignOutDialog } from "@/components/ConfirmSignOutDialog";
+import { HelperText } from "@/components/HelperText";
 import { useSignOutConfirmation } from "@/features/auth/hooks/useSignOutConfirmation";
 import { ICON_SIZE, sizes, spacing, useAppTheme } from "@/lib/theme";
 
@@ -14,10 +17,21 @@ type Props = {
   error: string | null;
   /** Refuelings not sent yet; the sign-out confirmation names them. */
   unsentCount: number;
+  /** Opens the delete-account dialog (ADR 0025). */
+  onDeleteAccount: () => void;
+  deleteDialogProps: ComponentProps<typeof ConfirmDeleteDialog>;
 };
 
 /** "Konto" section of the settings (mockup 7.9): who is signed in, and the sign-out button. */
-export function AccountSection({ email, onSignOut, isSigningOut, error, unsentCount }: Props) {
+export function AccountSection({
+  email,
+  onSignOut,
+  isSigningOut,
+  error,
+  unsentCount,
+  onDeleteAccount,
+  deleteDialogProps,
+}: Props) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   const { requestSignOut, dialogProps } = useSignOutConfirmation(onSignOut);
@@ -48,13 +62,24 @@ export function AccountSection({ email, onSignOut, isSigningOut, error, unsentCo
           icon="logout"
           onPress={requestSignOut}
           loading={isSigningOut}
-          disabled={isSigningOut}
+          disabled={isSigningOut || deleteDialogProps.isDeleting}
           contentStyle={styles.buttonContent}
         >
           {t("auth.signOut")}
         </Button>
+        {/* Text button in the error colour: destructive, but not the primary action here. */}
+        <Button
+          icon="account-remove-outline"
+          textColor={colors.error}
+          onPress={onDeleteAccount}
+          disabled={isSigningOut || deleteDialogProps.isDeleting}
+          contentStyle={styles.buttonContent}
+        >
+          {t("settings.deleteAccount.action")}
+        </Button>
       </View>
       <ConfirmSignOutDialog {...dialogProps} unsentCount={unsentCount} />
+      <ConfirmDeleteDialog {...deleteDialogProps} />
     </List.Section>
   );
 }
@@ -71,6 +96,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   actions: {
+    gap: spacing("space-2"),
     paddingHorizontal: spacing("space-4"),
     paddingTop: spacing("space-2"),
   },

@@ -83,7 +83,7 @@ Muster, die wir bewusst nutzen (im Gespräch erklärbar):
 - **Jest:** jede Funktion in `logic/` (Verbrauch nach Volltank-Methode, Validierung, Statistik, Ersparnis) mit Randfällen.
 - **pgTAP:** RLS mit zwei Testnutzern. Nutzer A darf Daten von B weder lesen noch schreiben.
 - **Deno-Tests:** Edge Function (Cache, Mock-Modus, Fehlerfälle).
-- **Maestro:** die sieben E2E-Abläufe aus `docs/requirements.md`.
+- **Maestro:** die sieben E2E-Abläufe aus `docs/requirements.md`. Bauen und Laufenlassen in einem Schritt: `scripts/e2e.sh [--no-build] [Flows]` (Linux/WSL) bzw. `scripts\e2e.ps1 [-NoBuild] [Flows]` (Windows), Details in `e2e/README.md`.
 - Neue Logik kommt mit Tests in derselben PR.
 
 ## Workflow

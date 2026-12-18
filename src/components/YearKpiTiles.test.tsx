@@ -30,6 +30,12 @@ describe("YearKpiTiles", () => {
     expect(screen.getByText("Ø-Literpreis 2026")).toBeOnTheScreen();
   });
 
+  it("speaks the spending tile with 'Euro' instead of the € sign", async () => {
+    await renderWithProviders(<YearKpiTiles year={2026} total={total} />);
+
+    expect(screen.getByLabelText("Ausgaben 2026: 100,00 Euro")).toBeTruthy();
+  });
+
   it("speaks the distance tile with the unit in words", async () => {
     await renderWithProviders(<YearKpiTiles year={2026} total={total} />);
 

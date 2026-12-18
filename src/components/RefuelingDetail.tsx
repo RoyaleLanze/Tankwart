@@ -10,6 +10,7 @@ import type { ListedRefueling } from "@/features/refuelings/types";
 import {
   formatDate,
   formatEuro,
+  formatEuroSpoken,
   formatKm,
   formatKmSpoken,
   formatLiters,
@@ -42,22 +43,22 @@ export function RefuelingDetail(props: Props) {
   return (
     <SafeAreaView edges={["bottom"]} style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content}>
-        {refueling.syncState ? (
+        {refueling.syncState && (
           <SyncStateNotice
             syncState={refueling.syncState}
             syncError={refueling.syncError ?? null}
           />
-        ) : null}
+        )}
         {syncActions}
         <View>
           <Text variant="titleLarge" accessibilityRole="header">
             {refueling.stationName}
           </Text>
-          {refueling.stationAddress ? (
+          {!!refueling.stationAddress && (
             <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
               {refueling.stationAddress}
             </Text>
-          ) : null}
+          )}
         </View>
         <View>
           <DetailRow label={t("refuelingDetail.date")} value={formatDate(refueling.refueledOn)} />
@@ -74,7 +75,11 @@ export function RefuelingDetail(props: Props) {
             }
             valueLabel={formatPricePerLiterSpoken(refueling.pricePerLiterTenthCents)}
           />
-          <DetailRow label={t("refuelingDetail.total")} value={formatEuro(refueling.totalCents)} />
+          <DetailRow
+            label={t("refuelingDetail.total")}
+            value={formatEuro(refueling.totalCents)}
+            valueLabel={formatEuroSpoken(refueling.totalCents)}
+          />
           <DetailRow
             label={t("refuelingDetail.kind")}
             value={t(
@@ -82,24 +87,24 @@ export function RefuelingDetail(props: Props) {
             )}
           />
         </View>
-        {refueling.note ? (
+        {!!refueling.note && (
           <View style={styles.block}>
             <Text variant="titleSmall" accessibilityRole="header">
               {t("refuelingDetail.note")}
             </Text>
             <Text variant="bodyLarge">{refueling.note}</Text>
           </View>
-        ) : null}
-        {consumption ? <Divider /> : null}
+        )}
+        {consumption && <Divider />}
         <ConsumptionSummary consumption={consumption} insight={insight} />
-        {receipt ? (
+        {receipt && (
           <View style={styles.receipt}>
             <Text variant="titleSmall" accessibilityRole="header">
               {t("refuelingDetail.receipt")}
             </Text>
             <ReceiptViewer {...receipt} />
           </View>
-        ) : null}
+        )}
       </ScrollView>
     </SafeAreaView>
   );

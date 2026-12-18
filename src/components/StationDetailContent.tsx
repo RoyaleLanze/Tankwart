@@ -12,7 +12,7 @@ import { StationRouteButton } from "@/components/StationRouteButton";
 import { StationSpecialHours } from "@/components/StationSpecialHours";
 import { WrappingButton } from "@/components/WrappingButton";
 import type { FuelType } from "@/features/stations/logic/cheapestStation";
-import type { DetailCosts } from "@/features/stations/logic/detailCosts";
+import type { CostsResult } from "@/features/stations/logic/detailCosts";
 import { formatStationAddress } from "@/features/stations/logic/stationAddress";
 import { PRICE_SOURCE_TEXT } from "@/features/stations/messages";
 import type { StationDetail } from "@/features/stations/types";
@@ -22,8 +22,8 @@ import { ABOVE_FIXED_BUTTON_OFFSET, spacing, useAppTheme } from "@/lib/theme";
 
 type Props = {
   station: StationDetail;
-  /** What a refill here costs; null if it cannot be calculated (see useStationCosts). */
-  costs: DetailCosts | null;
+  /** What a refill here costs, or why it cannot be calculated (see useStationCosts); null while loading. */
+  costs: CostsResult | null;
   /** The fuel the list was sorted for, if the detail was opened from it; its price is marked. */
   highlightFuel?: FuelType | null;
   /** Opens the refueling form for this station. */
@@ -68,7 +68,7 @@ export function StationDetailContent({ station, costs, highlightFuel, onRefuel, 
           <OpenBadge isOpen={station.isOpen} />
         </View>
         <StationPrices prices={station.pricesTenthCents} highlightFuel={highlightFuel} />
-        {costs && <StationCosts costs={costs} />}
+        {costs && <StationCosts result={costs} />}
         <StationOpeningHours openingTimes={station.openingTimes} wholeDay={station.wholeDay} />
         <StationSpecialHours overrides={station.overrides} />
         <View>
@@ -84,13 +84,16 @@ export function StationDetailContent({ station, costs, highlightFuel, onRefuel, 
         onLayout={onFooterLayout}
         style={[styles.footer, stacked ? styles.footerStacked : styles.footerRow]}
       >
-        <StationRouteButton
-          stationName={station.name}
-          snackbarOffset={footerHeight}
-          style={stacked ? undefined : styles.footerButtonInRow}
-          contentStyle={styles.footerButtonContent}
-          {...route}
-        />
+        {/* Without a known position there is nothing to navigate to: no button, not a broken one. */}
+        {station.coordinates && (
+          <StationRouteButton
+            stationName={station.name}
+            snackbarOffset={footerHeight}
+            style={stacked ? undefined : styles.footerButtonInRow}
+            contentStyle={styles.footerButtonContent}
+            {...route}
+          />
+        )}
         <WrappingButton
           mode="contained"
           label={t("stationDetail.refuelHere")}

@@ -107,7 +107,7 @@ function Detail({ vehicle, id }: { vehicle: Vehicle; id: string }) {
           />
         )}
       </View>
-      {entry ? <ConfirmDeleteDialog {...deletion.dialogProps(entry.refueling.id)} /> : null}
+      {entry ? <ConfirmDeleteDialog {...deletion.dialogProps(entry.refueling.id, entry.refueling)} /> : null}
       <RefuelingNoticeSnackbar {...notice} placement="bottom" />
     </View>
   );

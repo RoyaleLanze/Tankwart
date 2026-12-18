@@ -1,6 +1,6 @@
 // Texts for the refueling validation codes (ADR 0014, 0016). The logic only knows codes; they
 // map to i18n keys here, and limits are formatted here, on the presentation side.
-import { formatEuro, formatKm } from "@/lib/format";
+import { formatDate, formatEuro, formatKm } from "@/lib/format";
 import { i18n, translate, type TextKey } from "@/lib/i18n";
 import { TENTH_CENTS_PER_CENT } from "@/lib/units";
 
@@ -152,4 +152,17 @@ export function receiptErrorText(action: "upload" | "remove", code: ReceiptError
     rejected: "receipt.uploadFailedRejected",
   } as const;
   return i18n.t(keys[kind]);
+}
+
+/** The refueling a delete dialog is about. */
+export type DeleteSubject = { stationName: string; refueledOn: string };
+
+/** "„Aral“ vom 27. November 2026 löschen?"; without a station name the generic question. */
+export function deleteRefuelingTitle(subject: DeleteSubject): string {
+  const station = subject.stationName.trim();
+  if (!station) return i18n.t("refuelingForm.deleteTitle");
+  return i18n.t("refuelingForm.deleteTitleNamed", {
+    station,
+    date: formatDate(subject.refueledOn),
+  });
 }

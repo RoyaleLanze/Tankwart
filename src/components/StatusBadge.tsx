@@ -1,9 +1,7 @@
 import { StyleSheet, View } from "react-native";
 import { Icon, Text } from "react-native-paper";
 
-import { radius, spacing, typeStyle, useAppTheme } from "@/lib/theme";
-
-const BADGE_ICON_SIZE = 16;
+import { ICON_SIZE_SMALL, radius, spacing, typeStyle, useAppTheme } from "@/lib/theme";
 
 export type BadgeTone = "success" | "warning" | "neutral" | "accent";
 
@@ -27,7 +25,7 @@ export function StatusBadge({ icon, label, tone }: Props) {
 
   return (
     <View style={[styles.badge, { backgroundColor: palette.background }]}>
-      <Icon source={icon} size={BADGE_ICON_SIZE} color={palette.foreground} />
+      <Icon source={icon} size={ICON_SIZE_SMALL} color={palette.foreground} />
       <Text style={[typeStyle("label-sm"), styles.label, { color: palette.foreground }]}>
         {label}
       </Text>

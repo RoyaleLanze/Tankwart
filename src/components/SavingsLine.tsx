@@ -1,10 +1,9 @@
-import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { Icon, Text } from "react-native-paper";
 
 import { DetourNote } from "@/components/DetourNote";
 import type { StationHighlight } from "@/features/stations/logic/stationHighlight";
-import { formatDistance, formatEuro } from "@/lib/format";
+import { savingsText } from "@/features/stations/messages";
 import { spacing, useAppTheme } from "@/lib/theme";
 
 const SAVINGS_ICON_SIZE = 18;
@@ -20,21 +19,14 @@ type Props = {
  * below says so and why (ADR 0022): a limitation must not look like part of the success.
  */
 export function SavingsLine({ savings, detour }: Props) {
-  const { t } = useTranslation();
   const { colors } = useAppTheme();
-  const { reference } = savings;
-  const detourIncluded = detour === "included";
 
   return (
     <View>
       <View style={styles.row}>
         <Icon source="arrow-down" size={SAVINGS_ICON_SIZE} color={colors.successStrong} />
         <Text variant="labelLarge" style={[styles.text, { color: colors.successStrong }]}>
-          {t(detourIncluded ? "stationCard.savings" : "stationCard.savingsWithoutDetour", {
-            amount: formatEuro(savings.cents),
-            name: reference.name,
-            distance: formatDistance(reference.distanceMeters),
-          })}
+          {savingsText(savings, detour)}
         </Text>
       </View>
       {detour !== "included" && <DetourNote reason={detour} style={styles.note} />}

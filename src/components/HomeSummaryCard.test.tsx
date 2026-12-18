@@ -41,7 +41,7 @@ describe("HomeSummaryCard", () => {
 
     expect(
       screen.getByLabelText(
-        "Ausgaben Dezember 2026: 67,62 €. 1 Betankung, 43,2 Liter. Vormonat November 2026: 40,00 €. 27,62 € mehr als im Vormonat",
+        "Ausgaben Dezember 2026: 67,62 Euro. 1 Betankung, 43,2 Liter. Vormonat November 2026: 40,00 Euro. 27,62 Euro mehr als im Vormonat",
       ),
     ).toBeTruthy();
   });

@@ -177,6 +177,18 @@ describe("filterSections", () => {
     expect(result[1].stats.totalCents).toBe(7000);
   });
 
+  it("does not change the sections it gets", () => {
+    const before = structuredClone(all);
+    filterSections(all, { stationKey: "shell", period: "3m" }, TODAY);
+    expect(all).toEqual(before);
+  });
+
+  it("expects the normalised station key, not the display name", () => {
+    const sections = historySections([listed("a", "2026-12-01", "Shell Station")], 0);
+    expect(ids(filterSections(sections, only("Shell Station"), TODAY))).toEqual([]);
+    expect(ids(filterSections(sections, only("shell station"), TODAY))).toEqual(["a"]);
+  });
+
   it("returns no sections when nothing matches", () => {
     expect(filterSections(all, only("esso"), TODAY)).toEqual([]);
     expect(filterSections([], { stationKey: ALL_STATIONS, period: "12m" }, TODAY)).toEqual([]);

@@ -1,7 +1,9 @@
 import { fireEvent, screen } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 
 import { renderWithProviders } from "@/test/renderWithProviders";
 
+import { RadiusChips } from "./StationsFilters";
 import { MetricSwitch } from "./MetricSwitch";
 
 describe("MetricSwitch", () => {
@@ -37,5 +39,22 @@ describe("MetricSwitch", () => {
     fireEvent.press(screen.getByRole("radio", { name: "Kennzahl: Verbrauch" }));
 
     expect(onChange).toHaveBeenCalledWith("consumptionMlPer100Km");
+  });
+
+  describe("width of the chips", () => {
+    const labelMargin = (label: string) =>
+      StyleSheet.flatten(screen.getByText(label).props.style).marginLeft;
+
+    it("keeps room for the check mark, so selecting a metric does not shift the row", async () => {
+      await renderWithProviders(<MetricSwitch value="totalCents" onChange={jest.fn()} />);
+
+      expect(labelMargin("km")).toBeGreaterThan(16);
+    });
+
+    it("is not done for the radius chips, which would wrap at the default font size", async () => {
+      await renderWithProviders(<RadiusChips radiusKm={5} onChange={jest.fn()} />);
+
+      expect(labelMargin("2 km")).toBe(16);
+    });
   });
 });

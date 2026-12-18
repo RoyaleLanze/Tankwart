@@ -19,19 +19,27 @@ type Props = {
  * Price per liter as "1,74⁹ €", read by screen readers as "1 Euro 74,9 Cent pro Liter".
  * Only on `surface` or `background`: on `surface-variant` the price color misses 4.5:1 contrast.
  */
-export function PriceTag({ pricePerLiterTenthCents, size = "lg" }: Props) {
+export function PriceTag(props: Props) {
+  const { accessibilityLabel } = formatPricePerLiter(props.pricePerLiterTenthCents);
+  return (
+    <View accessible accessibilityRole="text" accessibilityLabel={accessibilityLabel}>
+      <PriceTagText {...props} />
+    </View>
+  );
+}
+
+/**
+ * The price without an accessibility node of its own, for a parent that speaks the price itself
+ * (the station card): otherwise TalkBack stops on the price a second time.
+ */
+export function PriceTagText({ pricePerLiterTenthCents, size = "lg" }: Props) {
   const priceStyle = SIZE_STYLES[size];
   const { colors } = useAppTheme();
   const price = formatPricePerLiter(pricePerLiterTenthCents);
   const textStyle = [priceStyle, { color: colors.price }];
 
   return (
-    <View
-      style={styles.row}
-      accessible
-      accessibilityRole="text"
-      accessibilityLabel={price.accessibilityLabel}
-    >
+    <View style={styles.row}>
       <Text style={textStyle}>{price.euroAndCents}</Text>
       <Text style={[textStyle, superscriptStyle(priceStyle)]}>{price.tenthCent}</Text>
       <Text style={textStyle}>{EURO_SUFFIX}</Text>

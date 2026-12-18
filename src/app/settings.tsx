@@ -9,6 +9,7 @@ import { AboutSection } from "@/components/AboutSection";
 import { AccountSection } from "@/components/AccountSection";
 import { LocationSection } from "@/components/LocationSection";
 import { RowIcon } from "@/components/RowIcon";
+import { useDeleteAccount } from "@/features/auth/hooks/useDeleteAccount";
 import { useSignOut } from "@/features/auth/hooks/useSignOut";
 import { useUserEmail } from "@/features/auth/hooks/useUserEmail";
 import { useUnsentRefuelingCount } from "@/features/refuelings/hooks/queueRefuelingMutation";
@@ -21,6 +22,7 @@ export default function SettingsScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const { signOut, isSigningOut, error } = useSignOut();
+  const deletion = useDeleteAccount();
   const { data: email } = useUserEmail();
   const { data: vehicles = [] } = useVehicles();
   const activeVehicle = useActiveVehicle();
@@ -41,6 +43,8 @@ export default function SettingsScreen() {
           isSigningOut={isSigningOut}
           error={error}
           unsentCount={unsentCount}
+          onDeleteAccount={deletion.open}
+          deleteDialogProps={deletion.dialogProps}
         />
         <List.Section>
           <List.Subheader accessibilityRole="header">{t("vehicles.title")}</List.Subheader>

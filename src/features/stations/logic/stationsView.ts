@@ -25,6 +25,8 @@ type RefreshState = {
   refreshing: boolean;
   /** The banner "refresh failed" is shown, also while its retry runs. */
   refreshFailed: boolean;
+  /** Why it failed, if known: "unauthorized" offers signing out. Not set for the stored or carried-over failure. */
+  failureCode?: StationsErrorCode;
 };
 
 export type StationsView =
@@ -65,9 +67,10 @@ export type StationsViewInput = {
    * The failure banner was on screen when the running request (retry, pull) started: it stays
    * until the request has succeeded. The query alone cannot say: TanStack drops the `error` of
    * a query without data when it is fetched again, and a refresh locates (and so changes the
-   * query) first.
+   * query) first. It holds the code of that failure ("unknown" if it has none), so the banner
+   * keeps its sign-out offer meanwhile; null if no banner was shown.
    */
-  failureShown: boolean;
+  failureShown: StationsErrorCode | null;
   prices: {
     isFetching: boolean;
     errorCode: StationsErrorCode | null;
@@ -87,8 +90,8 @@ function listView(
   flags: Omit<Extract<StationsView, { kind: "list" }>, "kind" | "list">,
 ): StationsView {
   if (list.stations.length === 0) {
-    const { refreshing, refreshFailed } = flags;
-    return { kind: "empty", fetchedAt: list.fetchedAt, refreshing, refreshFailed };
+    const { refreshing, refreshFailed, failureCode } = flags;
+    return { kind: "empty", fetchedAt: list.fetchedAt, refreshing, refreshFailed, failureCode };
   }
   return { kind: "list", list, ...flags };
 }
@@ -101,6 +104,12 @@ function listView(
 export function showsRefreshFailure(view: StationsView): boolean {
   if (view.kind === "storedList") return true;
   return (view.kind === "list" || view.kind === "empty") && view.refreshFailed;
+}
+
+/** What `failureShown` takes over from the view when a retry or pull starts. */
+export function shownFailure(view: StationsView): StationsErrorCode | null {
+  if (!showsRefreshFailure(view)) return null;
+  return ("failureCode" in view && view.failureCode) || "unknown";
 }
 
 /**
@@ -128,7 +137,7 @@ export function toStationsView({
   failureShown,
   prices,
 }: StationsViewInput): StationsView {
-  const keepsList = isRefreshing && (prices.list !== null || failureShown);
+  const keepsList = isRefreshing && (prices.list !== null || failureShown !== null);
   if (!keepsList) {
     if (isLocating) return { kind: "locating" };
     if (!location) return { kind: "idle" };
@@ -140,14 +149,22 @@ export function toStationsView({
         fromPlace,
         refreshing: false,
         refreshFailed: true,
+        failureCode: failureShown ?? undefined,
       });
     }
     return { kind: "locationProblem", problem: location.kind, canAskAgain: canAskAgain(location) };
   }
   if (prices.list) {
     const refreshing = isRefreshing || prices.isFetching;
-    const failed = refreshing ? failureShown : prices.errorCode !== null;
-    return listView(prices.list, { highlight, fromPlace, refreshing, refreshFailed: failed });
+    const failed = refreshing ? failureShown !== null : prices.errorCode !== null;
+    const failureCode = (failed && (prices.errorCode ?? failureShown)) || undefined;
+    return listView(prices.list, {
+      highlight,
+      fromPlace,
+      refreshing,
+      refreshFailed: failed,
+      failureCode,
+    });
   }
   if (!prices.isFetching && prices.errorCode) return { kind: "error", code: prices.errorCode };
   return { kind: "loading" };

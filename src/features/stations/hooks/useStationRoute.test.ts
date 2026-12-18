@@ -68,6 +68,15 @@ describe("useStationRoute", () => {
     expect(hook.result.current.failed).toBe(true);
   });
 
+  it("does nothing without a position of the station", async () => {
+    const hook = await renderHook(() => useStationRoute({ ...STATION, coordinates: null }));
+
+    await act(async () => hook.result.current.open());
+
+    expect(openUrl).not.toHaveBeenCalled();
+    expect(hook.result.current.failed).toBe(false);
+  });
+
   it("does nothing without a station", async () => {
     const hook = await renderHook(() => useStationRoute(undefined));
 

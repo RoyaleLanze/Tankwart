@@ -93,12 +93,10 @@ export function StationsFilters({
 }
 
 const styles = StyleSheet.create({
-  // Wraps at a large font. 32 dp chips with 8 dp hit slop each: 16 dp between rows keeps the
-  // 48 dp touch areas apart.
+  // Wraps at a large font. The chips bring their own 48 dp touch area, so the rows need no gap.
   filters: {
     flexDirection: "row",
     flexWrap: "wrap",
     columnGap: spacing("space-2"),
-    rowGap: spacing("space-4"),
   },
 });

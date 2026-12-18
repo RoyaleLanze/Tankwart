@@ -112,11 +112,11 @@ describe("mergePending", () => {
     expect(mergePending([], [queued("q1")], { userId: "u1", vehicleId: undefined })).toEqual([]);
   });
 
-  it("keeps server rows before queued ones and the queue order on a full tie (stable sort)", () => {
+  it("orders a full tie by id, highest first, whatever the queue order", () => {
     const same = [stored("s1", "2026-11-20", 55000)];
     const first = queued("q1", { input: { ...input, odometerKm: 55000 }, queuedAt: 2000 });
     const second = queued("q2", { input: { ...input, odometerKm: 55000 }, queuedAt: 1000 });
-    expect(ids(mergePending(same, [first, second], owner))).toEqual(["s1", "q1", "q2"]);
+    expect(ids(mergePending(same, [first, second], owner))).toEqual(["s1", "q2", "q1"]);
     expect(ids(mergePending(same, [second, first], owner))).toEqual(["s1", "q2", "q1"]);
   });
 
@@ -179,11 +179,12 @@ describe("failedRefuelings", () => {
     ]);
   });
 
-  it("orders several failed ones newest first and keeps queue order for equal ones", () => {
+  it("orders several failed ones newest first and equal ones by id, whatever the queue order", () => {
     const older = failed("f1", { input: { ...input, refueledOn: "2026-11-01" } });
     const sameA = failed("f2");
     const sameB = failed("f3");
-    expect(ids(failedRefuelings(server, [older, sameA, sameB], owner))).toEqual(["f2", "f3", "f1"]);
+    expect(ids(failedRefuelings(server, [older, sameA, sameB], owner))).toEqual(["f3", "f2", "f1"]);
+    expect(ids(failedRefuelings(server, [sameB, older, sameA], owner))).toEqual(["f3", "f2", "f1"]);
   });
 
   it("leaves out one whose id the list has", () => {
@@ -218,5 +219,12 @@ describe("compareNewestFirst", () => {
       stored("c", "2026-01-01", 200),
     ];
     expect(ids([...list].sort(compareNewestFirst))).toEqual(["b", "c", "a"]);
+  });
+
+  it("orders the same date and odometer by id, highest first, like the history", () => {
+    const list = [stored("a", "2026-01-01", 100), stored("c", "2026-01-01", 100)];
+    expect(ids([...list].sort(compareNewestFirst))).toEqual(["c", "a"]);
+    expect(ids([...list].reverse().sort(compareNewestFirst))).toEqual(["c", "a"]);
+    expect(compareNewestFirst(list[0], list[0])).toBe(0);
   });
 });

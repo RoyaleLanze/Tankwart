@@ -16,6 +16,8 @@ type Props<T> = {
   options: readonly Option<T>[];
   value: T;
   onChange: (value: T) => void;
+  /** See ChoiceChip: for rows that must not shift when the selection moves. */
+  reserveCheckSpace?: boolean;
 };
 
 /** A row of filter chips for exactly one choice. It wraps instead of being cut off. */
@@ -24,6 +26,7 @@ export function ChoiceChips<T extends string | number>({
   options,
   value,
   onChange,
+  reserveCheckSpace = false,
 }: Props<T>) {
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label} style={styles.chips}>
@@ -34,6 +37,7 @@ export function ChoiceChips<T extends string | number>({
           spokenLabel={option.spokenLabel}
           groupLabel={label}
           selected={option.value === value}
+          reserveCheckSpace={reserveCheckSpace}
           onPress={() => onChange(option.value)}
         />
       ))}

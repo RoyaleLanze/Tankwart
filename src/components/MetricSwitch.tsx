@@ -29,6 +29,7 @@ export function MetricSwitch({ value, onChange }: Props) {
       })}
       value={value}
       onChange={onChange}
+      reserveCheckSpace
     />
   );
 }
