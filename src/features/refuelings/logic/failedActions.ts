@@ -5,7 +5,7 @@ import type { QueuedRefueling } from "./mergePending";
 import type { SendErrorCode } from "./sendError";
 
 /** The network was gone too long, or the sign-in could not be renewed: the values are fine. */
-const RESENDABLE_CODES: readonly SendErrorCode[] = ["network", "sessionExpired", "rateLimited"];
+const RESENDABLE_CODES: readonly SendErrorCode[] = ["network", "sessionExpired"];
 
 /** Whether "Erneut senden" is offered: not after a rejection by the server (e.g. odometer). */
 export function canResend(code: SendErrorCode | null): boolean {

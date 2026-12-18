@@ -13,7 +13,8 @@ import { saveErrorKind, saveFieldError, serverErrorCode, type SaveErrorKind } fr
  * - rateLimited: the auth server answered 429 (too many requests) while renewing the session.
  *   It refuses nothing, so the queue retries it like a lost request (shouldRetrySend). In
  *   practice supabase-js only renews an expired token, and after a 429 there it removes the
- *   session itself: the user is signed out and the queue is lost (as for signing out, ADR 0023)
+ *   session itself: the user is signed out and the queue is lost (as for signing out, ADR 0023).
+ *   This holds as long as every 429 AuthApiError comes from renewing the token
  * - differs: the id of a waiting refueling exists with other values; that row is not overwritten
  */
 export type SendErrorCode =
@@ -99,8 +100,8 @@ export const MAX_SESSION_RETRIES = 10;
 /**
  * Whether TanStack retries sending a waiting refueling: a lost or rate-limited request always
  * (offline TanStack pauses instead, networkMode "online"), an expired session up to the limit,
- * never another answer of the server. Safe, because a retry sends the same id, and an existing row is read back
- * instead of inserted twice.
+ * never another answer of the server. Safe, because a retry sends the same id, and an existing
+ * row is read back instead of inserted twice.
  */
 export function shouldRetrySend(failureCount: number, error: unknown): boolean {
   const code = sendErrorCodeOf(error);

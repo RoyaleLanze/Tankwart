@@ -109,8 +109,9 @@ export function shouldPersistMutation(mutation: Mutation): boolean {
 /**
  * Sends a waiting refueling. Unlike in the form, nobody looks at a read-back row: if the id was
  * stored before with other values, sending fails with "differs" and the entry leaves the queue
- * (onError), because the list shows the stored row under that id. A retry that was already waiting when the queue was cleared (signing out) finds itself gone
- * and is never sent, also not when the same user signs in again.
+ * (onError), because the list shows the stored row under that id. A retry that was already
+ * waiting when the queue was cleared (signing out) finds itself gone and is never sent, also
+ * not when the same user signs in again.
  */
 async function sendQueued(
   queryClient: QueryClient,
