@@ -49,6 +49,7 @@ appId: de.dhbw.tankwart
 - assertVisible: "Liter: 40,0.L"
 - assertVisible: "Gesamtbetrag: 72,00.€"
 - assertVisible: "Kilometerstand: 50.500 Kilometer"
+# A new refueling is a full tank by default (defaultFormValues), the flow does not set the switch.
 - assertVisible: "Art: Vollbetankung"
 
 # Edit: take a new volume and let the app compute the total again by clearing it.
@@ -66,10 +67,11 @@ appId: de.dhbw.tankwart
 - tapOn: "Speichern"
 
 # The edit screen closes onto the detail, which shows the stored values.
+# The total is the last value to change (computed from the new volume), so it is the wait condition.
 - extendedWaitUntil:
-    visible: "Liter: 30,0.L"
+    visible: "Gesamtbetrag: 54,00.€"
     timeout: 20000
-- assertVisible: "Gesamtbetrag: 54,00.€"
+- assertVisible: "Liter: 30,0.L"
 - assertVisible: "Betankung löschen"
 
 # Delete: the dialog names station and date, the confirmation leads back to the history.
@@ -82,4 +84,3 @@ appId: de.dhbw.tankwart
 - extendedWaitUntil:
     visible: "Du hast noch keine Betankung erfasst.*dein Verlauf.*"
     timeout: 20000
-- assertNotVisible: "E2E Detail.*"

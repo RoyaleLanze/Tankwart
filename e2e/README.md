@@ -11,7 +11,8 @@ Die Flows prüfen die App als Release-Build auf dem Emulator `tankwart-e2e` gege
 | `05-station-search.yaml` | 5. Tankstellensuche bis „Hier tanken“ |
 | `06-draft-survives-restart.yaml` | 6. Entwurf übersteht einen Neustart |
 | `07-location-denied.yaml` | 7. Verweigerte Standortfreigabe |
-| `08-refueling-detail.yaml` | zusätzlich: Betankung im Verlauf öffnen, bearbeiten und löschen |
+
+Zusätzlicher Flow, keiner der sieben Abläufe aus den Anforderungen: `08-refueling-detail.yaml` öffnet eine Betankung im Verlauf, bearbeitet und löscht sie.
 
 ## Voraussetzungen
 
