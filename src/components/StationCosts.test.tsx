@@ -29,11 +29,11 @@ describe("StationCosts", () => {
 
     expect(screen.getByText("Kosten für Super E10, Tankmenge 80\u00A0%")).toBeOnTheScreen();
     // TalkBack reads "L" as a letter, so the label says "Liter"
-    expect(screen.getByLabelText("Tanken (40,0 Liter): 69,96 €")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Tanken (40,0 Liter): 69,96 Euro")).toBeOnTheScreen();
     expect(
-      screen.getByLabelText("Anfahrt (circa 1,9 Kilometer, hin und zurück): 1,59 €"),
+      screen.getByLabelText("Anfahrt (circa 1,9 Kilometer, hin und zurück): 1,59 Euro"),
     ).toBeOnTheScreen();
-    expect(screen.getByLabelText("Gesamt: 71,55 €")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Gesamt: 71,55 Euro")).toBeOnTheScreen();
     expect(screen.queryByText(/Ohne Umweg gerechnet/)).not.toBeOnTheScreen();
   });
 
@@ -44,13 +44,13 @@ describe("StationCosts", () => {
     await renderWithProviders(<StationCosts result={ok({ ...NOT_COUNTED, detour })} />);
 
     expect(screen.queryByLabelText(/^Anfahrt/)).not.toBeOnTheScreen();
-    expect(screen.getByLabelText("Gesamt: 69,96 €")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Gesamt: 69,96 Euro")).toBeOnTheScreen();
     expect(screen.getByText(note)).toBeOnTheScreen();
   });
 
   it.each([
-    ["noRoute", null, "Öffne die Tankstelle aus der Liste, dann zeigen wir dir hier die Kosten."],
-    ["noVehicle", "e10", "Lege ein Fahrzeug an, dann zeigen wir dir hier die Kosten."],
+    ["noRoute", null, "Die Kosten erscheinen, wenn du die Tankstelle aus der Liste öffnest."],
+    ["noVehicle", "e10", "Die Kosten erscheinen, sobald du ein Fahrzeug angelegt hast."],
     ["fuelNotOffered", "diesel", "Diesel gibt es hier nicht, deshalb fehlen die Kosten."],
   ] as const)("says why there are no costs (%s)", async (reason, fuelType, note) => {
     await renderWithProviders(

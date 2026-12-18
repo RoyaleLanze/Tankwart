@@ -616,8 +616,8 @@ export const de = {
       detourSpoken: "Anfahrt (circa {{distance}}, hin und zurück)",
       total: "Gesamt",
       unavailable: {
-        noRoute: "Öffne die Tankstelle aus der Liste, dann zeigen wir dir hier die Kosten.",
-        noVehicle: "Lege ein Fahrzeug an, dann zeigen wir dir hier die Kosten.",
+        noRoute: "Die Kosten erscheinen, wenn du die Tankstelle aus der Liste öffnest.",
+        noVehicle: "Die Kosten erscheinen, sobald du ein Fahrzeug angelegt hast.",
         fuelNotOffered: "{{fuel}} gibt es hier nicht, deshalb fehlen die Kosten.",
       },
     },
