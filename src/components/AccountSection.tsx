@@ -1,10 +1,11 @@
 import type { ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { Button, HelperText, Icon, List, Text } from "react-native-paper";
+import { Button, Icon, List, Text } from "react-native-paper";
 
 import { ConfirmDeleteDialog } from "@/components/ConfirmDeleteDialog";
 import { ConfirmSignOutDialog } from "@/components/ConfirmSignOutDialog";
+import { HelperText } from "@/components/HelperText";
 import { useSignOutConfirmation } from "@/features/auth/hooks/useSignOutConfirmation";
 import { ICON_SIZE, sizes, spacing, useAppTheme } from "@/lib/theme";
 

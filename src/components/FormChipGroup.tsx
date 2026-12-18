@@ -1,8 +1,9 @@
 import { Controller, type Control, type FieldValues, type Path } from "react-hook-form";
 import { StyleSheet, View } from "react-native";
-import { HelperText, Text } from "react-native-paper";
+import { Text } from "react-native-paper";
 
 import { ChoiceChip } from "@/components/ChoiceChip";
+import { HelperText } from "@/components/HelperText";
 import { spacing, useAppTheme } from "@/lib/theme";
 
 type Option = { value: string; label: string };
