@@ -1,10 +1,10 @@
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { type ReactNode, useCallback, useState } from "react";
-import { useWindowDimensions, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Chip, Menu } from "react-native-paper";
 
 import { MenuRow } from "@/components/MenuRow";
-import { CHIP_HIT_SLOP, spacing, useAppTheme } from "@/lib/theme";
+import { CHIP_HIT_SLOP, useAppTheme } from "@/lib/theme";
 import { useCloseOnBack } from "@/lib/useCloseOnBack";
 
 // Paper draws chip icons at 18 dp; the dropdown arrow matches them.
@@ -41,9 +41,6 @@ export function FilterMenuChip<T extends string | number>({
   footer,
 }: Props<T>) {
   const { colors } = useAppTheme();
-  // Paper's Menu wraps the anchor in a view without a width limit, so a long label would
-  // push the chip off the screen. The filter rows have a screen margin on both sides.
-  const maxChipWidth = useWindowDimensions().width - 2 * spacing("space-4");
   const [isOpen, setIsOpen] = useState(false);
   const close = useCallback(() => setIsOpen(false), []);
   useCloseOnBack(isOpen, close);
@@ -62,10 +59,12 @@ export function FilterMenuChip<T extends string | number>({
       // Edge-to-edge: the measured anchor position already contains the status bar (see VehicleSwitcher).
       statusBarHeight={0}
       anchor={
-        <View style={{ maxWidth: maxChipWidth }}>
+        // Paper's Menu wraps the anchor in a view without a width limit, so a long label would
+        // push the chip off the screen. The wrapper keeps it within the row (checked at font 2.0).
+        <View style={styles.anchor}>
           <Chip
             mode="outlined"
-            // Highlighted: the chip keeps its own selected container colour.
+            // Highlighted: Paper adds the check mark; its selected colour barely differs from the screen.
             style={highlighted ? undefined : { backgroundColor: colors.background }}
             // Cuts the middle, so the dropdown arrow at the end of the label stays visible.
             ellipsizeMode="middle"
@@ -105,3 +104,7 @@ export function FilterMenuChip<T extends string | number>({
     </Menu>
   );
 }
+
+const styles = StyleSheet.create({
+  anchor: { maxWidth: "100%" },
+});
