@@ -59,6 +59,8 @@ maestro --device <serial> test e2e/
 
 Mit `hw.keyboard=yes` (Standard von `tankwart-e2e`) zeigt Android keine Bildschirmtastatur, Maestros `hideKeyboard` sendet dann Zurück und schließt die App, alle Flows sind rot. Deshalb in Schritt 3 `no` setzen. Ein laufender Emulator liest den Wert erst nach einem Neustart (`android emulator stop tankwart-e2e`). Nach dem Lauf wieder auf `yes` stellen (Demo, Eingabe über die Laptop-Tastatur).
 
+Flow 04 berechnet den aktuellen Monat aus der Uhr des Hosts, die App nutzt die Uhr des Emulators: Datum und Zeitzone müssen übereinstimmen, sonst ist der Flow rund um den Monatswechsel rot.
+
 `maestro test e2e/` führt nur die Flows direkt im Ordner aus, `common/` wird übersprungen (mit Maestro 2.13.0 geprüft).
 
 Nach jedem Kaltstart des Emulators stellt ein Snapshot einen alten Build her, dann die APK neu installieren. Der Build bringt die Supabase-URL beim Bundle-Bau mit, ein geänderter Flow braucht dagegen keinen neuen Build.
