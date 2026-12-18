@@ -1,7 +1,8 @@
 import { Pressable, StyleSheet, View } from "react-native";
 
 import type { MonthKey } from "@/features/stats/logic/period";
-import { useAppTheme } from "@/lib/theme";
+import { withAlpha } from "@/lib/color";
+import { PRESSED_STATE_LAYER_OPACITY, useAppTheme } from "@/lib/theme";
 
 type Props = {
   months: readonly MonthKey[];
@@ -17,6 +18,8 @@ type Props = {
  */
 export function YearChartMonthTargets({ months, width, onSelect }: Props) {
   const { colors } = useAppTheme();
+  // See-through: an opaque ripple would hide the bars under it.
+  const ripple = { color: withAlpha(colors.onSurface, PRESSED_STATE_LAYER_OPACITY) };
   return (
     <View
       style={[styles.layer, { width }]}
@@ -28,7 +31,7 @@ export function YearChartMonthTargets({ months, width, onSelect }: Props) {
           key={month}
           testID={`year-chart-month-${month}`}
           style={{ width: width / months.length }}
-          android_ripple={{ color: colors.onSurfaceVariant }}
+          android_ripple={ripple}
           onPress={() => onSelect(month)}
         />
       ))}
