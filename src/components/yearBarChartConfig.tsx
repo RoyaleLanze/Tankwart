@@ -10,12 +10,11 @@ import {
   DEFAULT_AXIS_LABEL_HEIGHT,
 } from "@/features/stats/logic/yearChart";
 import { formatMonthNarrow } from "@/lib/format";
-import { type AppTheme, radius, spacing } from "@/lib/theme";
+import { type AppTheme, ICON_SIZE_SMALL, radius, spacing } from "@/lib/theme";
 
 type Colors = AppTheme["colors"];
 type ChartProps = ComponentProps<typeof BarChart>;
 
-export const MARK_ICON_SIZE = 16;
 const MARK_ICON = { highest: "arrow-up-bold", lowest: "arrow-down-bold" } as const;
 const LABEL_WIDTH = 24;
 const AVERAGE_LINE_THICKNESS = 2;
@@ -54,7 +53,7 @@ export function buildBarData(
 function MarkArrow({ mark, colors }: { mark: "highest" | "lowest"; colors: Colors }) {
   return (
     <View style={{ backgroundColor: colors.background }}>
-      <Icon source={MARK_ICON[mark]} size={MARK_ICON_SIZE} color={colors.onSurface} />
+      <Icon source={MARK_ICON[mark]} size={ICON_SIZE_SMALL} color={colors.onSurface} />
     </View>
   );
 }
@@ -62,7 +61,7 @@ function MarkArrow({ mark, colors }: { mark: "highest" | "lowest"; colors: Color
 /** Chart props that depend on neither data nor screen size. */
 export function chartStyleProps(colors: Colors): Partial<ChartProps> {
   return {
-    overflowTop: MARK_ICON_SIZE,
+    overflowTop: ICON_SIZE_SMALL,
     initialSpacing: 0,
     endSpacing: 0,
     yAxisLabelWidth: 0,
