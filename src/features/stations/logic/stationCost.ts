@@ -16,9 +16,14 @@ export const ROUND_TRIP_FACTOR = 2;
 export const ROAD_FACTOR_PERCENT = 130;
 const PERCENT = 100;
 
-/** Road distance of the whole detour in meters: there and back, the air line stretched by roads. */
+/** Road distance of the whole detour in meters, unrounded: there and back, the air line stretched by roads. */
+function exactDetourMeters(distanceMeters: number): number {
+  return (distanceMeters * ROUND_TRIP_FACTOR * ROAD_FACTOR_PERCENT) / PERCENT;
+}
+
+/** The detour distance for display, rounded to whole meters. */
 export function detourMeters(distanceMeters: number): number {
-  return Math.round((distanceMeters * ROUND_TRIP_FACTOR * ROAD_FACTOR_PERCENT) / PERCENT);
+  return Math.round(exactDetourMeters(distanceMeters));
 }
 
 /** What is filled up and how much the car burns on the way; null: consumption unknown. */
@@ -26,12 +31,12 @@ export type Refill = { volumeMl: number; consumptionMlPer100Km: number | null };
 
 /**
  * Fuel burnt for the way to a station and back, rounded once to whole ml (at most half a ml off,
- * well below a tenth of a cent). Everything before the one division is a whole number.
+ * well below a tenth of a cent). Built on the unrounded detour distance, so the displayed
+ * meters never feed back into the cost.
  */
 export function detourMl(distanceMeters: number, consumptionMlPer100Km: number): number {
   return Math.round(
-    (distanceMeters * ROUND_TRIP_FACTOR * ROAD_FACTOR_PERCENT * consumptionMlPer100Km) /
-      (PERCENT * KM_PER_100_KM * METERS_PER_KM),
+    (exactDetourMeters(distanceMeters) * consumptionMlPer100Km) / (KM_PER_100_KM * METERS_PER_KM),
   );
 }
 
