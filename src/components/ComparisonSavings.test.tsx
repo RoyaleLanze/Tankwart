@@ -28,6 +28,12 @@ describe("ComparisonSavings", () => {
     expect(screen.getByLabelText(/^Ersparnis\. 2,50 Euro\. Im November.*Oktober/)).toBeTruthy();
   });
 
+  it("speaks title and text without an empty segment when there is no amount", async () => {
+    await renderSavings(0);
+    expect(screen.getByLabelText(/^Ersparnis\. Kaum Unterschied/)).toBeTruthy();
+    expect(screen.queryByLabelText(/\.\s*\./)).toBeNull();
+  });
+
   it("shows only the hint without data", async () => {
     await renderSavings(null);
     expect(screen.getByText(/mindestens eine Betankung/)).toBeOnTheScreen();
