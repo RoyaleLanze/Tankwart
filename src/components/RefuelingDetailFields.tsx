@@ -1,6 +1,6 @@
 import type { Control, UseFormSetFocus } from "react-hook-form";
 import { useTranslation } from "react-i18next";
-import { type LayoutChangeEvent, StyleSheet, View } from "react-native";
+import { Keyboard, type LayoutChangeEvent, StyleSheet, View } from "react-native";
 import { ActivityIndicator, Button, TextInput } from "react-native-paper";
 
 import type { RefuelingFormValues } from "@/features/refuelings/logic/formValues";
@@ -30,6 +30,9 @@ type Props = {
   onStationLayout?: (event: LayoutChangeEvent) => void;
   onStationFocusChange?: (isFocused: boolean) => void;
 };
+
+// Defined once: an inline arrow would be a new icon component on every render.
+const renderLoadingIcon = () => <ActivityIndicator size="small" />;
 
 /** Station, the two switches and the note: what a refueling needs besides amounts and odometer. */
 export function RefuelingDetailFields({
@@ -66,13 +69,19 @@ export function RefuelingDetailFields({
           right={
             stationSuggestion && (
               <TextInput.Icon
-                icon={loading ? () => <ActivityIndicator size="small" /> : "crosshairs-gps"}
-                onPress={stationSuggestion.onSuggest}
+                icon={loading ? renderLoadingIcon : "crosshairs-gps"}
+                onPress={() => {
+                  // The hint below the field would sit behind the open keyboard.
+                  Keyboard.dismiss();
+                  stationSuggestion.onSuggest();
+                }}
                 disabled={loading}
                 // A tap is no wish to type: without this the keyboard opens and hides the hint.
                 forceTextInputFocus={false}
                 style={styles.suggestionButton}
                 accessibilityLabel={t("refuelingForm.nearestStation")}
+                accessibilityHint={t("refuelingForm.nearestStationHint")}
+                accessibilityState={{ disabled: loading, busy: loading }}
               />
             )
           }
