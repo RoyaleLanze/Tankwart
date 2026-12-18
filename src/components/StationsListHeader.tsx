@@ -62,9 +62,9 @@ export function StationsListHeader({
   );
 }
 
-/** Without the detour the order "savings" is the price order, so the header says that. */
+/** Follows the chip: "Ersparnis" without the detour still says savings, but not "inkl. Umweg". */
 function summaryOrder({ sortOrder, detourIncluded }: StationsSelection) {
-  return sortOrder === "savings" && !detourIncluded ? "price" : sortOrder;
+  return sortOrder === "savings" && !detourIncluded ? "savingsNoDetour" : sortOrder;
 }
 
 const styles = StyleSheet.create({
