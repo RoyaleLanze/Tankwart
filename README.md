@@ -21,6 +21,8 @@ Die Auth-Einstellungen entsprechen der lokalen Instanz: keine E-Mail-Bestätigun
 - Die APK ist mit dem Debug-Schlüssel von Android signiert. Für die Bewertung reicht das, für eine Veröffentlichung im Play Store bräuchte es einen eigenen Release-Schlüssel.
 - Die Registrierung ist offen. Supabase lässt pro IP-Adresse 30 Anmelde- und Registrierungsversuche in 5 Minuten zu. Weil es keine E-Mail-Bestätigung gibt, verrät die Registrierung, ob eine Adresse schon ein Konto hat. Dieses Risiko haben wir bewusst in Kauf genommen. Fremde Daten sind trotzdem nicht erreichbar, dafür sorgt RLS.
 - Das kostenlose Supabase-Projekt pausiert nach etwa einer Woche ohne Zugriffe. Wir nutzen es bis zur Bewertung regelmäßig. Antwortet die App trotzdem nur mit Verbindungsfehlern, bitte kurz bei @SealJonny oder @RoyaleLanze melden, dann reaktivieren wir es im Dashboard.
+- Die Sprache der App (Deutsch oder Englisch) richtet sich nach der Systemsprache und wird nur beim App-Start gelesen. Ein Wechsel in den Android-Einstellungen greift nach einem Neustart der App.
+- Mit der Android-Einstellung „Fetter Text“ werden einzelne Texte am Anmeldebildschirm gekürzt (z. B. „Registrier…“). React Native kennt den Gewichts-Offset dieser Einstellung nicht, deshalb kann die App das Layout nicht darauf anpassen. Die große Systemschrift ist davon nicht betroffen, dafür stapelt die App ihre Elemente.
 
 ## Setup
 
