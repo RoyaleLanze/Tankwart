@@ -3,9 +3,12 @@ import type { QueuedRefueling } from "./mergePending";
 import type { SendErrorCode } from "./sendError";
 
 describe("canResend", () => {
-  it.each<SendErrorCode>(["network", "sessionExpired", "rateLimited"])("offers resending after %s", (code) => {
-    expect(canResend(code)).toBe(true);
-  });
+  it.each<SendErrorCode>(["network", "sessionExpired", "rateLimited"])(
+    "offers resending after %s",
+    (code) => {
+      expect(canResend(code)).toBe(true);
+    },
+  );
 
   it.each<SendErrorCode>([
     "odometerDuplicateSameDay",
