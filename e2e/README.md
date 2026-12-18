@@ -16,7 +16,7 @@ Die Flows prüfen die App als Release-Build auf dem Emulator `tankwart-e2e` gege
 
 - Maestro (`~/.maestro/bin` im `PATH`), Android-SDK, Docker
 - `.env` mit `EXPO_PUBLIC_SUPABASE_URL=http://10.0.2.2:54321` und dem lokalen Key (siehe `.env.example`)
-- `supabase/functions/.env` mit `PRICES_MOCK=true` (Mock-Tankstellen statt Tankerkönig, kein Key nötig)
+- `supabase/functions/.env` mit `PRICES_MOCK=true` (Mock-Tankstellen statt Tankerkönig, kein Key nötig): `cp supabase/functions/.env.example supabase/functions/.env`, der Beispielwert passt schon
 
 ## Ablauf
 
@@ -38,14 +38,16 @@ Alle Befehle im Repo-Root.
 
 ```bash
 # 1. Supabase starten (liest supabase/functions/.env, die Edge Function läuft im Mock-Modus)
-#    Metro darf nicht laufen. Falls die Function nicht antwortet: npx supabase functions serve
+#    Metro darf nicht laufen. `supabase start` allein bediente die Function nicht (beobachtet bei
+#    laufendem Supabase). Antwortet sie nicht: npx supabase functions serve, in einem zweiten Terminal
 npx supabase start
 
 # 2. Release-Build mit erlaubtem Klartext-HTTP bauen (Details: README, Abschnitt E2E-Build)
 E2E=1 npx expo prebuild -p android --clean --no-install
 (cd android && ./gradlew assembleRelease)
 
-# 3. Emulator starten, Serial ermitteln und die APK installieren
+# 3. Emulator mit Bildschirmtastatur starten (siehe unten), Serial ermitteln und die APK installieren
+sed -i 's/^hw\.keyboard=.*/hw.keyboard=no/' ~/.android/avd/tankwart-e2e.avd/config.ini
 android emulator start tankwart-e2e
 adb devices                      # z. B. emulator-5554
 adb -s <serial> install -r android/app/build/outputs/apk/release/app-release.apk
@@ -54,6 +56,10 @@ adb -s <serial> install -r android/app/build/outputs/apk/release/app-release.apk
 maestro --device <serial> test e2e/04-stats.yaml
 maestro --device <serial> test e2e/
 ```
+
+Mit `hw.keyboard=yes` (Standard von `tankwart-e2e`) zeigt Android keine Bildschirmtastatur, Maestros `hideKeyboard` sendet dann Zurück und schließt die App, alle Flows sind rot. Deshalb in Schritt 3 `no` setzen. Ein laufender Emulator liest den Wert erst nach einem Neustart (`android emulator stop tankwart-e2e`). Nach dem Lauf wieder auf `yes` stellen (Demo, Eingabe über die Laptop-Tastatur).
+
+`maestro test e2e/` führt nur die Flows direkt im Ordner aus, `common/` wird übersprungen (mit Maestro 2.13.0 geprüft).
 
 Nach jedem Kaltstart des Emulators stellt ein Snapshot einen alten Build her, dann die APK neu installieren. Der Build bringt die Supabase-URL beim Bundle-Bau mit, ein geänderter Flow braucht dagegen keinen neuen Build.
 
