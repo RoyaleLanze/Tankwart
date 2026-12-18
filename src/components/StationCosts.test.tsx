@@ -27,11 +27,11 @@ describe("StationCosts", () => {
   it("shows refill, detour and total", async () => {
     await renderWithProviders(<StationCosts result={ok(INCLUDED)} />);
 
-    expect(screen.getByText("Kosten für Super E10, 80\u00A0% Tankfüllung")).toBeOnTheScreen();
+    expect(screen.getByText("Kosten für Super E10, Tankmenge 80\u00A0%")).toBeOnTheScreen();
     // TalkBack reads "L" as a letter, so the label says "Liter"
     expect(screen.getByLabelText("Tanken (40,0 Liter): 69,96 €")).toBeOnTheScreen();
     expect(
-      screen.getByLabelText("Anfahrt (1,9\u00A0km, hin und zurück): 1,59 €"),
+      screen.getByLabelText("Anfahrt (circa 1,9 Kilometer, hin und zurück): 1,59 €"),
     ).toBeOnTheScreen();
     expect(screen.getByLabelText("Gesamt: 71,55 €")).toBeOnTheScreen();
     expect(screen.queryByText(/Ohne Umweg gerechnet/)).not.toBeOnTheScreen();

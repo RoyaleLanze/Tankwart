@@ -161,14 +161,28 @@ export function formatApproxKmSpoken(km: number): string {
   return i18n.t("format.approxKmSpoken", { value: wholeNumber().format(km) });
 }
 
-/** Distance to a station in meters: 850 → "850 m", 1240 → "1,2 km". Rounded before the unit is chosen. */
-export function formatDistance(meters: number): string {
+/** Whole meters of a distance; throws for values that are no distance. */
+function roundedMeters(meters: number): number {
   if (!Number.isFinite(meters) || meters < 0) {
     throw new Error(`Invalid distance in meters: ${meters}`);
   }
-  const rounded = Math.round(meters);
+  return Math.round(meters);
+}
+
+/** Distance to a station in meters: 850 → "850 m", 1240 → "1,2 km". Rounded before the unit is chosen. */
+export function formatDistance(meters: number): string {
+  const rounded = roundedMeters(meters);
   if (rounded < METERS_PER_KM) return `${wholeNumber().format(rounded)}${NBSP}${UNIT_METER}`;
   return `${oneDecimal().format(rounded / METERS_PER_KM)}${NBSP}${UNIT_KM}`;
+}
+
+/** 850 → "850 Meter", 1240 → "1,2 Kilometer": TalkBack reads "m" and "km" as letters. */
+export function formatDistanceSpoken(meters: number): string {
+  const rounded = roundedMeters(meters);
+  if (rounded < METERS_PER_KM) {
+    return i18n.t("format.metersSpoken", { value: wholeNumber().format(rounded) });
+  }
+  return i18n.t("format.kmSpoken", { value: oneDecimal().format(rounded / METERS_PER_KM) });
 }
 
 /** Separator dot between the details of a line, on its own for layouts that place it themselves. */

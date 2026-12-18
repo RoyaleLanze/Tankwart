@@ -6,7 +6,13 @@ import { DetailSection } from "@/components/DetailSection";
 import { DetourNote } from "@/components/DetourNote";
 import type { CostsResult } from "@/features/stations/logic/detailCosts";
 import { FUEL_TYPE_LABELS } from "@/features/vehicles/messages";
-import { formatDistance, formatEuro, formatLiters, formatLitersSpoken } from "@/lib/format";
+import {
+  formatDistance,
+  formatDistanceSpoken,
+  formatEuro,
+  formatLiters,
+  formatLitersSpoken,
+} from "@/lib/format";
 import { useAppTheme } from "@/lib/theme";
 
 type Props = { result: CostsResult };
@@ -51,6 +57,9 @@ export function StationCosts({ result }: Props) {
       {detourMeters !== null && (
         <DetailRow
           label={t("stationDetail.costs.detour", { distance: formatDistance(detourMeters) })}
+          spokenLabel={t("stationDetail.costs.detourSpoken", {
+            distance: formatDistanceSpoken(detourMeters),
+          })}
           value={formatEuro(costs.detourCents)}
         />
       )}

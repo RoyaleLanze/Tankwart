@@ -16,6 +16,7 @@ import {
   formatDateSpoken,
   formatDayWithYearIfOld,
   formatDistance,
+  formatDistanceSpoken,
   formatEuro,
   formatEuroParts,
   formatFetchedAt,
@@ -72,6 +73,23 @@ describe("number formats", () => {
   ])("formatDistance(%f) = %s", (meters, expected) => {
     expect(readable(formatDistance(meters))).toBe(expected);
   });
+
+  it.each([
+    [0, "0 Meter"],
+    [850, "850 Meter"],
+    [999.6, "1,0 Kilometer"],
+    [1_240, "1,2 Kilometer"],
+    [4_940, "4,9 Kilometer"],
+  ])("formatDistanceSpoken(%f) = %s", (meters, expected) => {
+    expect(formatDistanceSpoken(meters)).toBe(expected);
+  });
+
+  it.each([-5, Number.NaN, Number.POSITIVE_INFINITY])(
+    "formatDistanceSpoken rejects %d",
+    (meters) => {
+      expect(() => formatDistanceSpoken(meters)).toThrow("Invalid distance");
+    },
+  );
 
   it.each([-5, Number.NaN, Number.POSITIVE_INFINITY])(
     "formatDistance rejects %d instead of printing broken text",
