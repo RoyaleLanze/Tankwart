@@ -162,7 +162,10 @@ export function RefuelingForm({
         {notice}
         <View style={styles.footer}>
           {/* Always mounted: a live region only announces changes below a node that exists. */}
-          <View accessibilityLiveRegion="assertive">
+          <View
+            accessibilityLiveRegion="assertive"
+            style={submitError ? styles.submitError : undefined}
+          >
             {submitError ? <HelperText type="error">{submitError}</HelperText> : null}
           </View>
           <Button
@@ -191,6 +194,10 @@ const styles = StyleSheet.create({
   footer: {
     // No gap: the always mounted error wrapper is empty without an error and would add one.
     padding: spacing("space-4"),
+  },
+  // Air between a (possibly two-line) error and the save button, only while there is an error.
+  submitError: {
+    marginBottom: spacing("space-2"),
   },
   buttonContent: {
     minHeight: sizes("touch-min"),
