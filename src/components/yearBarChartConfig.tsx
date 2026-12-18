@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, type TextStyle, View } from "react-native";
 import type { BarChart, barDataItem } from "react-native-gifted-charts";
 import { Icon, Text } from "react-native-paper";
 
@@ -77,11 +77,14 @@ export function chartStyleProps(colors: Colors): Partial<ChartProps> {
   };
 }
 
+/** The axis label text style with its line height resolved: the average label is lifted by it. */
+export type AxisLabelStyle = TextStyle & { lineHeight: number };
+
 type AverageLine = {
   /** Null: no line. */
   average: number | null;
   label: string;
-  labelStyle: { lineHeight?: number };
+  labelStyle: AxisLabelStyle;
   colors: Colors;
 };
 
@@ -108,7 +111,7 @@ export function averageLineProps({
         ...labelStyle,
         color: colors.onSurface,
         backgroundColor: colors.background,
-        top: -(labelStyle.lineHeight ?? DEFAULT_AXIS_LABEL_HEIGHT),
+        top: -labelStyle.lineHeight,
         right: 0,
         // The glyph of a large system font overhangs its measured width and was cut at the edge.
         paddingHorizontal: spacing("space-1"),

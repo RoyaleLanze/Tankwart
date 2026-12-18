@@ -43,16 +43,16 @@ export function AdjustableYearChart({ bars, metric, selected, onSelect, width, c
     : undefined;
 
   const onAction = ({ nativeEvent }: AccessibilityActionEvent) => {
-    if (nativeEvent.actionName === CLEAR_SELECTION_ACTION) {
+    const { actionName } = nativeEvent;
+    if (actionName === CLEAR_SELECTION_ACTION) {
       onSelect(null);
       AccessibilityInfo.announceForAccessibility(t("yearChart.selectionCleared"));
-      return;
+    } else if (actionName === "increment" || actionName === "decrement") {
+      const next = stepMonth(bars, selected, actionName === "increment" ? 1 : -1);
+      if (next !== null && next !== selected) onSelect(next);
+      // At the first/last month the value does not change, so TalkBack would stay silent.
+      else if (spoken) AccessibilityInfo.announceForAccessibility(spoken);
     }
-    const step = nativeEvent.actionName === "increment" ? 1 : -1;
-    const next = stepMonth(bars, selected, step);
-    if (next !== null && next !== selected) onSelect(next);
-    // At the first/last month the value does not change, so TalkBack would stay silent.
-    else if (spoken) AccessibilityInfo.announceForAccessibility(spoken);
   };
 
   return (

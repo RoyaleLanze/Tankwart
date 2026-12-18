@@ -39,11 +39,10 @@ export function YearBarChart({ bars, metric, selected, average, onSelect }: Prop
   const { colors } = useAppTheme();
   const { width, fontScale } = useWindowDimensions();
   // The axis letters are label-sm text, so their row grows with the system font.
-  const labelStyle = typeStyle("label-sm");
-  const labelHeight = axisLabelHeight(
-    labelStyle.lineHeight ?? DEFAULT_AXIS_LABEL_HEIGHT,
-    fontScale,
-  );
+  const typeLabel = typeStyle("label-sm");
+  const lineHeight = typeLabel.lineHeight ?? DEFAULT_AXIS_LABEL_HEIGHT;
+  const labelStyle = { ...typeLabel, lineHeight };
+  const labelHeight = axisLabelHeight(lineHeight, fontScale);
   const chartWidth = width - 2 * spacing("space-4");
   const slot = chartWidth / bars.length;
 

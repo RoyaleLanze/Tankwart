@@ -1,7 +1,9 @@
 import { fireEvent, screen } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
+import { PaperProvider } from "react-native-paper";
 
 import type { ChartBar } from "@/features/stats/logic/yearChart";
+import { lightTheme } from "@/lib/theme";
 import { renderWithProviders } from "@/test/renderWithProviders";
 
 import { YearBarChart } from "./YearBarChart";
@@ -147,6 +149,25 @@ describe("YearBarChart", () => {
     expect(onSelect).toHaveBeenCalledWith(null);
   });
 
+  it("ignores TalkBack actions it does not know", async () => {
+    const onSelect = jest.fn();
+    await renderWithProviders(
+      <YearBarChart
+        bars={bars}
+        metric="totalCents"
+        selected="2026-02"
+        average={null}
+        onSelect={onSelect}
+      />,
+    );
+
+    await fireEvent(screen.getByRole("adjustable"), "accessibilityAction", {
+      nativeEvent: { actionName: "activate" },
+    });
+
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
   it("offers 'clear selection' to TalkBack only while a month is selected", async () => {
     const onSelect = jest.fn();
     const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
@@ -154,7 +175,11 @@ describe("YearBarChart", () => {
     const { rerender } = await renderWithProviders(<YearBarChart {...props} selected={null} />);
     expect(screen.getByRole("adjustable").props.accessibilityActions).toHaveLength(2);
 
-    await rerender(<YearBarChart {...props} selected="2026-01" />);
+    await rerender(
+      <PaperProvider theme={lightTheme}>
+        <YearBarChart {...props} selected="2026-01" />
+      </PaperProvider>,
+    );
     const chart = screen.getByRole("adjustable");
     expect(chart.props.accessibilityActions).toContainEqual({
       name: "clearSelection",
@@ -202,13 +227,15 @@ describe("YearBarChart", () => {
     expect(screen.getByText("Ø", HIDDEN)).toBeTruthy();
 
     await rerender(
-      <YearBarChart
-        bars={bars}
-        metric="totalCents"
-        selected={null}
-        average={null}
-        onSelect={jest.fn()}
-      />,
+      <PaperProvider theme={lightTheme}>
+        <YearBarChart
+          bars={bars}
+          metric="totalCents"
+          selected={null}
+          average={null}
+          onSelect={jest.fn()}
+        />
+      </PaperProvider>,
     );
     expect(screen.queryByText("Ø", HIDDEN)).toBeNull();
   });
