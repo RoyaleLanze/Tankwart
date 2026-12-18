@@ -1,5 +1,4 @@
 import { act, renderHook } from "@testing-library/react-native";
-import { useEffect } from "react";
 import { useForm, type Resolver } from "react-hook-form";
 
 import { suggestionHint } from "@/features/stations/messages";
@@ -44,7 +43,6 @@ const denied: StationSuggestion = {
   problem: { kind: "denied", canAskAgain: true },
 };
 
-// Wired like useNewRefuelingForm: a changed station name cancels a running search.
 async function setup() {
   const hook = await renderHook(() => {
     const form = useForm<RefuelingFormValues, unknown, RefuelingInput>({
@@ -52,12 +50,6 @@ async function setup() {
       defaultValues: defaultFormValues("2026-11-30"),
     });
     const nearest = useNearestStationField(form, "e10", { current: undefined });
-    const { watch } = form;
-    const { cancel } = nearest;
-    useEffect(() => {
-      const sub = watch((_values, { name }) => name === "stationName" && cancel());
-      return () => sub.unsubscribe();
-    }, [watch, cancel]);
     return { form, errors: form.formState.errors, ...nearest };
   });
   // Station empty after a failed submit; the price field has an error of its own.
@@ -104,6 +96,22 @@ describe("useNearestStationField", () => {
     await act(async () => hook.result.current.field.onSuggest());
     await act(async () => hook.result.current.cancel());
     await act(async () => resolve(found));
+    expect(hook.result.current.form.getValues("stationName")).toBe("");
+    expect(hook.result.current.field.hint).toBeUndefined();
+  });
+
+  it("ignores a late result after the user typed the station, which validates it again", async () => {
+    const hook = await setup();
+    let resolve: (s: StationSuggestion) => void = () => undefined;
+    mockSuggest.mockReturnValueOnce(new Promise((r) => (resolve = r)));
+    await act(async () => hook.result.current.field.onSuggest());
+    expect(errors(hook).stationName).toBeUndefined();
+    // What the field does on typing after a submit: set the value and validate it.
+    const { setValue } = hook.result.current.form;
+    await act(async () => setValue("stationName", "A", { shouldValidate: true }));
+    await act(async () => setValue("stationName", "", { shouldValidate: true }));
+    await act(async () => resolve(found));
+    expect(errors(hook).stationName).toBeDefined();
     expect(hook.result.current.form.getValues("stationName")).toBe("");
     expect(hook.result.current.field.hint).toBeUndefined();
   });

@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { Linking } from "react-native";
 
 import { decimalSeparator } from "@/lib/format";
@@ -14,23 +14,26 @@ import { suggestStation, type StationLink, type SuggestedStation } from "../logi
 import type { StationSuggestionModel } from "../types";
 import type { useRefuelingForm } from "./useRefuelingForm";
 
-type Form = Pick<ReturnType<typeof useRefuelingForm>, "getValues" | "setValue" | "clearErrors">;
+type Form = Pick<
+  ReturnType<typeof useRefuelingForm>,
+  "getValues" | "setValue" | "clearErrors" | "watch"
+>;
 
 /**
  * "Nächste Tankstelle" at the station field (M5): on a tap the nearest station within 2 km goes
- * into the form with its price of the vehicle's fuel, replacing what was there (an explicit
- * action of the user); other fields stay, and a price stays if the station has none for the
- * fuel or if the fetched price is outdated. Only the station is stored, never the position.
- * Without a station the hint says why and the field stays free text; a "station missing" error
- * is cleared when the search starts, because the field shows the error instead of the hint, which
- * would hide that reason (the next submit validates the empty field again). `linkedRef` holds the
- * station the name is compared to (see syncStationLink); it points to the new station afterwards.
+ * into the form, replacing what was there. Only the station is stored, never the position. If
+ * there is none, the hint says why and the field stays free text.
  *
- * `cancel` drops a running search and the hint: call it when the name changes or the form is
- * discarded, so a late result does not overwrite what the user did meanwhile.
+ * A "station missing" error is cleared when the search starts, because the field shows the
+ * error instead of the hint. A search that ends early needs no restore: typing validates the
+ * field again, a discarded form is reset, and a second tap during a search only returns.
+ *
+ * `linkedRef` holds the station the name is compared to (see syncStationLink). A changed name
+ * cancels a running search, so a late result does not overwrite what the user typed. `cancel`
+ * does the same for a discarded form.
  */
 export function useNearestStationField(
-  { getValues, setValue, clearErrors }: Form,
+  { getValues, setValue, clearErrors, watch }: Form,
   fuelType: FuelType,
   linkedRef: RefObject<StationLink | undefined>,
 ) {
@@ -43,6 +46,13 @@ export function useNearestStationField(
     generation.current += 1;
     setOutcome(undefined);
   }, []);
+
+  useEffect(() => {
+    const subscription = watch((_values, { name }) => {
+      if (name === "stationName") cancel();
+    });
+    return () => subscription.unsubscribe();
+  }, [watch, cancel]);
 
   function fillIn(suggested: SuggestedStation) {
     const values = suggestStation(getValues(), suggested, fuelType, decimalSeparator());

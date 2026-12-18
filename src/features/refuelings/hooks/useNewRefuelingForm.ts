@@ -74,9 +74,7 @@ export function useNewRefuelingForm(
   );
   const recentStations = useRecentStations(form, refuelings, linkedRef);
   useEffect(() => {
-    const subscription = watch((_values, { name }) => {
-      // A search that runs while the user types the station must not overwrite it.
-      if (name === "stationName") cancelSuggestion();
+    const subscription = watch(() => {
       const values = getValues();
       const synced = linkedRef.current ? syncStationLink(values, linkedRef.current) : values;
       if (synced === values) return saveDraft(values);
@@ -84,7 +82,7 @@ export function useNewRefuelingForm(
       setValue("stationAddress", synced.stationAddress);
     });
     return () => subscription.unsubscribe();
-  }, [watch, getValues, setValue, saveDraft, cancelSuggestion]);
+  }, [watch, getValues, setValue, saveDraft]);
 
   function discardDraft() {
     reset(defaultFormValues(todayIsoDate()));
