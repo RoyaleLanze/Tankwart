@@ -13,13 +13,20 @@ export type UserLookup = (
   token: string,
 ) => Promise<{ data: { user: { id: string } | null }; error: AuthError | null }>;
 
+const SERVER_ERROR_MIN_STATUS = 500;
+const TOO_MANY_REQUESTS_STATUS = 429;
+
 // Auth answered that the token is bad (an AuthApiError with a 4xx status) or Auth did not answer.
 // Only the first is a verdict: network errors, gateway pages, 5xx and 429 are not.
 // A revoked session (AuthSessionMissingError, GoTrue session_not_found, 400) is a bad token as well.
 // Kept in sync with prices/auth.ts.
 function isAuthUnavailable(error: AuthError): boolean {
   if (isAuthSessionMissingError(error)) return false;
-  return !isAuthApiError(error) || error.status >= 500 || error.status === 429;
+  return (
+    !isAuthApiError(error) ||
+    error.status >= SERVER_ERROR_MIN_STATUS ||
+    error.status === TOO_MANY_REQUESTS_STATUS
+  );
 }
 
 // Only signed-in users; an anon key has no user and is rejected here.
