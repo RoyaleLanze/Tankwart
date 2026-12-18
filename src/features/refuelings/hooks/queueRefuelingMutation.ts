@@ -59,8 +59,9 @@ function forgetArrived(queryClient: QueryClient, list: readonly Refueling[] | un
 
 /**
  * Each time a refuelings list loads, from any screen or from reloadList, the queued ones it has
- * leave the queue. Only a list with the id removes one, so a sent row never goes missing, and
- * as it is gone from the queue before the user can open it, deleting it never brings it back.
+ * leave the queue. A list loaded before the insert lacks the row, so only a list with the id
+ * removes one here (a sent row never goes missing). As it is gone from the queue before the user
+ * can open it, deleting it never brings it back.
  */
 function forgetArrivedOnLoad(queryClient: QueryClient): void {
   queryClient.getQueryCache().subscribe((event) => {
@@ -77,14 +78,17 @@ function forgetArrivedOnLoad(queryClient: QueryClient): void {
  * restart, when the restored list has none yet. Only a list in the cache is reloaded, so none
  * is created, e.g. empty after signing out. A load that started before the send may lack the
  * new row; it is awaited, not cancelled (others wait for it), and then one more load follows.
- * If it fails, the next one does the job.
+ * True if that load worked: it started after the insert. If it fails, the next one does the job.
  */
-async function reloadList(queryClient: QueryClient, vehicleId: string): Promise<void> {
+async function reloadList(queryClient: QueryClient, vehicleId: string): Promise<boolean> {
   const query = refuelingsQuery(vehicleId);
   const cached = queryClient.getQueryCache().find({ queryKey: query.queryKey, exact: true });
-  if (!cached) return;
+  if (!cached) return false;
   if (cached.state.fetchStatus === "fetching") await cached.promise?.catch(() => undefined);
-  await queryClient.fetchQuery(query).catch(() => undefined);
+  return queryClient.fetchQuery(query).then(
+    () => true,
+    () => false,
+  );
 }
 
 /** A queued refueling that is not sent yet: waiting or failed. A sent one only waits for a list. */
@@ -132,10 +136,12 @@ export function registerQueueRefuelingDefaults(queryClient: QueryClient): void {
     mutationFn: (variables: CreateRefuelingVariables) => sendQueued(queryClient, variables),
     // A sent one stays in the queue, shown as waiting, until a loaded list has its id
     // (forgetArrivedOnLoad). The cached list may have it already if it was stored by an
-    // earlier try whose answer got lost (read back).
-    onSuccess: async (_sent, { vehicleId }) => {
+    // earlier try whose answer got lost (read back). A list loaded after the insert that lacks
+    // it means the row was deleted meanwhile (another device): it leaves too, so the sent
+    // mutation does not stay in memory (gcTime) until the app ends.
+    onSuccess: async (_sent, { id, vehicleId }) => {
       forgetArrived(queryClient, queryClient.getQueryData(refuelingsKey(vehicleId)));
-      await reloadList(queryClient, vehicleId);
+      if (await reloadList(queryClient, vehicleId)) removeQueued(queryClient, id);
     },
     // Never sent for another user: it goes at once instead of being stored as failed. One that
     // differs goes too: the list shows the stored row under that id, so it could never show.
@@ -164,7 +170,7 @@ export function resumeQueuedRefuelings(queryClient: QueryClient): void {
 
 /**
  * A queued refueling as the lists need it: failed, or waiting. A sent one counts as waiting
- * until a loaded list has its id; then it leaves the queue (forgetArrivedOnLoad).
+ * until the list is loaded again; then it leaves the queue (onSuccess, forgetArrivedOnLoad).
  */
 function toQueuedRefueling(mutation: Mutation): QueuedRefueling {
   // Only useQueueRefueling writes under this key, always with these variables.
@@ -183,7 +189,7 @@ function toQueuedRefueling(mutation: Mutation): QueuedRefueling {
 
 /**
  * All refuelings in the queue, of every user; the caller keeps only its own (mergePending). A
- * sent one is still here only until a loaded list has it.
+ * sent one is still here only until the list is loaded again.
  */
 export function useQueuedRefuelings(): QueuedRefueling[] {
   return useMutationState({ filters: { predicate: isQueued }, select: toQueuedRefueling });

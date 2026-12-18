@@ -122,6 +122,14 @@ describe("retrying", () => {
     expect(queued()).toHaveLength(1);
   });
 
+  it("keeps retrying a rate limit beyond the session limit, as a lost request", async () => {
+    const rateLimited = { name: "AuthApiError", code: "over_request_rate_limit", status: 429 };
+    for (let i = 0; i <= MAX_SESSION_RETRIES; i++) userIdMock.mockRejectedValueOnce(rateLimited);
+    createMock.mockResolvedValue(stored);
+    await expect(queue()).resolves.toEqual({ row: stored, wasReadBack: false });
+    expect(createMock).toHaveBeenCalledTimes(1);
+  });
+
   it("never retries an answer of the server", async () => {
     createMock.mockRejectedValue(checkError);
     await expectSendError(queue(), "rejected");
@@ -375,11 +383,11 @@ describe("after sending", () => {
     expect(queued()).toHaveLength(1);
   });
 
-  it("stays if the reloaded list lacks it, e.g. loaded too early", async () => {
+  it("leaves if the list reloaded after sending lacks it, as deleted on another device", async () => {
     listMock.mockResolvedValue([]);
     cacheEmptyList();
     await queue();
-    expect(queued()).toHaveLength(1);
+    expect(queued()).toEqual([]);
   });
 
   it("leaves with the next list that has it, and deleting it then brings nothing back", async () => {
