@@ -1,0 +1,86 @@
+# Flow 8 (additional, not one of the seven required flows): open a refueling from the history,
+# check its detail, edit it and delete it (M3, M7).
+# A new account per run (common/register.yaml). The refueling has known values, so every figure
+# can be computed by hand: 40 L at 1,80 EUR/L = 72,00 EUR; after the edit 30 L = 54,00 EUR.
+# Each step waits for an element of the page it lands on, never for a text to disappear.
+# Amounts and units are joined by a no-break space in the app, so the patterns use "." there.
+# The detail rows are matched by their spoken label ("<name>: <value>"), which binds each value
+# to its name.
+# The date in the delete dialog is today's date in long form, so it is matched loosely (".*").
+appId: de.dhbw.tankwart
+---
+- runFlow: common/register.yaml
+
+# Record a full-tank refueling: volume and price, the total is computed.
+- tapOn: "Betankung erfassen"
+- assertVisible: "Datum"
+- tapOn: "Liter"
+- inputText: "40"
+- hideKeyboard
+- tapOn: "Literpreis"
+- inputText: "1,80"
+- hideKeyboard
+- tapOn: "Kilometerstand"
+- inputText: "50500"
+- hideKeyboard
+- tapOn: "Tankstelle"
+- inputText: "E2E Detail"
+- hideKeyboard
+- tapOn: "Speichern"
+- extendedWaitUntil:
+    visible:
+      id: "tab-history"
+    timeout: 20000
+
+# Open it from the history.
+- tapOn:
+    id: "tab-history"
+- extendedWaitUntil:
+    visible: "E2E Detail.*"
+    timeout: 20000
+- tapOn: "E2E Detail.*"
+
+# Detail: the app bar actions only exist once the refueling is shown.
+- extendedWaitUntil:
+    visible: "Betankung bearbeiten"
+    timeout: 20000
+- assertVisible: "Betankung löschen"
+- assertVisible: "E2E Detail"
+- assertVisible: "Liter: 40,0.L"
+- assertVisible: "Gesamtbetrag: 72,00.€"
+- assertVisible: "Kilometerstand: 50.500 Kilometer"
+# A new refueling is a full tank by default (defaultFormValues), the flow does not set the switch.
+- assertVisible: "Art: Vollbetankung"
+
+# Edit: take a new volume and let the app compute the total again by clearing it.
+- tapOn: "Betankung bearbeiten"
+- extendedWaitUntil:
+    visible: "Speichern"
+    timeout: 20000
+- tapOn: "Liter"
+- eraseText
+- inputText: "30"
+- hideKeyboard
+- tapOn: "Gesamtbetrag"
+- eraseText
+- hideKeyboard
+- tapOn: "Speichern"
+
+# The edit screen closes onto the detail, which shows the stored values.
+# The total is the last value to change (computed from the new volume), so it is the wait condition.
+- extendedWaitUntil:
+    visible: "Gesamtbetrag: 54,00.€"
+    timeout: 20000
+- assertVisible: "Liter: 30,0.L"
+- assertVisible: "Betankung löschen"
+
+# Delete: the dialog names station and date, the confirmation leads back to the history.
+- tapOn: "Betankung löschen"
+- extendedWaitUntil:
+    visible: "„E2E Detail“ vom .* löschen\\?"
+    timeout: 20000
+- assertVisible: "Die Betankung wird dauerhaft gelöscht.*"
+- tapOn: "Löschen"
+- extendedWaitUntil:
+    visible: "Du hast noch keine Betankung erfasst.*dein Verlauf.*"
+    timeout: 20000

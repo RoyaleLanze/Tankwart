@@ -12,6 +12,8 @@ Die Flows prüfen die App als Release-Build auf dem Emulator `tankwart-e2e` gege
 | `06-draft-survives-restart.yaml` | 6. Entwurf übersteht einen Neustart |
 | `07-location-denied.yaml` | 7. Verweigerte Standortfreigabe |
 
+Zusätzlicher Flow, keiner der sieben Abläufe aus den Anforderungen: `08-refueling-detail.yaml` öffnet eine Betankung im Verlauf, bearbeitet und löscht sie.
+
 ## Voraussetzungen
 
 - Maestro (`~/.maestro/bin` im `PATH`), Android-SDK, Docker
