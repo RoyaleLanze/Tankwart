@@ -1,4 +1,4 @@
-import { detailCosts, parseCostRoute } from "./detailCosts";
+import { detailCosts, parseCostRoute, resolveDetailCosts } from "./detailCosts";
 import type { Detour } from "./stationCost";
 
 const PRICES = { e5: 1799, e10: 1749, diesel: null };
@@ -35,7 +35,7 @@ describe("detailCosts", () => {
       fuelType: "e10",
       volumeMl: 40_000,
       detour: "included",
-      detourMl: 910,
+      detourMeters: 13_000,
       refillCents: 6996,
       detourCents: 159,
       totalCents: 7155,
@@ -44,7 +44,12 @@ describe("detailCosts", () => {
 
   it.each(["off", "unknown"] as const)("has no detour when the mode is %s", (mode) => {
     const costs = detailCosts(PRICES, ROUTE, 40_000, { mode, consumptionMlPer100Km: null });
-    expect(costs).toMatchObject({ detour: mode, detourMl: null, detourCents: 0, totalCents: 6996 });
+    expect(costs).toMatchObject({
+      detour: mode,
+      detourMeters: null,
+      detourCents: 0,
+      totalCents: 6996,
+    });
   });
 
   it("rounds the total once, so the lines still add up", () => {
@@ -71,14 +76,14 @@ describe("detailCosts", () => {
 
   it("has no detour cost at distance 0, but the mode stays included", () => {
     const costs = detailCosts(PRICES, { ...ROUTE, distanceMeters: 0 }, 40_000, INCLUDED);
-    expect(costs).toMatchObject({ detour: "included", detourMl: 0, detourCents: 0 });
+    expect(costs).toMatchObject({ detour: "included", detourMeters: 0, detourCents: 0 });
   });
 
   it("has no detour cost with a consumption of 0", () => {
     const zero: Detour = { mode: "included", consumptionMlPer100Km: 0 };
     expect(detailCosts(PRICES, ROUTE, 40_000, zero)).toMatchObject({
       detour: "included",
-      detourMl: 0,
+      detourMeters: 13_000,
       detourCents: 0,
       totalCents: 6996,
     });
@@ -101,5 +106,43 @@ describe("detailCosts", () => {
 
   it("is null if the station does not sell the fuel", () => {
     expect(detailCosts(PRICES, { ...ROUTE, fuelType: "diesel" }, 40_000, INCLUDED)).toBeNull();
+  });
+});
+
+describe("resolveDetailCosts", () => {
+  const REFILL = { volumeMl: 40_000, consumptionMlPer100Km: 7_000 };
+  const input = { refill: REFILL, tankSharePercent: 80, detour: INCLUDED };
+
+  it("gives the breakdown and the share it is for", () => {
+    expect(resolveDetailCosts(PRICES, ROUTE, input)).toEqual({
+      status: "ok",
+      costs: detailCosts(PRICES, ROUTE, 40_000, INCLUDED),
+      tankSharePercent: 80,
+    });
+  });
+
+  it("names a missing route first, even without a vehicle", () => {
+    expect(resolveDetailCosts(PRICES, null, { ...input, refill: undefined })).toEqual({
+      status: "unavailable",
+      reason: "noRoute",
+      fuelType: null,
+    });
+  });
+
+  it("names a missing vehicle", () => {
+    expect(resolveDetailCosts(PRICES, ROUTE, { ...input, refill: undefined })).toEqual({
+      status: "unavailable",
+      reason: "noVehicle",
+      fuelType: "e10",
+    });
+  });
+
+  it("names a fuel the station does not sell", () => {
+    const route = { ...ROUTE, fuelType: "diesel" } as const;
+    expect(resolveDetailCosts(PRICES, route, input)).toEqual({
+      status: "unavailable",
+      reason: "fuelNotOffered",
+      fuelType: "diesel",
+    });
   });
 });

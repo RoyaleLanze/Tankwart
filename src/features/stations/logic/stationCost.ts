@@ -16,6 +16,11 @@ export const ROUND_TRIP_FACTOR = 2;
 export const ROAD_FACTOR_PERCENT = 130;
 const PERCENT = 100;
 
+/** Road distance of the whole detour in meters: there and back, the air line stretched by roads. */
+export function detourMeters(distanceMeters: number): number {
+  return Math.round((distanceMeters * ROUND_TRIP_FACTOR * ROAD_FACTOR_PERCENT) / PERCENT);
+}
+
 /** What is filled up and how much the car burns on the way; null: consumption unknown. */
 export type Refill = { volumeMl: number; consumptionMlPer100Km: number | null };
 
