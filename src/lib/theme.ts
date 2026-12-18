@@ -107,8 +107,16 @@ function touchMinHitSlop(paperHeight: number) {
 }
 
 // Paper's M3 chips are 32 dp high.
-export const PAPER_CHIP_HEIGHT = 32;
-export const CHIP_HIT_SLOP = touchMinHitSlop(PAPER_CHIP_HEIGHT);
+export const CHIP_HEIGHT = 32;
+export const CHIP_HIT_SLOP = touchMinHitSlop(CHIP_HEIGHT);
+/** Paper draws chip icons (check mark, dropdown arrow) at 18 dp. */
+export const CHIP_ICON_SIZE = 18;
+export const CHIP_BORDER_WIDTH = 1;
+/**
+ * Space a chip with a touch-min high touch area (FilterChipButton, VehicleChip) takes above and
+ * below its visible surface. A chip row subtracts it from its padding to keep the old look.
+ */
+export const CHIP_TOUCH_INSET = (sizes("touch-min") - CHIP_HEIGHT) / 2;
 
 // Paper's segment pressable is 2 * 9 dp padding + one label line: about 36 dp at font scale 0.9
 // (measured), a little more at 1.0. The slop is sized for the smaller one; the segment clips it.

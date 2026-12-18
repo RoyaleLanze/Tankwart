@@ -1,12 +1,18 @@
 import { StyleSheet, View } from "react-native";
 import { Icon, Text, TouchableRipple } from "react-native-paper";
 
-import { CHIP_HIT_SLOP, PAPER_CHIP_HEIGHT, radius, spacing, useAppTheme } from "@/lib/theme";
+import {
+  CHIP_BORDER_WIDTH,
+  CHIP_HEIGHT,
+  CHIP_ICON_SIZE,
+  radius,
+  sizes,
+  spacing,
+  useAppTheme,
+} from "@/lib/theme";
 
-// Paper draws chip icons at 18 dp; the check mark and the dropdown arrow match them.
-const CHIP_ICON_SIZE = 18;
 // A long label wraps to this many lines before it is cut off.
-const CHIP_MAX_LINES = 2;
+export const CHIP_MAX_LINES = 2;
 
 type Props = {
   text: string;
@@ -23,7 +29,8 @@ type Props = {
  * was cut at "Autohof Karl…esstraße" even where a second line would have fit it (issue #475). This
  * one looks like Paper's outlined chip but wraps up to two lines. The dropdown arrow sits beside
  * the text, not inside it: the ellipsis of a multi-line text cuts the end (Android has no
- * "middle" there), and the arrow must stay visible.
+ * "middle" there), and the arrow must stay visible. Like VehicleChip, the touchable is touch-min
+ * high and the 32 dp chip surface sits inside it.
  */
 export function FilterChipButton({
   text,
@@ -39,13 +46,12 @@ export function FilterChipButton({
     <TouchableRipple
       onPress={onPress}
       borderless
-      hitSlop={CHIP_HIT_SLOP}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ selected: highlighted, expanded }}
-      style={[styles.chip, { backgroundColor: background, borderColor: colors.outline }]}
+      style={styles.touch}
     >
-      <View style={styles.content}>
+      <View style={[styles.chip, { backgroundColor: background, borderColor: colors.outline }]}>
         {highlighted ? <Icon source="check" size={CHIP_ICON_SIZE} color={textColor} /> : null}
         <Text
           variant="labelLarge"
@@ -54,7 +60,7 @@ export function FilterChipButton({
         >
           {text}
         </Text>
-        <Icon source="menu-down" size={CHIP_ICON_SIZE} color={colors.onSurfaceVariant} />
+        <Icon source="menu-down" size={CHIP_ICON_SIZE} color={textColor} />
       </View>
     </TouchableRipple>
   );
@@ -62,18 +68,22 @@ export function FilterChipButton({
 
 const styles = StyleSheet.create({
   // maxWidth: a long label wraps inside the row instead of widening the chip past the screen.
-  chip: {
+  touch: {
     maxWidth: "100%",
-    borderWidth: 1,
+    minHeight: sizes("touch-min"),
+    justifyContent: "center",
     borderRadius: radius("radius-sm"),
   },
-  content: {
+  chip: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing("space-2"),
-    minHeight: PAPER_CHIP_HEIGHT,
+    // Paper's 32 dp are the content, its border comes on top.
+    minHeight: CHIP_HEIGHT + 2 * CHIP_BORDER_WIDTH,
     paddingHorizontal: spacing("space-3"),
     paddingVertical: spacing("space-1"),
+    borderWidth: CHIP_BORDER_WIDTH,
+    borderRadius: radius("radius-sm"),
   },
   label: { flexShrink: 1 },
 });

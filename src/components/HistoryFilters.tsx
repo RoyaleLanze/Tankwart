@@ -10,7 +10,7 @@ import {
   type HistoryPeriod,
   type StationOption,
 } from "@/features/refuelings/logic/historyFilter";
-import { spacing, useAppTheme } from "@/lib/theme";
+import { CHIP_TOUCH_INSET, spacing, useAppTheme } from "@/lib/theme";
 
 type Props = {
   filters: Filters;
@@ -52,12 +52,13 @@ export function HistoryFilters({ filters, stations, onStationChange, onPeriodCha
 }
 
 const styles = StyleSheet.create({
-  // Wraps at a large font; 16 dp between rows keep the 48 dp touch areas apart (as on the stations screen).
+  // Wraps at a large font. The chips bring their own 48 dp touch area, so there is no row gap and
+  // the vertical padding is reduced by what the touch area adds around the 32 dp chip.
   filters: {
     flexDirection: "row",
     flexWrap: "wrap",
     columnGap: spacing("space-2"),
-    rowGap: spacing("space-4"),
-    padding: spacing("space-4"),
+    paddingHorizontal: spacing("space-4"),
+    paddingVertical: spacing("space-4") - CHIP_TOUCH_INSET,
   },
 });
