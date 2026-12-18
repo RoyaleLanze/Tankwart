@@ -426,7 +426,7 @@ export const de = {
     columns: {
       date: "Datum",
       odometer: "Kilometerstand (km)",
-      liters: "Liter",
+      liters: "Liter (L)",
       pricePerLiter: "Preis pro Liter (EUR)",
       total: "Gesamtpreis (EUR)",
       fullTank: "Volltank",

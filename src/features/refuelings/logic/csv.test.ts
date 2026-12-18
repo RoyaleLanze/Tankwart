@@ -108,6 +108,44 @@ describe("buildRefuelingsCsv", () => {
     expect(lines(csv)).toEqual([HEADER_DE, ""]);
   });
 
+  it("leaves out waiting and failed ones but keeps the stored ones in between", () => {
+    const csv = buildRefuelingsCsv(
+      [
+        refueling({ odometerKm: 55000 }),
+        refueling({ odometerKm: 55100, syncState: "pending" }),
+        refueling({ odometerKm: 55200, syncState: "failed" }),
+        refueling({ odometerKm: 55300 }),
+      ],
+      CSV_FORMATS.de,
+      texts,
+    );
+    expect(lines(csv).map((line) => line.split(";")[1])).toEqual([
+      "km",
+      "55000",
+      "55300",
+      undefined,
+    ]);
+  });
+
+  it("writes an empty station name and address as empty cells", () => {
+    const csv = buildRefuelingsCsv(
+      [refueling({ stationName: "", stationAddress: "" })],
+      CSV_FORMATS.de,
+      texts,
+    );
+    expect(lines(csv)[1]).toMatch(/;ja;;$/);
+  });
+
+  it("writes the English header row with the separator of the format", () => {
+    const english: CsvTexts = {
+      ...texts,
+      headers: { ...texts.headers, liters: "Litres (L)", pricePerLiter: "Price per litre (EUR)" },
+    };
+    expect(lines(buildRefuelingsCsv([], CSV_FORMATS.en, english))[0]).toBe(
+      "Datum,km,Litres (L),Price per litre (EUR),Summe,Voll,Tankstelle,Adresse",
+    );
+  });
+
   it("takes separator and decimal sign from the format", () => {
     const custom: CsvFormat = { separator: "|", decimal: "'", hasBom: false };
     expect(lines(buildRefuelingsCsv([refueling()], custom, texts))[1]).toBe(

@@ -417,7 +417,7 @@ export const en: Texts<typeof de> = {
     columns: {
       date: "Date",
       odometer: "Odometer (km)",
-      liters: "Litres",
+      liters: "Litres (L)",
       pricePerLiter: "Price per litre (EUR)",
       total: "Total price (EUR)",
       fullTank: "Full tank",

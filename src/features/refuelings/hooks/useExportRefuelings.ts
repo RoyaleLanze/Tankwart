@@ -32,7 +32,8 @@ function csvTexts(t: TFunction): CsvTexts {
  * screens already show. `onExport` is undefined while there is nothing to export. A failed
  * export sets `errorMessage` and shows it until `dismissError`; `errorAction` retries it, but is
  * missing if a retry cannot help (no share dialog on the device). The text stays after
- * dismissing, so the snackbar does not fade out as an empty bar.
+ * dismissing, so the snackbar does not fade out as an empty bar. Known limit: the list is capped
+ * at 1000 refuelings by PostgREST (see listRefuelings), so an export holds at most the newest 1000.
  */
 export function useExportRefuelings(vehicle: Vehicle) {
   const { t, i18n } = useTranslation();
