@@ -15,6 +15,11 @@ export type OpeningRange = { start: string; end: string };
 export type OpeningHours =
   { kind: "wholeDay" } | { kind: "unknown" } | { kind: "rows"; rows: OpeningHoursRow[] };
 
+/** The day abbreviations Tankerkönig uses in its days text. */
+export const WEEKDAYS = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"] as const;
+export type Weekday = (typeof WEEKDAYS)[number];
+
+const WEEKDAY_PATTERN = new RegExp(`\\b(${WEEKDAYS.join("|")})\\b`, "g");
 const RANGE_SEPARATOR = "–";
 const MIDNIGHT = "00:00";
 const END_OF_DAY = "24:00";
@@ -57,4 +62,16 @@ export function prepareOpeningHours(
     ranges: periods.sort((a, b) => a.start.localeCompare(b.start)),
   }));
   return { kind: "rows", rows };
+}
+
+function isWeekday(text: string): text is Weekday {
+  return WEEKDAYS.some((weekday) => weekday === text);
+}
+
+/**
+ * "Mo-Fr" → "Mon-Fri": replaces the German abbreviations by the given names and leaves
+ * everything else (separators, words such as "Feiertag") as Tankerkönig sent it.
+ */
+export function translateDays(days: string, names: Record<Weekday, string>): string {
+  return days.replace(WEEKDAY_PATTERN, (token) => (isWeekday(token) ? names[token] : token));
 }

@@ -585,6 +585,8 @@ export const de = {
     // Spoken with timeRange: "von 06:00 bis 12:00 und von 14:00 bis 22:00 Uhr"
     spokenRange: "von {{start}} bis {{end}}",
     spokenRangeJoin: " und ",
+    // The day abbreviations of Tankerkönig's days text ("Mo-Fr"), see translateDays
+    days: { mo: "Mo", di: "Di", mi: "Mi", do: "Do", fr: "Fr", sa: "Sa", so: "So" },
     wholeDay: "Rund um die Uhr geöffnet",
     noHours: "Keine Öffnungszeiten bekannt",
     specialHours: "Sonderöffnungszeiten",
