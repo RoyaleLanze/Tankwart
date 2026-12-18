@@ -127,6 +127,30 @@ describe("HomeOverviewContent", () => {
       expect(screen.getByLabelText(TILE)).toBeTruthy();
     });
 
+    it("still shows the line next to the no-value tile when the comparison is set", async () => {
+      await renderWithProviders(
+        <HomeOverviewContent
+          overview={homeOverview([], 0, "2026-12-03")}
+          rangeKm={null}
+          manufacturerComparison={{ kind: "below", differenceMl: 400 }}
+          recent={[]}
+          insights={undefined}
+          bargains={undefined}
+          onOpenRefueling={jest.fn()}
+          onOpenHistory={jest.fn()}
+        />,
+      );
+
+      expect(
+        screen.getByLabelText("Durchschnittsverbrauch der letzten 12 Monate: Keine Betankung"),
+      ).toBeTruthy();
+      expect(
+        screen.getByLabelText(
+          "Durchschnittsverbrauch 0,4 Liter pro 100 Kilometer unter Herstellerangabe",
+        ),
+      ).toBeTruthy();
+    });
+
     it("is left out without a comparison", async () => {
       await renderWith(null);
       expect(screen.getByLabelText(TILE)).toBeTruthy();
