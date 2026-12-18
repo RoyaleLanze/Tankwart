@@ -23,8 +23,9 @@ type Props = {
 export function HistoryFilters({ filters, stations, onStationChange, onPeriodChange }: Props) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
+  const allStationsLabel = t("history.filters.allStations");
   const stationOptions = [
-    { value: ALL_STATIONS, label: t("history.filters.allStations") },
+    { value: ALL_STATIONS, label: allStationsLabel },
     ...stations.map((station) => ({ value: station.key, label: station.name })),
   ];
   const periodOptions = HISTORY_PERIODS.map((value) => ({
@@ -39,6 +40,8 @@ export function HistoryFilters({ filters, stations, onStationChange, onPeriodCha
         value={filters.stationKey}
         onChange={onStationChange}
         highlighted={filters.stationKey !== ALL_STATIONS}
+        // A chosen station or period must not move the chips: the chips keep their default width.
+        defaultText={allStationsLabel}
       />
       <FilterMenuChip
         groupLabel={t("history.filters.periodGroup")}
@@ -46,6 +49,7 @@ export function HistoryFilters({ filters, stations, onStationChange, onPeriodCha
         value={filters.period}
         onChange={onPeriodChange}
         highlighted={filters.period !== DEFAULT_HISTORY_PERIOD}
+        defaultText={t(`history.filters.period.${DEFAULT_HISTORY_PERIOD}`)}
       />
     </View>
   );
