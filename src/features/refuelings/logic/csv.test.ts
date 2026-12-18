@@ -1,4 +1,6 @@
 import { MAX_DB_INTEGER } from "@/lib/units";
+import { de } from "@/locales/de";
+import { en } from "@/locales/en";
 
 import type { ListedRefueling } from "../types";
 import { buildRefuelingsCsv, CSV_FORMATS, csvFileName, type CsvFormat, type CsvTexts } from "./csv";
@@ -39,6 +41,11 @@ function refueling(overrides: Partial<ListedRefueling> = {}): ListedRefueling {
     note: null,
     ...overrides,
   };
+}
+
+/** The export texts of a locale file as the texts the hook passes in (`columns` are the headers). */
+function localeTexts({ columns, yes, no }: typeof de.export): CsvTexts {
+  return { headers: columns, yes, no };
 }
 
 function lines(csv: string): string[] {
@@ -136,13 +143,17 @@ describe("buildRefuelingsCsv", () => {
     expect(lines(csv)[1]).toMatch(/;ja;;$/);
   });
 
-  it("writes the English header row with the separator of the format", () => {
-    const english: CsvTexts = {
-      ...texts,
-      headers: { ...texts.headers, liters: "Litres (L)", pricePerLiter: "Price per litre (EUR)" },
-    };
-    expect(lines(buildRefuelingsCsv([], CSV_FORMATS.en, english))[0]).toBe(
-      "Datum,km,Litres (L),Price per litre (EUR),Summe,Voll,Tankstelle,Adresse",
+  it("writes the header row from the real German texts", () => {
+    const csv = buildRefuelingsCsv([], CSV_FORMATS.de, localeTexts(de.export));
+    expect(lines(csv)[0]).toBe(
+      "Datum;Kilometerstand (km);Liter (L);Preis pro Liter (EUR);Gesamtpreis (EUR);Volltank;Tankstelle;Adresse",
+    );
+  });
+
+  it("writes the header row from the real English texts", () => {
+    const csv = buildRefuelingsCsv([], CSV_FORMATS.en, localeTexts(en.export));
+    expect(lines(csv)[0]).toBe(
+      "Date,Odometer (km),Litres (L),Price per litre (EUR),Total price (EUR),Full tank,Station,Address",
     );
   });
 
