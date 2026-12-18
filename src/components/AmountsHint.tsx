@@ -1,10 +1,7 @@
 import { StyleSheet, View } from "react-native";
 import { Icon, Text } from "react-native-paper";
 
-import { spacing, useAppTheme } from "@/lib/theme";
-
-/** Size of the icon before the error; matches the hint text (as in FormTextField). */
-const ICON_SIZE = 16;
+import { ICON_SIZE_SMALL, spacing, useAppTheme } from "@/lib/theme";
 
 type Props = {
   /** Explains the three amount fields, e.g. that the app computes the third. */
@@ -25,7 +22,7 @@ export function AmountsHint({ hint, error }: Props) {
     <View accessibilityLiveRegion="polite" style={styles.row}>
       {error ? (
         <View importantForAccessibility="no">
-          <Icon source="alert-circle-outline" size={ICON_SIZE} color={color} />
+          <Icon source="alert-circle-outline" size={ICON_SIZE_SMALL} color={color} />
         </View>
       ) : null}
       <Text variant="bodySmall" style={[styles.text, { color }]}>
