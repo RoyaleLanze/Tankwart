@@ -43,7 +43,8 @@ appId: de.dhbw.tankwart
 - hideKeyboard
 - tapOn: "Speichern"
 - extendedWaitUntil:
-    notVisible: "Datum"
+    visible:
+      id: "tab-history"
     timeout: 20000
 
 # Second refueling, 600 km later; the first one is the start point of the interval. The form
@@ -65,7 +66,8 @@ appId: de.dhbw.tankwart
 - hideKeyboard
 - tapOn: "Speichern"
 - extendedWaitUntil:
-    notVisible: "Datum"
+    visible:
+      id: "tab-history"
     timeout: 20000
 
 # The year figures. Each tile is one element with label and value, so the value is bound to its
