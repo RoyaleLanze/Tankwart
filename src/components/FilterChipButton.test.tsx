@@ -6,7 +6,7 @@ import { renderWithProviders } from "@/test/renderWithProviders";
 import { CHIP_MAX_LINES, FilterChipButton } from "./FilterChipButton";
 
 const glyph = (name: "menu-down" | "check") =>
-  String.fromCodePoint(MaterialCommunityIcons.glyphMap[name]);
+  String.fromCodePoint(Number(MaterialCommunityIcons.glyphMap[name]));
 
 // Paper hides icons from the accessibility tree, so they are found only with this option.
 const ICON_QUERY = { includeHiddenElements: true };
