@@ -6,6 +6,7 @@ import {
   formatConsumptionParts,
   formatConsumptionSpoken,
   formatEuroParts,
+  formatEuroSpoken,
   formatKmParts,
   formatKmSpoken,
   formatPricePerLiterSpoken,
@@ -46,7 +47,9 @@ export function YearKpiTiles({ year, total }: Props) {
   const tiles: Tile[] = [
     {
       label: t("yearChart.tileSpending", { year }),
-      figure: hasRefuelings ? formatEuroParts(total.totalCents) : null,
+      figure: hasRefuelings
+        ? { ...formatEuroParts(total.totalCents), spokenValue: formatEuroSpoken(total.totalCents) }
+        : null,
       noValueHint: noRefueling,
     },
     {
