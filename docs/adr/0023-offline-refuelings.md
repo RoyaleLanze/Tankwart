@@ -150,3 +150,12 @@ Umgesetzt in vier PRs wie unter „Konsequenzen“ beschrieben.
   3. **Anzeige** (~250): `logic/mergePending.ts` mit Jest-Tests, `useRefuelings` mit `useMutationState`, Kennzeichnung im Verlauf und in der Detailansicht, Validierung gegen die zusammengeführte Liste.
   4. **Fehlerfall** (~200): Korrigieren, Verwerfen, Erneut senden, Warnung beim Abmelden, dokumentierter manueller Emulator-Ablauf bzw. Maestro-Flow.
 - Im Übergabegespräch erklären können: warum pausierte Mutationen statt eigener Warteschlange (eine Quelle der Wahrheit), warum `setMutationDefaults` nötig ist (Funktionen lassen sich nicht speichern), wie die Client-ID mit dem Zurücklesen bei `23505` Duplikate verhindert, warum „wird synchronisiert“ aus dem Mutation-Cache abgeleitet und nicht kopiert wird, und warum `maxAge` und `buster` wartende Einträge löschen können.
+
+## Nachtrag 18.12.2026: Abgleich mit dem Code
+
+Die Umsetzung weicht in vier Punkten von „Umsetzung“ und „Entscheidung“ ab. Hier gilt der Code. Go von @SealJonny am 18.12.2026.
+
+- **Andere Werte beim Zurücklesen:** Findet das Zurücklesen nach `23505` eine eigene Zeile mit anderen Werten, gilt der wartende Eintrag nicht als gespeichert, sondern scheitert mit dem Code `differs` und verlässt die Warteschlange. Die Liste zeigt dann die gespeicherte Zeile unter dieser ID. Nur gleiche Werte gelten als gespeichert.
+- **Wiederholen:** Netzfehler werden ohne Obergrenze wiederholt, solange das Gerät online ist (offline pausiert TanStack). Ein Rate-Limit der Auth (HTTP 429, `over_request_rate_limit`) zählt als Netzfehler, der Nutzer muss sich nicht neu anmelden. Eine abgelaufene oder abgelehnte Sitzung (`sessionExpired`) wird höchstens zehnmal wiederholt (`MAX_SESSION_RETRIES`), danach bleibt der Eintrag als „Nicht gespeichert“ mit „Erneut senden“. Andere Antworten des Servers werden nie wiederholt.
+- **Sitzungsprüfung:** `getSession` liest die gespeicherte Sitzung, ist aber nicht immer ohne Request. Ist das Access-Token abgelaufen, erneuert supabase-js es dabei über das Netz. Scheitert das mangels Netz, ist es ein Netzfehler, lehnt der Server ab, ist es `sessionExpired`.
+- **Texte:** Statt „wird synchronisiert“ heißt der Zustand in der App „Noch nicht gesendet“, die Snackbar sagt „Gespeichert. Wird gesendet, sobald du online bist.“ „Nicht gespeichert“ bleibt.
