@@ -5,6 +5,7 @@ import { TouchableRipple } from "react-native-paper";
 
 import { RefuelingRowBody } from "@/components/RefuelingRowBody";
 import { type RowDetails, rowDetails } from "@/components/rowDetails";
+import { syncStateLabel } from "@/components/SyncStateBadge";
 import { TimelineDate } from "@/components/TimelineDate";
 import { ROW_PADDING_LEFT, TimelineRail } from "@/components/TimelineRail";
 import type { RefuelingConsumption } from "@/features/refuelings/logic/consumption";
@@ -21,8 +22,6 @@ import {
 } from "@/lib/format";
 import { useIsLargeFont } from "@/lib/fontScale";
 import { spacing } from "@/lib/theme";
-
-import { syncStateLabel } from "@/components/SyncStateBadge";
 
 /** Design-system.md → EntryListItem: at least 72 dp high. */
 const ROW_MIN_HEIGHT = 72;
