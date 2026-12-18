@@ -4,11 +4,7 @@ import type { BarChart, barDataItem } from "react-native-gifted-charts";
 import { Icon, Text } from "react-native-paper";
 
 import type { MonthKey } from "@/features/stats/logic/period";
-import {
-  barBorder,
-  type ChartBar,
-  DEFAULT_AXIS_LABEL_HEIGHT,
-} from "@/features/stats/logic/yearChart";
+import { barBorder, type ChartBar } from "@/features/stats/logic/yearChart";
 import { formatMonthNarrow } from "@/lib/format";
 import { type AppTheme, ICON_SIZE_SMALL, radius, spacing } from "@/lib/theme";
 
