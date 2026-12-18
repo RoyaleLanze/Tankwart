@@ -4,7 +4,7 @@
 #        flow = number ("02") or file name, also shortened ("04-stats", "04-stats.yaml"); without flows all run.
 #        -NoBuild installs the existing APK instead of building one.
 # If script execution is blocked: powershell -ExecutionPolicy Bypass -File scripts\e2e.ps1
-# Targets Windows PowerShell 5.1 (no ??, &&, ?:). Keep this file UTF-8 with BOM, or 5.1 misreads umlauts.
+# Targets Windows PowerShell 5.1 (no ??, &&, ?:). Keep this file ASCII-only; for non-ASCII text save it as UTF-8 with BOM, or 5.1 misreads it.
 param([switch]$NoBuild, [Parameter(ValueFromRemainingArguments = $true)][string[]]$FlowArgs = @())
 
 $ErrorActionPreference = 'Stop'
@@ -15,6 +15,7 @@ if (-not $AvdHome) { $AvdHome = Join-Path $HOME ".android\avd" }
 $AvdConfig = Join-Path $AvdHome "$AvdName.avd\config.ini"
 $Apk = "android\app\build\outputs\apk\release\app-release.apk"
 $FlowDir = "e2e"
+$ConfigToml = "supabase/config.toml"
 $FunctionsProbeUrl = "http://127.0.0.1:54321/functions/v1/prices"
 $ExpectedSupabaseUrl = "http://10.0.2.2:54321"
 # logflare and vector (analytics) are not needed for the flows
@@ -243,10 +244,31 @@ function Start-Functions {
     Wait-Until "edge function" $FunctionsWaitTimeoutS $hint { Test-FunctionsServed }
 }
 
+# Returns the project_id from config.toml (top-level key, determines the container names).
+function Get-ProjectId {
+    foreach ($line in Get-Content $ConfigToml) {
+        if ($line -match '^project_id\s*=\s*"([^"]+)"') { return $Matches[1] }
+    }
+    return ""
+}
+
+# Killing the CLI hard (taskkill /F) skips its cleanup, so the edge runtime container of
+# `functions serve` stays behind. Remove it; the next start recreates it.
+function Remove-EdgeRuntimeContainer {
+    $projectId = Get-ProjectId
+    if (-not $projectId -or -not (Get-Command docker -ErrorAction SilentlyContinue)) { return }
+    $name = "supabase_edge_runtime_$projectId"
+    if (@(Invoke-Native "docker" @("ps", "-a", "--format", "{{.Names}}")) -contains $name) {
+        $null = Invoke-Native "docker" @("rm", "-f", $name)
+        Write-Host "Edge runtime container $name removed."
+    }
+}
+
 # Stops the `functions serve` started by this script, including its child processes.
 function Stop-Functions {
     if ($script:FunctionsProcess -and -not $script:FunctionsProcess.HasExited) {
         $null = Invoke-Native "taskkill" @("/T", "/F", "/PID", "$($script:FunctionsProcess.Id)")
+        Remove-EdgeRuntimeContainer
     }
 }
 
@@ -359,6 +381,7 @@ function Install-App {
     # A leftover UiAutomation session of the android CLI keeps the Maestro driver from starting
     $null = Invoke-Adb @("shell", "am", "force-stop", "com.android.cli.interact.instrumentation")
     $null = Invoke-Adb @("emu", "geo", "fix", $GeoLon, $GeoLat)
+    if ($script:NativeExit -ne 0) { Die "adb emu geo fix failed (exit code $($script:NativeExit))." }
 }
 
 # Runs every flow, collects the results in $script:Results and returns $true if all passed.
