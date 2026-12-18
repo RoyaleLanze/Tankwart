@@ -11,9 +11,10 @@
 # Both refuelings are dated today, so the figures sit in the current month and year;
 # month names and the year are therefore matched loosely (".*", "20..") and the flow does not
 # depend on the date it runs on.
-# Not proven: other years (the year stepper has no earlier year with a single month of data),
-# months without data other than as "keine Betankung" in the chart label, the month comparison
-# (flow 7 of M13 is not part of the seven flows), and the chart's bar height (only its label).
+# Not proven: switching to another year (the "Früheres Jahr" and "Späteres Jahr" buttons are not
+# tapped, the data sits in the current year only), months without data other than as "keine
+# Betankung" in the chart label, the month comparison (M13, none of the seven flows covers it)
+# and the chart's bar height (only its label).
 appId: de.dhbw.tankwart
 ---
 - runFlow: common/register.yaml
