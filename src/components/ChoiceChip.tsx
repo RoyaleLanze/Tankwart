@@ -3,6 +3,8 @@ import { Chip } from "react-native-paper";
 
 import { CHIP_HIT_SLOP, useAppTheme } from "@/lib/theme";
 
+// The three constants below mirror Paper's chip layout (react-native-paper 5.15.5). After a Paper
+// update, check at font scale 1.3 on the emulator that a chip keeps its width when selected.
 // Paper's label margin on each side of a chip without a check mark (M3: 8 * 2).
 const PAPER_CHIP_LABEL_MARGIN = 16;
 // What the check mark adds to a selected chip: its 18 dp icon plus 8 dp padding, minus the 8 dp
