@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useWatch } from "react-hook-form";
 
 import { decimalSeparator } from "@/lib/format";
 import { newId } from "@/lib/id";
@@ -7,9 +8,11 @@ import type { Vehicle } from "@/features/vehicles/types";
 
 import { defaultFormValues } from "../logic/formSchema";
 import {
+  priceOriginOf,
   startValues,
   syncStationLink,
-  type PrefillStation,
+  unchangedPriceOrigin,
+  type RefuelHereStation,
   type StationLink,
 } from "../logic/prefill";
 import type { Refueling } from "../types";
@@ -30,7 +33,7 @@ export function useNewRefuelingForm(
   userId: string,
   vehicle: Vehicle,
   refuelings: readonly Refueling[],
-  station?: PrefillStation,
+  station?: RefuelHereStation,
 ) {
   // One id per form: a retry after a failed attempt sends the same one (ADR 0017).
   const [id] = useState(newId);
@@ -45,6 +48,7 @@ export function useNewRefuelingForm(
     }),
   );
   const [showRestored, setShowRestored] = useState(start.isRestored);
+  const [priceOrigin] = useState(() => priceOriginOf(start.values, station));
   // The draft goes once the row is stored or handed over to the queue: from then on the
   // waiting mutation holds it. The form may stay open (e.g. the photo upload failed); `finish`
   // keeps further edits from bringing the draft of a saved refueling back.
@@ -55,6 +59,8 @@ export function useNewRefuelingForm(
     defaultValues: start.values,
     save,
   });
+
+  const pricePerLiter = useWatch({ control: form.control, name: "pricePerLiter" });
 
   // A subscription instead of useWatch: typing must not re-render the whole form for the draft.
   // With a chosen station (prefilled, restored from the draft or suggested), a changed name
@@ -99,6 +105,8 @@ export function useNewRefuelingForm(
     receipt,
     stationSuggestion,
     recentStations,
+    /** Where the price comes from while it is still the prefilled one; null once it is changed. */
+    priceOrigin: unchangedPriceOrigin(priceOrigin, pricePerLiter),
     showRestored,
     dismissRestored: () => setShowRestored(false),
     discardDraft,

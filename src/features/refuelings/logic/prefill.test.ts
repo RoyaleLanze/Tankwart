@@ -1,19 +1,22 @@
 import { createRefuelingFormSchema, defaultFormValues } from "./formSchema";
 import {
   prefillFromStation,
+  priceOriginOf,
   startValues,
   suggestStation,
   syncStationLink,
-  type PrefillStation,
+  unchangedPriceOrigin,
+  type RefuelHereStation,
 } from "./prefill";
 
-const station: PrefillStation = {
+const station: RefuelHereStation = {
   id: "st-1",
   name: "Aral",
   street: "Hauptstraße",
   houseNumber: "12",
   place: "Dortmund",
   pricesTenthCents: { e5: 1799, e10: 1749, diesel: null },
+  fetchedAt: new Date("2026-11-30T09:52:00Z"),
 };
 
 const blank = defaultFormValues("2026-11-30");
@@ -173,5 +176,34 @@ describe("syncStationLink", () => {
   it("keeps a cleared link cleared while the name stays different", () => {
     const cleared = { ...linked, stationName: "Shell", stationId: null, stationAddress: "" };
     expect(syncStationLink(cleared, linked)).toBe(cleared);
+  });
+});
+
+describe("price origin of a prefilled price", () => {
+  const prefilled = prefillFromStation(blank, station, "e10", ",");
+  const origin = priceOriginOf(prefilled, station);
+
+  it("names station, fetch time and the text that was put in", () => {
+    expect(origin).toEqual({
+      stationName: "Aral",
+      fetchedAt: station.fetchedAt,
+      priceText: "1,749",
+    });
+  });
+
+  it("is null without a station or a price from it (the station sells no such fuel)", () => {
+    expect(priceOriginOf(blank, undefined)).toBeNull();
+    const withoutPrice = prefillFromStation(blank, station, "diesel", ",");
+    expect(priceOriginOf(withoutPrice, station)).toBeNull();
+  });
+
+  it("stays while the price text is unchanged", () => {
+    expect(unchangedPriceOrigin(origin, "1,749")).toBe(origin);
+  });
+
+  it("goes as soon as the price text differs or is cleared", () => {
+    expect(unchangedPriceOrigin(origin, "1,74")).toBeNull();
+    expect(unchangedPriceOrigin(origin, "")).toBeNull();
+    expect(unchangedPriceOrigin(null, "1,749")).toBeNull();
   });
 });

@@ -279,6 +279,8 @@ export const de = {
       "Willst du einen Wert neu berechnen lassen, leere ihn. Die App rechnet ihn aus den anderen beiden.",
     computed: "Wird berechnet: {{value}}",
     computedAffix: "berechnet",
+    priceOrigin: "Preis von {{station}}, Stand {{time}}",
+    priceOriginSpoken: "Preis von {{station}}, Stand {{time}} Uhr",
     odometer: "Kilometerstand",
     lastOdometer: "Letzter Kilometerstand: {{km}}",
     initialOdometer: "Kilometerstand beim Anlegen: {{km}}",

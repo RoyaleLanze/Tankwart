@@ -9,7 +9,7 @@ import type { RefuelingInput } from "@/features/refuelings/types";
 import { spacing } from "@/lib/theme";
 
 import { AmountField } from "./AmountField";
-import { AMOUNT_FIELDS } from "./amountFields";
+import { AMOUNT_FIELDS, type AmountHint } from "./amountFields";
 import { AmountsHint } from "./AmountsHint";
 
 type Props = {
@@ -19,12 +19,14 @@ type Props = {
   computed: ComputedAmount | null;
   /** Hint above the fields, e.g. how the missing value is computed. */
   hint: string;
+  /** Hint below the price field, e.g. where a prefilled price comes from. */
+  priceHint?: AmountHint;
 };
 
 const AMOUNT_NAMES = AMOUNT_FIELDS.map(({ name }) => name);
 
 /** Volume, price per liter and total: two of the three are enough (M3). */
-export function RefuelingAmountFields({ control, setFocus, computed, hint }: Props) {
+export function RefuelingAmountFields({ control, setFocus, computed, hint, priceHint }: Props) {
   const { errors } = useFormState({ control, name: AMOUNT_NAMES });
   const firstFailing = AMOUNT_NAMES.find((name) => isAmountsMissing(errors[name]?.message));
   const sharedError = firstFailing ? refuelingErrorText("amountsMissing") : undefined;
@@ -39,6 +41,7 @@ export function RefuelingAmountFields({ control, setFocus, computed, hint }: Pro
           setFocus={setFocus}
           computed={computed}
           config={config}
+          hint={config.name === "pricePerLiter" ? priceHint : undefined}
           sharedErrorHint={config.name === firstFailing ? sharedError : undefined}
         />
       ))}

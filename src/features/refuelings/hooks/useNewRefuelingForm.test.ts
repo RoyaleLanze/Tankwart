@@ -4,7 +4,7 @@ import type { Vehicle } from "@/features/vehicles/types";
 
 import { defaultFormValues } from "../logic/formSchema";
 import type { RefuelingFormValues } from "../logic/formValues";
-import type { PrefillStation } from "../logic/prefill";
+import type { RefuelHereStation } from "../logic/prefill";
 import { useNewRefuelingForm } from "./useNewRefuelingForm";
 
 // Only the start values and the station link are under test: draft storage, saving, the
@@ -42,13 +42,14 @@ const vehicle: Vehicle = {
   manufacturerConsumptionMlPer100Km: null,
   createdAt: "2026-01-01",
 };
-const station: PrefillStation = {
+const station: RefuelHereStation = {
   id: "st-1",
   name: "Aral",
   street: "Hauptstraße",
   houseNumber: "12",
   place: "Dortmund",
   pricesTenthCents: { e5: 1799, e10: 1749, diesel: null },
+  fetchedAt: new Date("2026-11-30T09:52:00Z"),
 };
 const otherDraft: RefuelingFormValues = {
   ...defaultFormValues("2026-11-29"),
@@ -56,11 +57,11 @@ const otherDraft: RefuelingFormValues = {
   stationName: "Shell",
 };
 
-function withE10Price(tenthCents: number | null): PrefillStation {
+function withE10Price(tenthCents: number | null): RefuelHereStation {
   return { ...station, pricesTenthCents: { ...station.pricesTenthCents, e10: tenthCents } };
 }
 
-async function renderForm(chosen?: PrefillStation) {
+async function renderForm(chosen?: RefuelHereStation) {
   return (await renderHook(() => useNewRefuelingForm("u1", vehicle, [], chosen))).result;
 }
 
@@ -122,6 +123,21 @@ describe("useNewRefuelingForm prefilled station: name edit and price", () => {
     await act(() => form.current.setValue("stationName", "Shell"));
 
     expect(form.current.getValues()).toMatchObject({ stationId: null, stationAddress: "" });
+  });
+
+  it("names the station of the prefilled price until the user changes it", async () => {
+    const form = await renderForm(station);
+    expect(form.current.priceOrigin).toMatchObject({ stationName: "Aral", priceText: "1,749" });
+
+    await act(() => form.current.setValue("pricePerLiter", "1,759"));
+    expect(form.current.priceOrigin).toBeNull();
+
+    await act(() => form.current.setValue("pricePerLiter", "1,749"));
+    expect(form.current.priceOrigin).toMatchObject({ stationName: "Aral" });
+  });
+
+  it("has no price origin without a station", async () => {
+    expect((await renderForm()).current.priceOrigin).toBeNull();
   });
 
   it("starts with an empty price if the station does not sell the fuel", async () => {

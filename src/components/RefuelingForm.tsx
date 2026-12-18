@@ -21,6 +21,7 @@ import type {
 import { sizes, spacing, useAppTheme } from "@/lib/theme";
 import { useRevealOnGrow } from "@/lib/useRevealOnGrow";
 
+import type { AmountHint } from "./amountFields";
 import { FormDateField } from "./FormDateField";
 import { OdometerField } from "./OdometerField";
 import { ReceiptField } from "./ReceiptField";
@@ -46,6 +47,8 @@ type Props = {
   lastOdometer: LastOdometer;
   /** Hint above the three amount fields; differs between adding and editing. */
   amountsHint: string;
+  /** Hint below the price field, e.g. where a prefilled price comes from (adding only). */
+  priceHint?: AmountHint;
   /** The receipt photo field (M3). */
   receipt: ReceiptFieldModel;
   /** "Nächste Tankstelle" at the station field (adding only); without it there is no button. */
@@ -73,6 +76,7 @@ export function RefuelingForm({
   odometerWarning,
   lastOdometer,
   amountsHint,
+  priceHint,
   receipt,
   stationSuggestion,
   recentStations,
@@ -118,6 +122,7 @@ export function RefuelingForm({
             setFocus={setFocus}
             computed={computed}
             hint={amountsHint}
+            priceHint={priceHint}
           />
           <View
             onLayout={(event) =>

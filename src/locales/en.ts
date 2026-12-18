@@ -275,6 +275,8 @@ export const en: Texts<typeof de> = {
       "To have a value recalculated, clear it. The app calculates it from the other two.",
     computed: "Calculated: {{value}}",
     computedAffix: "calculated",
+    priceOrigin: "Price from {{station}}, as of {{time}}",
+    priceOriginSpoken: "Price from {{station}}, as of {{time}}",
     odometer: "Odometer",
     lastOdometer: "Last odometer reading: {{km}}",
     initialOdometer: "Odometer reading at creation: {{km}}",

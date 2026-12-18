@@ -45,6 +45,31 @@ describe("AmountField computed hint", () => {
   });
 });
 
+describe("AmountField hint", () => {
+  const hint = { text: "Preis von Aral, Stand 09:52", spoken: "Preis von Aral, Stand 09:52 Uhr" };
+  const priceConfig = AMOUNT_FIELDS.find(({ name }) => name === "pricePerLiter")!;
+
+  function PriceHarness() {
+    const { control, setFocus } = useForm<RefuelingFormValues, unknown, RefuelingInput>();
+    return (
+      <AmountField
+        control={control}
+        setFocus={setFocus}
+        computed={null}
+        hint={hint}
+        config={priceConfig}
+      />
+    );
+  }
+
+  it("shows the hint, and reads its spoken form, under the price field", async () => {
+    await renderWithProviders(<PriceHarness />);
+
+    expect(screen.getByText(hint.text, { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByLabelText(hint.spoken, { includeHiddenElements: true })).toBeTruthy();
+  });
+});
+
 // Paper's outline starts 6 dp below the top, so the input is 54 dp for a 56 dp outline.
 const INPUT_HEIGHT_FOR_56_DP_OUTLINE = 54;
 
