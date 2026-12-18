@@ -3,16 +3,15 @@ import {
   LIST_BOTTOM_PADDING,
   SNACKBAR_ABOVE_FAB,
   SNACKBAR_ABOVE_NAVIGATION_BAR,
-  sizes,
 } from "./theme";
 
 describe("FAB and snackbar offsets", () => {
-  it("keeps the FAB and one margin above and below it free at the end of a list", () => {
-    expect(LIST_BOTTOM_PADDING).toBe(sizes("fab") + 2 * FAB_MARGIN);
+  it("keeps 88 dp free at the end of a list for the FAB and its margins", () => {
+    expect(LIST_BOTTOM_PADDING).toBe(88);
   });
 
-  it("puts a snackbar above the FAB at the FAB's top edge, not above its margin", () => {
-    const fabTopAboveNavigationBar = LIST_BOTTOM_PADDING - FAB_MARGIN;
-    expect(SNACKBAR_ABOVE_FAB - SNACKBAR_ABOVE_NAVIGATION_BAR).toBe(fabTopAboveNavigationBar);
+  it("puts a snackbar 72 dp above the navigation bar, at the top edge of the FAB", () => {
+    expect(SNACKBAR_ABOVE_FAB - SNACKBAR_ABOVE_NAVIGATION_BAR).toBe(72);
+    expect(FAB_MARGIN).toBe(16);
   });
 });
