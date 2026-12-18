@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, View } from "react-native";
 
 import type { MonthKey } from "@/features/stats/logic/period";
+import { useAppTheme } from "@/lib/theme";
 
 type Props = {
   months: readonly MonthKey[];
@@ -15,6 +16,7 @@ type Props = {
  * only touch path. Not an accessibility element: TalkBack uses the chart's adjustable actions.
  */
 export function YearChartMonthTargets({ months, width, onSelect }: Props) {
+  const { colors } = useAppTheme();
   return (
     <View
       style={[styles.layer, { width }]}
@@ -26,6 +28,7 @@ export function YearChartMonthTargets({ months, width, onSelect }: Props) {
           key={month}
           testID={`year-chart-month-${month}`}
           style={{ width: width / months.length }}
+          android_ripple={{ color: colors.onSurfaceVariant }}
           onPress={() => onSelect(month)}
         />
       ))}
