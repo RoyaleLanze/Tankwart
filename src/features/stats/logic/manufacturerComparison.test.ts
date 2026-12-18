@@ -59,4 +59,20 @@ describe("compareWithManufacturer", () => {
     expect(compareWithManufacturer(5900.000000001, 5800)?.kind).toBe("equal");
     expect(compareWithManufacturer(5699.999999999, 5800)?.kind).toBe("equal");
   });
+
+  it("treats a manufacturer figure of -0 like zero", () => {
+    expect(compareWithManufacturer(6400, -0)).toBeNull();
+  });
+
+  it("compares with a manufacturer figure far below one liter", () => {
+    expect(compareWithManufacturer(6400, 0.4)).toEqual({ kind: "above", differenceMl: 6400 });
+    expect(compareWithManufacturer(0.4, 0.4)).toEqual({ kind: "equal", differenceMl: 0 });
+  });
+
+  it("keeps the whole difference for very large figures", () => {
+    expect(compareWithManufacturer(1_006_400, 1_000_000)).toEqual({
+      kind: "above",
+      differenceMl: 6400,
+    });
+  });
 });

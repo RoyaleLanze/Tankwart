@@ -40,6 +40,12 @@ describe("manufacturerComparisonView", () => {
     );
   });
 
+  it("groups thousands of a very large difference (1.000.000 ml per 100 km)", () => {
+    const view = manufacturerComparisonView({ kind: "above", differenceMl: 1_000_000 }, t);
+    expect(view.text).toContain(`1.000,0${PER_100_KM}`);
+    expect(view.spokenText).toContain("1.000,0 Liter pro 100 Kilometer");
+  });
+
   describe("in English", () => {
     beforeAll(() => i18n.changeLanguage("en"));
     afterAll(() => i18n.changeLanguage("de"));
