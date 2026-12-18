@@ -2,11 +2,12 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from "react-native";
-import { Button, HelperText, Icon, Text } from "react-native-paper";
+import { Button, Icon, Text } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { AuthModeSwitch, MODE_LABEL_KEYS } from "@/components/AuthModeSwitch";
 import { FormTextField } from "@/components/FormTextField";
+import { HelperText } from "@/components/HelperText";
 import { PasswordField } from "@/components/PasswordField";
 import { useAuthForm } from "@/features/auth/hooks/useAuthForm";
 import { authFieldErrorText } from "@/features/auth/messages";

@@ -1,7 +1,8 @@
 import { Controller, type Control, type FieldValues, type Path } from "react-hook-form";
 import { StyleSheet, View } from "react-native";
-import { HelperText, Icon, TextInput, type TextInputProps } from "react-native-paper";
+import { Icon, TextInput, type TextInputProps } from "react-native-paper";
 
+import { HelperText } from "@/components/HelperText";
 import {
   ICON_BUTTON_TOUCH,
   spacing,

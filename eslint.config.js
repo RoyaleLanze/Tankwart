@@ -13,6 +13,23 @@ module.exports = defineConfig([
     rules: {
       "@typescript-eslint/no-explicit-any": "error",
       "no-console": ["warn", { allow: ["warn", "error"] }],
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "react-native-paper",
+              importNames: ["HelperText"],
+              message: "Use HelperText from @/components/HelperText (unlimited font scale).",
+            },
+          ],
+        },
+      ],
     },
+  },
+  {
+    // The wrapper is the one place that wraps Paper's HelperText.
+    files: ["src/components/HelperText.tsx"],
+    rules: { "no-restricted-imports": "off" },
   },
 ]);

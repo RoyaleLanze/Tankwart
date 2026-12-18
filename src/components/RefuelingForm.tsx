@@ -2,9 +2,10 @@ import { type ReactNode, useState } from "react";
 import type { Control, UseFormSetFocus } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from "react-native";
-import { Button, HelperText } from "react-native-paper";
+import { Button } from "react-native-paper";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { HelperText } from "@/components/HelperText";
 import type { ComputedAmount } from "@/features/refuelings/logic/computeMissing";
 import { focusAfter, type RevealField } from "@/features/refuelings/logic/focusedField";
 import type { RefuelingFormValues } from "@/features/refuelings/logic/formValues";

@@ -2,8 +2,9 @@ import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 import { Controller, type Control, type FieldValues, type Path } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { Pressable, View } from "react-native";
-import { HelperText, TextInput } from "react-native-paper";
+import { TextInput } from "react-native-paper";
 
+import { HelperText } from "@/components/HelperText";
 import { formatDate, formatDateNumeric } from "@/lib/format";
 import { isoDateToLocalDate } from "@/lib/isoDate";
 import { ICON_BUTTON_TOUCH, TEXT_FIELD_STYLE } from "@/lib/theme";
