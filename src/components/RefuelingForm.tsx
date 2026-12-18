@@ -32,6 +32,8 @@ import { RefuelingDetailFields } from "./RefuelingDetailFields";
 type Props = {
   /** Shown above the fields, e.g. why sending failed (correcting only). */
   header?: ReactNode;
+  /** A message between the fields and the save button, so it covers no field (e.g. a snackbar). */
+  notice?: ReactNode;
   control: Control<RefuelingFormValues, unknown, RefuelingInput>;
   setFocus: UseFormSetFocus<RefuelingFormValues>;
   onSubmit: () => void;
@@ -64,6 +66,7 @@ type Props = {
  */
 export function RefuelingForm({
   header,
+  notice,
   control,
   setFocus,
   onSubmit,
@@ -156,6 +159,7 @@ export function RefuelingForm({
             </Button>
           )}
         </ScrollView>
+        {notice}
         <View style={styles.footer}>
           {/* Always mounted: a live region only announces changes below a node that exists. */}
           <View accessibilityLiveRegion="assertive">
