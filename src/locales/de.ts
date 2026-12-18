@@ -286,6 +286,7 @@ export const de = {
     initialOdometer: "Kilometerstand beim Anlegen: {{km}}",
     station: "Tankstelle",
     nearestStation: "Nächste Tankstelle",
+    nearestStationHint: "Sucht die nächste Tankstelle und trägt sie ein",
     nearestStationLoading: "Tankstelle wird gesucht …",
     nearestStationFound: "Vorgeschlagen: {{name}}, {{distance}}.",
     nearestStationChangeable: "Du kannst Tankstelle und Preis ändern.",

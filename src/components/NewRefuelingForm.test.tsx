@@ -1,4 +1,5 @@
 import { fireEvent, screen } from "@testing-library/react-native";
+import type { ReactNode } from "react";
 import { Text as MockText } from "react-native";
 
 import type { RefuelHereStation } from "@/features/refuelings/logic/prefill";
@@ -20,13 +21,16 @@ jest.mock("@/features/refuelings/hooks/useSaveAndLeave", () => ({
 jest.mock("@/components/RefuelingForm", () => ({
   RefuelingForm: ({
     onSubmit,
+    notice,
     priceHint,
   }: {
     onSubmit: () => void;
+    notice: ReactNode;
     priceHint?: { text: string; spoken: string };
   }) => (
     <>
       <MockText onPress={onSubmit}>save</MockText>
+      {notice}
       {priceHint && <MockText accessibilityLabel={priceHint.spoken}>{priceHint.text}</MockText>}
     </>
   ),

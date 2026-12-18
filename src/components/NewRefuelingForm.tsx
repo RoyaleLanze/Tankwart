@@ -31,25 +31,25 @@ export function NewRefuelingForm({ userId, vehicle, refuelings, station }: NewRe
   // After "Refuel here" the history is the next stop; Back from there must not reopen the form.
   const saveAndLeave = useSaveAndLeave(submit, formProps.isSubmitting, station && HISTORY_ROUTE);
   return (
-    <>
-      <RefuelingForm
-        {...formProps}
-        amountsHint={t("refuelingForm.amountsHint")}
-        priceHint={
-          originText
-            ? {
-                text: t("refuelingForm.priceOrigin", originText),
-                spoken: t("refuelingForm.priceOriginSpoken", originText),
-              }
-            : undefined
-        }
-        onSubmit={saveAndLeave}
-      />
-      <DraftRestoredSnackbar
-        visible={showRestored}
-        onDiscard={discardDraft}
-        onDismiss={dismissRestored}
-      />
-    </>
+    <RefuelingForm
+      {...formProps}
+      amountsHint={t("refuelingForm.amountsHint")}
+      priceHint={
+        originText
+          ? {
+              text: t("refuelingForm.priceOrigin", originText),
+              spoken: t("refuelingForm.priceOriginSpoken", originText),
+            }
+          : undefined
+      }
+      onSubmit={saveAndLeave}
+      notice={
+        <DraftRestoredSnackbar
+          visible={showRestored}
+          onDiscard={discardDraft}
+          onDismiss={dismissRestored}
+        />
+      }
+    />
   );
 }

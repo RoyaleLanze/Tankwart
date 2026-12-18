@@ -282,6 +282,7 @@ export const en: Texts<typeof de> = {
     initialOdometer: "Odometer reading at creation: {{km}}",
     station: "Petrol station",
     nearestStation: "Nearest petrol station",
+    nearestStationHint: "Looks for the nearest station and enters it",
     nearestStationLoading: "Looking for a station …",
     nearestStationFound: "Suggested: {{name}}, {{distance}}.",
     nearestStationChangeable: "You can change the station and the price.",

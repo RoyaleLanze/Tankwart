@@ -1,8 +1,8 @@
 import { useTranslation } from "react-i18next";
 import { StyleSheet } from "react-native";
-import { Portal, Snackbar } from "react-native-paper";
+import { Snackbar } from "react-native-paper";
 
-import { ABOVE_FIXED_BUTTON_OFFSET, sizes } from "@/lib/theme";
+import { sizes } from "@/lib/theme";
 
 type Props = {
   visible: boolean;
@@ -10,31 +10,33 @@ type Props = {
   onDismiss: () => void;
 };
 
-/** Tells the user that the form was filled from a saved draft (M15) and offers to drop it. */
+/**
+ * Tells the user that the form was filled from a saved draft (M15) and offers to drop it. It sits
+ * in the layout of the form (slot `notice` of RefuelingForm), not over it: the fields above shrink
+ * instead of hiding behind the message.
+ */
 export function DraftRestoredSnackbar({ visible, onDiscard, onDismiss }: Props) {
   const { t } = useTranslation();
   return (
-    <Portal>
-      <Snackbar
-        visible={visible}
-        onDismiss={onDismiss}
-        action={{
-          label: t("refuelingForm.draftDiscard"),
-          onPress: onDiscard,
-          style: styles.action,
-          contentStyle: styles.action,
-        }}
-        wrapperStyle={styles.snackbar}
-      >
-        {t("refuelingForm.draftRestored")}
-      </Snackbar>
-    </Portal>
+    <Snackbar
+      visible={visible}
+      onDismiss={onDismiss}
+      action={{
+        label: t("refuelingForm.draftDiscard"),
+        onPress: onDiscard,
+        style: styles.action,
+        contentStyle: styles.action,
+      }}
+      wrapperStyle={styles.snackbar}
+    >
+      {t("refuelingForm.draftRestored")}
+    </Snackbar>
   );
 }
 
 const styles = StyleSheet.create({
   // Paper's text button is 40 dp high; the touch target must be at least touch-min.
   action: { minHeight: sizes("touch-min") },
-  // Above the save button at the bottom of the form, so the message does not cover it.
-  snackbar: { bottom: ABOVE_FIXED_BUTTON_OFFSET },
+  // In the layout flow instead of floating at the bottom; the form's own safe area is enough.
+  snackbar: { position: "relative", paddingBottom: 0 },
 });
