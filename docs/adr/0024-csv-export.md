@@ -52,3 +52,7 @@ Umsetzung:
 - Die CSV-Logik ist rein und mit Jest testbar (Trennzeichen, Dezimalkomma, Escaping, leere Liste).
 - Den Teilen-Dialog selbst testet kein Jest. Er wird auf dem Emulator geprüft.
 - Im Übergabegespräch erklären: warum der Export nicht über Supabase läuft (die Daten liegen schon im Cache des Geräts), warum Semikolon im Deutschen (Komma ist dort das Dezimalzeichen) und warum Datei und Teilen in `api/` liegen.
+
+## Nachtrag 18.12.2026: Ablage der Datei
+
+Die Datei liegt nicht direkt im Cache, sondern im Unterordner `exports` des App-Caches. Der Name enthält Fahrzeugname und Datum, ein zweiter Export am selben Tag überschreibt die Datei. Weil sie Nutzerdaten enthält, wird der Ordner beim App-Start und beim Abmelden geleert, zusammen mit den lokalen Belegfotos (ADR 0020). Noch nicht gespeicherte Betankungen (wartend oder fehlgeschlagen, ADR 0023) kommen weiterhin nicht in die Datei.
