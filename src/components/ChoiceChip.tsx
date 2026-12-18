@@ -21,7 +21,12 @@ type Props = {
   /** Name of the group, read before the label ("Umkreis: 5 km"); TalkBack has no group context on a chip. */
   groupLabel?: string;
   selected: boolean;
-  /** For chips in a form, where a re-wrapping row would shift the fields below. Makes them wider. */
+  /**
+   * Keeps the chip's width when it is selected, so the row neither shifts nor wraps differently.
+   * Makes unselected chips wider, so it is not the default: a row like RadiusChips (four short
+   * chips) would wrap at the default font size. Used for forms, where a re-wrapping row would
+   * shift the fields below, and for the metric switch, which wraps anyway.
+   */
   reserveCheckSpace?: boolean;
   onPress: () => void;
 };

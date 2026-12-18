@@ -510,6 +510,8 @@ export const en: Texts<typeof de> = {
     chartHint: "Month adjustable",
     nextMonth: "Next month",
     previousMonth: "Previous month",
+    clearSelection: "Clear selection",
+    selectionCleared: "Selection cleared",
     highest: "Highest month: {{month}}",
     lowest: "Lowest month: {{month}}",
     // Header above the chart: "Spending · 2026" or "Spending · March 2026"
