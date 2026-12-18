@@ -3,7 +3,11 @@ import { Text } from "react-native-paper";
 
 import { DetailRow } from "@/components/DetailRow";
 import { DetailSection } from "@/components/DetailSection";
-import { formatOpeningRange, prepareOpeningHours } from "@/features/stations/logic/openingHours";
+import {
+  formatOpeningRange,
+  prepareOpeningHours,
+  translateDays,
+} from "@/features/stations/logic/openingHours";
 import type { StationDetail } from "@/features/stations/types";
 
 type Props = Pick<StationDetail, "openingTimes" | "wholeDay">;
@@ -12,6 +16,15 @@ type Props = Pick<StationDetail, "openingTimes" | "wholeDay">;
 export function StationOpeningHours({ openingTimes, wholeDay }: Props) {
   const { t } = useTranslation();
   const hours = prepareOpeningHours(openingTimes, wholeDay);
+  const dayNames = {
+    Mo: t("stationDetail.days.mo"),
+    Di: t("stationDetail.days.di"),
+    Mi: t("stationDetail.days.mi"),
+    Do: t("stationDetail.days.do"),
+    Fr: t("stationDetail.days.fr"),
+    Sa: t("stationDetail.days.sa"),
+    So: t("stationDetail.days.so"),
+  };
 
   return (
     <DetailSection title={t("stationDetail.openingHours")}>
@@ -19,7 +32,7 @@ export function StationOpeningHours({ openingTimes, wholeDay }: Props) {
         hours.rows.map(({ days, ranges }) => (
           <DetailRow
             key={days}
-            label={days}
+            label={translateDays(days, dayNames)}
             value={t("stationDetail.timeRange", {
               times: ranges.map(formatOpeningRange).join(", "),
             })}
