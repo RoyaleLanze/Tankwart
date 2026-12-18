@@ -54,6 +54,8 @@ describe("RefuelingDetailFields station callbacks", () => {
 describe("RefuelingDetailFields nearest station button", () => {
   const idle = { onSuggest: jest.fn(), isLoading: false };
 
+  afterEach(() => jest.restoreAllMocks());
+
   it("describes the action and closes the keyboard when tapped", async () => {
     const onSuggest = jest.fn();
     const dismiss = jest.spyOn(Keyboard, "dismiss");
