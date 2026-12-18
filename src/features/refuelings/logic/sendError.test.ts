@@ -14,6 +14,7 @@ const ALL_CODES: SendErrorCode[] = [
   "gone",
   "foreignUser",
   "sessionExpired",
+  "rateLimited",
   "differs",
 ];
 
@@ -42,13 +43,12 @@ describe("toSendErrorCode", () => {
       { name: "AuthApiError", code: "refresh_token_not_found", status: 400 },
       "sessionExpired",
     ],
-    // A rate limit refuses nothing: sent again later without limit, no "sign in again".
+    // Its own code: the queue retries it like a lost request, the form treats it as expired.
     [
       "a rate-limited session renewal (429)",
       { name: "AuthApiError", code: "over_request_rate_limit", status: 429 },
-      "network",
+      "rateLimited",
     ],
-    ["a rate-limited request to the database (429)", { code: "", status: 429 }, "network"],
     ["a renewal without network", { name: "AuthRetryableFetchError", status: 0 }, "network"],
   ])("%s -> %s", (_case, error, expected) => {
     expect(toSendErrorCode(error)).toBe(expected);
@@ -108,10 +108,13 @@ describe("shouldRetrySend", () => {
   /** A send error as it comes back from the stored cache: a plain object. */
   const stored = (code: SendErrorCode): unknown => JSON.parse(JSON.stringify(new SendError(code)));
 
-  it("always retries a lost request, also when stored as JSON", () => {
-    expect(shouldRetrySend(0, new SendError("network"))).toBe(true);
-    expect(shouldRetrySend(1000, stored("network"))).toBe(true);
-  });
+  it.each(["network", "rateLimited"] as const)(
+    "always retries %s, also when stored as JSON",
+    (code) => {
+      expect(shouldRetrySend(0, new SendError(code))).toBe(true);
+      expect(shouldRetrySend(1000, stored(code))).toBe(true);
+    },
+  );
 
   it("retries an expired session up to the limit, also when stored as JSON", () => {
     expect(shouldRetrySend(MAX_SESSION_RETRIES - 1, stored("sessionExpired"))).toBe(true);

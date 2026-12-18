@@ -109,6 +109,8 @@ describe("syncErrorText", () => {
       "Die Betankung konnte nicht gesendet werden, weil deine Anmeldung abgelaufen ist.",
     ],
     ["foreignUser", unknown],
+    // Retried without limit, so it never shows as failed; no own text.
+    ["rateLimited", unknown],
     ["differs", unknown],
     [null, unknown],
   ] as const satisfies readonly (readonly [SendErrorCode | null, string])[])(
