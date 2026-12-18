@@ -385,7 +385,7 @@ export const en: Texts<typeof de> = {
     spending: "Spending {{month}}",
     refuelingCount_one: "{{count}} refuelling",
     refuelingCount_other: "{{count}} refuellings",
-    // Spoken part of the hero for the bars, which TalkBack skips: "Previous month November 2026: 182.40 €"
+    // Spoken part of the hero for the bars, which TalkBack skips: "Previous month November 2026: 182.40 euros"
     previousMonthSpoken: "Previous month {{month}}: {{amount}}",
     moreThanPreviousMonth: "{{amount}} more than last month",
     lessThanPreviousMonth: "{{amount}} less than last month",
@@ -503,7 +503,7 @@ export const en: Texts<typeof de> = {
     price: "Avg. price",
     priceSpokenLabel: "Average price per litre",
     consumption: "Consumption",
-    // Spoken label of a bar: "March 2026: 182.40 €"
+    // Spoken label of a bar: "March 2026: 182.40 euros"
     barLabel: "{{month}}: {{value}}.",
     // The chart as one TalkBack element (adjustable): the value is the selected month
     chartLabel: "Year chart",
@@ -604,8 +604,8 @@ export const en: Texts<typeof de> = {
       detourSpoken: "Getting there (about {{distance}}, there and back)",
       total: "Total",
       unavailable: {
-        noRoute: "Open the station from the list and the costs will show up here.",
-        noVehicle: "Add a vehicle and the costs will show up here.",
+        noRoute: "The costs appear when you open the station from the list.",
+        noVehicle: "The costs appear once you have added a vehicle.",
         fuelNotOffered: "{{fuel}} is not sold here, so there are no costs.",
       },
     },

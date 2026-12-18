@@ -4,16 +4,20 @@ import { Divider, Text } from "react-native-paper";
 import { DetailRow } from "@/components/DetailRow";
 import { DetailSection } from "@/components/DetailSection";
 import { DetourNote } from "@/components/DetourNote";
+import { StationCostsUnavailable } from "@/components/StationCostsUnavailable";
 import type { CostsResult } from "@/features/stations/logic/detailCosts";
 import { FUEL_TYPE_LABELS } from "@/features/vehicles/messages";
 import {
   formatDistance,
   formatDistanceSpoken,
   formatEuro,
+  formatEuroSpoken,
   formatLiters,
   formatLitersSpoken,
 } from "@/lib/format";
-import { useAppTheme } from "@/lib/theme";
+import { typeStyle } from "@/lib/theme";
+
+const TOTAL_STYLE = typeStyle("value-md");
 
 type Props = { result: CostsResult };
 
@@ -25,17 +29,8 @@ type Props = { result: CostsResult };
  */
 export function StationCosts({ result }: Props) {
   const { t } = useTranslation();
-  const { colors } = useAppTheme();
   if (result.status === "unavailable") {
-    // Only "fuelNotOffered" names the fuel; the other texts have no placeholder.
-    const fuel = result.fuelType ? FUEL_TYPE_LABELS[result.fuelType] : "";
-    return (
-      <DetailSection title={t("stationDetail.costs.titleGeneric")}>
-        <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
-          {t(`stationDetail.costs.unavailable.${result.reason}`, { fuel })}
-        </Text>
-      </DetailSection>
-    );
+    return <StationCostsUnavailable reason={result.reason} fuelType={result.fuelType} />;
   }
   const { costs, tankSharePercent } = result;
   const { detour, detourMeters } = costs;
@@ -53,6 +48,7 @@ export function StationCosts({ result }: Props) {
           volume: formatLitersSpoken(costs.volumeMl),
         })}
         value={formatEuro(costs.refillCents)}
+        valueLabel={formatEuroSpoken(costs.refillCents)}
       />
       {detourMeters !== null && (
         <DetailRow
@@ -61,13 +57,14 @@ export function StationCosts({ result }: Props) {
             distance: formatDistanceSpoken(detourMeters),
           })}
           value={formatEuro(costs.detourCents)}
+          valueLabel={formatEuroSpoken(costs.detourCents)}
         />
       )}
       <Divider />
       <DetailRow
         label={t("stationDetail.costs.total")}
-        value={<Text variant="titleMedium">{formatEuro(costs.totalCents)}</Text>}
-        valueLabel={formatEuro(costs.totalCents)}
+        value={<Text style={TOTAL_STYLE}>{formatEuro(costs.totalCents)}</Text>}
+        valueLabel={formatEuroSpoken(costs.totalCents)}
       />
       {detour !== "included" && <DetourNote reason={detour} />}
     </DetailSection>

@@ -6,6 +6,7 @@ import {
   formatCostPerKm,
   formatCostPerKmSpoken,
   formatEuro,
+  formatEuroSpoken,
   formatKm,
   formatKmSpoken,
   formatLiters,
@@ -43,7 +44,7 @@ export const COMPARISON_METRICS: readonly ComparisonMetric[] = [
     figure: "totalCents",
     labelKey: "comparison.spending",
     format: formatEuro,
-    speak: formatEuro,
+    speak: formatEuroSpoken,
     noValueCause: "noRefueling",
   },
   {

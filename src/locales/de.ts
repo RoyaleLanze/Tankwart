@@ -393,7 +393,7 @@ export const de = {
     spending: "Ausgaben {{month}}",
     refuelingCount_one: "{{count}}\u00A0Betankung",
     refuelingCount_other: "{{count}}\u00A0Betankungen",
-    // Spoken part of the hero for the bars, which TalkBack skips: "Vormonat November 2026: 182,40 €"
+    // Spoken part of the hero for the bars, which TalkBack skips: "Vormonat November 2026: 182,40 Euro"
     previousMonthSpoken: "Vormonat {{month}}: {{amount}}",
     moreThanPreviousMonth: "{{amount}} mehr als im Vormonat",
     lessThanPreviousMonth: "{{amount}} weniger als im Vormonat",
@@ -514,7 +514,7 @@ export const de = {
     price: "Ø-Preis",
     priceSpokenLabel: "Durchschnittlicher Literpreis",
     consumption: "Verbrauch",
-    // Spoken label of a bar: "März 2026: 182,40 €"
+    // Spoken label of a bar: "März 2026: 182,40 Euro"
     barLabel: "{{month}}: {{value}}.",
     // The chart as one TalkBack element (adjustable): the value is the selected month
     chartLabel: "Jahresdiagramm",
@@ -616,8 +616,8 @@ export const de = {
       detourSpoken: "Anfahrt (circa {{distance}}, hin und zurück)",
       total: "Gesamt",
       unavailable: {
-        noRoute: "Öffne die Tankstelle aus der Liste, dann zeigen wir dir hier die Kosten.",
-        noVehicle: "Lege ein Fahrzeug an, dann zeigen wir dir hier die Kosten.",
+        noRoute: "Die Kosten erscheinen, wenn du die Tankstelle aus der Liste öffnest.",
+        noVehicle: "Die Kosten erscheinen, sobald du ein Fahrzeug angelegt hast.",
         fuelNotOffered: "{{fuel}} gibt es hier nicht, deshalb fehlen die Kosten.",
       },
     },

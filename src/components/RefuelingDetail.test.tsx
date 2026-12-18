@@ -37,6 +37,7 @@ describe("RefuelingDetail", () => {
     expect(screen.getByText("84.230 km")).toBeOnTheScreen();
     expect(screen.getByLabelText("Kilometerstand: 84.230 Kilometer")).toBeTruthy();
     expect(screen.getByLabelText("664 Kilometer mit 42,5 Liter")).toBeTruthy();
+    expect(screen.getByLabelText("Gesamtbetrag: 74,33 Euro")).toBeTruthy();
   });
 
   it("says why a queued refueling has no actions yet", async () => {

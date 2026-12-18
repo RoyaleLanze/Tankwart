@@ -13,6 +13,7 @@ Ruhig, präzise, vertrauenswürdig – eher Finanz-App als Autoblog. Jede Ansich
 - Deutsch, Du-Form, kurze Sätze: „Erfasse deine erste Betankung“, nicht „Bitte erfassen Sie…“.
 - Feste Begriffe (Glossar der Anforderungen): **Betankung** (nicht Tankung/Tankprotokoll), **Vollbetankung / Teilbetankung**, **Intervall**, **nicht gewertet**, **aktives Fahrzeug**.
 - Zahlen im deutschen Format mit Einheit: „6,4 L/100 km“, „84.230 km“, „1,749 €/L“ (die hochgestellte dritte Nachkommastelle „1,74⁹ €/L“ gilt nur im PriceTag), „182,40 €“.
+- Gesprochene Beträge sagen „Euro“ („182,40 Euro“), sichtbar steht „€“, denn TalkBack liest ein einzelnes „€“ schlecht. Das gilt für jedes Screenreader-Label mit einem Betrag.
 - Live-Preise mit Abrufzeit: „abgerufen um 09:52“ – nie „vor 12 Min. aktualisiert“ (die Preisquelle liefert keinen Änderungszeitpunkt).
 - Quellenangabe unter jeder Preisliste: „Preisdaten: Tankerkönig.de / MTS-K (CC BY 4.0)“.
 - Keine internen Kennungen im UI: keine Screen-Nummern („7.11“), keine Anforderungs-IDs („[N-12]“), keine Komponentennamen („Tonal“), kein „Telemetrie“.
@@ -171,6 +172,9 @@ Karte einer Tankstelle in der Umkreisliste (7.8) und auf Home (N-02).
 - Ohne Verbrauch (auch während die Betankungen laden oder bei einem Ladefehler): Ersparnis-Zeile ohne „inkl. Umweg“, darunter eine eigene Hinweiszeile „Ohne Umweg gerechnet (Verbrauch unbekannt).“ in `on-surface-variant`, `bodySmall`. Die Einschränkung steht im Text, nicht in der Farbe, und sieht nicht wie ein Erfolg aus.
 - Die Kostenaufschlüsselung (Tanken/Anfahrt/Gesamt) gehört ins Tankstellen-Detail, nicht in die Liste.
 - Ganze Karte antippbar → Tankstellen-Detail.
+
+## Kostenblock (Tankstellen-Detail)
+Zeigt, was das Tanken an dieser Tankstelle kostet, mit Überschrift „Kosten für <Sorte>, Tankmenge <Anteil> %“. Zeilen (`DetailRow`): Tanken (Menge), Anfahrt (nur wenn der Umweg eingerechnet ist) und Gesamt. Der Betrag von Gesamt steht fett in `value-md`, die anderen Beträge im normalen Text. Ist der Umweg nicht eingerechnet, nennt ein Hinweis in `bodySmall` den Grund. Ohne Fahrzeug, ohne Route (Detail nicht aus der Liste geöffnet) oder ohne die gewählte Sorte an der Tankstelle bleibt der Block mit der Überschrift „Kosten“ und einem erklärenden Satz stehen, ohne Beträge. Screenreader lesen jede Zeile als eine Einheit („Gesamt: 64,76 Euro“).
 
 ## EntryListItem
 Zeile einer Betankung im Verlauf (7.5), mindestens 72 dp hoch.

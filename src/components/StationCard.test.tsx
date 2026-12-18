@@ -95,7 +95,7 @@ describe("StationCard", () => {
       "included",
       "Günstigste inkl. Umweg",
       /^Spart 2,00 € inkl\. Umweg ggü\. Shell, 1,2 km$/,
-      /^günstigste Tankstelle inklusive Umweg, .*spart 2,00 € inklusive Umweg/,
+      /^günstigste Tankstelle inklusive Umweg, .*spart 2,00 Euro inklusive Umweg/,
     ],
     [
       "unknown",
@@ -140,7 +140,7 @@ describe("StationCard", () => {
 
     expect(screen.getByRole("button")).toHaveProp(
       "accessibilityLabel",
-      `günstigste Tankstelle inklusive Umweg, Aral Musterstadt, Hauptstraße 12, Dortmund, 800${NBSP}m, 1 Euro 74,9 Cent pro Liter, Geöffnet, spart 2,00${NBSP}€ inklusive Umweg gegenüber Shell, 1,2${NBSP}km entfernt`,
+      `günstigste Tankstelle inklusive Umweg, Aral Musterstadt, Hauptstraße 12, Dortmund, 800${NBSP}m, 1 Euro 74,9 Cent pro Liter, Geöffnet, spart 2,00 Euro inklusive Umweg gegenüber Shell, 1,2${NBSP}km entfernt`,
     );
   });
 

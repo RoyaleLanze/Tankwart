@@ -35,7 +35,7 @@ describe("stationCardLabel", () => {
       cheapest: { savings: { cents: 200, reference }, detour: "included" },
     });
     expect(label).toBe(
-      `günstigste Tankstelle inklusive Umweg, ${BASE}, spart 2,00${NBSP}€ inklusive Umweg gegenüber Shell, 1,2${NBSP}km entfernt`,
+      `günstigste Tankstelle inklusive Umweg, ${BASE}, spart 2,00 Euro inklusive Umweg gegenüber Shell, 1,2${NBSP}km entfernt`,
     );
   });
 

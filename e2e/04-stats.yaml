@@ -71,11 +71,11 @@ appId: de.dhbw.tankwart
     timeout: 20000
 
 # The year figures. Each tile is one element with label and value, so the value is bound to its
-# label (the tile reads "Ausgaben 2026: 123,16 €").
+# label (the tile reads "Ausgaben 2026: 123,16 Euro").
 - tapOn: "Statistik"
 # The compare button is below the fold since the chart got a header, so the first tile is the anchor.
 - extendedWaitUntil:
-    visible: "Ausgaben 20..: 123,16.€"
+    visible: "Ausgaben 20..: 123,16 Euro"
     timeout: 20000
 - assertNotVisible: ".*dann erscheint hier deine Statistik.*"
 - assertVisible: "Gefahrene Kilometer 20..: 1.100 Kilometer"
@@ -84,21 +84,21 @@ appId: de.dhbw.tankwart
 
 # The year chart is one element ("Jahresdiagramm"). Its bars are no separate elements: a tap lands on
 # an invisible month target (id year-chart-month-<yyyy-mm>), and the spoken value of the chart then
-# names the selected month ("Jahresdiagramm, <month> <year>: 123,16 €."). The key of the current month
+# names the selected month ("Jahresdiagramm, <month> <year>: 123,16 Euro."). The key of the current month
 # is computed, so the flow does not depend on the date it runs on.
 - assertVisible: "Jahresdiagramm"
 - evalScript: ${output.month = new Date().getFullYear() + '-' + ('0' + (new Date().getMonth() + 1)).slice(-2)}
 - tapOn:
     id: "year-chart-month-${output.month}"
-- assertVisible: "Jahresdiagramm, .* 20..: 123,16.€."
+- assertVisible: "Jahresdiagramm, .* 20..: 123,16 Euro."
 - tapOn: "Kennzahl: Verbrauch"
-- assertNotVisible: "Jahresdiagramm, .*123,16.€."
+- assertNotVisible: "Jahresdiagramm, .*123,16 Euro."
 - assertVisible: "Jahresdiagramm, .* 20..: 5,0 Liter pro 100 Kilometer."
 
 # The selected month shows its values below. Each row is one element whose spoken label
 # binds the value to its name (the visible texts of label and value are separate elements).
 - assertVisible: ".* 20.. ·.2.Betankungen"
 - assertVisible: "Gefahrene Kilometer: 1.100 Kilometer"
-- assertVisible: "Ausgaben: 123,16.€"
+- assertVisible: "Ausgaben: 123,16 Euro"
 - assertVisible: "Durchschnittlicher Literpreis: 1 Euro 75,9 Cent pro Liter"
 - assertVisible: "Verbrauch: 5,0 Liter pro 100 Kilometer"

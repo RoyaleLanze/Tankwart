@@ -11,6 +11,7 @@ import { refuelingErrorText } from "@/features/refuelings/messages";
 import type { RefuelingInput } from "@/features/refuelings/types";
 import {
   formatEuro,
+  formatEuroSpoken,
   formatLiters,
   formatPricePerLiterSpoken,
   formatPricePerLiterText,
@@ -32,8 +33,9 @@ function formatComputed({ field, value }: ComputedAmount): string {
   return formatPricePerLiterText(value);
 }
 
-/** The computed price as spoken text, since "€/L" reads badly; liters and euros read fine as text. */
+/** The computed value as spoken text, since "€" and "€/L" read badly; liters read fine as text. */
 function spokenComputed({ field, value }: ComputedAmount): string | undefined {
+  if (field === "totalCents") return formatEuroSpoken(value);
   return field === "pricePerLiterTenthCents" ? formatPricePerLiterSpoken(value) : undefined;
 }
 

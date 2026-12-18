@@ -2,6 +2,7 @@ import {
   formatConsumption,
   formatConsumptionSpoken,
   formatEuro,
+  formatEuroSpoken,
   formatKm,
   formatKmSpoken,
   formatPricePerLiterSpoken,
@@ -50,7 +51,7 @@ export function formatMetric(metric: YearMetric, value: number | null): string {
 /** The values as TalkBack should read them: units in words, no "€/L" or lone "L". */
 const SPOKEN_FORMATTERS: Record<YearMetric, (value: number) => string> = {
   distanceKm: formatKmSpoken,
-  totalCents: formatEuro,
+  totalCents: formatEuroSpoken,
   avgPricePerLiterTenthCents: formatPricePerLiterSpoken,
   consumptionMlPer100Km: formatConsumptionSpoken,
 };

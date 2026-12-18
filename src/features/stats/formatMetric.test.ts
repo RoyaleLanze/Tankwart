@@ -14,7 +14,7 @@ const SAMPLES: Record<YearMetric, [value: number, expected: string]> = {
 
 const SPOKEN_SAMPLES: Record<YearMetric, string> = {
   distanceKm: "1.300 Kilometer",
-  totalCents: "182,40 €",
+  totalCents: "182,40 Euro",
   avgPricePerLiterTenthCents: "1 Euro 74,9 Cent pro Liter",
   consumptionMlPer100Km: "6,4 Liter pro 100 Kilometer",
 };

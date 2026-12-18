@@ -34,6 +34,19 @@ describe("MonthComparisonTable", () => {
     ).toBeTruthy();
   });
 
+  it("speaks the spending and its difference with 'Euro' instead of the € sign", async () => {
+    await renderTable([
+      refueling({ refueledOn: "2026-10-05", totalCents: 5000, odometerKm: 9_500 }),
+      refueling({ refueledOn: "2026-11-05", totalCents: 7550, odometerKm: 10_000 }),
+    ]);
+
+    expect(
+      screen.getByLabelText(
+        "Ausgaben: Oktober 2026 50,00 Euro, November 2026 75,50 Euro, 25,50 Euro mehr",
+      ),
+    ).toBeTruthy();
+  });
+
   it("speaks liters and a month without refueling as 'keine Betankung'", async () => {
     await renderTable([refueling({ refueledOn: "2026-11-05", volumeMl: 40_000 })]);
 

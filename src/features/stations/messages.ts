@@ -4,6 +4,7 @@ import {
   formatCentsValue,
   formatDistance,
   formatEuro,
+  formatEuroSpoken,
   formatFetchedAt,
   UNIT_CENT,
 } from "@/lib/format";
@@ -91,21 +92,21 @@ export function cheapestSpoken(detour: DetourMode): string {
   return translate(CHEAPEST_KEYS[detour].spoken);
 }
 
-// One set of parameters for the shown and the spoken savings text.
-const savingsParams = ({ cents, reference }: Savings) => ({
-  amount: formatEuro(cents),
+// One set of parameters for the shown and the spoken savings text; only the amount differs.
+const savingsParams = ({ cents, reference }: Savings, formatAmount: (cents: number) => string) => ({
+  amount: formatAmount(cents),
   name: reference.name,
   distance: formatDistance(reference.distanceMeters),
 });
 
 /** "Spart 2,00 € inkl. Umweg ggü. Aral, 0,8 km": the savings line of the highlighted card. */
 export function savingsText(savings: Savings, detour: DetourMode): string {
-  return translate(SAVINGS_KEYS[detour].shown, savingsParams(savings));
+  return translate(SAVINGS_KEYS[detour].shown, savingsParams(savings, formatEuro));
 }
 
 /** The savings line as a screen reader says it; it closes the label of the card. */
 export function savingsSpoken(savings: Savings, detour: DetourMode): string {
-  return translate(SAVINGS_KEYS[detour].spoken, savingsParams(savings));
+  return translate(SAVINGS_KEYS[detour].spoken, savingsParams(savings, formatEuroSpoken));
 }
 
 /** The hint under the station field of the refueling form; a warning gets color and icon. */
