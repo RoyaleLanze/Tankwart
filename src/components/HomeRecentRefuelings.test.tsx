@@ -109,9 +109,7 @@ describe("HomeRecentRefuelings", () => {
   it("marks the row of a bargain and the trend of an insight, by refueling id", async () => {
     // "c" (Esso) is the newest row, "b" (Shell) the second one.
     await renderRecent(jest.fn(), jest.fn(), ENTRIES, {
-      insights: new Map([
-        ["b", { trend: "worse", isBest: false, averageMlPer100Km: 6000 }],
-      ]),
+      insights: new Map([["b", { trend: "worse", isBest: false, averageMlPer100Km: 6000 }]]),
       bargains: new Set(["c"]),
     });
 
