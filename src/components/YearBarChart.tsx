@@ -30,7 +30,8 @@ type Props = {
 /**
  * One bar per month (M12). Not by color alone: the highest and lowest month have an arrow above
  * the bar, the selected one a border (bar) and a highlighted axis letter. For TalkBack the chart is
- * one adjustable element whose value is the selected month ("März 2026: 182,40 €").
+ * one adjustable element whose value is the selected month, as speakMetric reads it
+ * ("Januar 2026: 1 Euro 74,9 Cent pro Liter.").
  * Touch targets are an invisible layer of full-slot months over the chart (YearChartMonthTargets).
  * What the bars and the average line look like is in yearBarChartConfig.
  */
