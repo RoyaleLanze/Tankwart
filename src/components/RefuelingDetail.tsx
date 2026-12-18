@@ -10,6 +10,7 @@ import type { ListedRefueling } from "@/features/refuelings/types";
 import {
   formatDate,
   formatEuro,
+  formatEuroSpoken,
   formatKm,
   formatKmSpoken,
   formatLiters,
@@ -74,7 +75,11 @@ export function RefuelingDetail(props: Props) {
             }
             valueLabel={formatPricePerLiterSpoken(refueling.pricePerLiterTenthCents)}
           />
-          <DetailRow label={t("refuelingDetail.total")} value={formatEuro(refueling.totalCents)} />
+          <DetailRow
+            label={t("refuelingDetail.total")}
+            value={formatEuro(refueling.totalCents)}
+            valueLabel={formatEuroSpoken(refueling.totalCents)}
+          />
           <DetailRow
             label={t("refuelingDetail.kind")}
             value={t(

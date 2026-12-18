@@ -393,7 +393,7 @@ export const de = {
     spending: "Ausgaben {{month}}",
     refuelingCount_one: "{{count}}\u00A0Betankung",
     refuelingCount_other: "{{count}}\u00A0Betankungen",
-    // Spoken part of the hero for the bars, which TalkBack skips: "Vormonat November 2026: 182,40 €"
+    // Spoken part of the hero for the bars, which TalkBack skips: "Vormonat November 2026: 182,40 Euro"
     previousMonthSpoken: "Vormonat {{month}}: {{amount}}",
     moreThanPreviousMonth: "{{amount}} mehr als im Vormonat",
     lessThanPreviousMonth: "{{amount}} weniger als im Vormonat",
@@ -514,7 +514,7 @@ export const de = {
     price: "Ø-Preis",
     priceSpokenLabel: "Durchschnittlicher Literpreis",
     consumption: "Verbrauch",
-    // Spoken label of a bar: "März 2026: 182,40 €"
+    // Spoken label of a bar: "März 2026: 182,40 Euro"
     barLabel: "{{month}}: {{value}}.",
     // The chart as one TalkBack element (adjustable): the value is the selected month
     chartLabel: "Jahresdiagramm",

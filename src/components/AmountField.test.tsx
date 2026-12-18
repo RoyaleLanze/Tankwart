@@ -31,9 +31,10 @@ describe("AmountField computed hint", () => {
     expect(screen.getByLabelText("Wird berechnet: 1 Euro 74,9 Cent pro Liter")).toBeTruthy();
   });
 
-  it("leaves the computed total to its written text", async () => {
+  it("reads the computed total with 'Euro' and shows it with the € sign", async () => {
     await renderWithProviders(<Harness computed={{ field: "totalCents", value: 18240 }} />);
 
+    expect(screen.getByLabelText("Wird berechnet: 182,40 Euro")).toBeTruthy();
     expect(screen.getByText("Wird berechnet: 182,40 €")).toBeTruthy();
   });
 
