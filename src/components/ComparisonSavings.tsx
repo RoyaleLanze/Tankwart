@@ -3,7 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { Icon, Text } from "react-native-paper";
 
 import { savingsView } from "@/features/stats/logic/savingsView";
-import { formatEuro } from "@/lib/format";
+import { formatEuro, formatEuroSpoken } from "@/lib/format";
 import { radius, spacing, useAppTheme } from "@/lib/theme";
 
 type Props = {
@@ -23,9 +23,21 @@ export function ComparisonSavings({ savingsCents, baseMonth, currentMonth }: Pro
   const color = { color: colors.onPrimaryContainer };
   const months = { base: baseMonth, current: currentMonth };
   const view = savingsView(savingsCents);
+  // The label replaces the children for TalkBack, so the amount is read as "Euro" instead of "€".
+  const spokenLabel = [
+    t(view.titleKey),
+    view.amountCents !== null && formatEuroSpoken(view.amountCents),
+    t(view.textKey, months),
+  ]
+    .filter(Boolean)
+    .join(". ");
 
   return (
-    <View style={[styles.card, { backgroundColor: colors.primaryContainer }]} accessible>
+    <View
+      style={[styles.card, { backgroundColor: colors.primaryContainer }]}
+      accessible
+      accessibilityLabel={spokenLabel}
+    >
       <Text variant="labelLarge" style={color}>
         {t(view.titleKey)}
       </Text>

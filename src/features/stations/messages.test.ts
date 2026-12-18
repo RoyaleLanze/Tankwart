@@ -81,7 +81,7 @@ describe("highlight texts", () => {
         shown.replaceAll(" €", `${NBSP}€`).replace("1,2 km", `1,2${NBSP}km`),
       );
       expect(savingsSpoken(savings, mode)).toContain(spoken);
-      expect(savingsSpoken(savings, mode)).toContain(`2,00${NBSP}€`);
+      expect(savingsSpoken(savings, mode)).toContain("2,00 Euro");
       expect(savingsSpoken(savings, mode)).toContain(`1,2${NBSP}km`);
     },
   );

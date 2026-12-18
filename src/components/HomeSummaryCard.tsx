@@ -5,7 +5,13 @@ import { Icon, Text } from "react-native-paper";
 
 import type { MonthStats } from "@/features/stats/logic/period";
 import { HOME_KPI_STACK_SCALE, useIsFontScaleFrom } from "@/lib/fontScale";
-import { formatEuro, formatLiters, formatLitersSpoken, formatMonthKey } from "@/lib/format";
+import {
+  formatEuro,
+  formatEuroSpoken,
+  formatLiters,
+  formatLitersSpoken,
+  formatMonthKey,
+} from "@/lib/format";
 import { radius, spacing, useAppTheme } from "@/lib/theme";
 
 import { HomeComparisonBars } from "./HomeComparisonBars";
@@ -20,10 +26,15 @@ type Props = {
 const ARROW_SIZE = 20;
 
 /** The arrow is no color-only hint: the text says more or less as well. */
-function describeDifference(t: TFunction, costDifferenceCents: number, hasPreviousMonth: boolean) {
+function describeDifference(
+  t: TFunction,
+  costDifferenceCents: number,
+  hasPreviousMonth: boolean,
+  formatAmount: (cents: number) => string,
+) {
   if (!hasPreviousMonth) return { icon: null, text: t("home.noPreviousMonth") };
   if (costDifferenceCents === 0) return { icon: null, text: t("home.sameAsPreviousMonth") };
-  const amount = formatEuro(Math.abs(costDifferenceCents));
+  const amount = formatAmount(Math.abs(costDifferenceCents));
   return costDifferenceCents > 0
     ? { icon: "arrow-up", text: t("home.moreThanPreviousMonth", { amount }) }
     : { icon: "arrow-down", text: t("home.lessThanPreviousMonth", { amount }) };
@@ -38,18 +49,24 @@ export function HomeSummaryCard({ current, previous, costDifferenceCents }: Prop
   const color = { color: colors.onPrimaryContainer };
   // No refueling last month: the difference would only repeat the total, and a bar would be empty.
   const hasPreviousMonth = previous.refuelingCount > 0;
-  const difference = describeDifference(t, costDifferenceCents, hasPreviousMonth);
+  const difference = describeDifference(t, costDifferenceCents, hasPreviousMonth, formatEuro);
+  const spokenDifference = describeDifference(
+    t,
+    costDifferenceCents,
+    hasPreviousMonth,
+    formatEuroSpoken,
+  );
   const spending = t("home.spending", { month: formatMonthKey(current.month) });
   const count = t("home.refuelingCount", { count: current.refuelingCount });
   const spoken = [
-    `${spending}: ${formatEuro(current.totalCents)}`,
+    `${spending}: ${formatEuroSpoken(current.totalCents)}`,
     `${count}, ${formatLitersSpoken(current.volumeMl)}`,
     hasPreviousMonth &&
       t("home.previousMonthSpoken", {
         month: formatMonthKey(previous.month),
-        amount: formatEuro(previous.totalCents),
+        amount: formatEuroSpoken(previous.totalCents),
       }),
-    difference.text,
+    spokenDifference.text,
   ];
 
   return (

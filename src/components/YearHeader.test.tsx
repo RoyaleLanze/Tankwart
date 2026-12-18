@@ -52,7 +52,7 @@ describe("YearHeader", () => {
     expect(screen.getByText("Ø 123,95 € pro Monat")).toBeOnTheScreen();
     expect(
       screen.getByLabelText(
-        "Ausgaben · Januar 2026. keine Betankung. Durchschnitt 123,95 € pro Monat",
+        "Ausgaben · Januar 2026. keine Betankung. Durchschnitt 123,95 Euro pro Monat",
       ),
     ).toBeTruthy();
   });

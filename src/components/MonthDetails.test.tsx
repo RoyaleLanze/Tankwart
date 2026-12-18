@@ -28,7 +28,7 @@ describe("MonthDetails", () => {
     await renderWithProviders(<MonthDetails month={month} />);
 
     expect(screen.getByLabelText("Verbrauch: keine Daten")).toBeTruthy();
-    expect(screen.getByLabelText("Ausgaben: 70,00 €")).toBeTruthy();
+    expect(screen.getByLabelText("Ausgaben: 70,00 Euro")).toBeTruthy();
   });
 
   it("speaks the figures of a month without refueling as 'keine Betankung'", async () => {

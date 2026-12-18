@@ -23,6 +23,11 @@ describe("ComparisonSavings", () => {
     expect(screen.getByText(/November.*weniger bezahlt.*Oktober/)).toBeOnTheScreen();
   });
 
+  it("speaks the amount as 'Euro' in one label with title and text", async () => {
+    await renderSavings(250);
+    expect(screen.getByLabelText(/^Ersparnis\. 2,50 Euro\. Im November.*Oktober/)).toBeTruthy();
+  });
+
   it("shows only the hint without data", async () => {
     await renderSavings(null);
     expect(screen.getByText(/mindestens eine Betankung/)).toBeOnTheScreen();
