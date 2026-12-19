@@ -1,4 +1,4 @@
-import { canResend, unsentCount } from "./failedActions";
+import { canResend, unsentCount, unsentCountOfAll } from "./failedActions";
 import type { QueuedRefueling } from "./mergePending";
 import type { SendErrorCode } from "./sendError";
 
@@ -68,5 +68,37 @@ describe("unsentCount", () => {
 
   it("is zero without any", () => {
     expect(unsentCount([], "u1")).toBe(0);
+  });
+});
+
+describe("unsentCountOfAll", () => {
+  const queued = (id: string, userId: string): QueuedRefueling => ({
+    id,
+    userId,
+    vehicleId: "v1",
+    input: {
+      refueledOn: "2026-12-01",
+      volumeMl: 40000,
+      pricePerLiterTenthCents: 1749,
+      totalCents: 6996,
+      odometerKm: 1000,
+      stationId: null,
+      stationName: "Aral",
+      stationAddress: null,
+      isFullTank: true,
+      previousMissed: false,
+      note: null,
+    },
+    syncState: "pending",
+    syncError: null,
+    queuedAt: 0,
+  });
+
+  it("counts the ones of every user, an id queued twice once", () => {
+    expect(unsentCountOfAll([queued("a", "u1"), queued("b", "u2"), queued("a", "u1")])).toBe(2);
+  });
+
+  it("is zero without any", () => {
+    expect(unsentCountOfAll([])).toBe(0);
   });
 });

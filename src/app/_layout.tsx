@@ -8,11 +8,13 @@ import { useTranslation } from "react-i18next";
 import { PaperProvider } from "react-native-paper";
 
 import { AppBar } from "@/components/AppBar";
-import { ErrorScreen } from "@/components/ErrorScreen";
 import { LoadingScreen } from "@/components/LoadingScreen";
+import {
+  SessionUnreachableScreen,
+  VehiclesLoadErrorScreen,
+} from "@/components/SessionErrorScreens";
 import { UserIdProvider } from "@/features/auth/hooks/sessionContext";
 import { useSession, type SessionState } from "@/features/auth/hooks/useSession";
-import { useSignOut } from "@/features/auth/hooks/useSignOut";
 import { registerCreateRefuelingDefaults } from "@/features/refuelings/hooks/createRefuelingMutation";
 import {
   registerQueueRefuelingDefaults,
@@ -31,7 +33,6 @@ import {
   useActiveVehicleId,
 } from "@/features/vehicles/hooks/useActiveVehicle";
 import { useVehicles, VEHICLES_KEY } from "@/features/vehicles/hooks/useVehicles";
-import { LOAD_ERROR_TEXT } from "@/features/vehicles/messages";
 import "@/lib/i18n";
 import { connectOnlineManager } from "@/lib/onlineManager";
 import { createQueryClient } from "@/lib/queryClient";
@@ -127,19 +128,10 @@ export default function RootLayout() {
 // not be renewed offline, the user is still signed in and gets an error instead (M15, #111).
 function SessionGate({ status, userId, retry }: SessionState) {
   const { t } = useTranslation();
-  const { signOut, error: signOutError } = useSignOut();
 
   if (status === "loading") return <LoadingScreen label={t("auth.checking")} />;
-  if (status === "unreachable") {
-    // Signing out works offline: the local session is deleted, then the guard shows the login.
-    return (
-      <ErrorScreen
-        message={signOutError ?? t("auth.sessionUnreachable")}
-        onRetry={retry}
-        secondaryAction={{ label: t("auth.signOut"), onPress: signOut }}
-      />
-    );
-  }
+  // Signing out works offline: the local session is deleted, then the guard shows the login.
+  if (status === "unreachable") return <SessionUnreachableScreen onRetry={retry} />;
   // Always mounted, so signing in or out does not rebuild the navigator. Protected screens only
   // render while signed in, which is when userId is set.
   return (
@@ -155,7 +147,6 @@ function RootNavigator({ isSignedIn }: { isSignedIn: boolean }) {
   const isRestoring = useIsRestoring();
   const vehicles = useVehicles({ enabled: isSignedIn });
   const activeVehicleId = useActiveVehicleId({ enabled: isSignedIn });
-  const { signOut, error: signOutError } = useSignOut();
 
   // The cache holds the data of the signed-in user. The next user must not see it. The same goes
   // for what is stored on the device (drafts, last prices, ADR 0010; the stored cache, ADR 0023).
@@ -182,17 +173,13 @@ function RootNavigator({ isSignedIn }: { isSignedIn: boolean }) {
   // stored choice (M2), so the vehicle switcher does not show the fallback vehicle first.
   if (isSignedIn && (vehicles.data === undefined || activeVehicleId.data === undefined)) {
     // Retrying shows the loading screen again: TanStack resets the error while it fetches.
-    // Signing out is the way out when loading keeps failing (M14). Its own rare error, if any,
-    // replaces the message so it is not lost.
     return vehicles.isError || activeVehicleId.isError ? (
-      <ErrorScreen
-        message={signOutError ?? LOAD_ERROR_TEXT}
+      <VehiclesLoadErrorScreen
         onRetry={() => {
           // Only the failed one: the other may be loaded already or still loading.
           if (vehicles.isError) vehicles.refetch();
           if (activeVehicleId.isError) activeVehicleId.refetch();
         }}
-        secondaryAction={{ label: t("auth.signOut"), onPress: signOut }}
       />
     ) : (
       <LoadingScreen label={t("vehicles.loading")} />
@@ -238,7 +225,7 @@ function RootNavigator({ isSignedIn }: { isSignedIn: boolean }) {
       <Stack.Protected guard={!isSignedIn}>
         <Stack.Screen name="login" options={{ headerShown: false }} />
       </Stack.Protected>
-      {/* Outside the guards: readable signed in and out (login, settings). When a guard changes,
+      {/* Outside the guards: readable signed in and out (privacy, not-found). When a guard changes,
           Expo Router moves to the first unguarded route, sorted by the length of the route name
           (not by the order here). "privacy" (7) would beat "onboarding" (10), so the screen is
           the folder route "privacy/index" (13), like "vehicles/index". */}

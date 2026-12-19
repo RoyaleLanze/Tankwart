@@ -13,10 +13,14 @@ const SIGN_OUT_ICON = "logout";
  * clears it, so the message of the new failure is not hidden behind an old one.
  */
 export function useSignOutAction(onRetry: () => void) {
+  return useSignOutActionWithCount(onRetry, useUnsentRefuelingCount());
+}
+
+/** Like `useSignOutAction`, for where the count of unsent refuelings comes from elsewhere. */
+export function useSignOutActionWithCount(onRetry: () => void, unsentCount: number) {
   const { t } = useTranslation();
   const { signOut, isSigningOut, error, clearError } = useSignOut();
   const { requestSignOut, dialogProps } = useSignOutConfirmation(signOut);
-  const unsentCount = useUnsentRefuelingCount();
 
   return {
     error,
