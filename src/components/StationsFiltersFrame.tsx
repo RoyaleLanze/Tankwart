@@ -1,18 +1,11 @@
 import type { ReactNode } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 
-import { StationsFilters } from "@/components/StationsFilters";
-import type { SavingsSettings } from "@/features/stations/logic/savingsSettings";
-import type { RadiusKm, StationSortOrder } from "@/features/stations/logic/sortStations";
-import type { FuelType, StationsSelection } from "@/features/stations/types";
+import { StationsFilters, type StationsFilterControl } from "@/components/StationsFilters";
 import { CHIP_TOUCH_INSET, spacing, useAppTheme } from "@/lib/theme";
 
 type Props = {
-  selection: StationsSelection;
-  onFuelChange: (fuelType: FuelType) => void;
-  onRadiusChange: (radiusKm: RadiusKm) => void;
-  onSortChange: (sortOrder: StationSortOrder) => void;
-  onSavingsChange: (changes: Partial<SavingsSettings>) => void;
+  filters: StationsFilterControl;
   /** The loading or error screen below the chips. */
   children: ReactNode;
 };
@@ -22,7 +15,7 @@ type Props = {
  * the chips a slow or failed search would leave no way back to a radius that has results.
  * Fuel and order are there too, so the choice can be made while the prices load.
  */
-export function StationsFiltersFrame({ children, ...filters }: Props) {
+export function StationsFiltersFrame({ children, filters }: Props) {
   const { colors } = useAppTheme();
   return (
     <View style={[styles.frame, { backgroundColor: colors.background }]}>

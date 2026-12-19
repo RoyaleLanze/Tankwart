@@ -4,24 +4,18 @@ import { EmptyStations } from "@/components/EmptyStations";
 import { FilteredStationsList } from "@/components/FilteredStationsList";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { MessageScreen } from "@/components/MessageScreen";
+import type { StationsFilterControl } from "@/components/StationsFilters";
 import { StoredStationsList } from "@/components/StoredStationsList";
 import { StationsErrorScreen } from "@/components/StationsErrorScreen";
 import { StationsFiltersFrame } from "@/components/StationsFiltersFrame";
-import type { SavingsSettings } from "@/features/stations/logic/savingsSettings";
-import type { RadiusKm, StationSortOrder } from "@/features/stations/logic/sortStations";
 import type { StationsView } from "@/features/stations/logic/stationsView";
-import type { FuelType, StationsSelection } from "@/features/stations/types";
 
 type LocationProblemView = Extract<StationsView, { kind: "locationProblem" }>;
 
 type Props = {
   view: StationsView;
-  selection: StationsSelection;
+  filters: StationsFilterControl;
   approximate: boolean;
-  onFuelChange: (fuelType: FuelType) => void;
-  onRadiusChange: (radiusKm: RadiusKm) => void;
-  onSortChange: (sortOrder: StationSortOrder) => void;
-  onSavingsChange: (changes: Partial<SavingsSettings>) => void;
   onLocate: () => void;
   /** Missing while the list is for a searched place. */
   onRelocate?: () => void;
@@ -33,7 +27,7 @@ type Props = {
 };
 
 /** One full screen per state of the station search (M15); the state itself is chosen in the logic. */
-export function StationsContent({ view, selection, approximate, ...actions }: Props) {
+export function StationsContent({ view, filters, approximate, ...actions }: Props) {
   const { t } = useTranslation();
 
   switch (view.kind) {
@@ -47,14 +41,14 @@ export function StationsContent({ view, selection, approximate, ...actions }: Pr
       return <PermissionGranted onLocate={actions.onLocate} />;
     case "loading":
     case "error":
-      return <PricesPending view={view} selection={selection} actions={actions} />;
+      return <PricesPending view={view} filters={filters} actions={actions} />;
     case "empty":
       return (
         <EmptyStations
           view={view}
-          radiusKm={selection.radiusKm}
+          radiusKm={filters.selection.radiusKm}
           approximate={approximate}
-          onRadiusChange={actions.onRadiusChange}
+          onRadiusChange={filters.onRadiusChange}
           onRelocate={actions.onRelocate}
           onRetry={actions.onRetry}
           onRefresh={actions.onRefresh}
@@ -64,12 +58,8 @@ export function StationsContent({ view, selection, approximate, ...actions }: Pr
       return (
         <FilteredStationsList
           view={view}
-          selection={selection}
+          filters={filters}
           approximate={approximate}
-          onFuelChange={actions.onFuelChange}
-          onRadiusChange={actions.onRadiusChange}
-          onSortChange={actions.onSortChange}
-          onSavingsChange={actions.onSavingsChange}
           onRefresh={actions.onRefresh}
           onRetry={actions.onRetry}
         />
@@ -78,11 +68,7 @@ export function StationsContent({ view, selection, approximate, ...actions }: Pr
       return (
         <StoredStationsList
           view={view}
-          selection={selection}
-          onFuelChange={actions.onFuelChange}
-          onRadiusChange={actions.onRadiusChange}
-          onSortChange={actions.onSortChange}
-          onSavingsChange={actions.onSavingsChange}
+          filters={filters}
           onRefresh={actions.onRefresh}
           onRetry={actions.onRetry}
         />
@@ -96,29 +82,15 @@ export function StationsContent({ view, selection, approximate, ...actions }: Pr
 
 type PricesPendingProps = {
   view: Extract<StationsView, { kind: "loading" | "error" }>;
-  selection: StationsSelection;
-  actions: Pick<
-    Props,
-    | "onFuelChange"
-    | "onRadiusChange"
-    | "onSortChange"
-    | "onSavingsChange"
-    | "onRetry"
-    | "onFocusPlace"
-  >;
+  filters: StationsFilterControl;
+  actions: Pick<Props, "onRetry" | "onFocusPlace">;
 };
 
 /** No list yet: the chips stay, so a slow or failed search never locks the radius in. */
-function PricesPending({ view, selection, actions }: PricesPendingProps) {
+function PricesPending({ view, filters, actions }: PricesPendingProps) {
   const { t } = useTranslation();
   return (
-    <StationsFiltersFrame
-      selection={selection}
-      onFuelChange={actions.onFuelChange}
-      onRadiusChange={actions.onRadiusChange}
-      onSortChange={actions.onSortChange}
-      onSavingsChange={actions.onSavingsChange}
-    >
+    <StationsFiltersFrame filters={filters}>
       {view.kind === "loading" ? (
         <LoadingScreen label={t("stations.loading")} />
       ) : (

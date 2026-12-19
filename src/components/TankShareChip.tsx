@@ -49,9 +49,9 @@ export function TankShareChip({ settings, onChange }: Props) {
         <>
           <Divider />
           <MenuSwitchRow
-            title={t("stations.filters.detour")}
+            label={t("stations.filters.detour")}
             value={detourSetting === "on"}
-            onValueChange={(on) => onChange({ detourSetting: on ? "on" : "off" })}
+            onChange={(on) => onChange({ detourSetting: on ? "on" : "off" })}
           />
         </>
       }

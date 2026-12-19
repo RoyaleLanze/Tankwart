@@ -1,18 +1,12 @@
 import { useTranslation } from "react-i18next";
 
 import { FilteredStationsList } from "@/components/FilteredStationsList";
-import type { SavingsSettings } from "@/features/stations/logic/savingsSettings";
-import type { RadiusKm, StationSortOrder } from "@/features/stations/logic/sortStations";
+import type { StationsFilterControl } from "@/components/StationsFilters";
 import type { StationsView } from "@/features/stations/logic/stationsView";
-import type { FuelType, StationsSelection } from "@/features/stations/types";
 
 type Props = {
   view: Extract<StationsView, { kind: "storedList" }>;
-  selection: StationsSelection;
-  onFuelChange: (fuelType: FuelType) => void;
-  onRadiusChange: (radiusKm: RadiusKm) => void;
-  onSortChange: (sortOrder: StationSortOrder) => void;
-  onSavingsChange: (changes: Partial<SavingsSettings>) => void;
+  filters: StationsFilterControl;
   onRefresh: () => void;
   onRetry: () => void;
 };

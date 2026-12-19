@@ -1,8 +1,6 @@
 import { Controller, type Control, type FieldPathByValue, type FieldValues } from "react-hook-form";
-import { StyleSheet, View } from "react-native";
-import { Switch, Text, TouchableRipple } from "react-native-paper";
 
-import { sizes, spacing, useAppTheme } from "@/lib/theme";
+import { SwitchRow } from "@/components/SwitchRow";
 
 type Props<T extends FieldValues, TTransformed> = {
   control: Control<T, unknown, TTransformed>;
@@ -14,64 +12,25 @@ type Props<T extends FieldValues, TTransformed> = {
   description?: string;
 };
 
-/** On/off setting bound to react-hook-form. The whole row is the touch target (≥ 48 dp). */
+/** On/off setting bound to react-hook-form: adapts the field to a SwitchRow. */
 export function FormSwitch<T extends FieldValues, TTransformed = T>({
   control,
   name,
   label,
   description,
 }: Props<T, TTransformed>) {
-  const { colors } = useAppTheme();
-
   return (
     <Controller
       control={control}
       name={name}
       render={({ field }) => (
-        <TouchableRipple
-          onPress={() => field.onChange(field.value !== true)}
-          accessibilityRole="switch"
-          accessibilityState={{ checked: field.value === true }}
-          accessibilityLabel={label}
-          accessibilityHint={description}
-          style={styles.row}
-        >
-          <View style={styles.content}>
-            <View style={styles.texts}>
-              <Text variant="bodyLarge">{label}</Text>
-              {description && (
-                <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>
-                  {description}
-                </Text>
-              )}
-            </View>
-            {/* A touch on the switch itself and on the row both set the form value. */}
-            <Switch
-              value={field.value === true}
-              onValueChange={field.onChange}
-              importantForAccessibility="no"
-              // Paper's grey off track has no 3:1 contrast on the surface; use theme colors.
-              trackColor={{ true: colors.primary, false: colors.outline }}
-              thumbColor={field.value === true ? colors.onPrimary : colors.surface}
-            />
-          </View>
-        </TouchableRipple>
+        <SwitchRow
+          label={label}
+          description={description}
+          value={field.value === true}
+          onChange={field.onChange}
+        />
       )}
     />
   );
 }
-
-const styles = StyleSheet.create({
-  row: {
-    minHeight: sizes("touch-min"),
-    justifyContent: "center",
-  },
-  content: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing("space-4"),
-  },
-  texts: {
-    flex: 1,
-  },
-});
