@@ -186,7 +186,38 @@ Datenbank-Tests (pgTAP, RLS mit zwei Testnutzern) gegen die laufende lokale Inst
 npx supabase test db      # führt supabase/tests/*.sql aus, jede Datei in einer Transaktion mit Rollback
 ```
 
-Die E2E-Tests (Maestro) folgen mit den jeweiligen Features.
+### E2E-Tests (Maestro)
+
+Die Flows in `e2e/` steuern die App als Release-Build auf einem Emulator gegen das lokale Supabase. Jeder Flow legt ein neues Konto an, die Seed-Daten bleiben unberührt.
+
+Voraussetzungen:
+
+- Maestro CLI (getestet mit 2.13.0), `~/.maestro/bin` im `PATH`
+- Android-SDK mit `adb` und ein Emulator namens `tankwart-e2e` (Pixel 8, Android 16), dessen Systemsprache Deutsch ist. Die Flows prüfen deutsche Texte.
+- Docker für das lokale Supabase
+- `.env` mit `EXPO_PUBLIC_SUPABASE_URL=http://10.0.2.2:54321` und dem lokalen Key (siehe `.env.example`)
+- `supabase/functions/.env` mit `PRICES_MOCK=true`: `cp supabase/functions/.env.example supabase/functions/.env`
+
+Ein Aufruf baut die App, installiert sie und führt die Flows aus:
+
+```bash
+scripts/e2e.sh                  # bauen und alle Flows
+scripts/e2e.sh 02 06            # nur diese Flows
+scripts/e2e.sh --no-build 07    # vorhandene APK installieren statt bauen
+```
+
+Unter Linux und WSL läuft `scripts/e2e.sh`, unter Windows `scripts\e2e.ps1 [-NoBuild] [Flows]`. Das Skript startet Supabase und den Emulator, falls sie nicht laufen, setzt den Standort und zeigt am Ende Ergebnis und Dauer pro Flow. Bei einem Fehler ist der Exit-Code ungleich 0. Der manuelle Ablauf und bekannte Stolpersteine stehen in [`e2e/README.md`](e2e/README.md).
+
+| Flow                                  | Prüft                                                                                                              |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `01-register.yaml`                    | Konto registrieren und erstes Fahrzeug anlegen.                                                                    |
+| `02-refueling-suggested-station.yaml` | Betankung mit vorgeschlagener Tankstelle erfassen, der dritte Betrag wird berechnet, der Eintrag steht im Verlauf. |
+| `03-invalid-input.yaml`               | Ein Literpreis unter 0,50 €/L wird am Feld abgelehnt, nichts wird gespeichert.                                     |
+| `04-stats.yaml`                       | Zwei Betankungen mit bekannten Werten, Kennzahlen und Jahresdiagramm der Statistik stimmen.                        |
+| `05-station-search.yaml`              | Tankstellensuche, günstigste geöffnete Tankstelle, Umschalten des Kraftstoffs, Detail und „Hier tanken“.           |
+| `06-draft-survives-restart.yaml`      | Ein halb ausgefülltes Formular kommt nach dem Beenden der App zurück.                                              |
+| `07-location-denied.yaml`             | Standortfreigabe verweigert: Erklärung, Weg in die Einstellungen, Ortssuche und Tankstelle von Hand.               |
+| `08-refueling-detail.yaml`            | Betankung im Verlauf öffnen, bearbeiten und löschen.                                                               |
 
 ### E2E-Build (Release gegen lokales Supabase)
 
