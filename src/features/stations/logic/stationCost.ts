@@ -14,7 +14,9 @@ export const ROUND_TRIP_FACTOR = 2;
  * road distance against air line. In percent, so the calculation stays in whole numbers.
  */
 export const ROAD_FACTOR_PERCENT = 130;
-const PERCENT = 100;
+
+/** Divisor for whole-number percent math. */
+export const PERCENT = 100;
 
 /** Road distance of the whole detour in meters, unrounded: there and back, the air line stretched by roads. */
 function exactDetourMeters(distanceMeters: number): number {
