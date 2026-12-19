@@ -41,18 +41,24 @@ export function VehiclesLoadErrorScreen({ onRetry }: Props) {
 type SignOutErrorProps = Props & { message: string; unsentCount: number };
 
 // Own component so the sign-out state (progress, error) is gone with the error state. A failed
-// sign-out replaces the message so it is not lost (M15).
+// sign-out shows beside the message, so neither is lost (M15). The unsent refuelings are sent by
+// themselves once the connection is back, and there is no history here to check them in.
 function SignOutErrorScreen({ message, onRetry, unsentCount }: SignOutErrorProps) {
   const signOut = useSignOutActionWithCount(onRetry, unsentCount);
 
   return (
     <>
       <ErrorScreen
-        message={signOut.error ?? message}
+        message={message}
+        secondaryError={signOut.error}
         onRetry={signOut.onRetry}
+        retryDisabled={signOut.isSigningOut}
         secondaryAction={signOut.secondaryAction}
       />
-      <ConfirmSignOutDialog {...signOut.dialogProps} />
+      <ConfirmSignOutDialog
+        {...signOut.dialogProps}
+        unsentHintKey="auth.signOutUnsentHintOffline"
+      />
     </>
   );
 }

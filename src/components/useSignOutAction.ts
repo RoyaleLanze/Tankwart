@@ -9,8 +9,8 @@ const SIGN_OUT_ICON = "logout";
 /**
  * The "Abmelden" way out of an error state, with the same confirmation as in the settings:
  * signing out drops the draft and refuelings not sent yet. Render `ConfirmSignOutDialog` with
- * `dialogProps`. A failed sign-out gives `error` (shown instead of the message); retrying
- * clears it, so the message of the new failure is not hidden behind an old one.
+ * `dialogProps`. A failed sign-out gives `error` (shown beside the message); retrying clears it,
+ * so it does not outlive the failure it belongs to.
  */
 export function useSignOutAction(onRetry: () => void) {
   return useSignOutActionWithCount(onRetry, useUnsentRefuelingCount());
@@ -24,6 +24,7 @@ export function useSignOutActionWithCount(onRetry: () => void, unsentCount: numb
 
   return {
     error,
+    isSigningOut,
     onRetry: () => {
       clearError();
       onRetry();

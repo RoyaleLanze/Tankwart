@@ -16,6 +16,7 @@ const signOutMock = jest.mocked(signOut);
 
 const CONFIRM_TITLE = "Abmelden?";
 const UNSENT_TEXT = "2 Betankungen sind noch nicht gesendet und gehen beim Abmelden verloren.";
+const MESSAGE = /Server ist gerade nicht erreichbar|konnten nicht geladen werden/;
 const pressSignOut = () => fireEvent.press(screen.getByRole("button", { name: /Abmelden/ }));
 
 describe.each([
@@ -43,6 +44,8 @@ describe.each([
     await pressSignOut();
 
     expect(screen.getByText(UNSENT_TEXT)).toBeOnTheScreen();
+    expect(screen.getByText(/warte auf eine Verbindung/)).toBeOnTheScreen();
+    expect(screen.queryByText(/im Verlauf/)).toBeNull();
   });
 
   it("signs out only after the confirmation", async () => {
@@ -55,7 +58,19 @@ describe.each([
     expect(signOutMock).toHaveBeenCalledTimes(1);
   });
 
-  it("shows a failed sign-out until the retry clears it", async () => {
+  it("locks the retry while signing out", async () => {
+    signOutMock.mockReturnValue(new Promise(() => {}));
+    const onRetry = jest.fn();
+    await renderWithProviders(<Screen onRetry={onRetry} />);
+
+    await pressSignOut();
+    await fireEvent.press(screen.getByTestId("sign-out-confirm"));
+    await fireEvent.press(screen.getByText("Erneut versuchen"));
+
+    expect(onRetry).not.toHaveBeenCalled();
+  });
+
+  it("shows a failed sign-out beside the message until the retry clears it", async () => {
     signOutMock.mockRejectedValue(new Error("boom"));
     const onRetry = jest.fn();
     await renderWithProviders(<Screen onRetry={onRetry} />);
@@ -63,6 +78,7 @@ describe.each([
     await pressSignOut();
     await fireEvent.press(screen.getByTestId("sign-out-confirm"));
     expect(await screen.findByText(/Das hat nicht geklappt/)).toBeOnTheScreen();
+    expect(screen.getByText(MESSAGE)).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole("button", { name: "Erneut versuchen" }));
 

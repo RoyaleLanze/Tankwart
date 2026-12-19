@@ -12,6 +12,8 @@ type Props = {
   onDismiss: () => void;
   /** Refuelings in the queue (waiting or failed); signing out drops them (ADR 0023). */
   unsentCount: number;
+  /** What to do instead of signing out; the default points to the history, which not every screen has. */
+  unsentHintKey?: "auth.signOutUnsentHint" | "auth.signOutUnsentHintOffline";
 };
 
 /**
@@ -20,7 +22,13 @@ type Props = {
  * count comes first, then what to do instead, then the general draft warning.
  * Cancel is the dismiss action (back button, tap outside).
  */
-export function ConfirmSignOutDialog({ visible, onConfirm, onDismiss, unsentCount }: Props) {
+export function ConfirmSignOutDialog({
+  visible,
+  onConfirm,
+  onDismiss,
+  unsentCount,
+  unsentHintKey = "auth.signOutUnsentHint",
+}: Props) {
   const { t } = useTranslation();
 
   return (
@@ -31,9 +39,7 @@ export function ConfirmSignOutDialog({ visible, onConfirm, onDismiss, unsentCoun
           {unsentCount > 0 ? (
             <>
               <Text variant="bodyMedium">{t("auth.signOutUnsent", { count: unsentCount })}</Text>
-              <Text variant="bodyMedium">
-                {t("auth.signOutUnsentHint", { count: unsentCount })}
-              </Text>
+              <Text variant="bodyMedium">{t(unsentHintKey, { count: unsentCount })}</Text>
             </>
           ) : null}
           <Text variant="bodyMedium">{t("auth.signOutConfirmMessage")}</Text>

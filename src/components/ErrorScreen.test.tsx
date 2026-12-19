@@ -37,4 +37,22 @@ describe("ErrorScreen", () => {
 
     expect(onSecondary).not.toHaveBeenCalled();
   });
+
+  it("keeps the message beside a second error and can lock the retry", async () => {
+    const onRetry = jest.fn();
+    await renderWithProviders(
+      <ErrorScreen
+        message="Der Server ist nicht erreichbar."
+        secondaryError="Abmelden hat nicht geklappt."
+        onRetry={onRetry}
+        retryDisabled
+      />,
+    );
+
+    await fireEvent.press(screen.getByText("Erneut versuchen"));
+
+    expect(screen.getByText("Der Server ist nicht erreichbar.")).toBeOnTheScreen();
+    expect(screen.getByText("Abmelden hat nicht geklappt.")).toBeOnTheScreen();
+    expect(onRetry).not.toHaveBeenCalled();
+  });
 });
