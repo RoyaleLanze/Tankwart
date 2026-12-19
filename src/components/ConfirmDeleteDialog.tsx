@@ -29,7 +29,17 @@ type Props = {
  * uses error-container. Red text would fall below 4.5:1 there in dark mode.
  */
 export function ConfirmDeleteDialog(props: Props) {
-  const { visible, title, warning, message, error, isDeleting, confirmLabel, onConfirm, onDismiss } = props;
+  const {
+    visible,
+    title,
+    warning,
+    message,
+    error,
+    isDeleting,
+    confirmLabel,
+    onConfirm,
+    onDismiss,
+  } = props;
   const { t } = useTranslation();
   const { colors } = useAppTheme();
 

@@ -13,16 +13,20 @@ const URI = "https://example.test/receipt.jpg";
 const COLD_START_TIMEOUT_MS = 15_000;
 
 describe("ReceiptViewer", () => {
-  it("opens the photo on tap once it is loaded and closes it with the button", async () => {
-    await renderWithProviders(<ReceiptViewer uri={URI} isLoading={false} loadFailed={false} />);
-    await fireEvent(screen.getByRole("image", { name: "Foto des Belegs" }), "load");
+  it(
+    "opens the photo on tap once it is loaded and closes it with the button",
+    async () => {
+      await renderWithProviders(<ReceiptViewer uri={URI} isLoading={false} loadFailed={false} />);
+      await fireEvent(screen.getByRole("image", { name: "Foto des Belegs" }), "load");
 
-    await fireEvent.press(screen.getByRole("button", { name: OPEN_LABEL }));
-    expect(screen.getAllByRole("image", { name: "Foto des Belegs" })).toHaveLength(2);
-    await fireEvent.press(screen.getByRole("button", { name: CLOSE_LABEL }));
+      await fireEvent.press(screen.getByRole("button", { name: OPEN_LABEL }));
+      expect(screen.getAllByRole("image", { name: "Foto des Belegs" })).toHaveLength(2);
+      await fireEvent.press(screen.getByRole("button", { name: CLOSE_LABEL }));
 
-    expect(screen.queryByRole("button", { name: CLOSE_LABEL })).toBeNull();
-  }, COLD_START_TIMEOUT_MS);
+      expect(screen.queryByRole("button", { name: CLOSE_LABEL })).toBeNull();
+    },
+    COLD_START_TIMEOUT_MS,
+  );
 
   it("closes on the Android back button (onRequestClose)", async () => {
     await renderWithProviders(<ReceiptViewer uri={URI} isLoading={false} loadFailed={false} />);
