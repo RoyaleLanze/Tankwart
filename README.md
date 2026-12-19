@@ -24,6 +24,63 @@ Die Auth-Einstellungen entsprechen der lokalen Instanz: keine E-Mail-Bestätigun
 - Die Sprache der App (Deutsch oder Englisch) richtet sich nach der Systemsprache und wird nur beim App-Start gelesen. Ein Wechsel in den Android-Einstellungen greift nach einem Neustart der App.
 - Mit der Android-Einstellung „Fetter Text“ werden einzelne Texte am Anmeldebildschirm gekürzt (z. B. „Registrier…“). React Native kennt den Gewichts-Offset dieser Einstellung nicht, deshalb kann die App das Layout nicht darauf anpassen. Die große Systemschrift ist davon nicht betroffen, dafür stapelt die App ihre Elemente.
 
+## Anforderungen und Umsetzungsstand
+
+Grundlage ist [`docs/requirements.md`](docs/requirements.md). Der Status beschreibt den Stand im Code auf `main`.
+
+### Projektspezifische MUST-HAVEs
+
+| Nr. | Thema                        | Status | Umsetzung                                                                                                                                                                                                                                                                                         |
+| --- | ---------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| M1  | Fahrzeuge verwalten          | ✅     | Anlegen, Bearbeiten und Löschen. Beim Löschen fragt die App nach und entfernt die Betankungen mit. Marke/Modell, Kennzeichen und Herstellerverbrauch sind optional. Ohne Fahrzeug startet die App im Onboarding.                                                                                  |
+| M2  | Aktives Fahrzeug             | ✅     | Der Chip in der Kopfzeile wechselt das Fahrzeug. Die Wahl steht im Profil in der Datenbank. Statistik und Tankstellensuche nutzen dieses Fahrzeug und seinen Kraftstoff.                                                                                                                          |
+| M3  | Betankung erfassen           | ✅     | Alle geforderten Felder inklusive „Vorherige Betankung nicht erfasst“, Notiz und Belegfoto mit der Kamera. Bearbeiten und Löschen im Detail. Von Liter, Preis und Betrag reichen zwei.                                                                                                            |
+| M4  | Validierung                  | ✅     | Fehler stehen am Feld. Die Grenzen (0,50–4,00 €/L, Tankgröße × 1,1, Kilometerstand zwischen den Nachbarn und mindestens Anfangsstand, Warnung über 2.000 km, kein Datum in der Zukunft) stehen als Konstanten in `logic/`.                                                                        |
+| M5  | Tankstellenvorschlag         | ✅     | „Nächste Tankstelle“ im Formular trägt die nächste Tankstelle im Umkreis von 2 km mit ihrem Preis ein. Die Suche startet erst auf Tipp, weil Tankerkönig Abfragen nur auf Nutzeraktion erlaubt. Ohne Standort oder Netz geht die Tankstelle als Freitext. Gespeichert wird nur die Tankstelle.    |
+| M6  | Verlauf                      | ✅     | Nach Monat gruppiert, neueste zuerst, mit Anzahl sowie Liter- und Eurosumme pro Monat.                                                                                                                                                                                                            |
+| M7  | Verbrauch (Volltank-Methode) | ✅     | Reine Funktion in `logic/` mit Jest-Tests. Die erste Vollbetankung ist nur Startpunkt, bei weniger als zwei steht ein Hinweis. Abschnitte mit fehlender Betankung zählen nicht.                                                                                                                   |
+| M8  | Home                         | ✅     | Ausgaben des Monats mit Anzahl, Litern und Differenz zum Vormonat, darunter Ø-Verbrauch (12 Monate), Kilometer und Ø-Literpreis.                                                                                                                                                                  |
+| M9  | Tankstellenliste             | ✅     | Suche am Standort oder an einem Ort bzw. einer PLZ, Sortierung nach Preis oder Entfernung, Umkreis 2/5/10/25 km (Standard 5). Mit Öffnungsstatus, Abrufzeit und Quellenangabe. Abgefragt wird nur auf Tipp.                                                                                       |
+| M10 | Günstigste Tankstelle        | ✅     | Die günstigste geöffnete Tankstelle ist hervorgehoben, mit der Ersparnis gegenüber der nächsten für 80 % der Tankgröße.                                                                                                                                                                           |
+| M11 | Tankstellen-Detail           | ✅     | Preise aller drei Sorten und Öffnungszeiten. „Hier tanken“ öffnet das Betankungsformular mit Tankstelle und Preis.                                                                                                                                                                                |
+| M12 | Jahresdiagramm               | ✅     | Ein Balken pro Monat, umschaltbar zwischen km, Ausgaben, Ø-Literpreis und Verbrauch. Höchster und niedrigster Monat sind markiert, Auswahl eines Monats zeigt seine Werte. Summe, Durchschnitt und Jahr wählbar.                                                                                  |
+| M13 | Monatsvergleich              | ✅     | Zwei wählbare Monate (Standard: laufender gegen Vormonat) mit allen sechs Kennzahlen, Differenz und Ersparnis. Betankungen unter dem Ø-Literpreis ihres Monats sind im Verlauf als „Schnäppchen“ markiert.                                                                                        |
+| M14 | Konto                        | ✅     | Registrierung, Anmeldung und Abmelden mit E-Mail und Passwort. Die Sitzung bleibt nach einem Neustart erhalten. RLS auf allen Tabellen, mit pgTAP-Tests für zwei Nutzer geprüft.                                                                                                                  |
+| M15 | Robustheit                   | ✅     | Ohne Standortfreigabe: Erklärung, Ortssuche und Weg in die Einstellungen. Bei Netz- oder Preis-API-Fehlern: Meldung mit „Erneut versuchen“, sonst die zuletzt geladenen Preise mit Abrufzeit. Ein Entwurf übersteht Hintergrund und Neustart, ein fehlgeschlagenes Speichern behält die Eingaben. |
+
+### Allgemeine MUST-HAVEs
+
+| Vorgabe                               | Status    | Umsetzung                                                                                                                                         |
+| ------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mobile-First, UI/UX, Barrierefreiheit | ✅        | Material Design 3 (react-native-paper), Touch-Ziele ab 48 dp, Kontrast ab 4,5:1, Farbe nie allein als Bedeutungsträger.                           |
+| Cloud-Speicherung                     | ✅        | Fahrzeuge, Betankungen und Profil in Postgres, Belegfotos in Supabase Storage.                                                                    |
+| Benutzerkonto und Zugriffsschutz      | ✅        | Supabase Auth, RLS auf allen Tabellen, Storage-Policy pro Nutzerordner.                                                                           |
+| Native Gerätefunktion                 | ✅        | Standort (Tankstellensuche und -vorschlag) und Kamera (Belegfoto), jeweils mit Umgang bei verweigerter Berechtigung.                              |
+| Fehlerbehandlung und Zustände         | ✅        | Lade-, Leer- und Fehlerzustand je Screen, Entwurf bleibt erhalten, Hochformat fest.                                                               |
+| Automatisierte Tests                  | ✅        | Jest (Logik und Komponenten), pgTAP (RLS), Deno (Edge Functions), Maestro (E2E).                                                                  |
+| Codequalität und Architektur          | ✅        | Schichten UI → Hooks → API → Supabase, reine Logik getrennt, Entscheidungen als ADR in `docs/adr/`.                                               |
+| Reproduzierbares Backend              | ✅        | Migrationen, Seed-Dateien mit zwei Testnutzern und rund 12 Monaten Betankungen, Edge Function mit Mock-Modus. Die Schritte stehen unten im Setup. |
+| Git und KI-Reflexion                  | teilweise | Beide Mitglieder committen regelmäßig, die KI-Reflexion steht unten. Die persönlichen Beispiele mit Commit sind dort noch nicht eingetragen.      |
+
+### NICE-TO-HAVEs
+
+Alle Punkte sind umgesetzt, Einschränkungen stehen beim jeweiligen Punkt. Details, Entscheidungen und Einstiegspunkte im Code stehen in [`docs/nice-to-haves.md`](docs/nice-to-haves.md).
+
+- Ersparnis inklusive Umweg: Die Tankstellenliste kann Anfahrt und Verbrauch einrechnen und nach Ersparnis sortieren. Tankmenge und der Schalter „Umweg einrechnen“ liegen im Filter „Tankmenge“, das Detail schlüsselt die Kosten auf.
+- Englische Oberfläche: Die App folgt der Gerätesprache (Deutsch oder Englisch).
+- Dunkelmodus: Helles und dunkles Theme folgen der Systemeinstellung.
+- Verbrauchs-Trend und Bestwert: Im Verlauf und im Detail einer Betankung zeigt ein Pfeil mit Text, ob der Verbrauch besser oder schlechter als der Schnitt war. Das sparsamste Intervall hat ein Badge.
+- Reichweite: Home zeigt die ungefähre Reichweite einer vollen Tankfüllung.
+- Letzte Tankstellen: Im Betankungsformular stehen die zuletzt genutzten Tankstellen als Schnellauswahl bereit.
+- Route und Preisabstand: „Route“ im Tankstellen-Detail öffnet die Karten-App. In der Liste steht bei jeder teureren Tankstelle der Abstand zum günstigsten geöffneten Preis.
+- Offline erfassen: Betankungen lassen sich ohne Netz speichern und werden später automatisch gesendet. Bearbeiten, Löschen und Belegfotos brauchen weiter Netz.
+- Verbrauch gegen Herstellerangabe: Home zeigt unter den Kacheln, wie weit der Ø-Verbrauch von der Herstellerangabe abweicht, sofern sie beim Fahrzeug eingetragen ist.
+- Verlaufsfilter: Der Verlauf lässt sich nach Tankstelle und Zeitraum filtern.
+- CSV-Export: Im Monatsvergleich (Statistik, „Monate vergleichen“) teilt das Symbol oben rechts alle Betankungen des aktiven Fahrzeugs als CSV-Datei.
+- Abfragelimit für die Preis-API: Die Edge Function begrenzt echte Tankerkönig-Abfragen pro Nutzer und insgesamt und liefert bei Erreichen des Limits ältere Preise aus dem Cache.
+- Kein doppeltes Speichern: Die App vergibt die ID einer Betankung selbst, ein wiederholtes Senden legt keinen zweiten Eintrag an.
+- Ortssuche ohne externen Dienst: Die Liste deutscher Orte und Postleitzahlen liegt in der App, die Suche funktioniert auch ohne Netz.
+
 ## Setup
 
 ### Voraussetzungen
