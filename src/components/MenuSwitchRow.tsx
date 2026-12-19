@@ -4,7 +4,7 @@ import { SwitchRow, type SwitchRowProps } from "@/components/SwitchRow";
 import { spacing } from "@/lib/theme";
 
 /** On/off entry of a Menu: a SwitchRow with the padding of the other menu items. */
-export function MenuSwitchRow(props: Omit<SwitchRowProps, "contentStyle">) {
+export function MenuSwitchRow(props: Pick<SwitchRowProps, "label" | "value" | "onChange">) {
   return <SwitchRow {...props} contentStyle={styles.content} />;
 }
 

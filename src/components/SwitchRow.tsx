@@ -61,6 +61,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: spacing("space-4"),
   },
-  // Shrinks instead of grows, so in a menu the row keeps the width of its content.
+  // flexShrink instead of flex: 1, so a menu can derive its width from the content.
+  // space-between puts the switch on the right, in a menu as in a form (intended).
   texts: { flexShrink: 1 },
 });
