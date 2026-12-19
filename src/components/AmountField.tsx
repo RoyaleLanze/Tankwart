@@ -75,7 +75,11 @@ export function AmountField({
         }
         helperLive={isComputed}
         helperAccessibilityLabel={
-          isComputed ? spoken && t("refuelingForm.computed", { value: spoken }) : hint?.spoken
+          isComputed
+            ? spoken
+              ? t("refuelingForm.computed", { value: spoken })
+              : undefined
+            : hint?.spoken
         }
         // design-system.md → TextField: tonal fill without a border (errors still get theirs).
         // The active outline stays, it is the focus indicator.
