@@ -4,9 +4,19 @@ import { renderWithProviders } from "@/test/renderWithProviders";
 
 import { AccountSection } from "./AccountSection";
 
-type Options = { error?: string | null; unsentCount?: number; isDeleting?: boolean };
+type Options = {
+  error?: string | null;
+  unsentCount?: number;
+  isDeleting?: boolean;
+  deleteVisible?: boolean;
+};
 
-async function setup({ error = null, unsentCount = 0, isDeleting = false }: Options = {}) {
+async function setup({
+  error = null,
+  unsentCount = 0,
+  isDeleting = false,
+  deleteVisible = false,
+}: Options = {}) {
   const onSignOut = jest.fn();
   const onDeleteAccount = jest.fn();
   await renderWithProviders(
@@ -18,7 +28,7 @@ async function setup({ error = null, unsentCount = 0, isDeleting = false }: Opti
       unsentCount={unsentCount}
       onDeleteAccount={onDeleteAccount}
       deleteDialogProps={{
-        visible: false,
+        visible: deleteVisible,
         title: "Konto löschen?",
         message: "Alles weg.",
         isDeleting,
@@ -109,5 +119,27 @@ describe("AccountSection delete account", () => {
     await fireEvent.press(screen.getByText("Konto löschen"));
 
     expect(onDeleteAccount).not.toHaveBeenCalled();
+  });
+
+  it("names the refuelings not sent yet in the delete dialog", async () => {
+    await setup({ unsentCount: 2, deleteVisible: true });
+
+    expect(screen.getByText(/2.Betankungen sind noch nicht gesendet/)).toBeOnTheScreen();
+    expect(
+      screen.getByText(/geht beim Löschen verloren|gehen beim Löschen verloren/),
+    ).toBeOnTheScreen();
+  });
+
+  it("uses the singular for one unsent refueling", async () => {
+    await setup({ unsentCount: 1, deleteVisible: true });
+
+    expect(screen.getByText(/1.Betankung ist noch nicht gesendet/)).toBeOnTheScreen();
+  });
+
+  it("shows only the plain message when all are sent", async () => {
+    await setup({ deleteVisible: true });
+
+    expect(screen.getByText("Alles weg.")).toBeOnTheScreen();
+    expect(screen.queryByText(/noch nicht gesendet/)).toBeNull();
   });
 });

@@ -35,6 +35,11 @@ export function AccountSection({
   const { t } = useTranslation();
   const { colors } = useAppTheme();
   const { requestSignOut, dialogProps } = useSignOutConfirmation(onSignOut);
+  // Deleting the account also drops the queue, so the unsent refuelings come first.
+  const deleteMessage =
+    unsentCount > 0
+      ? `${t("settings.deleteAccount.unsent", { count: unsentCount })}\n\n${deleteDialogProps.message}`
+      : deleteDialogProps.message;
   return (
     <List.Section>
       {/* Paper's section title is no heading for TalkBack, so it is set here. */}
@@ -79,7 +84,7 @@ export function AccountSection({
         </Button>
       </View>
       <ConfirmSignOutDialog {...dialogProps} unsentCount={unsentCount} />
-      <ConfirmDeleteDialog {...deleteDialogProps} />
+      <ConfirmDeleteDialog {...deleteDialogProps} message={deleteMessage} />
     </List.Section>
   );
 }
@@ -96,7 +101,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   actions: {
-    gap: spacing("space-2"),
+    // Wider than between other buttons: keeps a mis-tap on "Konto löschen" unlikely.
+    gap: spacing("space-4"),
     paddingHorizontal: spacing("space-4"),
     paddingTop: spacing("space-2"),
   },
