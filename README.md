@@ -50,17 +50,17 @@ Grundlage ist [`docs/requirements.md`](docs/requirements.md). Der Status beschre
 
 ### Allgemeine MUST-HAVEs
 
-| Vorgabe                               | Status    | Umsetzung                                                                                                                                         |
-| ------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Mobile-First, UI/UX, Barrierefreiheit | ✅        | Material Design 3 (react-native-paper), Touch-Ziele ab 48 dp, Kontrast ab 4,5:1, Farbe nie allein als Bedeutungsträger.                           |
-| Cloud-Speicherung                     | ✅        | Fahrzeuge, Betankungen und Profil in Postgres, Belegfotos in Supabase Storage.                                                                    |
-| Benutzerkonto und Zugriffsschutz      | ✅        | Supabase Auth, RLS auf allen Tabellen, Storage-Policy pro Nutzerordner.                                                                           |
-| Native Gerätefunktion                 | ✅        | Standort (Tankstellensuche und -vorschlag) und Kamera (Belegfoto), jeweils mit Umgang bei verweigerter Berechtigung.                              |
-| Fehlerbehandlung und Zustände         | ✅        | Lade-, Leer- und Fehlerzustand je Screen, Entwurf bleibt erhalten, Hochformat fest.                                                               |
-| Automatisierte Tests                  | ✅        | Jest (Logik und Komponenten), pgTAP (RLS), Deno (Edge Functions), Maestro (E2E).                                                                  |
-| Codequalität und Architektur          | ✅        | Schichten UI → Hooks → API → Supabase, reine Logik getrennt, Entscheidungen als ADR in `docs/adr/`.                                               |
-| Reproduzierbares Backend              | ✅        | Migrationen, Seed-Dateien mit zwei Testnutzern und rund 12 Monaten Betankungen, Edge Function mit Mock-Modus. Die Schritte stehen unten im Setup. |
-| Git und KI-Reflexion                  | teilweise | Beide Mitglieder committen regelmäßig, die KI-Reflexion steht unten. Die persönlichen Beispiele mit Commit sind dort noch nicht eingetragen.      |
+| Vorgabe                               | Status | Umsetzung                                                                                                                                         |
+| ------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mobile-First, UI/UX, Barrierefreiheit | ✅     | Material Design 3 (react-native-paper), Touch-Ziele ab 48 dp, Kontrast ab 4,5:1, Farbe nie allein als Bedeutungsträger.                           |
+| Cloud-Speicherung                     | ✅     | Fahrzeuge, Betankungen und Profil in Postgres, Belegfotos in Supabase Storage.                                                                    |
+| Benutzerkonto und Zugriffsschutz      | ✅     | Supabase Auth, RLS auf allen Tabellen, Storage-Policy pro Nutzerordner.                                                                           |
+| Native Gerätefunktion                 | ✅     | Standort (Tankstellensuche und -vorschlag) und Kamera (Belegfoto), jeweils mit Umgang bei verweigerter Berechtigung.                              |
+| Fehlerbehandlung und Zustände         | ✅     | Lade-, Leer- und Fehlerzustand je Screen, Entwurf bleibt erhalten, Hochformat fest.                                                               |
+| Automatisierte Tests                  | ✅     | Jest (Logik und Komponenten), pgTAP (RLS), Deno (Edge Functions), Maestro (E2E).                                                                  |
+| Codequalität und Architektur          | ✅     | Schichten UI → Hooks → API → Supabase, reine Logik getrennt, Entscheidungen als ADR in `docs/adr/`.                                               |
+| Reproduzierbares Backend              | ✅     | Migrationen, Seed-Dateien mit zwei Testnutzern und rund 12 Monaten Betankungen, Edge Function mit Mock-Modus. Die Schritte stehen unten im Setup. |
+| Git und KI-Reflexion                  | ✅     | Beide Mitglieder committen regelmäßig. Die KI-Reflexion steht unten, mit einem Beispiel pro Person samt Commits.                                  |
 
 ### NICE-TO-HAVEs
 
@@ -305,6 +305,8 @@ Parallele Agents brauchen eine gemeinsame Grundlage. Drei Agents haben die Monat
 
 ### Beispiele
 
-_Folgt zur Abgabe: pro Person ein eigenes Beispiel mit Commit, bei dem KI-Code korrigiert oder verworfen wurde._
+**Jonathan Fritsch:** Nach dem Abschluss-Review hat Claude zwei Korrekturen gebaut. Die erste sollte einen Request-Timeout auch über das Lesen des Antwort-Bodys laufen lassen (`a18c78e`). Die zweite sollte eine Offline-Betankung, die vom gespeicherten Datensatz abweicht, als fehlgeschlagen stehen lassen (`803a1c9`). Jest war grün. Ein zweiter, unabhängiger Review zeigte aber, dass beide Änderungen nichts bewirken. Das `fetch` von React Native wird erst fertig, wenn der ganze Body da ist, die Änderung ließ nur 30-Sekunden-Timer liegen. Der abweichende Eintrag war nie sichtbar, wurde aber kurz als „nicht gesendet“ mitgezählt. Ich habe beide Commits zurückgenommen (`1dc06ee`, `741b05c`). Die Lehre daraus: Auch ein KI-Review kann falschliegen, und „Tests grün“ heißt nicht „wirkt“.
+
+**Julius Faro Scheuermann:** Für die Ortssuche sollte ein Zusatz in Klammern wie „Halle (Saale)“ funktionieren. Claudes Vorgabe war, einen zweiten Suchversuch ohne Klammerzusatz nur bei leerem Ergebnis zu starten (`41a36bf`). Mit der kleinen Testliste war alles grün. Erst der Test mit den echten GeoNames-Daten zeigte, dass der zweite Versuch nie lief, weil immer irgendein schwacher Treffer gefunden wird. Die nächste Korrektur verschlechterte 24 von 482 geprüften Eingaben, das zeigte erst ein Vergleich aller Eingaben gegen `main`. Am Ende entscheidet der Rang des besten Treffers über den zweiten Versuch (`adaddfb`), mit 0 Verlusten gegenüber `main`. Die Lehre daraus: Kleine Beispieldaten reichen nicht, man muss gegen echte Daten und den alten Stand vergleichen.
 
 Preisdaten: [Tankerkönig.de](https://www.tankerkoenig.de) / MTS-K, Lizenz CC BY 4.0.
