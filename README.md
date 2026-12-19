@@ -105,6 +105,12 @@ Hinweise zu Abläufen, die man nicht auf den ersten Blick sieht:
 - Node.js 24, Docker (für die lokale Supabase-Instanz)
 - Android Studio mit Emulator bzw. ein Android-Gerät mit USB-Debugging
 
+### Plattform und getestete Geräte
+
+Tankwart läuft auf Android ab Version 7.0 (API 24). Das ist die Mindestversion, die Expo SDK 58 und React Native 0.88 vorgeben. Die App ist auf einem Emulator (Pixel 8, Android 16, API 36) und auf einem echten Gerät (Samsung Galaxy S22 Ultra) getestet. Weitere Geräte und Android-Versionen haben wir nicht geprüft.
+
+iOS wird nicht unterstützt. Die App ist nur für Android konfiguriert und gebaut, und ohne Mac können wir sie unter iOS weder bauen noch testen.
+
 ### App
 
 ```bash
