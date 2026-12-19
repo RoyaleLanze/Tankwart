@@ -18,6 +18,7 @@ appId: de.dhbw.tankwart
 - assertVisible: "Datum"
 
 # Odometer hint: a new vehicle has no refueling yet, so the field shows the reading from onboarding.
+# The value must match inputText "50000" in common/register.yaml, the onboarding odometer.
 - assertVisible:
     text: "Kilometerstand beim Anlegen: 50.000.km"
     below: "Kilometerstand"
@@ -30,6 +31,7 @@ appId: de.dhbw.tankwart
 - assertVisible:
     text: "Vollgetankt"
     checked: true
+# The point lands on the switch at the right edge of the row; checked on a Pixel 8 (1080x2400).
 - tapOn:
     containsChild:
       text: "Vollgetankt"
