@@ -17,6 +17,35 @@ appId: de.dhbw.tankwart
 - tapOn: "Betankung erfassen"
 - assertVisible: "Datum"
 
+# Odometer hint: a new vehicle has no refueling yet, so the field shows the reading from onboarding.
+- assertVisible:
+    text: "Kilometerstand beim Anlegen: 50.000.km"
+    below: "Kilometerstand"
+
+# A touch on the switch itself (not on the row) flips "Vollgetankt" exactly once. The native
+# Switch has no text or id, so the tap is placed relative to the row (matched by its child
+# "Vollgetankt"): 94 % of the row width is inside the switch, about 60 px from its right edge.
+# Only the row carries the checked state, and a text selector also matches it through its
+# accessibility label, so "checked: true" finds the row exactly while the switch is on.
+- assertVisible:
+    text: "Vollgetankt"
+    checked: true
+- tapOn:
+    containsChild:
+      text: "Vollgetankt"
+    point: "94%,50%"
+- assertVisible: "Vollgetankt"
+- assertNotVisible:
+    text: "Vollgetankt"
+    checked: true
+- tapOn:
+    containsChild:
+      text: "Vollgetankt"
+    point: "94%,50%"
+- assertVisible:
+    text: "Vollgetankt"
+    checked: true
+
 # Suggested station: the nearest mock station comes with its Super E10 price.
 - tapOn: "Nächste Tankstelle"
 - extendedWaitUntil:
