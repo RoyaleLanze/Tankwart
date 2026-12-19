@@ -235,9 +235,10 @@ adb -s <serial> install -r android/app/build/outputs/apk/release/app-release.apk
 
 ### Abgabe-Build und Prüfung
 
-Danach aufräumen und den Abgabe-Build ohne Flag bauen. Vorher `.env` auf die https-Cloud-URL setzen, denn die Werte werden beim Bundle-Bau eingebrannt:
+Danach aufräumen und den Abgabe-Build ohne Flag bauen. Vorher `.env` auf unser Cloud-Projekt setzen, denn die Werte werden beim Bundle-Bau eingebrannt. URL und Publishable Key liegen dafür in `.env.cloud`. Beide Werte sind öffentlich und deshalb versioniert:
 
 ```bash
+cp .env.cloud .env
 E2E=0 npx expo prebuild -p android --clean --no-install
 (cd android && ./gradlew assembleRelease)
 ```
