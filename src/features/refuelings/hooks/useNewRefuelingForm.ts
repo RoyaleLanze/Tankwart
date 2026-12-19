@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { useWatch } from "react-hook-form";
 
 import { decimalSeparator } from "@/lib/format";
 import { newId } from "@/lib/id";
@@ -48,7 +47,9 @@ export function useNewRefuelingForm(
     }),
   );
   const [showRestored, setShowRestored] = useState(start.isRestored);
-  const [priceOrigin] = useState(() => priceOriginOf(start.values, station));
+  const [prefilledOrigin] = useState(() => priceOriginOf(start.values, station));
+  // Only this flag lives in state: it re-renders the form when it flips, not on every keystroke.
+  const [originIntact, setOriginIntact] = useState(prefilledOrigin !== null);
   // The draft goes once the row is stored or handed over to the queue: from then on the
   // waiting mutation holds it. The form may stay open (e.g. the photo upload failed); `finish`
   // keeps further edits from bringing the draft of a saved refueling back.
@@ -60,9 +61,8 @@ export function useNewRefuelingForm(
     save,
   });
 
-  const pricePerLiter = useWatch({ control: form.control, name: "pricePerLiter" });
-
-  // A subscription instead of useWatch: typing must not re-render the whole form for the draft.
+  // A subscription instead of useWatch: typing must not re-render the whole form for the draft
+  // or the price origin.
   // With a chosen station (prefilled, restored from the draft or suggested), a changed name
   // makes the station free text: id and address go. setValue calls the subscription again, and
   // that run saves the draft. A ref, because "Nächste Tankstelle" changes the link later.
@@ -82,13 +82,14 @@ export function useNewRefuelingForm(
   useEffect(() => {
     const subscription = watch(() => {
       const values = getValues();
+      setOriginIntact(unchangedPriceOrigin(prefilledOrigin, values.pricePerLiter) !== null);
       const synced = linkedRef.current ? syncStationLink(values, linkedRef.current) : values;
       if (synced === values) return saveDraft(values);
       setValue("stationId", synced.stationId);
       setValue("stationAddress", synced.stationAddress);
     });
     return () => subscription.unsubscribe();
-  }, [watch, getValues, setValue, saveDraft]);
+  }, [watch, getValues, setValue, saveDraft, prefilledOrigin]);
 
   function discardDraft() {
     reset(defaultFormValues(todayIsoDate()));
@@ -104,7 +105,7 @@ export function useNewRefuelingForm(
     stationSuggestion,
     recentStations,
     /** Where the price comes from while it is still the prefilled one; null once it is changed. */
-    priceOrigin: unchangedPriceOrigin(priceOrigin, pricePerLiter),
+    priceOrigin: originIntact ? prefilledOrigin : null,
     showRestored,
     dismissRestored: () => setShowRestored(false),
     discardDraft,

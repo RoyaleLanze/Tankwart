@@ -206,4 +206,8 @@ describe("price origin of a prefilled price", () => {
     expect(unchangedPriceOrigin(origin, "")).toBeNull();
     expect(unchangedPriceOrigin(null, "1,749")).toBeNull();
   });
+
+  it("compares the text, not the number: another separator counts as changed", () => {
+    expect(unchangedPriceOrigin(origin, "1.749")).toBeNull();
+  });
 });

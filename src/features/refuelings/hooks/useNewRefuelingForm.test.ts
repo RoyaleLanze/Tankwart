@@ -136,6 +136,20 @@ describe("useNewRefuelingForm prefilled station: name edit and price", () => {
     expect(form.current.priceOrigin).toMatchObject({ stationName: "Aral" });
   });
 
+  it("shows no origin for a cleared price and brings it back for the original text", async () => {
+    const form = await renderForm(station);
+
+    await act(() => form.current.setValue("pricePerLiter", ""));
+    expect(form.current.priceOrigin).toBeNull();
+
+    await act(() => form.current.setValue("pricePerLiter", "1,749"));
+    expect(form.current.priceOrigin).toMatchObject({ stationName: "Aral" });
+  });
+
+  it("has no price origin if the station does not sell the fuel", async () => {
+    expect((await renderForm(withE10Price(null))).current.priceOrigin).toBeNull();
+  });
+
   it("has no price origin without a station", async () => {
     expect((await renderForm()).current.priceOrigin).toBeNull();
   });
