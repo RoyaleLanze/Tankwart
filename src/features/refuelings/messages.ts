@@ -115,7 +115,7 @@ export function sendFailureText(kind: SendFailureKind): string {
 
 /**
  * Why a refueling recorded offline could not be sent (ADR 0023), from its stored code; null if
- * the reason is unknown. "foreignUser" leaves the queue at once and never shows.
+ * the reason is unknown. "foreignUser" and "differs" leave the queue at once and never show.
  */
 export function syncErrorText(code: SendErrorCode | null): string {
   switch (code) {
@@ -127,8 +127,6 @@ export function syncErrorText(code: SendErrorCode | null): string {
       return saveErrorText(code);
     case "sessionExpired":
       return i18n.t("refuelings.sync.sessionExpired");
-    case "differs":
-      return i18n.t("refuelings.sync.differs");
     // foreignUser leaves the queue at once and never shows (see above), so the general text
     // is right here, not the sign-in text of sendFailureText.
     default:

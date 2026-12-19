@@ -129,8 +129,8 @@ export function shouldPersistMutation(mutation: Mutation): boolean {
 
 /**
  * Sends a waiting refueling. Unlike in the form, nobody looks at a read-back row: if the id was
- * stored before with other values, sending fails with "differs" and the entry stays as failed
- * (onError does not remove it), so the user sees that it was not sent. A retry that was already
+ * stored before with other values, sending fails with "differs" and the entry leaves the queue
+ * (onError), because the list shows the stored row under that id. A retry that was already
  * waiting when the queue was cleared (signing out) finds itself gone and is never sent, also
  * not when the same user signs in again.
  */
@@ -168,9 +168,11 @@ export function registerQueueRefuelingDefaults(queryClient: QueryClient): void {
       forgetArrived(queryClient, queryClient.getQueryData(refuelingsKey(vehicleId)));
       if (await reloadList(queryClient, vehicleId)) removeQueued(queryClient, id);
     },
-    // Never sent for another user: it goes at once instead of being stored as failed.
+    // Never sent for another user: it goes at once instead of being stored as failed. One that
+    // differs goes too: the list shows the stored row under that id, so it could never show.
     onError: (error, { id }) => {
-      if (sendErrorCodeOf(error) === "foreignUser") removeQueued(queryClient, id);
+      const code = sendErrorCodeOf(error);
+      if (code === "foreignUser" || code === "differs") removeQueued(queryClient, id);
     },
     networkMode: "online",
     retry: shouldRetrySend,

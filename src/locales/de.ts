@@ -255,7 +255,6 @@ export const de = {
         "Die Betankung wird gesendet, sobald du online bist. Danach kannst du sie bearbeiten, löschen und ein Belegfoto hinzufügen.",
       sessionExpired:
         "Die Betankung konnte nicht gesendet werden, weil deine Anmeldung abgelaufen ist.",
-      differs: "Für diese Betankung ist schon ein Eintrag mit anderen Werten gespeichert.",
       unknownError: "Die Betankung konnte nicht gespeichert werden.",
       correct: "Korrigieren",
       correctTitle: "Betankung korrigieren",

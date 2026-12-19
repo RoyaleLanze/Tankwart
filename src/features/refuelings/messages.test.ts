@@ -111,7 +111,7 @@ describe("syncErrorText", () => {
     ["foreignUser", unknown],
     // Retried without limit, so it never shows as failed; no own text.
     ["rateLimited", unknown],
-    ["differs", "Für diese Betankung ist schon ein Eintrag mit anderen Werten gespeichert."],
+    ["differs", unknown],
     [null, unknown],
   ] as const satisfies readonly (readonly [SendErrorCode | null, string])[])(
     "%s -> %s",
