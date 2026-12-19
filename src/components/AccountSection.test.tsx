@@ -1,5 +1,6 @@
 import { fireEvent, screen } from "@testing-library/react-native";
 
+import { i18n } from "@/lib/i18n";
 import { renderWithProviders } from "@/test/renderWithProviders";
 
 import { AccountSection } from "./AccountSection";
@@ -124,16 +125,47 @@ describe("AccountSection delete account", () => {
   it("names the refuelings not sent yet in the delete dialog", async () => {
     await setup({ unsentCount: 2, deleteVisible: true });
 
-    expect(screen.getByText(/2.Betankungen sind noch nicht gesendet/)).toBeOnTheScreen();
     expect(
-      screen.getByText(/geht beim Löschen verloren|gehen beim Löschen verloren/),
+      screen.getByText(
+        "2\u00A0Betankungen sind noch nicht gesendet und gehen beim Löschen verloren. Brich ab und prüfe sie im Verlauf.",
+      ),
     ).toBeOnTheScreen();
+    expect(screen.getByText("Alles weg.")).toBeOnTheScreen();
   });
 
   it("uses the singular for one unsent refueling", async () => {
     await setup({ unsentCount: 1, deleteVisible: true });
 
-    expect(screen.getByText(/1.Betankung ist noch nicht gesendet/)).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        "1\u00A0Betankung ist noch nicht gesendet und geht beim Löschen verloren. Brich ab und prüfe sie im Verlauf.",
+      ),
+    ).toBeOnTheScreen();
+  });
+
+  describe("in English", () => {
+    beforeAll(() => i18n.changeLanguage("en"));
+    afterAll(() => i18n.changeLanguage("de"));
+
+    it("uses the singular for one unsent refueling", async () => {
+      await setup({ unsentCount: 1, deleteVisible: true });
+
+      expect(
+        screen.getByText(
+          "1\u00A0refuelling has not been sent yet and is lost when you delete the account. Cancel and check it in your history.",
+        ),
+      ).toBeOnTheScreen();
+    });
+
+    it("uses the plural for two unsent refuelings", async () => {
+      await setup({ unsentCount: 2, deleteVisible: true });
+
+      expect(
+        screen.getByText(
+          "2\u00A0refuellings have not been sent yet and are lost when you delete the account. Cancel and check them in your history.",
+        ),
+      ).toBeOnTheScreen();
+    });
   });
 
   it("shows only the plain message when all are sent", async () => {
