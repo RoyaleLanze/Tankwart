@@ -29,6 +29,13 @@ const selection: StationsSelection = {
   tankSharePercent: 80,
   detourSetting: "on",
 };
+const filters = {
+  selection,
+  onFuelChange: jest.fn(),
+  onRadiusChange: jest.fn(),
+  onSortChange: jest.fn(),
+  onSavingsChange: jest.fn(),
+};
 type StoredView = Extract<StationsView, { kind: "storedList" }>;
 const storedView = (refreshing: boolean): StoredView => ({
   kind: "storedList",
@@ -41,11 +48,7 @@ async function renderList(refreshing: boolean) {
   await renderWithProviders(
     <StoredStationsList
       view={storedView(refreshing)}
-      selection={selection}
-      onFuelChange={jest.fn()}
-      onRadiusChange={jest.fn()}
-      onSortChange={jest.fn()}
-      onSavingsChange={jest.fn()}
+      filters={filters}
       onRefresh={jest.fn()}
       onRetry={jest.fn()}
     />,

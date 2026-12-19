@@ -4,6 +4,7 @@ import { Linking, StyleSheet, View } from "react-native";
 import { PlaceChoices } from "@/components/PlaceChoices";
 import { PlaceSearchPanel, type PlaceFieldRef } from "@/components/PlaceSearchPanel";
 import { StationsContent } from "@/components/StationsContent";
+import type { StationsFilterControl } from "@/components/StationsFilters";
 import { useLocationAccess } from "@/features/stations/hooks/useLocationAccess";
 import { useNearbyStations } from "@/features/stations/hooks/useNearbyStations";
 import { withGrantedPermission } from "@/features/stations/logic/permissionGranted";
@@ -26,6 +27,14 @@ export default function StationsScreen() {
   const focusPlaceField = () => {
     placeField.current?.blur();
     placeField.current?.focus();
+  };
+
+  const filters: StationsFilterControl = {
+    selection: search.selection,
+    onFuelChange: search.setFuelType,
+    onRadiusChange: search.setRadiusKm,
+    onSortChange: search.setSortOrder,
+    onSavingsChange: search.setSavings,
   };
 
   const a11yTarget: ViewRef = useRef(null);
@@ -51,12 +60,8 @@ export default function StationsScreen() {
       ) : (
         <StationsContent
           view={withGrantedPermission(search.view, access)}
-          selection={search.selection}
+          filters={filters}
           approximate={search.approximate}
-          onFuelChange={search.setFuelType}
-          onRadiusChange={search.setRadiusKm}
-          onSortChange={search.setSortOrder}
-          onSavingsChange={search.setSavings}
           onLocate={search.locate}
           onRelocate={search.relocate}
           onRetry={search.retry}

@@ -41,7 +41,8 @@ export function RadiusChips({ radiusKm, onChange }: RadiusChipsProps) {
   );
 }
 
-type Props = {
+/** The chosen values and the callbacks to change them; one object instead of five props to pass down. */
+export type StationsFilterControl = {
   selection: StationsSelection;
   onFuelChange: (fuelType: StationsSelection["fuelType"]) => void;
   onRadiusChange: (radiusKm: RadiusKm) => void;
@@ -59,7 +60,7 @@ export function StationsFilters({
   onRadiusChange,
   onSortChange,
   onSavingsChange,
-}: Props) {
+}: StationsFilterControl) {
   const { t } = useTranslation();
   const radiusOptions = useRadiusOptions();
   const fuelOptions = FUEL_TYPES.map((value) => ({ value, label: FUEL_TYPE_LABELS[value] }));
