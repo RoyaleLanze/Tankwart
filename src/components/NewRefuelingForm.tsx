@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 
 import { DraftRestoredSnackbar } from "@/components/DraftRestoredSnackbar";
 import { RefuelingForm } from "@/components/RefuelingForm";
-import { formatTimeOfDay } from "@/lib/format";
+import { formatFetchedAt } from "@/lib/format";
 import { useNewRefuelingForm } from "@/features/refuelings/hooks/useNewRefuelingForm";
 import { useSaveAndLeave } from "@/features/refuelings/hooks/useSaveAndLeave";
 import type { RefuelHereStation } from "@/features/refuelings/logic/prefill";
@@ -26,7 +26,7 @@ export function NewRefuelingForm({ userId, vehicle, refuelings, station }: NewRe
     useNewRefuelingForm(userId, vehicle, refuelings, station);
   const originText = priceOrigin && {
     station: priceOrigin.stationName,
-    time: formatTimeOfDay(priceOrigin.fetchedAt),
+    when: formatFetchedAt(priceOrigin.fetchedAt),
   };
   // After "Refuel here" the history is the next stop; Back from there must not reopen the form.
   const saveAndLeave = useSaveAndLeave(submit, formProps.isSubmitting, station && HISTORY_ROUTE);

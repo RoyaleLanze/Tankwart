@@ -95,13 +95,13 @@ describe("NewRefuelingForm", () => {
       discardDraft: jest.fn(),
       priceOrigin: {
         stationName: "Aral",
-        fetchedAt: new Date(2026, 10, 30, 9, 52),
+        fetchedAt: new Date(new Date().setHours(9, 52, 0, 0)),
         priceText: "1,749",
       },
     });
     await renderWithProviders(<NewRefuelingForm {...props} station={STATION} />);
 
-    expect(screen.getByText("Preis von Aral, Stand 09:52")).toBeOnTheScreen();
-    expect(screen.getByLabelText("Preis von Aral, Stand 09:52 Uhr")).toBeOnTheScreen();
+    expect(screen.getByText("Preis von Aral, abgerufen um 09:52")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Preis von Aral, abgerufen um 09:52 Uhr")).toBeOnTheScreen();
   });
 });
