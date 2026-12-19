@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { Icon, Text } from "react-native-paper";
 
+import { HelperText } from "@/components/HelperText";
 import { ICON_SIZE_LARGE, spacing, useAppTheme } from "@/lib/theme";
 
 import { WrappingButton } from "./WrappingButton";
@@ -14,12 +15,23 @@ type Props = {
   /** Says what failed and what the user can do, e.g. "Prüfe deine Internetverbindung …". */
   message: string;
   onRetry: () => void;
+  /** The retry button does nothing while another action (e.g. signing out) is running. */
+  retryDisabled?: boolean;
+  /** A second problem beside the message, e.g. a failed sign-out; the message stays. */
+  secondaryError?: string | null;
   /** A way out besides retrying, e.g. signing out, shown as a text button. `loading`: it is running, a second tap does nothing. */
   secondaryAction?: { label: string; icon?: string; onPress: () => void; loading?: boolean };
 };
 
 /** Full-screen error state with a retry button (M15). */
-export function ErrorScreen({ icon = DEFAULT_ICON, message, onRetry, secondaryAction }: Props) {
+export function ErrorScreen({
+  icon = DEFAULT_ICON,
+  message,
+  onRetry,
+  retryDisabled,
+  secondaryError,
+  secondaryAction,
+}: Props) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
 
@@ -29,7 +41,17 @@ export function ErrorScreen({ icon = DEFAULT_ICON, message, onRetry, secondaryAc
       <Text variant="bodyLarge" style={styles.message} accessibilityLiveRegion="polite">
         {message}
       </Text>
-      <WrappingButton mode="contained" label={t("common.retry")} onPress={onRetry} />
+      {secondaryError && (
+        <HelperText type="error" accessibilityLiveRegion="assertive">
+          {secondaryError}
+        </HelperText>
+      )}
+      <WrappingButton
+        mode="contained"
+        label={t("common.retry")}
+        onPress={onRetry}
+        disabled={retryDisabled}
+      />
       {secondaryAction && (
         <WrappingButton
           mode="text"

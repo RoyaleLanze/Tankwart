@@ -23,6 +23,10 @@ export default function OnboardingScreen() {
   const saveVehicle = useSaveFirstVehicle();
   const { control, setFocus, submit, isSubmitting, submitError } = useVehicleForm(saveVehicle);
   const { signOut, isSigningOut, error: signOutError } = useSignOut();
+  // The keyboard's action key still submits while the button is disabled.
+  const submitUnlessSigningOut = () => {
+    if (!isSigningOut) void submit();
+  };
   const { requestSignOut, dialogProps } = useSignOutConfirmation(signOut);
   // A vehicle deleted on another device may leave refuelings in the queue.
   const unsentCount = useUnsentRefuelingCount();
@@ -39,7 +43,11 @@ export default function OnboardingScreen() {
               {t("onboarding.subtitle")}
             </Text>
           </View>
-          <VehicleRequiredFields control={control} setFocus={setFocus} onLastFieldSubmit={submit} />
+          <VehicleRequiredFields
+            control={control}
+            setFocus={setFocus}
+            onLastFieldSubmit={submitUnlessSigningOut}
+          />
           {/* Pushes the button to the bottom of the screen when there is space left. */}
           <View style={styles.footer}>
             {submitError && (
@@ -51,7 +59,7 @@ export default function OnboardingScreen() {
               mode="contained"
               onPress={submit}
               loading={isSubmitting}
-              disabled={isSubmitting}
+              disabled={isSubmitting || isSigningOut}
               contentStyle={styles.buttonContent}
             >
               {t("vehicles.create")}

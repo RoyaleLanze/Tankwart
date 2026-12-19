@@ -7,7 +7,7 @@ import {
 
 import { useUserId } from "@/features/auth/hooks/sessionContext";
 
-import { unsentCount } from "../logic/failedActions";
+import { unsentCount, unsentCountOfAll } from "../logic/failedActions";
 import { arrivedIds, type QueuedRefueling } from "../logic/mergePending";
 import { decideRetry } from "../logic/retryDecision";
 import { SendError, sendErrorCodeOf, shouldRetrySend } from "../logic/sendError";
@@ -233,9 +233,17 @@ export function useQueueRefueling() {
  */
 export function useUnsentRefuelingCount(): number {
   const userId = useUserId();
-  const unsent = useMutationState({
-    filters: { predicate: isUnsent },
-    select: toQueuedRefueling,
-  });
-  return unsentCount(unsent, userId);
+  return unsentCount(useUnsentRefuelings(), userId);
+}
+
+/**
+ * Like `useUnsentRefuelingCount`, but without a user: for the screen shown while the session
+ * could not be renewed, where the user id is not known and no provider exists.
+ */
+export function useAllUnsentRefuelingCount(): number {
+  return unsentCountOfAll(useUnsentRefuelings());
+}
+
+function useUnsentRefuelings(): QueuedRefueling[] {
+  return useMutationState({ filters: { predicate: isUnsent }, select: toQueuedRefueling });
 }

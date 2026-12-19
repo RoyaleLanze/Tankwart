@@ -9,7 +9,7 @@ export const de = {
     save: "Speichern",
     back: "Zurück",
     settings: "Einstellungen",
-    comingSoon: "Dieser Bereich ist noch in Arbeit.",
+    appName: "Tankwart",
     retry: "Erneut versuchen",
     pageNotFound: "Diese Seite gibt es nicht.",
     toHome: "Zur Startseite",
@@ -53,6 +53,10 @@ export const de = {
       "{{count}}\u00A0Betankungen sind noch nicht gesendet und gehen beim Abmelden verloren.",
     signOutUnsentHint_one: "Brich ab und prüfe sie im Verlauf.",
     signOutUnsentHint_other: "Brich ab und prüfe sie im Verlauf.",
+    signOutUnsentHintOffline_one:
+      "Brich ab und warte auf eine Verbindung, dann wird sie automatisch gesendet.",
+    signOutUnsentHintOffline_other:
+      "Brich ab und warte auf eine Verbindung, dann werden sie automatisch gesendet.",
     signIn: "Anmelden",
     signUp: "Registrieren",
     modeGroup: "Anmelden oder registrieren",

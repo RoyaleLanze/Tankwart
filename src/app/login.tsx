@@ -38,7 +38,7 @@ export default function LoginScreen() {
               <Icon source="gas-station" size={LOGO_ICON_SIZE} color={colors.onPrimary} />
             </View>
             <Text variant="headlineMedium" accessibilityRole="header">
-              Tankwart
+              {t("common.appName")}
             </Text>
             <Text variant="bodyLarge" style={{ color: colors.onSurfaceVariant }}>
               {t("auth.tagline")}

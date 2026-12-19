@@ -1,10 +1,14 @@
+import type { ComponentProps } from "react";
 import { screen, userEvent } from "@testing-library/react-native";
 
 import { renderWithProviders } from "@/test/renderWithProviders";
 
 import { ConfirmSignOutDialog } from "./ConfirmSignOutDialog";
 
-async function setup(unsentCount: number) {
+async function setup(
+  unsentCount: number,
+  unsentHintKey?: ComponentProps<typeof ConfirmSignOutDialog>["unsentHintKey"],
+) {
   const onConfirm = jest.fn();
   const onDismiss = jest.fn();
   await renderWithProviders(
@@ -13,6 +17,7 @@ async function setup(unsentCount: number) {
       onConfirm={onConfirm}
       onDismiss={onDismiss}
       unsentCount={unsentCount}
+      unsentHintKey={unsentHintKey}
     />,
   );
   return { onConfirm, onDismiss };
@@ -41,6 +46,13 @@ describe("ConfirmSignOutDialog", () => {
 
     expect(screen.getByText(/^3.Betankungen sind noch nicht gesendet/)).toBeOnTheScreen();
     expect(screen.getByText("Brich ab und prüfe sie im Verlauf.")).toBeOnTheScreen();
+  });
+
+  it("takes another hint when there is no history to check the refuelings in", async () => {
+    await setup(2, "auth.signOutUnsentHintOffline");
+
+    expect(screen.getByText(/warte auf eine Verbindung, dann werden sie/)).toBeOnTheScreen();
+    expect(screen.queryByText(/im Verlauf/)).toBeNull();
   });
 
   it("cancels without signing out", async () => {

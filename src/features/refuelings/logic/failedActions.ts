@@ -17,5 +17,17 @@ export function canResend(code: SendErrorCode | null): boolean {
  * Signing out drops them, so the confirmation names the count.
  */
 export function unsentCount(queued: readonly QueuedRefueling[], userId: string): number {
-  return new Set(queued.filter((entry) => entry.userId === userId).map((entry) => entry.id)).size;
+  return distinctCount(queued.filter((entry) => entry.userId === userId));
+}
+
+/**
+ * Like `unsentCount`, but of every user. For the sign-out out of "session not renewable", where
+ * the user id is not known; the queue then holds only what the one still signed-in user recorded.
+ */
+export function unsentCountOfAll(queued: readonly QueuedRefueling[]): number {
+  return distinctCount(queued);
+}
+
+function distinctCount(queued: readonly QueuedRefueling[]): number {
+  return new Set(queued.map((entry) => entry.id)).size;
 }
