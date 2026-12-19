@@ -4,6 +4,8 @@ import { Button, Dialog, Icon, Portal, Text } from "react-native-paper";
 
 import { ICON_SIZE, sizes, spacing, useAppTheme } from "@/lib/theme";
 
+import { WrappingDialogActions } from "./WrappingDialogActions";
+
 type Props = {
   visible: boolean;
   /** The question, e.g. "„Golf“ löschen?". */
@@ -55,7 +57,7 @@ export function ConfirmDeleteDialog(props: Props) {
             ) : null}
           </View>
         </Dialog.Content>
-        <Dialog.Actions>
+        <WrappingDialogActions>
           <Button onPress={onDismiss} disabled={isDeleting} contentStyle={styles.buttonContent}>
             {t("common.cancel")}
           </Button>
@@ -72,7 +74,7 @@ export function ConfirmDeleteDialog(props: Props) {
           >
             {confirmLabel ?? t("common.delete")}
           </Button>
-        </Dialog.Actions>
+        </WrappingDialogActions>
       </Dialog>
     </Portal>
   );

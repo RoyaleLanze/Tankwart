@@ -4,6 +4,8 @@ import { Button, Dialog, Portal, Text } from "react-native-paper";
 
 import { sizes, spacing } from "@/lib/theme";
 
+import { WrappingDialogActions } from "./WrappingDialogActions";
+
 type Props = {
   visible: boolean;
   onConfirm: () => void;
@@ -36,14 +38,14 @@ export function ConfirmSignOutDialog({ visible, onConfirm, onDismiss, unsentCoun
           ) : null}
           <Text variant="bodyMedium">{t("auth.signOutConfirmMessage")}</Text>
         </Dialog.Content>
-        <Dialog.Actions>
+        <WrappingDialogActions>
           <Button onPress={onDismiss} contentStyle={styles.buttonContent}>
             {t("common.cancel")}
           </Button>
           <Button onPress={onConfirm} testID="sign-out-confirm" contentStyle={styles.buttonContent}>
             {t("auth.signOut")}
           </Button>
-        </Dialog.Actions>
+        </WrappingDialogActions>
       </Dialog>
     </Portal>
   );
