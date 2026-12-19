@@ -21,8 +21,11 @@ function abortError(): Error {
 /**
  * `fetch` that aborts after `timeoutMs`. The abort ends in the normal error state: auth-js reports
  * it as AuthRetryableFetchError (a network error, nobody is signed out). A signal passed by the
- * caller keeps working: either one aborts the request. The timer only covers the wait for the
- * response headers; it is cleared as soon as `fetch` settles.
+ * caller keeps working: either one aborts the request. The timer covers the whole request, also
+ * reading the body: functions-js reads it (`response.json()`) only after `fetch` resolved, and a
+ * streaming fetch resolves at the headers. So after a successful `fetch` the timer is not
+ * cleared; it fires once, harmlessly (nothing is left to abort), and releases the caller's
+ * signal listener. Only a failed `fetch` cleans up at once.
  */
 export async function fetchWithTimeout(
   input: RequestInfo | URL,
@@ -32,15 +35,18 @@ export async function fetchWithTimeout(
   const controller = new AbortController();
   const callerSignal = init?.signal;
   const abortFromCaller = () => controller.abort();
+  const timer = setTimeout(abortFromCaller, timeoutMs);
+  const cleanUp = () => {
+    clearTimeout(timer);
+    callerSignal?.removeEventListener("abort", abortFromCaller);
+  };
+  controller.signal.addEventListener("abort", cleanUp, { once: true });
   if (callerSignal?.aborted) abortFromCaller();
   callerSignal?.addEventListener("abort", abortFromCaller);
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     return await fetch(input, { ...init, signal: controller.signal });
   } catch (error) {
+    cleanUp();
     throw controller.signal.aborted ? abortError() : error;
-  } finally {
-    clearTimeout(timer);
-    callerSignal?.removeEventListener("abort", abortFromCaller);
   }
 }

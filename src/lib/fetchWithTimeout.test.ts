@@ -48,10 +48,21 @@ describe("fetchWithTimeout", () => {
     );
   });
 
-  it("passes a fast answer through and clears the timer", async () => {
+  it("passes a fast answer through", async () => {
     const response = new Response("ok");
     global.fetch = jest.fn().mockResolvedValue(response);
     await expect(fetchWithTimeout("https://x.test", {}, TIMEOUT_MS)).resolves.toBe(response);
+  });
+
+  // The body is read after fetch resolved (functions-js), so the timer must outlive the headers.
+  it("still aborts the signal after the headers came, to cover reading the body", async () => {
+    const fetchMock = jest.fn().mockResolvedValue(new Response("ok"));
+    global.fetch = fetchMock;
+    await fetchWithTimeout("https://x.test", {}, TIMEOUT_MS);
+    const signal: AbortSignal = fetchMock.mock.calls[0][1].signal;
+    expect(signal.aborted).toBe(false);
+    jest.advanceTimersByTime(TIMEOUT_MS);
+    expect(signal.aborted).toBe(true);
     expect(jest.getTimerCount()).toBe(0);
   });
 
