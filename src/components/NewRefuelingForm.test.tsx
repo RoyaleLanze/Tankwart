@@ -2,7 +2,7 @@ import { fireEvent, screen } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 import { Text as MockText } from "react-native";
 
-import type { PrefillStation } from "@/features/refuelings/logic/prefill";
+import type { RefuelHereStation } from "@/features/refuelings/logic/prefill";
 import type { Vehicle } from "@/features/vehicles/types";
 import { renderWithProviders } from "@/test/renderWithProviders";
 
@@ -19,10 +19,19 @@ jest.mock("@/features/refuelings/hooks/useSaveAndLeave", () => ({
 }));
 // The fields are covered by the tests of the form components; here only the wiring counts.
 jest.mock("@/components/RefuelingForm", () => ({
-  RefuelingForm: ({ onSubmit, notice }: { onSubmit: () => void; notice: ReactNode }) => (
+  RefuelingForm: ({
+    onSubmit,
+    notice,
+    priceHint,
+  }: {
+    onSubmit: () => void;
+    notice: ReactNode;
+    priceHint?: { text: string; spoken: string };
+  }) => (
     <>
       <MockText onPress={onSubmit}>save</MockText>
       {notice}
+      {priceHint && <MockText accessibilityLabel={priceHint.spoken}>{priceHint.text}</MockText>}
     </>
   ),
 }));
@@ -34,7 +43,7 @@ jest.mock("@/components/DraftRestoredSnackbar", () => ({
 const submit = jest.fn();
 const saveAndLeave = jest.fn();
 const props = { userId: "u1", vehicle: {} as Vehicle, refuelings: [] };
-const STATION = { id: "s1", name: "Aral" } as PrefillStation;
+const STATION = { id: "s1", name: "Aral" } as RefuelHereStation;
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -75,5 +84,24 @@ describe("NewRefuelingForm", () => {
     await renderWithProviders(<NewRefuelingForm {...props} />);
 
     expect(screen.getByText("draft restored")).toBeOnTheScreen();
+  });
+
+  it("names station and fetch time of a prefilled price, written and spoken", async () => {
+    mockUseNewRefuelingForm.mockReturnValue({
+      submit,
+      isSubmitting: false,
+      showRestored: false,
+      dismissRestored: jest.fn(),
+      discardDraft: jest.fn(),
+      priceOrigin: {
+        stationName: "Aral",
+        fetchedAt: new Date(new Date().setHours(9, 52, 0, 0)),
+        priceText: "1,749",
+      },
+    });
+    await renderWithProviders(<NewRefuelingForm {...props} station={STATION} />);
+
+    expect(screen.getByText("Preis von Aral, abgerufen um 09:52")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Preis von Aral, abgerufen um 09:52 Uhr")).toBeOnTheScreen();
   });
 });

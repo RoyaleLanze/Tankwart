@@ -17,6 +17,8 @@ type Props<T> = {
   chip?: { text: string; spokenLabel: string };
   /** Marks the chip as active (container colour and check mark): the value differs from the default. */
   highlighted?: boolean;
+  /** Text of the default value; the chip keeps its width while another value is chosen. */
+  defaultText?: string;
   /** Extra rows below the options, e.g. a switch. The menu stays open while they are used. */
   footer?: ReactNode;
 };
@@ -33,6 +35,7 @@ export function FilterMenuChip<T extends string | number>({
   onChange,
   chip,
   highlighted = false,
+  defaultText,
   footer,
 }: Props<T>) {
   const [isOpen, setIsOpen] = useState(false);
@@ -57,6 +60,7 @@ export function FilterMenuChip<T extends string | number>({
           text={chip?.text ?? selectedLabel}
           accessibilityLabel={chip?.spokenLabel ?? `${groupLabel}: ${selectedLabel}`}
           highlighted={highlighted}
+          defaultText={defaultText}
           expanded={isOpen}
           onPress={() => setIsOpen(true)}
         />

@@ -15,6 +15,9 @@ export type PrefillStation = {
   pricesTenthCents: Record<FuelType, number | null>;
 };
 
+/** The station of "Refuel here": its prices come with the time they were fetched. */
+export type RefuelHereStation = PrefillStation & { fetchedAt: Date };
+
 /**
  * `values` with station and price of `station`: the price of the vehicle's fuel, empty if the
  * station does not sell it. `separator` is the decimal separator of the UI language.
@@ -93,4 +96,28 @@ export function syncStationLink(
   const stationAddress = isLinked ? linked.stationAddress : "";
   if (stationId === values.stationId && stationAddress === values.stationAddress) return values;
   return { ...values, stationId, stationAddress };
+}
+
+/** Where a prefilled price comes from: the station, the time of its prices and the text put in. */
+export type PriceOrigin = { stationName: string; fetchedAt: Date; priceText: string };
+
+/** The origin of the price a form starts with; null without a station or if it sells no such fuel. */
+export function priceOriginOf(
+  values: RefuelingFormValues,
+  station: RefuelHereStation | undefined,
+): PriceOrigin | null {
+  if (!station || values.pricePerLiter === "") return null;
+  return {
+    stationName: station.name,
+    fetchedAt: station.fetchedAt,
+    priceText: values.pricePerLiter,
+  };
+}
+
+/** `origin` while the price field still holds the prefilled text, else null (the user changed it). */
+export function unchangedPriceOrigin(
+  origin: PriceOrigin | null,
+  currentPriceText: string,
+): PriceOrigin | null {
+  return origin?.priceText === currentPriceText ? origin : null;
 }

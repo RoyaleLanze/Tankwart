@@ -14,11 +14,20 @@ import {
 // A long label wraps to this many lines before it is cut off.
 export const CHIP_MAX_LINES = 2;
 
+// What the check mark takes from the row: the icon and the gap to the label.
+const CHECK_SLOT_WIDTH = CHIP_ICON_SIZE + spacing("space-2");
+
 type Props = {
   text: string;
   accessibilityLabel: string;
   /** Marks the chip as active (container colour and check mark): the value differs from the default. */
   highlighted: boolean;
+  /**
+   * Text of the default state. Where it is set, the chip keeps the width of that state while a
+   * value is chosen, so the choice does not move the chips next to it. A longer chosen text
+   * still widens the chip.
+   */
+  defaultText?: string;
   /** Whether its menu is open; TalkBack announces the chip as expandable. */
   expanded: boolean;
   onPress: () => void;
@@ -36,6 +45,7 @@ export function FilterChipButton({
   text,
   accessibilityLabel,
   highlighted,
+  defaultText,
   expanded,
   onPress,
 }: Props) {
@@ -53,13 +63,24 @@ export function FilterChipButton({
     >
       <View style={[styles.chip, { backgroundColor: background, borderColor: colors.outline }]}>
         {highlighted ? <Icon source="check" size={CHIP_ICON_SIZE} color={textColor} /> : null}
-        <Text
-          variant="labelLarge"
-          numberOfLines={CHIP_MAX_LINES}
-          style={[styles.label, { color: textColor }]}
-        >
-          {text}
-        </Text>
+        <View style={styles.labelBox}>
+          {defaultText ? (
+            // Invisible and without height: only its width counts. The check mark takes its own
+            // width from the chip, so it is taken off here and the chip stays as wide as before.
+            <Text
+              variant="labelLarge"
+              numberOfLines={1}
+              style={[styles.sizer, highlighted && styles.sizerBesideCheck]}
+              importantForAccessibility="no-hide-descendants"
+              accessibilityElementsHidden
+            >
+              {defaultText}
+            </Text>
+          ) : null}
+          <Text variant="labelLarge" numberOfLines={CHIP_MAX_LINES} style={{ color: textColor }}>
+            {text}
+          </Text>
+        </View>
         <Icon source="menu-down" size={CHIP_ICON_SIZE} color={textColor} />
       </View>
     </TouchableRipple>
@@ -85,5 +106,7 @@ const styles = StyleSheet.create({
     borderWidth: CHIP_BORDER_WIDTH,
     borderRadius: radius("radius-sm"),
   },
-  label: { flexShrink: 1 },
+  labelBox: { flexShrink: 1 },
+  sizer: { height: 0, overflow: "hidden" },
+  sizerBesideCheck: { marginRight: -CHECK_SLOT_WIDTH },
 });

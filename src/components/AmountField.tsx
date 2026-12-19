@@ -18,7 +18,7 @@ import {
 } from "@/lib/format";
 import { PAPER_OUTLINE_OFFSET, sizes, spacing, useAppTheme } from "@/lib/theme";
 
-import type { AmountFieldConfig } from "./amountFields";
+import type { AmountFieldConfig, AmountHint } from "./amountFields";
 import { FormTextField } from "./FormTextField";
 
 type FormProps = {
@@ -45,12 +45,15 @@ export function AmountField({
   setFocus,
   computed,
   sharedErrorHint,
+  hint,
   config: { name, labelKey, icon, unit, computes, next },
 }: FormProps & {
   computed: ComputedAmount | null;
   config: AmountFieldConfig;
   /** Set on the first field that has the shared "too few values" error: it reads the text. */
   sharedErrorHint?: string;
+  /** Hint while the field is not the computed one, e.g. where a prefilled price comes from. */
+  hint?: AmountHint;
 }) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
@@ -68,11 +71,15 @@ export function AmountField({
         icon={icon}
         right={isComputed ? undefined : <TextInput.Affix text={unit} />}
         helperText={
-          isComputed ? t("refuelingForm.computed", { value: formatComputed(computed) }) : undefined
+          isComputed ? t("refuelingForm.computed", { value: formatComputed(computed) }) : hint?.text
         }
         helperLive={isComputed}
         helperAccessibilityLabel={
-          spoken ? t("refuelingForm.computed", { value: spoken }) : undefined
+          isComputed
+            ? spoken
+              ? t("refuelingForm.computed", { value: spoken })
+              : undefined
+            : hint?.spoken
         }
         // design-system.md → TextField: tonal fill without a border (errors still get theirs).
         // The active outline stays, it is the focus indicator.

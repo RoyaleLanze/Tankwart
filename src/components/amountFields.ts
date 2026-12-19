@@ -12,6 +12,9 @@ export type AmountFieldConfig = {
   next: "pricePerLiter" | "totalEuros" | "odometerKm";
 };
 
+/** Hint below an amount field: the written text and its spoken form for the screen reader. */
+export type AmountHint = { text: string; spoken: string };
+
 export const AMOUNT_FIELDS: AmountFieldConfig[] = [
   {
     name: "volumeLiters",
