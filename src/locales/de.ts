@@ -88,6 +88,10 @@ export const de = {
       message:
         "Dein Konto wird endgültig gelöscht, mit allen Fahrzeugen, Betankungen und Belegfotos. Das lässt sich nicht rückgängig machen.",
       confirm: "Endgültig löschen",
+      unsent_one:
+        "{{count}}\u00A0Betankung ist noch nicht gesendet und geht beim Löschen verloren.",
+      unsent_other:
+        "{{count}}\u00A0Betankungen sind noch nicht gesendet und gehen beim Löschen verloren.",
       errors: {
         unauthorized: "Sitzung abgelaufen. Melde dich ab und wieder an, dann versuche es erneut.",
         deleteFailed:

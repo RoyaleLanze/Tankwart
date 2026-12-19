@@ -1,12 +1,23 @@
 import { fireEvent, screen } from "@testing-library/react-native";
 
+import { i18n } from "@/lib/i18n";
 import { renderWithProviders } from "@/test/renderWithProviders";
 
 import { AccountSection } from "./AccountSection";
 
-type Options = { error?: string | null; unsentCount?: number; isDeleting?: boolean };
+type Options = {
+  error?: string | null;
+  unsentCount?: number;
+  isDeleting?: boolean;
+  deleteVisible?: boolean;
+};
 
-async function setup({ error = null, unsentCount = 0, isDeleting = false }: Options = {}) {
+async function setup({
+  error = null,
+  unsentCount = 0,
+  isDeleting = false,
+  deleteVisible = false,
+}: Options = {}) {
   const onSignOut = jest.fn();
   const onDeleteAccount = jest.fn();
   await renderWithProviders(
@@ -18,7 +29,7 @@ async function setup({ error = null, unsentCount = 0, isDeleting = false }: Opti
       unsentCount={unsentCount}
       onDeleteAccount={onDeleteAccount}
       deleteDialogProps={{
-        visible: false,
+        visible: deleteVisible,
         title: "Konto löschen?",
         message: "Alles weg.",
         isDeleting,
@@ -109,5 +120,58 @@ describe("AccountSection delete account", () => {
     await fireEvent.press(screen.getByText("Konto löschen"));
 
     expect(onDeleteAccount).not.toHaveBeenCalled();
+  });
+
+  it("names the refuelings not sent yet in the delete dialog", async () => {
+    await setup({ unsentCount: 2, deleteVisible: true });
+
+    expect(
+      screen.getByText(
+        "2\u00A0Betankungen sind noch nicht gesendet und gehen beim Löschen verloren. Brich ab und prüfe sie im Verlauf.",
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByText("Alles weg.")).toBeOnTheScreen();
+  });
+
+  it("uses the singular for one unsent refueling", async () => {
+    await setup({ unsentCount: 1, deleteVisible: true });
+
+    expect(
+      screen.getByText(
+        "1\u00A0Betankung ist noch nicht gesendet und geht beim Löschen verloren. Brich ab und prüfe sie im Verlauf.",
+      ),
+    ).toBeOnTheScreen();
+  });
+
+  describe("in English", () => {
+    beforeAll(() => i18n.changeLanguage("en"));
+    afterAll(() => i18n.changeLanguage("de"));
+
+    it("uses the singular for one unsent refueling", async () => {
+      await setup({ unsentCount: 1, deleteVisible: true });
+
+      expect(
+        screen.getByText(
+          "1\u00A0refuelling has not been sent yet and is lost when you delete the account. Cancel and check it in your history.",
+        ),
+      ).toBeOnTheScreen();
+    });
+
+    it("uses the plural for two unsent refuelings", async () => {
+      await setup({ unsentCount: 2, deleteVisible: true });
+
+      expect(
+        screen.getByText(
+          "2\u00A0refuellings have not been sent yet and are lost when you delete the account. Cancel and check them in your history.",
+        ),
+      ).toBeOnTheScreen();
+    });
+  });
+
+  it("shows only the plain message when all are sent", async () => {
+    await setup({ deleteVisible: true });
+
+    expect(screen.getByText("Alles weg.")).toBeOnTheScreen();
+    expect(screen.queryByText(/noch nicht gesendet/)).toBeNull();
   });
 });
