@@ -26,8 +26,8 @@ export function useActiveVehicle(): Vehicle | undefined {
 
 /**
  * Switches the active vehicle. The cache changes at once, so the screens switch without
- * waiting for the server. Whatever the outcome, the server's value is reloaded afterwards:
- * it is the truth, so a failed save also brings the previous choice back.
+ * waiting for the server. If the save fails, the previous choice is put back; whatever the
+ * outcome, the server's value is reloaded afterwards, as it is the truth.
  */
 export function useSetActiveVehicle() {
   const queryClient = useQueryClient();
@@ -38,7 +38,12 @@ export function useSetActiveVehicle() {
     onMutate: async (vehicleId) => {
       // A running load could otherwise overwrite the new choice with the old one.
       await queryClient.cancelQueries({ queryKey: ACTIVE_VEHICLE_ID_KEY });
+      const previous = queryClient.getQueryData<string | null>(ACTIVE_VEHICLE_ID_KEY);
       queryClient.setQueryData(ACTIVE_VEHICLE_ID_KEY, vehicleId);
+      return { previous };
+    },
+    onError: (_error, _vehicleId, context) => {
+      queryClient.setQueryData(ACTIVE_VEHICLE_ID_KEY, context?.previous);
     },
     // After a sign-out the cache is cleared and nothing observes the key, so there is nothing
     // to reload and the previous user's choice cannot reach the next user.
