@@ -164,11 +164,13 @@ describe("reading back after the id existed", () => {
     await expect(queue()).resolves.toEqual({ row: stored, wasReadBack: true });
   });
 
-  it("does not count a row with other values as sent, and drops it", async () => {
+  it("does not count a row with other values as sent, and keeps it as failed", async () => {
     getMock.mockResolvedValue({ ...stored, odometerKm: 55000 });
     await expectSendError(queue(), "differs");
-    // The list shows the stored row with this id, so a kept one would never show.
-    expect(queued()).toHaveLength(0);
+    const { result } = await renderHook(() => useQueuedRefuelings(), { wrapper });
+    expect(result.current).toEqual([
+      expect.objectContaining({ syncState: "failed", syncError: "differs" }),
+    ]);
   });
 });
 

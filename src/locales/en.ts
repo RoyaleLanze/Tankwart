@@ -252,6 +252,7 @@ export const en: Texts<typeof de> = {
       pendingReason:
         "The refuelling will be sent once you are online. After that you can edit it, delete it and add a receipt photo.",
       sessionExpired: "The refuelling could not be sent because your sign-in has expired.",
+      differs: "An entry with different values is already saved for this refuelling.",
       unknownError: "The refuelling could not be saved.",
       correct: "Correct",
       correctTitle: "Correct refuelling",
