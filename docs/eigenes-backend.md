@@ -2,7 +2,7 @@
 
 Die APK aus der Abgabe spricht mit unserem Supabase-Projekt. Hier steht, wie man die App gegen ein eigenes, kostenloses Supabase-Projekt baut. Der App-Code bleibt dabei unverändert. Es ändern sich nur zwei Werte in `.env` und das, was man in sein Projekt einspielt.
 
-Voraussetzungen wie im [Setup der README](../README.md#setup): Node.js 24, `npm install` im Repo-Root, Android-Emulator oder Gerät.
+Voraussetzungen wie im [Setup der README](../README.md#setup): Node.js 24, `npm install` im Repo-Root, Android-Emulator oder Gerät. Für den APK-Build braucht es außerdem JDK 17 und das Android SDK, beides bringt Android Studio mit. Die Befehle sind für bash bzw. WSL geschrieben.
 
 ## 1. Projekt anlegen
 
@@ -11,6 +11,7 @@ Voraussetzungen wie im [Setup der README](../README.md#setup): Node.js 24, `npm 
    - „Confirm email“ **aus**. Die App erwartet nach der Registrierung sofort eine Sitzung, eine Bestätigungsmail sieht sie nicht vor.
    - „Minimum password length“ auf **8**. Die App prüft dieselbe Länge.
    - Anonyme Anmeldung bleibt aus.
+3. Unter **Project Settings → Data API** prüfen, dass neue Tabellen im Schema `public` automatisch freigegeben werden („Automatically expose new tables“ o. ä.). Die Migrationen verlassen sich auf die Standardrechte, die Supabase auf neue Tabellen vergibt, und schränken sie danach ein. Ist die Option aus, meldet die App nach der Registrierung nur Fehler (`permission denied`).
 
 Diese Werte stehen für die lokale Instanz in `supabase/config.toml` unter `[auth]`. In der Cloud gelten sie erst, wenn man sie im Dashboard setzt.
 
@@ -42,7 +43,7 @@ npx supabase functions deploy prices --use-api
 npx supabase functions deploy delete-account --use-api
 ```
 
-`--use-api` bündelt die Functions auf dem Server, Docker ist dafür nicht nötig. `prices` holt die Spritpreise von Tankerkönig, `delete-account` löscht ein Konto samt Daten und Fotos. `SUPABASE_URL` und `SUPABASE_SERVICE_ROLE_KEY` stellt Supabase den Functions selbst bereit, die muss man nicht setzen.
+`--use-api` bündelt die Functions auf dem Server, Docker ist dafür nicht nötig. Klappt das nicht, gehen dieselben Befehle ohne `--use-api`, dann muss Docker laufen. `prices` holt die Spritpreise von Tankerkönig, `delete-account` löscht ein Konto samt Daten und Fotos. `SUPABASE_URL` und `SUPABASE_SERVICE_ROLE_KEY` stellt Supabase den Functions selbst bereit, die muss man nicht setzen.
 
 Für die Preise gibt es zwei Wege. Beide werden im Dashboard unter **Edge Functions → Secrets** eingetragen:
 
@@ -83,13 +84,13 @@ E2E=0 npx expo prebuild -p android --clean --no-install
 (cd android && ./gradlew assembleRelease)
 ```
 
-Die APK liegt danach unter `android/app/build/outputs/apk/release/app-release.apk`. Sie ist mit dem Debug-Schlüssel von Android signiert. Einen EAS-Account braucht man nicht.
+`.env` muss dabei auf die https-URL des Projekts zeigen. Die APK liegt danach unter `android/app/build/outputs/apk/release/app-release.apk`. Sie ist mit dem Debug-Schlüssel von Android signiert. Einen EAS-Account braucht man nicht.
 
 ## 6. Konten und Beispieldaten
 
 Konten legt man über **Registrieren** in der App an. Ohne Daten sind Verlauf und Statistik leer. Wer gefüllte Bildschirme sehen möchte, kann Beispieldaten einspielen:
 
-1. In der App die Konten `pruefer-a@tankwart.example` und `pruefer-b@tankwart.example` registrieren (Passwort frei wählbar, mindestens 8 Zeichen).
+1. In der App die Konten `pruefer-a@tankwart.example` und `pruefer-b@tankwart.example` registrieren (Passwort frei wählbar, mindestens 8 Zeichen). Das Skript kennt alternativ `nutzer-a@tankwart.local` und `nutzer-b@tankwart.local`.
 2. Danach:
 
    ```bash
@@ -105,6 +106,7 @@ Konto A bekommt einen Golf und einen Corsa, Konto B einen Passat, jeweils mit Be
 - Registrieren und Anmelden klappen, danach fragt die App nach dem ersten Fahrzeug.
 - Eine Betankung lässt sich speichern und erscheint im Verlauf.
 - Der Tab **Tankstellen** zeigt Preise. Kommt dort ein Fehler, im Dashboard unter **Edge Functions → prices → Logs** nachsehen. Meist fehlt das Secret oder der Standort liegt außerhalb Deutschlands.
+- Kommt schon direkt nach der Registrierung ein Fehler, fehlen meist die Tabellenrechte (siehe Schritt 1, Data API).
 - Ein Belegfoto lässt sich anhängen. Es liegt danach im Bucket `receipts` im Ordner der eigenen User-ID.
 
 ## Hinweise
