@@ -47,6 +47,27 @@ function removeQueued(queryClient: QueryClient, id: string): void {
   queuedWithId(queryClient, id).forEach((mutation) => cache.remove(mutation));
 }
 
+/** The vehicle id in a mutation's variables, like idOf. */
+function vehicleIdOf(variables: unknown): string | undefined {
+  if (typeof variables !== "object" || variables === null || !("vehicleId" in variables)) return;
+  return typeof variables.vehicleId === "string" ? variables.vehicleId : undefined;
+}
+
+/**
+ * Drops every queued refueling of a vehicle, waiting or failed. For a deleted vehicle the
+ * refuelings could never be sent, and a failed one would still count as unsent without any
+ * history to show it.
+ */
+export function removeQueuedOfVehicle(queryClient: QueryClient, vehicleId: string): void {
+  const cache = queryClient.getMutationCache();
+  cache
+    .findAll({
+      predicate: (mutation) =>
+        isQueued(mutation) && vehicleIdOf(mutation.state.variables) === vehicleId,
+    })
+    .forEach((mutation) => cache.remove(mutation));
+}
+
 /** Removes every queued refueling whose id the loaded list has (arrivedIds). */
 function forgetArrived(queryClient: QueryClient, list: readonly Refueling[] | undefined): void {
   if (!list) return;

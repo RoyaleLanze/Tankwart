@@ -26,6 +26,7 @@ import {
 import {
   QUEUE_REFUELING_MUTATION_KEY,
   registerQueueRefuelingDefaults,
+  removeQueuedOfVehicle,
   resumeQueuedRefuelings,
   shouldPersistMutation,
   useQueuedRefuelings,
@@ -178,6 +179,19 @@ describe("another user", () => {
     userIdMock.mockResolvedValue("u2");
     await queue({ ...variables, id: "other-uuid" }).catch(() => undefined);
     expect(queued().map((mutation) => mutation.state.variables)).toEqual([variables]);
+  });
+});
+
+describe("removeQueuedOfVehicle", () => {
+  it("drops the ones of that vehicle and keeps the others", async () => {
+    createMock.mockRejectedValue(checkError);
+    await queue().catch(() => undefined);
+    await queue({ ...variables, id: "second-uuid" }).catch(() => undefined);
+    const other = { ...variables, id: "other-uuid", vehicleId: "v2" };
+    await queue(other).catch(() => undefined);
+    expect(queued()).toHaveLength(3);
+    removeQueuedOfVehicle(queryClient, "v1");
+    expect(queued().map((mutation) => mutation.state.variables)).toEqual([other]);
   });
 });
 

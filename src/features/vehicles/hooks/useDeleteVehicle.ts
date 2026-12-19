@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { useClearDraft } from "@/features/refuelings/hooks/useClearDraft";
+import { removeQueuedOfVehicle } from "@/features/refuelings/hooks/queueRefuelingMutation";
 import { refuelingsKey } from "@/features/refuelings/hooks/refuelingsKey";
 
 import { deleteVehicle } from "../api/vehiclesApi";
@@ -34,6 +35,8 @@ export function useDeleteVehicle() {
       );
       // The database deleted the refuelings (ON DELETE CASCADE); drop the cached ones.
       queryClient.removeQueries({ queryKey: refuelingsKey(id) });
+      // Refuelings still in the offline queue could never be sent and would stay as "unsent".
+      removeQueuedOfVehicle(queryClient, id);
       // An unsaved draft for this vehicle would stay on the device otherwise.
       clearDraft(id);
     },
