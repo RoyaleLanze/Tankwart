@@ -93,9 +93,9 @@ export const en: Texts<typeof de> = {
         "Your account is deleted permanently, with all vehicles, refuellings and receipt photos. This cannot be undone.",
       confirm: "Delete permanently",
       unsent_one:
-        "{{count}}\u00A0refuelling has not been sent yet and is lost when you delete the account. Cancel and check it in your history.",
+        "{{count}}\u00A0refuelling has not been sent yet and is lost when you delete the account.",
       unsent_other:
-        "{{count}}\u00A0refuellings have not been sent yet and are lost when you delete the account. Cancel and check them in your history.",
+        "{{count}}\u00A0refuellings have not been sent yet and are lost when you delete the account.",
       errors: {
         unauthorized: "Session expired. Sign out and sign in again, then try again.",
         deleteFailed:

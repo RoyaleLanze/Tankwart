@@ -8,6 +8,8 @@ type Props = {
   visible: boolean;
   /** The question, e.g. "„Golf“ löschen?". */
   title: string;
+  /** Optional extra warning, shown above the message, e.g. what is not saved yet. */
+  warning?: string;
   /** What is lost with it. */
   message: string;
   /** Error of the last attempt. The dialog stays open, so the user can try again. */
@@ -25,7 +27,7 @@ type Props = {
  * uses error-container. Red text would fall below 4.5:1 there in dark mode.
  */
 export function ConfirmDeleteDialog(props: Props) {
-  const { visible, title, message, error, isDeleting, confirmLabel, onConfirm, onDismiss } = props;
+  const { visible, title, warning, message, error, isDeleting, confirmLabel, onConfirm, onDismiss } = props;
   const { t } = useTranslation();
   const { colors } = useAppTheme();
 
@@ -35,6 +37,11 @@ export function ConfirmDeleteDialog(props: Props) {
       <Dialog visible={visible} onDismiss={onDismiss} dismissable={!isDeleting}>
         <Dialog.Title>{title}</Dialog.Title>
         <Dialog.Content>
+          {warning ? (
+            <Text variant="bodyMedium" style={styles.warning}>
+              {warning}
+            </Text>
+          ) : null}
           <Text variant="bodyMedium">{message}</Text>
           {/* Always mounted: a live region only announces changes below a node that exists. */}
           <View accessibilityLiveRegion="assertive">
@@ -72,6 +79,9 @@ export function ConfirmDeleteDialog(props: Props) {
 }
 
 const styles = StyleSheet.create({
+  warning: {
+    marginBottom: spacing("space-2"),
+  },
   error: {
     // No gap on the content: the always mounted wrapper above is empty without an error.
     marginTop: spacing("space-3"),

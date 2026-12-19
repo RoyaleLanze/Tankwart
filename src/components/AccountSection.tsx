@@ -36,10 +36,10 @@ export function AccountSection({
   const { colors } = useAppTheme();
   const { requestSignOut, dialogProps } = useSignOutConfirmation(onSignOut);
   // Deleting the account also drops the queue, so the unsent refuelings come first.
-  const deleteMessage =
+  const deleteWarning =
     unsentCount > 0
-      ? `${t("settings.deleteAccount.unsent", { count: unsentCount })}\n\n${deleteDialogProps.message}`
-      : deleteDialogProps.message;
+      ? `${t("settings.deleteAccount.unsent", { count: unsentCount })} ${t("auth.signOutUnsentHint", { count: unsentCount })}`
+      : undefined;
   return (
     <List.Section>
       {/* Paper's section title is no heading for TalkBack, so it is set here. */}
@@ -84,7 +84,7 @@ export function AccountSection({
         </Button>
       </View>
       <ConfirmSignOutDialog {...dialogProps} unsentCount={unsentCount} />
-      <ConfirmDeleteDialog {...deleteDialogProps} message={deleteMessage} />
+      <ConfirmDeleteDialog {...deleteDialogProps} warning={deleteWarning} />
     </List.Section>
   );
 }
