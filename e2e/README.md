@@ -74,7 +74,7 @@ Nach jedem Kaltstart des Emulators stellt ein Snapshot einen alten Build her, da
 
 `scripts/demo.sh [apk]` richtet alles für eine Vorführung ein: prüft Docker, adb und `PRICES_MOCK=true`, startet Supabase und den Emulator `tankwart-e2e` (Serial per AVD-Name), fragt vor einem `db reset` nach (Standard: nein), installiert die APK (Standard: neueste `app-release-*.apk` in `~/tankwart-demo/`), setzt den Standort auf Stuttgart und startet die App. Zugangsdaten des Seed-Nutzers stehen in `supabase/seed/users.sql`.
 
-Unter Windows macht `scripts\demo.ps1 [apk]` dasselbe (Windows PowerShell 5.1 genügt, APK-Ordner `$HOME\tankwart-demo`), Aufruf aus dem Repo-Ordner mit `.\scripts\demo.ps1`, Beenden mit `.\scripts\demo.ps1 stop`. Blockiert die Ausführungsrichtlinie das Skript, hilft `powershell -ExecutionPolicy Bypass -File scripts\demo.ps1`. Bei Änderungen an einem der beiden Skripte das andere mitziehen.
+Unter Windows macht `scripts\demo.ps1 [apk]` dasselbe (Windows PowerShell 5.1 genügt, APK-Ordner `$HOME\tankwart-demo`), Aufruf aus dem Repo-Ordner mit `.\scripts\demo.ps1`, Beenden mit `.\scripts\demo.ps1 stop`. Blockiert die Ausführungsrichtlinie das Skript, hilft `powershell -ExecutionPolicy Bypass -File scripts\demo.ps1`. Bei Änderungen an einem der beiden Skripte das andere mitziehen. Beide versuchen den App-Start bis zu fünfmal, weil der Emulator direkt nach dem Kaltstart kurz `offline` melden kann. Unter Windows ist dieser Fall nicht nach einem Kaltstart getestet, nur unter Linux.
 
 ## Offline-Fehlerfall von Hand prüfen
 
