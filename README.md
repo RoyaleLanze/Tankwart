@@ -141,10 +141,10 @@ npx supabase db reset
 
 Der Seed legt zwei Testnutzer mit Betankungen über rund 12 Monate an (beim Corsa rund 10). Die Zugangsdaten gelten **nur lokal**, der Seed wird nie in die Cloud gespielt (`db push --remote` überträgt nur Migrationen). Deshalb gegen die Cloud **nie** `db reset --remote` oder `db push --remote --include-seed` ausführen, sonst gäbe es dort zwei Konten mit öffentlich bekanntem Passwort. Als Schutz bricht `users.sql` ab, sobald `auth.users` nicht leer ist.
 
-| E-Mail | Passwort | Fahrzeuge |
-|---|---|---|
+| E-Mail                    | Passwort         | Fahrzeuge                     |
+| ------------------------- | ---------------- | ----------------------------- |
 | `nutzer-a@tankwart.local` | `tankwart-lokal` | Golf (E10, aktiv), Corsa (E5) |
-| `nutzer-b@tankwart.local` | `tankwart-lokal` | Passat (Diesel) |
+| `nutzer-b@tankwart.local` | `tankwart-lokal` | Passat (Diesel)               |
 
 Die Daten sind relativ zum Tag des Resets erzeugt, die letzte Betankung liegt höchstens zwei Tage davor. Ein erneutes `db reset` holt sie also auf den aktuellen Monat.
 
