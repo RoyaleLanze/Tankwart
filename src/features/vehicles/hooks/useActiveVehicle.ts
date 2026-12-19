@@ -26,8 +26,10 @@ export function useActiveVehicle(): Vehicle | undefined {
 
 /**
  * Switches the active vehicle. The cache changes at once, so the screens switch without
- * waiting for the server. If the save fails, the previous choice is put back; whatever the
- * outcome, the server's value is reloaded afterwards, as it is the truth.
+ * waiting for the server. If the save fails, the previous choice is put back, but only while
+ * the cache still shows this save's choice: onMutate runs at every tap, only the saves are
+ * queued, so a failed older save must not overwrite a newer choice. Whatever the outcome, the
+ * server's value is reloaded afterwards, as it is the truth.
  */
 export function useSetActiveVehicle() {
   const queryClient = useQueryClient();
@@ -42,7 +44,8 @@ export function useSetActiveVehicle() {
       queryClient.setQueryData(ACTIVE_VEHICLE_ID_KEY, vehicleId);
       return { previous };
     },
-    onError: (_error, _vehicleId, context) => {
+    onError: (_error, vehicleId, context) => {
+      if (queryClient.getQueryData(ACTIVE_VEHICLE_ID_KEY) !== vehicleId) return;
       queryClient.setQueryData(ACTIVE_VEHICLE_ID_KEY, context?.previous);
     },
     // After a sign-out the cache is cleared and nothing observes the key, so there is nothing
