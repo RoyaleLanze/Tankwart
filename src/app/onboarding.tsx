@@ -51,7 +51,7 @@ export default function OnboardingScreen() {
               mode="contained"
               onPress={submit}
               loading={isSubmitting}
-              disabled={isSubmitting}
+              disabled={isSubmitting || isSigningOut}
               contentStyle={styles.buttonContent}
             >
               {t("vehicles.create")}
