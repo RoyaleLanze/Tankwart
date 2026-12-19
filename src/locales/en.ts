@@ -13,7 +13,7 @@ export const en: Texts<typeof de> = {
     save: "Save",
     back: "Back",
     settings: "Settings",
-    comingSoon: "Coming soon.",
+    appName: "Tankwart",
     retry: "Try again",
     pageNotFound: "This page does not exist.",
     toHome: "Back to Home",

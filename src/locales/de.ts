@@ -9,7 +9,7 @@ export const de = {
     save: "Speichern",
     back: "Zurück",
     settings: "Einstellungen",
-    comingSoon: "Dieser Bereich ist noch in Arbeit.",
+    appName: "Tankwart",
     retry: "Erneut versuchen",
     pageNotFound: "Diese Seite gibt es nicht.",
     toHome: "Zur Startseite",
