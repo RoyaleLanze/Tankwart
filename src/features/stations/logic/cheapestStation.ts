@@ -4,7 +4,7 @@
 import type { Database } from "@/lib/database.types";
 import { compareStrings } from "@/lib/compare";
 
-import { costToCents, stationCost } from "./stationCost";
+import { costToCents, PERCENT, stationCost } from "./stationCost";
 
 export type FuelType = Database["public"]["Enums"]["fuel_type"];
 
@@ -77,7 +77,7 @@ export function savingsVolumeMl(
   tankCapacityMl: number,
   tankSharePercent: TankSharePercent,
 ): number {
-  return Math.round((tankCapacityMl * tankSharePercent) / 100);
+  return Math.round((tankCapacityMl * tankSharePercent) / PERCENT);
 }
 
 /** The open stations that sell the fuel, with the price for it; closed ones cannot be refueled at. */
