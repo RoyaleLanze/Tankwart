@@ -81,6 +81,23 @@ Alle Punkte sind umgesetzt, Einschränkungen stehen beim jeweiligen Punkt. Detai
 - Kein doppeltes Speichern: Die App vergibt die ID einer Betankung selbst, ein wiederholtes Senden legt keinen zweiten Eintrag an.
 - Ortssuche ohne externen Dienst: Die Liste deutscher Orte und Postleitzahlen liegt in der App, die Suche funktioniert auch ohne Netz.
 
+## Bedienung
+
+Hinweise zu Abläufen, die man nicht auf den ersten Blick sieht:
+
+- **Fahrzeug wechseln:** Der Chip links in der Kopfzeile der vier Hauptseiten öffnet das Fahrzeugmenü. Die Wahl gilt für Home, Verlauf, Statistik und Tankstellensuche.
+- **Betankung erfassen:** Der Knopf „Betankung erfassen“ öffnet das Formular. Ein angefangenes Formular wird als Entwurf gespeichert und beim nächsten Öffnen wiederhergestellt.
+- **Zwei von drei Feldern:** Von Liter, Literpreis und Gesamtbetrag genügen zwei Werte, der dritte wird berechnet und als „berechnet“ gekennzeichnet. Beim Bearbeiten lässt sich ein Wert neu berechnen, indem man ihn leert.
+- **Vollgetankt oder Teilbetankung:** Der Verbrauch nach der Volltank-Methode entsteht zwischen zwei Vollbetankungen. Die erste Vollbetankung ist nur Startpunkt, deshalb erscheint ein Verbrauch erst ab der zweiten. Liter einer Teilbetankung zählen zur nächsten Vollbetankung.
+- **Vorherige Betankung nicht erfasst:** Wer eine Betankung vergessen hat, setzt diesen Schalter. Der Abschnitt zählt dann nicht für den Verbrauch. Bei mehr als 2.000 km seit der letzten Betankung weist das Formular darauf hin.
+- **Nächste Tankstelle:** Die Schaltfläche am Feld „Tankstelle“ sucht per Standort die nächste Tankstelle im Umkreis von 2 km. Der Preis wird nur übernommen, wenn er höchstens 5 Minuten alt ist. Tankstelle und Preis lassen sich danach ändern.
+- **Tankstellen suchen:** Die Preise werden erst nach „Meinen Standort verwenden“ bzw. der Ortssuche geladen, nie von selbst. Sortierung, Kraftstoff und Umkreis stehen als Filter über der Liste. Die günstigste geöffnete Tankstelle ist markiert.
+- **Hier tanken:** Im Tankstellen-Detail öffnet der Knopf das Betankungsformular mit Tankstelle und Preis des eigenen Kraftstoffs.
+- **Ohne Netz speichern:** Eine neue Betankung wird auch offline gespeichert. Sie steht mit dem Hinweis „Noch nicht gesendet“ im Verlauf und geht automatisch raus, sobald wieder Netz da ist. Lehnt der Server sie ab, steht dort „Nicht gespeichert“, und sie lässt sich korrigieren oder verwerfen.
+- **Verlaufsfilter:** Über der Liste im Verlauf filtern zwei Auswahlfelder nach Tankstelle und Zeitraum (3 Monate, 12 Monate, gesamter Zeitraum). Passt nichts mehr, bietet die Liste „Filter zurücksetzen“ an.
+- **Monatsvergleich und CSV:** In der Statistik führt „Monate vergleichen“ zum Vergleich. Dort teilt das Symbol in der Kopfzeile alle Betankungen des aktiven Fahrzeugs als CSV-Datei.
+- **Konto löschen:** Einstellungen (Zahnrad in der Kopfzeile), Bereich „Konto“, „Konto löschen“. Das entfernt das Konto mit allen Fahrzeugen, Betankungen und Belegfotos endgültig.
+
 ## Setup
 
 ### Voraussetzungen
