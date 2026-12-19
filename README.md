@@ -172,7 +172,7 @@ Für die App gegen die Cloud stehen in `.env` die Projekt-URL und der Publishabl
 
 ### Eigene Backend-Instanz
 
-Die App läuft auch mit einem eigenen Supabase-Projekt, ohne Zugriff auf unseres. Schema, RLS, Storage, Edge Functions, Auth-Einstellungen, Seed-Daten und die Umstellung der App stehen Schritt für Schritt in [`docs/eigenes-backend.md`](docs/eigenes-backend.md).
+Die App läuft auch mit einem eigenen Supabase-Projekt, ohne Zugriff auf unseres. Schema, RLS, Storage, Edge Functions, Auth-Einstellungen, Seed-Daten und die Umstellung der App stehen Schritt für Schritt in [`docs/own-backend.md`](docs/own-backend.md).
 
 ## Tests
 
