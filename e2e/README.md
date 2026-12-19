@@ -19,6 +19,7 @@ Zusätzlicher Flow, keiner der sieben Abläufe aus den Anforderungen: `08-refuel
 - Maestro (`~/.maestro/bin` im `PATH`), Android-SDK, Docker
 - `.env` mit `EXPO_PUBLIC_SUPABASE_URL=http://10.0.2.2:54321` und dem lokalen Key (siehe `.env.example`)
 - `supabase/functions/.env` mit `PRICES_MOCK=true` (Mock-Tankstellen statt Tankerkönig, kein Key nötig): `cp supabase/functions/.env.example supabase/functions/.env`, der Beispielwert passt schon
+- Das Gerät braucht Deutsch als Systemsprache, weil `clearState` die App-Sprache zurücksetzt und die Flows deutsche Texte prüfen; `scripts/e2e.sh` setzt die Sprache nicht.
 
 ## Ablauf
 
