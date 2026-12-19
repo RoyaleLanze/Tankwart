@@ -100,6 +100,7 @@ Material-3-Buttons in Pill-Form, mindestens 48 dp hoch.
 - **Outlined**: gleichwertige Alternativen – „Ort suchen“.
 - **Text**: Inline-Aktionen in Karten – „Ändern“, „Verwerfen“.
 - **Gefahr** (`error-container`): „Löschen“; öffnet immer einen Bestätigungsdialog.
+- „Konto löschen“ (Einstellungen) ist die Ausnahme: roter Text-Button (`error`) mit Abstand `space-4` zu „Abmelden“, damit er nicht versehentlich getroffen wird. Die Bestätigung ist ein Dialog mit Gefahr-Button (`error-container`); gibt es noch nicht gesendete Betankungen, nennt der Dialog sie zuerst.
 - Deaktiviert: 38 % Deckkraft, bis Pflichtfelder gültig sind.
 
 Labels sind Verben im Infinitiv, ohne Pfeil-Icons am Ende. Ausnahme ist „Route“: kurz und wie in Karten-Apps üblich.
